@@ -41,10 +41,10 @@ description: >
 2. 校准深度（L1-L3），据此设定检索预算与章节规模。
 3. 调用 skill_plan_tasks 建立任务图：意图分类 → 检索计划 → 分轮取证 → 交叉校验 → 撰写报告 → 独立验收。
 
-### 2.2 迭代取证循环（核心引擎）
+### 2.2 迭代取证循环（核心引擎，2026-11-16 v2 对标升级）
 
 ```
-子问题分解 → 联网检索 → 精读原文 → 交叉验证 → 缺口修正 →（循环或终止）
+子问题分解 → 联网检索 → 相关性过滤 → 精读原文 → 缺口补搜 → 证据笔记 → 交叉校验 → 撰写报告 → 独立验收
 ```
 
 **工具优先级（严格遵守）：**
@@ -53,6 +53,18 @@ description: >
 2. 精读：搜索拿到 url 后再 `web_fetch`，不跳过搜索直接精读
 3. 公开口碑：`mcp__reputation_data_mcp__*`（车主/网友观点，独立第三源）
 4. 子问题相互独立时并行分解取证；每轮显式产出：已验证事实（带 [cite:N]）+ 缺口清单 + 下轮理由
+
+**确定性过滤与补搜（引擎代码执行）：**
+
+1. 相关性过滤：标题/摘要与主题词无重叠的来源直接丢弃（如与主题无关的裁判文书），不占来源配额。
+2. 零有效来源的子问题换措辞补搜一次；整体有效来源不足 8 条时对头部子问题扩展补搜。
+3. 反方证据：计划器必须给出 counter_queries（挑战主流叙事的检索方向），报告必须含至少一条反方判断。
+
+**证据笔记（v2 新增，独立任务节点）：**
+
+1. 取证完成后先产出《证据笔记》：逐条摘出"量化事实（数字+单位+时点+来源编号）/ 定性口径 / 口径警示（旧年份测算不得与本期数据相减）/ 检索缺口"。
+2. 报告撰写**只准引用证据笔记中的信息**；笔记落盘为 working/evidence-notes.md 任务产物。
+3. 页面正文抓取失败（JS 渲染/需登录）时，该来源只作标题级线索，不得用于定量引用。
 
 **终止条件**（满足其一）：核心论点 ≥3 个独立来源交叉验证；剩余缺口可忽略并在报告中声明；预算耗尽（必须显式声明，不得静默降级）。
 
@@ -64,10 +76,11 @@ description: >
 
 ### 2.4 交付
 
-1. 报告篇幅超过约 4000 字符时分段交付：按序写入 `working/report-parts/`（01- 前缀可排序文件名，每段 ≤3500 字符，最后一段必须是完整参考来源清单），然后调用 `scripts/assemble_report.py` 合并为 `outputs/research-report.md`；短报告可直接一次写入 `outputs/research-report.md`（artifact_kind 填 `research_report`）。
-2. 调用 skill_run_script 执行 `scripts/validate_report.py`，args_json 填 `["outputs/research-report.md"]`，按返回 failures 修复后重新合并/登记。
-3. 调用 skill_validate_run，required_artifacts_json 填 `["outputs/research-report.md"]`；passed=true 才能宣告完成。
-4. 最终回答：给出结论摘要 + 关键发现，注明完整报告路径；不要在回答里复述全文。
+1. 报告结构 v2（对标 AutoInsight 产物形态，撰写提示词已固化）：核心判断（带决策含义）→ 假设验证总览 → 现状/格局分析（量化锚点开头）→ 三情景推演（L3 必需）→ 行动建议（带触发条件）→ 监测表 → 信息缺口与检索边界。
+2. 报告篇幅超过约 4000 字符时分段交付：按序写入 `working/report-parts/`（01- 前缀可排序文件名，每段 ≤3500 字符，最后一段必须是完整参考来源清单），然后调用 `scripts/assemble_report.py` 合并为 `outputs/research-report.md`；短报告可直接一次写入 `outputs/research-report.md`（artifact_kind 填 `research_report`）。
+3. 调用 skill_run_script 执行 `scripts/validate_report.py`，args_json 填 `["outputs/research-report.md", "<深度档位>"]`（传 L2/L3 时启用质量门：篇幅、量化数据点密度、引用广度、必需分析章节），按返回 failures 修复后重新合并/登记。
+4. 调用 skill_validate_run，required_artifacts_json 填 `["outputs/research-report.md"]`；passed=true 才能宣告完成。
+5. 最终回答：给出结论摘要 + 关键发现，注明完整报告路径；不要在回答里复述全文。
 
 ## 3. 信源分级与引用纪律
 

@@ -6,13 +6,17 @@
 2. 参考来源清单非空且每条含 URL
 3. 正文 [cite:N] 全部可解析到来源清单（无虚构引用）
 4. 无空引用占位（[cite:]、[cite:abc] 等）
+5. （可选质量门 quality）正文篇幅、量化数据点密度、引用广度、必需分析章节
 纯确定性校验，不依赖模型；供 scripts/validate_report.py 与单测共用。
+质量门借鉴 AutoInsight 报告产物纪律（用户 2026-11-16 指定对标）：
+报告必须以量化锚点驱动，不允许定性套话撑篇幅。
 """
 from __future__ import annotations
 
 import re
+from typing import Any
 
-REQUIRED_SECTIONS = ("结论摘要", "参考来源")
+REQUIRED_SECTIONS = ("结论摘要", "参考来源")  # 结论摘要兼容 v2 结构的「核心判断」标题
 MIN_REPORT_CHARS = 300
 
 _CITE_PATTERN = re.compile(r"\[cite:([0-9]+)\]")
@@ -20,6 +24,27 @@ _CITE_BAD_PATTERN = re.compile(r"\[cite:\s*[^0-9\]]*\]")
 _SOURCE_ENTRY_PATTERN = re.compile(r"^\s*(\d{1,3})[.、]\s*(.+)$", re.MULTILINE)
 _URL_PATTERN = re.compile(r"https?://[^\s）)】]+")
 _SECTION_PATTERN = re.compile(r"^#{1,6}\s*(.+?)\s*$", re.MULTILINE)
+# 量化数据点：数字 + 常见业务单位（百分比/金额/功率/电量/电压/时间/数量/里程）
+_QUANT_PATTERN = re.compile(
+    r"\d+(?:\.\d+)?\s*(?:%|万|亿|kW|kWh|Wh|V|元|美元|分钟|小时|个月|年|座|台|个|辆|款|GWh|Ah|km|公里|A|C\b)"
+)
+
+
+def quality_profile(depth: str) -> dict[str, Any]:
+    """按深度档位返回质量门参数；结构校验始终执行，质量门仅由调用方显式开启。"""
+    if depth == "L3":
+        return {
+            "min_body_chars": 3000,
+            "min_quant_points": 15,
+            "min_distinct_cites": 5,
+            "required_extra_sections": ("监测表", "信息缺口"),
+        }
+    return {
+        "min_body_chars": 1500,
+        "min_quant_points": 8,
+        "min_distinct_cites": 4,
+        "required_extra_sections": (),
+    }
 
 
 def _find_section_body(text: str, title: str) -> str:
@@ -35,7 +60,7 @@ def _find_section_body(text: str, title: str) -> str:
     return rest[: next_heading.start()] if next_heading else rest
 
 
-def validate_research_report(text: str) -> list[str]:
+def validate_research_report(text: str, quality: dict[str, Any] | None = None) -> list[str]:
     text = text or ""
     failures: list[str] = []
 
@@ -43,11 +68,13 @@ def validate_research_report(text: str) -> list[str]:
         failures.append(f"报告正文过短（{len(text.strip())} 字符，最少 {MIN_REPORT_CHARS}），疑似空交付物。")
         return failures
 
-    # 1. 必需章节
+    # 1. 必需章节（结论摘要兼容 v2 结构的「核心判断」）
     headings = [item.strip() for item in _SECTION_PATTERN.findall(text)]
-    for section in REQUIRED_SECTIONS:
-        if not any(section in heading for heading in headings):
-            failures.append(f"缺少必需章节：{section}")
+    summary_ok = any(("结论摘要" in heading) or ("核心判断" in heading) for heading in headings)
+    if not summary_ok:
+        failures.append("缺少必需章节：结论摘要（或 v2 结构的核心判断）")
+    if not any("参考来源" in heading for heading in headings):
+        failures.append("缺少必需章节：参考来源")
 
     # 2. 参考来源清单
     source_body = _find_section_body(text, "参考来源")
@@ -79,5 +106,29 @@ def validate_research_report(text: str) -> list[str]:
 
     if source_numbers and not cited:
         failures.append("参考来源存在但正文没有任何 [cite:N] 引用，来源与结论未挂钩。")
+
+    # 5. 质量门（按深度档位显式开启）：篇幅 / 量化密度 / 引用广度 / 分析章节
+    if quality:
+        body = text.split("## 参考来源")[0].strip()
+        body_cites = {int(item) for item in _CITE_PATTERN.findall(body)}
+        quant_points = len(_QUANT_PATTERN.findall(body))
+        min_chars = int(quality.get("min_body_chars") or 0)
+        if min_chars and len(body) < min_chars:
+            failures.append(f"报告正文篇幅不足（{len(body)} 字符，质量门要求 ≥{min_chars}）。")
+        min_quant = int(quality.get("min_quant_points") or 0)
+        if min_quant and quant_points < min_quant:
+            failures.append(
+                f"量化数据点不足（检出 {quant_points} 处数字+单位，质量门要求 ≥{min_quant}）——"
+                "报告不能只靠定性描述撑篇幅。"
+            )
+        min_cites = int(quality.get("min_distinct_cites") or 0)
+        if min_cites and len(body_cites) < min_cites:
+            failures.append(
+                f"正文引用来源过少（去重 {len(body_cites)} 个，质量门要求 ≥{min_cites}）——"
+                "结论不能只挂在单一来源上。"
+            )
+        for section in quality.get("required_extra_sections") or ():
+            if not any(section in heading for heading in headings):
+                failures.append(f"缺少必需分析章节：{section}")
 
     return failures

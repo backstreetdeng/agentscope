@@ -24,7 +24,7 @@ from utils.research_report_validation import validate_research_report
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: validate_report.py <research-report.md>", file=sys.stderr)
+        print("usage: validate_report.py <research-report.md> [L1|L2|L3]", file=sys.stderr)
         return 2
     report_path = Path(sys.argv[1])
     # skill runtime 以隔离工作区为 cwd 执行，相对参数按 SKILL_RUN_ROOT 解析。
@@ -35,7 +35,9 @@ def main() -> int:
     if not report_path.is_file():
         print(json.dumps({"passed": False, "failures": [f"报告文件不存在：{report_path}"]}, ensure_ascii=False))
         return 2
-    failures = validate_research_report(report_path.read_text(encoding="utf-8-sig"))
+    # 第二参数可选深度档位；传入 L2/L3 时同时执行对应质量门（篇幅/量化密度/引用广度/分析章节）。
+    quality = quality_profile(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] in {"L1", "L2", "L3"} else None
+    failures = validate_research_report(report_path.read_text(encoding="utf-8-sig"), quality=quality)
     print(json.dumps({"passed": not failures, "failures": failures}, ensure_ascii=False))
     return 0 if not failures else 1
 

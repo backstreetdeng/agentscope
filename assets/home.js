@@ -3377,14 +3377,16 @@
       return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // 精简 Markdown 渲染：标题 / 表格 / 列表 / 引用行 / 加粗 / 段落。
+    // 精简 Markdown 渲染：标题 / 表格 / 列表 / 引用行 / 加粗 / 段落 / 链接。
+    // [cite:N] 锚点跳转到报告末尾对应来源条目（条目行渲染为 id="dr-src-N"）。
     function renderMarkdown(text) {
       const lines = String(text || '').split(/\r?\n/);
       const out = [];
       let inTable = false;
       const inline = (s) => esc(s)
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\[cite:(\d+)\]/g, '<span class="dr-cite">[cite:$1]</span>');
+        .replace(/\[cite:(\d+)\]/g, '<a class="dr-cite" href="#dr-src-$1" title="跳转到参考来源 $1">[cite:$1]</a>')
+        .replace(/(https?:\/\/[^\s）)】<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
       for (const raw of lines) {
         const line = raw.trimEnd();
         if (/^\|.+\|?$/.test(line.trim())) {
@@ -3401,7 +3403,8 @@
         const heading = line.match(/^(#{1,6})\s+(.*)$/);
         if (heading) { out.push(`<h${heading[1].length + 1} class="dr-h">${inline(heading[2])}</h${heading[1].length + 1}>`); continue; }
         if (/^[-*]\s+/.test(line)) { out.push(`<li class="dr-li">${inline(line.replace(/^[-*]\s+/, ''))}</li>`); continue; }
-        if (/^\d+[.、]\s+/.test(line)) { out.push(`<li class="dr-li dr-li--num">${inline(line)}</li>`); continue; }
+        const srcEntry = line.match(/^(\d+)[.、]\s+(.*)$/);
+        if (srcEntry) { out.push(`<li class="dr-li dr-li--num" id="dr-src-${srcEntry[1]}">${inline(line)}</li>`); continue; }
         if (!line.trim()) continue;
         out.push(`<p class="dr-p">${inline(line)}</p>`);
       }
@@ -3414,7 +3417,7 @@
       const status = utils.qs('#deep-research-status');
       if (runBtn) runBtn.disabled = busy;
       // 完成态文案由 run() 的成功/失败分支设置；此处仅在开始时展示进行中提示。
-      if (status && busy) status.textContent = '正在联网查证并撰写报告，约 2 分钟，请勿关闭页面…';
+      if (status && busy) status.textContent = '正在多轮联网取证并撰写报告，约 3-5 分钟，请勿关闭页面…';
     }
 
     async function run() {

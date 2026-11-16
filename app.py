@@ -255,7 +255,12 @@ from main import (
 )
 from skills.market_analysis_skill import MarketAnalysisSkill
 from agents.benchmark_agent import build_benchmark_agent
-from agents.deep_research_agent import build_research_plan_agent, build_research_report_agent
+from agents.deep_research_agent import (
+    build_research_notes_agent,
+    build_research_plan_agent,
+    build_research_report_agent,
+    report_quality_requirements,
+)
 from integrations.market_mcp_plugins import load_market_mcp_plugins
 from integrations.reputation_live import load_reputation
 from integrations.new_car_live import load_new_car
@@ -270,8 +275,14 @@ from skills.market_analysis_skill.runtime import (
 from tools.custom_tools import clear_evidence_registry, clear_tool_call_events, get_collected_evidence, get_tool_call_events, record_tool_call
 from tools.monthly_report_browser import MONTHLY_REPORT_BROWSER, MonthlyReportBrowserConnector, _page_card_codes, _card_has_current_period
 from skill_runtime import SkillRegistry, SkillRunContext, build_skill_runtime_tools
-from utils.research_report_validation import validate_research_report
-from utils.deep_research_engine import build_evidence_block, build_report_markdown, execute_retrieval, parse_plan
+from utils.research_report_validation import quality_profile, validate_research_report
+from utils.deep_research_engine import (
+    build_evidence_block,
+    build_report_markdown,
+    ensure_appendices,
+    execute_retrieval,
+    parse_plan,
+)
 from utils.audio_tagging_engine import DEFAULT_TAG_TAXONOMY, run_audio_tagging_workflow
 from utils.html_ppt_builder import build_consulting_html_ppt
 from utils.monthly_report_pptx import build_monthly_report_pptx
@@ -414,8 +425,8 @@ skill_run_script 执行 scripts/validate_report.py，args_json 填
     return context, instruction, tools
 
 
-def record_deep_research_validation(context: SkillRunContext) -> None:
-    """确定性执行深度调研报告引用校验并登记验收结果（模型文字不是完成证据）。"""
+def record_deep_research_validation(context: SkillRunContext, quality: dict[str, Any] | None = None) -> None:
+    """确定性执行深度调研报告引用校验与质量门并登记验收结果（模型文字不是完成证据）。"""
 
     state = context.load_state()
     report = next(
@@ -429,7 +440,7 @@ def record_deep_research_validation(context: SkillRunContext) -> None:
     if not report:
         return
     path = context.workspace_path(str(report["path"]), must_exist=True)
-    failures = validate_research_report(path.read_text(encoding="utf-8-sig"))
+    failures = validate_research_report(path.read_text(encoding="utf-8-sig"), quality=quality)
     context.record_artifact_validation(
         path,
         "research_report_citation",
@@ -450,6 +461,7 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
     state["plan"] = [
         {"id": "t1", "title": "意图分类与检索计划", "status": "pending", "summary": "", "evidence": []},
         {"id": "t2", "title": "确定性取证（搜索+精读）", "status": "pending", "summary": "", "evidence": []},
+        {"id": "t2b", "title": "证据笔记（数字+口径+缺口）", "status": "pending", "summary": "", "evidence": []},
         {"id": "t3", "title": "报告正文撰写", "status": "pending", "summary": "", "evidence": []},
         {"id": "t4", "title": "组装与独立验收", "status": "pending", "summary": "", "evidence": []},
     ]
@@ -467,12 +479,14 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
     except Exception:
         plan = {}
     if not plan:
-        plan = {"intent": "report", "depth": "L2", "queries": [question.strip()[:24]]}
-    context.update_task("t1", "completed", f"intent={plan['intent']}; depth={plan['depth']}; queries={plan['queries']}")
+        plan = {"intent": "report", "depth": "L2", "queries": [question.strip()[:24]], "counter_queries": []}
+    # 反方证据检索词并入确定性取证队列（对标 AutoInsight 的反方纪律）。
+    retrieval_queries = list(plan["queries"]) + [q for q in plan.get("counter_queries", []) if q not in plan["queries"]]
+    context.update_task("t1", "completed", f"intent={plan['intent']}; depth={plan['depth']}; queries={plan['queries']}; counter={plan.get('counter_queries', [])}")
 
-    # t2 确定性取证：Tavily 搜索 + 精读 + URL 去重 + 层级分类；失败明确报错不编造。
+    # t2 确定性取证：双源搜索 + 相关性过滤 + 补搜 + 精读 + 层级分类；失败明确报错不编造。
     retrieval_log: list[dict[str, Any]] = []
-    sources = await asyncio.to_thread(execute_retrieval, plan["queries"], retrieval_log)
+    sources = await asyncio.to_thread(execute_retrieval, retrieval_queries, retrieval_log)
     if not sources:
         raise RuntimeError(
             "联网取证失败（Tavily 不可用或无结果），按红线不编造来源；请检查 TAVILY_API_KEY 后重试。"
@@ -483,27 +497,79 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
         + json.dumps({tier: sum(1 for s in sources if s['tier'] == tier) for tier in ('P0', 'P1', 'P2', 'P3')}, ensure_ascii=False),
     )
 
-    # t3 报告正文：无工具单轮，只基于注入证据；参考来源清单由代码生成。
+    # t2b 证据笔记：把取证原文整理为"数字+口径+缺口"笔记（对标 AutoInsight 证据笔记纪律），
+    # 落盘为任务产物；失败时降级为直接用来源块撰写，不阻断编排。
+    notes_text = ""
+    try:
+        notes_agent = build_research_notes_agent(config)
+        notes_reply = await asyncio.wait_for(
+            notes_agent.reply(UserMsg(name="业务用户", content=(
+                f"调研主题：{question}\n\n已取证来源（编号即引用编号）：\n\n{build_evidence_block(sources)}"
+            ))),
+            timeout=240,
+        )
+        notes_text = strip_thinking(notes_reply.get_text_content())
+    except Exception as exc:
+        retrieval_log.append({"stage": "notes", "status": "error", "detail": str(exc)[:120]})
+    if len(notes_text.strip()) >= 300:
+        notes_path = context.workspace_path("working/evidence-notes.md")
+        notes_path.parent.mkdir(parents=True, exist_ok=True)
+        notes_path.write_text(notes_text, encoding="utf-8")
+        context.register_artifact(notes_path, "evidence_notes")
+        context.update_task("t2b", "completed", f"notes_chars={len(notes_text.strip())}")
+    else:
+        notes_text = ""
+        context.update_task("t2b", "completed", "notes=fallback（笔记生成失败，直接使用来源块）")
+
+    # t3 报告正文：无工具单轮，只基于证据笔记（或降级来源块）；参考来源清单由代码生成。
+    # 质量门（篇幅/量化密度/必需章节）未过时限次重写一次（确定性重试，重写要求来自验收失败项）。
     report_agent = build_research_report_agent(config)
-    user_content = (
-        f"调研主题：{question}\n意图类型：{plan['intent']}\n\n"
-        f"已取证来源（唯一可用引用，不得虚构编号）：\n\n{build_evidence_block(sources)}"
+    evidence_for_report = (
+        f"证据笔记（唯一事实依据，其中 [cite:N] 为可用引用编号）：\n\n{notes_text}"
+        if notes_text
+        else f"已取证来源（唯一可用引用，不得虚构编号）：\n\n{build_evidence_block(sources)}"
     )
-    reply = await asyncio.wait_for(
-        report_agent.reply(UserMsg(name="业务用户", content=user_content)),
-        timeout=300,
+    base_content = (
+        f"调研主题：{question}\n意图类型：{plan['intent']}\n{report_quality_requirements(plan['depth'])}\n\n"
+        f"{evidence_for_report}"
     )
-    body = strip_thinking(reply.get_text_content())
-    if not body or len(body.strip()) < 200:
-        raise RuntimeError("报告正文撰写失败（模型未返回可展示正文），请重试。")
-    context.update_task("t3", "completed", f"body_chars={len(body.strip())}")
+    min_body_chars = 2200 if plan["depth"] == "L3" else 1200
+    quality = quality_profile(plan["depth"])
+    report = ""
+    gate_failures: list[str] = []
+    for attempt in (1, 2):
+        attempt_content = base_content
+        if attempt == 2 and gate_failures:
+            attempt_content += (
+                "\n\n【重写硬要求】上一稿未通过独立验收，存在以下问题，必须逐项补全后重新输出完整报告：\n- "
+                + "\n- ".join(gate_failures[:5])
+            )
+        reply = await asyncio.wait_for(
+            report_agent.reply(UserMsg(name="业务用户", content=attempt_content)),
+            timeout=420,
+        )
+        body = strip_thinking(reply.get_text_content())
+        if not body or len(body.strip()) < min_body_chars:
+            gate_failures = [f"报告正文篇幅不足（{len((body or '').strip())} 字符，要求 ≥{min_body_chars}）"]
+            continue
+        report = build_report_markdown(body, sources)
+        # 确定性兜底：模型漏写监测表/信息缺口时由引擎依据证据笔记与检索日志组装。
+        report = ensure_appendices(report, notes_text, retrieval_log, retrieval_queries, sources)
+        gate_failures = validate_research_report(report, quality=quality)
+        if not gate_failures:
+            break
+    if not report or (gate_failures and len(body.strip()) < min_body_chars):
+        raise RuntimeError(
+            f"报告正文过短（{len((body or '').strip())} 字符，要求 ≥{min_body_chars}），"
+            "疑似证据不足或撰写失败，请重试或缩小调研主题。"
+        )
+    context.update_task("t3", "completed", f"body_chars={len(body.strip())}; quality_gates={'pass' if not gate_failures else 'fail:' + ';'.join(gate_failures[:3])}")
 
     # t4 组装、登记、独立验收：引用清理与来源清单为确定性代码产物。
-    report = build_report_markdown(body, sources)
     report_path = context.workspace_path("outputs/research-report.md")
     report_path.write_text(report, encoding="utf-8")
     context.register_artifact(report_path, "research_report")
-    record_deep_research_validation(context)
+    record_deep_research_validation(context, quality=quality)
     # 先标记组装完成再验收：plan_completed 检查要求全部节点 completed，
     # 验收失败（独立验收未过）时再降级为 failed。
     context.update_task("t4", "completed", f"assembled_chars={len(report)}")

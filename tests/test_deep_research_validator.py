@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from utils.research_report_validation import validate_research_report  # noqa: E402
+from utils.research_report_validation import quality_profile, validate_research_report  # noqa: E402
 
 
 def _report(cites: str = "[cite:1]", sources: str = "1. 工信部公告 — https://www.miit.gov.cn/a（P0，2026-10）") -> str:
@@ -60,6 +60,37 @@ class TestResearchReportValidation(unittest.TestCase):
 
     def test_too_short_report_fails(self):
         self.assertTrue(validate_research_report("太短"))
+
+    def test_quality_gate_quant_density_fails(self):
+        """质量门：量化数据点不足时必须失败（对标纪律：不允许定性套话撑篇幅）。"""
+        text = _report().replace(
+            "唐L 续航优于理想 L9[cite:1]。",
+            "唐L 续航表现更好[cite:1]，整体产品力更强，市场前景值得长期看好。",
+        )
+        failures = validate_research_report(text, quality=quality_profile("L2"))
+        self.assertTrue(any("量化数据点不足" in item for item in failures))
+
+    def test_quality_gate_passes_with_quantified_report(self):
+        """量化密度、引用广度、篇幅达标时质量门放行（阈值显式传入验证门逻辑）。"""
+        text = _report().replace(
+            "唐L 续航优于理想 L9[cite:1]。",
+            "唐L CLTC 纯电续航 200km，峰值充电功率 250kW，售价 21.98 万[cite:1]；"
+            "理想 L9 增程版综合续航 1100km，售价 40.98 万[cite:1]。",
+        )
+        quality = {
+            "min_body_chars": 400,
+            "min_quant_points": 5,
+            "min_distinct_cites": 1,
+            "required_extra_sections": (),
+        }
+        self.assertEqual(validate_research_report(text, quality=quality), [])
+
+    def test_quality_gate_required_extra_section(self):
+        """L3 档位要求监测表等分析章节，缺失必须失败。"""
+        profile = quality_profile("L3")
+        self.assertIn("监测表", profile["required_extra_sections"])
+        failures = validate_research_report(_report(), quality=profile)
+        self.assertTrue(any("缺少必需分析章节" in item for item in failures))
 
 
 if __name__ == "__main__":
