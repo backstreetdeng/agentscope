@@ -1319,6 +1319,10 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                         self._send_json({'error':'统计模型仅允许本机页面访问。'},status=403)
                         return
                 if request_path == '/api/forecast-engine/status': self._send_json(forecast_status())
+                elif request_path == '/api/forecast-engine/province-shares':
+                    from integrations.province_forecast import province_shares
+                    national = parse_qs(parsed.query).get('national_p50', [''])[0]
+                    self._send_json(province_shares(int(national) if national else None))
                 elif request_path == '/api/forecast-engine/jobs': self._send_json(FORECAST_WEB_JOBS.get(parse_qs(parsed.query).get('run_id',[''])[0]))
                 elif request_path == '/api/forecast-engine/chronos-status':
                     from integrations.chronos2_forecast import status as chronos_status

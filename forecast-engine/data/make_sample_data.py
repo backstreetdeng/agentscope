@@ -5,7 +5,9 @@
 替换乘联会真实数据时保持相同列结构即可。
 列：ym,total,bev,phev,hev,ice （单位：辆）
 """
+import json
 import os
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
@@ -85,6 +87,17 @@ def main():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "retail_monthly.csv")
     df.to_csv(out, index=False, encoding="utf-8")
+    meta = {
+        "source": "SAMPLE_PLACEHOLDER",
+        "source_url": None,
+        "built_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "rows": len(df),
+        "first_month": df.ym.iloc[0],
+        "last_month": df.ym.iloc[-1],
+    }
+    with open(os.path.join(os.path.dirname(out), "retail_monthly.meta.json"), "w",
+              encoding="utf-8") as stream:
+        json.dump(meta, stream, ensure_ascii=False, indent=2)
     print(f"OK: {len(df)} rows -> {out}")
     print(f"范围: {df.ym.iloc[0]} ~ {df.ym.iloc[-1]}")
     d25 = df.loc[df.ym == '2025-12'].iloc[0]

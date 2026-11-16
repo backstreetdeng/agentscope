@@ -1,6 +1,5 @@
 """Manual forecast UI jobs. Engine tools run without a language model."""
 from __future__ import annotations
-import ast
 import csv
 import json
 import shutil
@@ -12,9 +11,12 @@ from integrations.forecast_engine_runtime import (ENGINE, PROJECT, ForecastEngin
 
 
 def status():
-    source='unknown'
-    for node in ast.parse((ENGINE/'ingest/ingest.py').read_text(encoding='utf-8-sig')).body:
-        if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SOURCE' for t in node.targets): source=ast.literal_eval(node.value)
+    source='SAMPLE_PLACEHOLDER'
+    try:
+        meta=json.loads((ENGINE/'data/retail_monthly.meta.json').read_text(encoding='utf-8'))
+        source=str(meta.get('source') or source)
+    except (OSError, ValueError):
+        pass
     with (ENGINE/'data/retail_monthly.csv').open(encoding='utf-8-sig',newline='') as stream: rows=list(csv.DictReader(stream))
     with (ENGINE/'data/events.csv').open(encoding='utf-8-sig',newline='') as stream: events=list(csv.DictReader(stream))
     synthetic='SAMPLE' in source.upper() or 'PLACEHOLDER' in source.upper()

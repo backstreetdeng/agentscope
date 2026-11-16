@@ -1,0 +1,11 @@
+{
+  "source": "PROVINCE_WORKBOOK_V1",
+  "source_url": "forecast-engine/share-files/月度销量-省份.xlsx#31省份合计×四类动力",
+  "built_at": "2026-11-16T15:11:58+08:00",
+  "workbook_sha256": "078af48f4bd7acc43528f41528532f2f4776b2f7d0e580d721e93fb964746bb1",
+  "csv_sha256": "611061398058443d88eaa2945cb1d929081923dd83118086d9e867e42e675e50",
+  "rows": 177,
+  "first_month": "2012-01",
+  "last_month": "2026-09",
+  "provinces": 31
+}

@@ -15,8 +15,13 @@
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const response = await fetch(url, { ...options, signal: controller.signal });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '请求未完成，请重试。');
+      let data = {};
+      try { data = await response.json(); } catch (_) { data = {}; }
+      if (!response.ok) {
+        const error = new Error(data.error || `请求未完成（HTTP ${response.status}），请重试。`);
+        error.status = response.status;
+        throw error;
+      }
       return data;
     } finally { clearTimeout(timer); }
   }
@@ -30,6 +35,27 @@
     state.priorQuestions = [];
     if ($('nf-chat-answer')) { $('nf-chat-answer').replaceChildren(); $('nf-chat-answer').hidden = true; }
     text('nf-chat-context', '请先运行销量预测或历史回测，再向助手提问。');
+  }
+
+  function resetProvinceSplit() {
+    const block = $('nf-province-block');
+    if (block) { block.hidden = true; block.open = false; }
+    if ($('nf-province-split')) $('nf-province-split').replaceChildren();
+  }
+
+  async function loadProvinceSplit(nationalP50) {
+    const block = $('nf-province-block'), target = $('nf-province-split');
+    if (!block || !target || !Number.isFinite(nationalP50)) { resetProvinceSplit(); return; }
+    block.hidden = false;
+    target.textContent = '正在按真实分省份额拆解全国预测…';
+    try {
+      const data = await request(`/api/forecast-engine/province-shares?national_p50=${Math.round(nationalP50)}`, {}, 60000);
+      const rows = data.rows.slice(0, 10);
+      target.innerHTML = `<p class="nf-hint">${esc(data.method)} · 份额窗口 ${esc(data.window[0])}—${esc(data.window[1])} · 数据截止 ${esc(data.as_of)}</p><table><caption class="sr-only">${esc(data.target_year)} 年分省零售 P50，单位万辆</caption><thead><tr><th>省份</th><th>份额</th><th>${esc(data.target_year)} 年 P50 · 万辆</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${number(row.share_pct, 2)}%</td><td>${number(row.forecast_p50 / 10000, 2)}</td></tr>`).join('')}</tbody></table><p class="nf-hint">显示份额前 ${rows.length} 省，共 ${number(data.province_count)} 省；31 省 P50 加总 ${number(data.forecast_total / 10000, 2)} 万辆 = 全国 ${number(data.national_p50 / 10000, 2)} 万辆。</p>`;
+    } catch (error) {
+      if (error.status === 404) { resetProvinceSplit(); return; }
+      target.innerHTML = `<p class="nf-hint">分省拆分未完成：${esc(error.message)}</p>`;
+    }
   }
 
   function matchingRun(job, operation) {
@@ -95,6 +121,7 @@
     if (state.mode !== modeName) {
       state.result = null;
       $('nf-empty').hidden = false; $('nf-result-content').hidden = true; $('nf-download').disabled = true;
+      resetProvinceSplit();
       setState('等待运行', '已切换操作，请运行以获取对应结果。');
       clearAssistant();
     }
@@ -146,6 +173,7 @@
       }).join('');
       $('nf-result-table').innerHTML = '<table><caption class="sr-only">2027 年各动力预测，单位万辆</caption><thead><tr><th>动力 · 万辆</th><th>P10</th><th>P50</th><th>P90</th></tr></thead><tbody>' + Object.entries(data.annual_by_powertrain).map(([key, value]) => `<tr><td>${esc(names[key])}</td><td>${number(value.p10 / 10000, 2)}</td><td>${number(value.p50 / 10000, 2)}</td><td>${number(value.p90 / 10000, 2)}</td></tr>`).join('') + '</tbody></table>';
       if (data.delta !== undefined) text('nf-result-meta', `${$('nf-result-meta').textContent} · 本项假设重算变化 ${data.delta >= 0 ? '+' : ''}${number(data.delta / 10000, 2)} 万辆`);
+      if (job.tool === 'run_forecast') loadProvinceSplit(total.p50); else resetProvinceSplit();
     } else if (data.data) {
       $('nf-result-table').innerHTML = '<table><thead><tr><th>月份</th><th>零售量 · 辆</th></tr></thead><tbody>' + Object.entries(data.data).map(([month, value]) => `<tr><td>${esc(month)}</td><td>${number(value)}</td></tr>`).join('') + '</tbody></table>';
     } else {

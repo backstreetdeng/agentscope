@@ -4,6 +4,7 @@
 同源重灌幂等：先删同 source+ym 再插入（MVP简化，正式版改为只追加+版本号）。
 """
 import os
+import json
 import sys
 from datetime import datetime
 
@@ -12,9 +13,22 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db import init_db  # noqa: E402
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "data", "retail_monthly.csv")
-SOURCE = "SAMPLE_PLACEHOLDER"  # 替换真实数据时改为 "CPCA_RETAIL_V1"
+_DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DATA = os.path.join(_DATA_DIR, "retail_monthly.csv")
+META = os.path.join(_DATA_DIR, "retail_monthly.meta.json")
+
+
+def _load_meta():
+    try:
+        with open(META, encoding="utf-8") as stream:
+            return json.load(stream)
+    except (OSError, ValueError):
+        return {}
+
+
+_META = _load_meta()
+SOURCE = _META.get("source") or "SAMPLE_PLACEHOLDER"
+SOURCE_URL = _META.get("source_url")
 
 
 def validate(df):
@@ -26,7 +40,7 @@ def validate(df):
     assert bad.empty, "恒等式校验失败:\n%s" % bad
 
 
-def ingest(df, source=SOURCE, source_url=None):
+def ingest(df, source=SOURCE, source_url=SOURCE_URL):
     conn = init_db()
     now = datetime.now().isoformat(timespec="seconds")
     yms = list(df["ym"])
