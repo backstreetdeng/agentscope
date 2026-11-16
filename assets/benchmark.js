@@ -51,7 +51,7 @@
     running = true;
     var button = $('bm-run');
     if (button) button.disabled = true;
-    setStatus('正在取证…（款型配置信息 → 口碑 → 联网，可能需要数十秒）', 'running');
+    setStatus('正在取证…（款型配置信息 → 口碑 → 联网，通常需要 1–3 分钟，请勿关闭页面）', 'running');
     $('bm-answer-panel').hidden = true;
     $('bm-tools-panel').hidden = true;
 
@@ -62,9 +62,7 @@
         body: JSON.stringify({
           question: query,
           agent: 'competitor_benchmark',
-          analysis_type: 'competitor_benchmark',
-          capabilities: [],
-          mcp_plugins: ['reputation']
+          analysis_type: 'competitor_benchmark'
         })
       });
       var data = await response.json();

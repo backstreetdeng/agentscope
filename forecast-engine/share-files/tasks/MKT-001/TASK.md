@@ -61,6 +61,8 @@
 
 - 2026-11-03（TRAE）：前端集成修正（用户反馈）——①【竞品对标】由新开独立页改为在右侧主窗口内渲染：`pages/benchmark.html` 改为页面片段，新增 `assets/benchmark.css`（复用 home.css 设计变量、浅色主题）与 `assets/benchmark.js`（fetch `/benchmark-view` 注入 + 事件绑定，与 forecast-engine 同款加载方式）；`home.html` 导航项去掉 `nav-item--external`、改为 `data-view='benchmark' href='#benchmark'` 并新增 `<div id='benchmark-mount'>`；`assets/home.js` MAIN_NAV_KEYS 增加 `benchmark`；`app.py` 新增 `/benchmark-view` 路由，旧 `/benchmark` 302 跳转到 `/#benchmark`。②左侧导航【用户洞察】徽标由 `demo` 改为 `AI`（aria-label 同步为“用户洞察，智能问答与证据回源”）。已验证：接口 200、首页导航与挂载点存在、无 demo 徽标；浏览器实测点击【竞品对标】在右侧主窗口渲染（侧栏保留、URL 为 `/#benchmark`、未开新标签），用户洞察徽标显示 AI。
 
+- 2026-11-16（TRAE）：修复前端报错「插件调用清单与前端勾选项不一致，已拒绝执行」——根因：`assets/benchmark.js` 向 `/api/chat` 传了 `mcp_plugins:['reputation']`，而 `capabilities:[]` 经 `resolve_mcp_plugin_ids` 推导出的清单为空，二者集合不等即被后端门禁拒绝；竞品对标页本不属于「能力勾选 + 插件勾选」体系（插件由 `run_agent_once` 的 benchmark 分支固定加载 reputation）。修复：前端只发送 `question` / `agent` / `analysis_type`，不再传 `capabilities` 与 `mcp_plugins`；并给 `benchmark.css|js` 加版本号避免浏览器缓存旧脚本，取证提示改为「通常 1–3 分钟」。验证：`resolve_mcp_plugin_ids([], None)` 返回 `[]` 不抛错；服务端已下发不含 `mcp_plugins` 的新脚本；端到端请求不再返回 400（进入实际取证阶段）。
+
 ## S8 方案：Phase 2 知识库爬虫 + Phase 3 事件触发自动化
 
 ### Phase 2 知识库常驻爬虫（独立排期，MVP 跑通后启动）
