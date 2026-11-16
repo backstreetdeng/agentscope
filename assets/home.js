@@ -3452,25 +3452,40 @@
       }
     }
 
+    function handlePanelClick(ev) {
+      if (ev.target.closest('[data-dr-toggle]')) {
+        ev.preventDefault();
+        const panel = utils.qs('#' + PANEL_ID);
+        if (panel) {
+          panel.hidden = !panel.hidden;
+          if (!panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      const example = ev.target.closest('[data-dr-example]');
+      if (example) {
+        const input = utils.qs('#deep-research-question');
+        if (input) input.value = example.dataset.drExample || '';
+        return;
+      }
+      if (ev.target.closest('#deep-research-run')) run();
+    }
+
     function init() {
-      utils.on(document, 'click', (ev) => {
-        if (ev.target.closest('[data-dr-toggle]')) {
-          ev.preventDefault();
-          const panel = utils.qs('#' + PANEL_ID);
-          if (panel) {
-            panel.hidden = !panel.hidden;
-            if (!panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-          return;
-        }
-        const example = ev.target.closest('[data-dr-example]');
-        if (example) {
-          const input = utils.qs('#deep-research-question');
-          if (input) input.value = example.dataset.drExample || '';
-          return;
-        }
-        if (ev.target.closest('#deep-research-run')) run();
-      });
+      // 仅直接绑定（单通道）。禁止再加 document 级委托：双通道会令同一次点击
+      // 触发两次 hidden 切换而相互抵消，表现为"点击无反应"（2026-11-16 已复现）。
+      const toggle = utils.qs('[data-dr-toggle]');
+      const runBtn = utils.qs('#deep-research-run');
+      if (toggle && !toggle.__drBound) { toggle.addEventListener('click', handlePanelClick); toggle.__drBound = true; }
+      if (runBtn && !runBtn.__drBound) { runBtn.addEventListener('click', run); runBtn.__drBound = true; }
+      const panel = utils.qs('#' + PANEL_ID);
+      if (panel && !panel.__drBound) {
+        panel.addEventListener('click', (ev) => {
+          const example = ev.target.closest('[data-dr-example]');
+          if (example) { const input = utils.qs('#deep-research-question'); if (input) input.value = example.dataset.drExample || ''; }
+        });
+        panel.__drBound = true;
+      }
     }
 
     return { init };

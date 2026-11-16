@@ -2153,6 +2153,9 @@ dl, dd { margin: 0; }
 
 /* 市场分析仅展示业务已接入的两项技能；历史模板、报告及数据底座不作为此入口的可用能力呈现。 */
 .analysis__skills-only > .analysis__skills-grid ~ * { display: none; }
+/* 深度调研工作台面板位于技能网格之后，需豁免上一行的“网格后隐藏”规则；
+   展开由 JS 切换 hidden 属性控制，收起时仍由 .deep-research-panel[hidden] 强制隐藏。 */
+.analysis__skills-only > .deep-research-panel { display: block; }
 .analysis__skills-grid { max-width: 960px; }
 .analysis__skill-card { min-height: 212px; }
 .analysis__skill-card .skill-catalog-card__head h3 { margin: 0; color: var(--text-primary); font-size: 16px; font-weight: 650; }
