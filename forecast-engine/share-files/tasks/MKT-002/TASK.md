@@ -39,3 +39,12 @@
 - 修复：① home.html 资源版本参数更新为 v=20261109；② home.js `setBusy(false)` 不再把运行状态覆盖回"待命"（内测真实运行时抓到的第二个 bug：完成态文案被 finally 覆盖）；③ 运行状态文案改业务语言。
 - 内测证据：真实运行链路 PASS（展开→chip 填充→运行→报告 Markdown 渲染→下载链接 /outputs/research/）；API 端到端 82s passed（run `skill-20261109-153541-e34fdea9`）；JS node --check 通过。代理浏览器自身缓存污染导致其误报"连接拒绝/旧版本"，已用本地直连复核排除。
 - 用户侧注意：浏览器需强制刷新一次（Ctrl+F5）加载 v=20261109 资源。
+
+## 内测修正二（2026-11-16，用户再次报告点击无反应——真根因）
+
+- 11-09 的"缓存旧 JS"判断不完整。chrome-devtools CDP 真实点击复现：按钮命中、事件触发，但面板仍隐藏。真根因有二：
+  1. **双通道双重触发**：11-16 之前同一元素既直接 addEventListener 又挂 document 冒泡委托，一次点击 handler 跑两遍，`panel.hidden` 切换两次相互抵消 → 净效果为零。修复：home.js DeepResearch.init() 改为仅单通道直接绑定（带 `__drBound` 防重绑），代码内注释明令禁止再加 document 级委托。
+  2. **CSS 隐藏规则误伤**：home.css `.analysis__skills-only > .analysis__skills-grid ~ * { display: none }` 把技能网格之后的全部兄弟元素强制隐藏，面板即使 hidden=false 也不可见。修复：其后新增 `.analysis__skills-only > .deep-research-panel { display: block }` 豁免（收起时仍由 `.deep-research-panel[hidden]{display:none!important}` 强制隐藏）。
+- 修复版本：home.js/home.css/home.html 资源参数 v=20261116c，提交 e4243db。
+- 内测证据（chrome-devtools 真实鼠标点击，非合成事件）：展开 hidden true→false（display block，高 265px）→ 再点收起 → chip 填充 → 运行 → 状态"完成 · 全部引用已核验"（未被覆盖）→ 报告渲染 → 下载链接 200（run `skill-20261116-150052-d3192521`）。
+- 经验：内测必须用真实输入事件（CDP trusted click）；合成 `el.click()` 走单通道时无法暴露双通道抵消类 bug。
