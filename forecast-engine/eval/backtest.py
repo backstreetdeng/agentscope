@@ -13,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from features.build_features import COLS  # noqa: E402
-from ingest.ingest import load_wide  # noqa: E402
+from ingest.ingest import SOURCE, load_wide  # noqa: E402
 from models.m1_baseline import m1_forecast  # noqa: E402
 from models.m2_lgbm_quantile import M2Quantile  # noqa: E402
 from reconcile.reconcile import reconcile  # noqa: E402
@@ -42,13 +42,13 @@ def m3_forecast_frame(m3, train, horizon):
     return fc
 
 
-def evaluate(verbose=True):
+def evaluate(verbose=True, include_m3=True):
     df = load_wide()
     n = len(df)
     start = max(24, n - N_ORIGINS - H + 1)
     origins = [i for i in range(start, n - H + 1)]
     models = ["m1", "m2", "m3", "ens"]
-    m3 = try_load_m3()
+    m3 = try_load_m3() if include_m3 else None
     if m3 is None:
         models = ["m1", "m2"]
     err = {(m, c): [] for m in models for c in COLS}
@@ -109,8 +109,23 @@ def evaluate(verbose=True):
         best = min(models, key=lambda m: np.mean(err[(m, "total")]))
         print("总量最优: %s (MAPE=%.2f%%)" % (
             name[best], 100 * np.mean(err[(best, "total")])))
-        print("注: 模拟占位数据，验证管道；真实数据替换后重跑。")
+        print("注: 数据来源 %s；结果供方法核验，不代表业务验收。" % SOURCE)
     return err, cover
+
+
+def summarize(err, cover):
+    """把回测误差压缩成页面可直接渲染的 JSON 结构。"""
+    models = [m for m in ("m1", "m2", "m3", "ens") if any(k[0] == m for k in err)]
+    series = list(COLS)
+    origins = len(err[(models[0], series[0])]) // H
+    return dict(
+        evaluation="rolling_origin_backtest", horizon=H, origins=origins,
+        series=series, models=models,
+        mape_pct={m: {c: round(100 * float(np.mean(err[(m, c)])), 2)
+                      for c in series} for m in models},
+        coverage_pct={m: {c: round(100 * float(np.mean(cover[(m, c)])), 1)
+                          for c in series if (m, c) in cover} for m in models},
+        note="MAPE 为逐点相对误差均值；M1 季节基线不含预测区间，不参与覆盖率比较。")
 
 
 if __name__ == "__main__":

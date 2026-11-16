@@ -46,6 +46,11 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
             data['assumption_persisted_to_source'] = False
     elif name == 'explain_forecast':
         data = tools.explain_forecast(**arguments)
+    elif name == 'run_backtest':
+        backtest = importlib.import_module('eval.backtest')
+        err, cover = backtest.evaluate(verbose=False, include_m3=bool(arguments.get('include_m3')))
+        data = backtest.summarize(err, cover)
+        data['scenario'] = 'history_backtest'
     else:
         raise ValueError('Unsupported forecast tool')
     data.setdefault('model_version', pipeline.MODEL_VERSION)
