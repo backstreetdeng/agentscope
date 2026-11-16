@@ -68,8 +68,9 @@ python data/build_retail_from_workbook.py   # 31省份合计×四类动力 -> �
    `share-files/月度销量-省份.xlsx` 31 省×四类动力合计的真实零售（2012-01~2026-09，177 月），
    由 `data/build_retail_from_workbook.py` 生成；来源与状态写
    `data/retail_monthly.meta.json`（当前 `PROVINCE_WORKBOOK_V1`、`real_unvalidated`），
-   `ingest.py` 据此标注，不再写死。分省入库 `ingest/ingest_province.py` 仍读模拟
-   `data/province_monthly.csv`，分省表未入真实数据；
+   `ingest.py` 据此标注，不再写死。分省入库 `ingest/ingest_province.py` 已改为优先读
+   `data/province_monthly_real.csv`（由 `data/build_province_from_workbook.py` 从同一
+   工作簿按省展开，31 省 × 177 月），meta 缺失时才回退模拟占位 `province_monthly.csv`；
 3. **W5-W7 待做**：Chronos-2 基础模型进集成 / 分省维度（份额法）/
    数据采集 Agent 定时任务 / 自动月度回测记分卡；
 4. 事件系数（events.csv）目前来自调研假设，正式使用前应由分析师评审并补 evidence_url；
@@ -83,7 +84,8 @@ python data/build_retail_from_workbook.py   # 31省份合计×四类动力 -> �
 ## 分省维度（V2，已交付）
 
 ```bash
-python data/make_province_sample.py   # 分省模拟数据（31省，占位）
+python data/make_province_sample.py   # 分省模拟数据（31省，占位；真实数据存在时不使用）
+python data/build_province_from_workbook.py  # 分省真实数据（31省×四类动力，2012-01 起）
 python ingest/ingest_province.py      # 分省入库（校验：分省加总=全国）
 python eval/backtest_province.py      # 份额法回测
 python run_province.py                # 2027分省预测（三情景）
@@ -91,8 +93,9 @@ python run_province.py                # 2027分省预测（三情景）
 
 - **方法**：省份份额（滚动12月均值×阻尼趋势）× 全国预测 —— 精度路由，
   把总量层精度传导到每个省，分省加总恒等于全国；
-- **回测**（模拟数据）：全省平均 MAPE **3.58%** vs 省级naive直接预测 7.27%，
-  大/中/小省精度几乎一致（3.5~3.7%），验证份额法对小省的价值；
+- **回测**（真实数据待验收，最近 6 个月，h=1）：全省平均 MAPE **7.27%** vs
+  省级季节基线 29.39%；大省 4.06%、中部 7.65%、小省 8.97%（广东 3.94%）。
+  样本仅 6 个月，且分省数据尚未通过业务验收，不得单独对外引用；
 - 输出：`outputs/province_forecast_{base,bull,bear}.csv`
 
 ## 真实数据采集结论（2026-10-26 调研）

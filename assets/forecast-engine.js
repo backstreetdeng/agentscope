@@ -130,10 +130,10 @@
       const active = button.dataset.nfMode === modeName;
       button.classList.toggle('is-active', active); button.setAttribute('aria-selected', String(active));
     });
-    const fields = { chronos: ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff', 'chronos-horizon'], 'chronos-backtest': ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff'], forecast: ['scenario'], 'engine-backtest': [], scenario: ['event', 'mult'], indicator: ['powertrain', 'range'], explain: ['scenario', 'powertrain', 'month'] }[modeName];
+    const fields = { chronos: ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff', 'chronos-horizon'], 'chronos-backtest': ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff'], forecast: ['scenario'], 'engine-backtest': [], 'province-backtest': [], scenario: ['event', 'mult'], indicator: ['powertrain', 'range'], explain: ['scenario', 'powertrain', 'month'] }[modeName];
     document.querySelectorAll('[data-nf-field]').forEach((field) => { field.hidden = !fields.includes(field.dataset.nfField); });
-    text('nf-mode-description', { chronos: '选择范围，用历史零售数据生成未来月度预测区间。', 'chronos-backtest': '使用滚动历史切分，检查预测误差与月度区间覆盖。', forecast: '选择一种情景，运行引擎的总量与动力结构预测。', 'engine-backtest': '用当前入库数据滚动回测引擎的 M1 季节基线与 M2 分位数模型，检查误差与区间覆盖。', scenario: '改变单项事件假设，与基准情景比较；其他假设保持一致。', indicator: '查询当前输入版本中的历史零售数据。', explain: '查看上一次预测任务的模型、数据截止和事件修正链。' }[modeName]);
-    text('nf-run', { chronos: '运行预测 →', 'chronos-backtest': '运行历史回测 →', forecast: '运行预测 →', 'engine-backtest': '运行引擎回测 →', scenario: '重算这个假设 →', indicator: '查询指标 →', explain: '查看预测依据 →' }[modeName]);
+    text('nf-mode-description', { chronos: '选择范围，用历史零售数据生成未来月度预测区间。', 'chronos-backtest': '使用滚动历史切分，检查预测误差与月度区间覆盖。', forecast: '选择一种情景，运行引擎的总量与动力结构预测。', 'engine-backtest': '用当前入库数据滚动回测引擎的 M1 季节基线与 M2 分位数模型，检查误差与区间覆盖。', 'province-backtest': '用 31 省入库数据回测份额法：省份额乘以全国实际值，对比省级季节基线，并按省规模分层查看误差。', scenario: '改变单项事件假设，与基准情景比较；其他假设保持一致。', indicator: '查询当前输入版本中的历史零售数据。', explain: '查看上一次预测任务的模型、数据截止和事件修正链。' }[modeName]);
+    text('nf-run', { chronos: '运行预测 →', 'chronos-backtest': '运行历史回测 →', forecast: '运行预测 →', 'engine-backtest': '运行引擎回测 →', 'province-backtest': '运行分省回测 →', scenario: '重算这个假设 →', indicator: '查询指标 →', explain: '查看预测依据 →' }[modeName]);
     $('nf-comparison').hidden = true; $('nf-comparison').replaceChildren();
     refreshCompareHint();
     const current = modeName.startsWith('chronos') ? state.chronos : state.engine;
@@ -197,6 +197,20 @@
     $('nf-metrics').innerHTML = `<div class="nf-metric"><p>M2 总量 MAPE</p><strong>${pct(data.mape_pct?.m2?.total)}</strong><span>M1 季节基线 ${pct(data.mape_pct?.m1?.total)}</span></div><div class="nf-metric"><p>总量区间覆盖 · M2</p><strong>${coverPct(data.coverage_pct?.m2?.total)}</strong><span>${number(data.origins)} 个起点 × ${number(data.horizon)} 个月</span></div>`;
     $('nf-result-table').innerHTML = '<table><caption class="sr-only">引擎回测各序列 MAPE</caption><thead><tr><th>序列</th>' + models.map((m) => `<th>${esc(modelLabel[m] || m)}</th>`).join('') + '</tr></thead><tbody>' + data.series.map((c) => `<tr><td>${esc(names[c] || c)}</td>` + models.map((m) => `<td>${pct(data.mape_pct?.[m]?.[c])}</td>`).join('') + '</tr>').join('') + '</tbody></table>' + models.filter((m) => m !== 'm1').map((m) => `<p class="nf-hint">${esc(modelLabel[m] || m)} 总量 P10–P90 覆盖率：${coverPct(data.coverage_pct?.[m]?.total)}</p>`).join('') + `<p class="nf-hint">${esc(data.note)}</p>`;
     text('nf-evidence-text', `数据来源：${data.source}（${data.data_status}）\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n回测协议：最近 ${data.origins} 个滚动起点，逐月评估前 ${data.horizon} 个月\n输入版本：${data.input_sha256}\n任务：${job.run_id}\n说明：M1/M2 使用同一份入库数据；回测覆盖年度区间的方法限制，不替代业务验收。`);
+  }
+
+  function renderProvinceBacktest(job) {
+    const data = job.data; state.result = job;
+    clearAssistant(); resetProvinceSplit();
+    const pct = (v) => Number.isFinite(v) ? number(v, 2) + '%' : '—';
+    const tiers = data.tier_summary || [], big = tiers.find((row) => row.tier.startsWith('大省'));
+    $('nf-empty').hidden = true; $('nf-result-content').hidden = false; $('nf-download').disabled = false;
+    $('nf-intervals').replaceChildren(); $('nf-decision').hidden = false;
+    text('nf-decision', '分省回测只检验份额法能否把全国总量精度传导到省份；分层误差供内部方法比较，不代表分省业务精度，也不改变任何省份的模型选择。');
+    text('nf-result-meta', `分省份额法回测 · ${number(data.provinces)} 省 · 最近 ${number(data.origins)} 个月 · 1 月步长 · 零售 · 数据截止 ${data.data_cutoff} · ${data.data_status === 'synthetic' ? '模拟数据' : '真实数据待验收'}`);
+    $('nf-metrics').innerHTML = `<div class="nf-metric"><p>全省平均 MAPE · 份额法</p><strong>${pct(data.overall?.share_mape_pct)}</strong><span>省级季节基线 ${pct(data.overall?.naive_mape_pct)}</span></div><div class="nf-metric"><p>大省 MAPE · 份额法</p><strong>${pct(big?.share_mape_pct)}</strong><span>大省指份额 ≥ 5%</span></div>`;
+    $('nf-result-table').innerHTML = '<table><caption class="sr-only">分省回测分层误差</caption><thead><tr><th>层级</th><th>省数</th><th>份额法 MAPE</th><th>省级季节基线 MAPE</th></tr></thead><tbody>' + tiers.map((row) => `<tr><td>${esc(row.tier)}</td><td>${number(row.provinces)}</td><td>${pct(row.share_mape_pct)}</td><td>${pct(row.naive_mape_pct)}</td></tr>`).join('') + '</tbody></table><details class="nf-evidence"><summary>查看各省明细</summary><table><thead><tr><th>省份</th><th>层级</th><th>份额法 MAPE</th><th>省级季节基线 MAPE</th></tr></thead><tbody>' + (data.rows || []).map((row) => `<tr><td>${esc(row.province)}</td><td>${esc(row.tier)}</td><td>${pct(row.share_mape_pct)}</td><td>${pct(row.naive_mape_pct)}</td></tr>`).join('') + '</tbody></table></details><p class="nf-hint">' + esc(data.note) + '</p>';
+    text('nf-evidence-text', `分省数据来源：${data.province_source}\n全国数据来源：${data.source}（${data.data_status}）\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n回测协议：最近 ${data.origins} 个月，逐省 1 月步长；份额法为滚动 12 月份额 × 全国实际值\n分省输入版本：${data.province_input_sha256}\n任务：${job.run_id}\n说明：分省加总恒等于全国；误差只反映本样本，不替代业务验收。`);
   }
 
   function renderChronos(job) {
@@ -286,6 +300,26 @@
         }
         if (job.status !== 'completed') throw new Error(job.message || '回测没有完成。');
         renderBacktest(job); setState('回测结果已生成', '滚动起点回测完成；仅供内部方法核验。');
+      } catch (error) { setState('本次操作未完成', error.message, true); }
+      finally { controls(false); }
+      return;
+    }
+    if (selected === 'province-backtest') {
+      state.result = null; clearAssistant(); resetProvinceSplit();
+      $('nf-comparison').hidden = true; $('nf-comparison').replaceChildren();
+      $('nf-empty').hidden = false; $('nf-result-content').hidden = true; $('nf-download').disabled = true;
+      controls(true); setState('正在提交', '分省回测只读取当前入库数据，不调用大语言模型。');
+      try {
+        let job = await request('/api/forecast-engine/province-backtest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const started = Date.now();
+        while (job.status === 'running') {
+          setState('分省回测中', `已用时 ${Math.floor((Date.now() - started) / 1000)} 秒；31 省份额法与省级季节基线。`);
+          if (Date.now() - started > 360000) throw new Error('等待超时，后台回执已保留。');
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          job = await request('/api/forecast-engine/province-backtest?run_id=' + encodeURIComponent(job.run_id));
+        }
+        if (job.status !== 'completed') throw new Error(job.message || '分省回测没有完成。');
+        renderProvinceBacktest(job); setState('分省回测结果已生成', '份额法与省级基线对比完成；仅供内部方法核验。');
       } catch (error) { setState('本次操作未完成', error.message, true); }
       finally { controls(false); }
       return;

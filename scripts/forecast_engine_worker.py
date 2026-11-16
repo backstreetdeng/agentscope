@@ -51,6 +51,16 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
         err, cover = backtest.evaluate(verbose=False, include_m3=bool(arguments.get('include_m3')))
         data = backtest.summarize(err, cover)
         data['scenario'] = 'history_backtest'
+    elif name == 'run_province_backtest':
+        province = importlib.import_module('ingest.ingest_province')
+        frame = pd.read_csv(province.DATA)
+        province.ingest_province(frame)
+        province.validate_vs_national(frame)
+        backtest_province = importlib.import_module('eval.backtest_province')
+        data = backtest_province.summarize(backtest_province.evaluate(verbose=False))
+        data['province_source'] = province.SOURCE
+        data['province_input_sha256'] = hashlib.sha256(Path(province.DATA).read_bytes()).hexdigest()
+        data['scenario'] = 'history_backtest'
     else:
         raise ValueError('Unsupported forecast tool')
     data.setdefault('model_version', pipeline.MODEL_VERSION)
@@ -59,7 +69,7 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
     data['source'] = ingest.SOURCE
     data['metric'] = 'retail'
     data['unit'] = '辆'
-    data['data_status'] = 'synthetic' if 'SAMPLE' in ingest.SOURCE.upper() or 'PLACEHOLDER' in ingest.SOURCE.upper() else 'real_unvalidated'
+    data.setdefault('data_status', 'synthetic' if 'SAMPLE' in ingest.SOURCE.upper() or 'PLACEHOLDER' in ingest.SOURCE.upper() else 'real_unvalidated')
     # Formal release needs separately reviewed real-data acceptance; changing SOURCE is insufficient.
     data['external_citation_allowed'] = False
     data['input_sha256'] = hashlib.sha256((engine/'data/retail_monthly.csv').read_bytes()).hexdigest()

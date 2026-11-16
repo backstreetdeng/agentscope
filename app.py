@@ -1323,7 +1323,7 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                     from integrations.province_forecast import province_shares
                     national = parse_qs(parsed.query).get('national_p50', [''])[0]
                     self._send_json(province_shares(int(national) if national else None))
-                elif request_path == '/api/forecast-engine/engine-backtest':
+                elif request_path in {'/api/forecast-engine/engine-backtest', '/api/forecast-engine/province-backtest'}:
                     from integrations.engine_backtest import get as get_backtest
                     self._send_json(get_backtest(parse_qs(parsed.query).get('run_id', [''])[0]))
                 elif request_path == '/api/forecast-engine/jobs': self._send_json(FORECAST_WEB_JOBS.get(parse_qs(parsed.query).get('run_id',[''])[0]))
@@ -1754,6 +1754,12 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
             from integrations.engine_backtest import start as start_backtest
             try:
                 self._send_json(start_backtest(), status=202)
+            except (ValueError, OSError) as exc: self._send_json({'error': str(exc)}, status=400)
+            return
+        if parsed.path == '/api/forecast-engine/province-backtest':
+            from integrations.engine_backtest import start_province
+            try:
+                self._send_json(start_province(), status=202)
             except (ValueError, OSError) as exc: self._send_json({'error': str(exc)}, status=400)
             return
         if parsed.path == '/api/forecast-engine/jobs':

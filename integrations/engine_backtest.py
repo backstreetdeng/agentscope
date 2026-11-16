@@ -1,4 +1,4 @@
-"""Web-only engine backtest (M1 季节基线 / M2 LightGBM 分位数)。
+"""Web-only engine backtests: national M1/M2 and province share method.
 
 与预测助手工具契约分离：不新增 LLM 工具名，也不改变 SYSTEM_PROMPT 的 schema。
 回测在任务私有的引擎副本内重灌数据后执行，不写源库。
@@ -15,20 +15,29 @@ from threading import Lock, Thread
 from integrations.forecast_engine_runtime import PROJECT, ForecastEngineSession
 
 ARGS = {"horizon": 6, "include_m3": False}
+PROVINCE_ARGS = {}
 _JOBS = {}
 _LOCK = Lock()
 
 
 def start():
+    return _start("run_backtest", ARGS, "引擎回测正在执行")
+
+
+def start_province():
+    return _start("run_province_backtest", PROVINCE_ARGS, "分省回测正在执行")
+
+
+def _start(tool, arguments, message):
     session = ForecastEngineSession()
     session.prepare()
-    job = dict(run_id=session.run_id, status="running", tool="run_backtest",
-               arguments=dict(ARGS), message="引擎回测正在执行",
+    job = dict(run_id=session.run_id, status="running", tool=tool,
+               arguments=dict(arguments), message=message,
                created_at=datetime.now().astimezone().isoformat(), model_used=False)
     with _LOCK:
         _JOBS[session.run_id] = job
     _save(session, job)
-    Thread(target=_work, args=(session,), daemon=True, name=session.run_id).start()
+    Thread(target=_work, args=(session, tool, arguments), daemon=True, name=session.run_id).start()
     return dict(job)
 
 
@@ -47,10 +56,10 @@ def get(run_id):
     return job
 
 
-def _work(session):
+def _work(session, tool, arguments):
     try:
         request = session.root / "backtest-request.json"
-        request.write_text(json.dumps({"name": "run_backtest", "arguments": dict(ARGS)},
+        request.write_text(json.dumps({"name": tool, "arguments": dict(arguments)},
                                       ensure_ascii=False), encoding="utf-8")
         env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
                    HF_HUB_OFFLINE="1", OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
