@@ -55,8 +55,8 @@ python data/build_retail_from_workbook.py   # 31省份合计×四类动力 -> �
 
 ## 验收标准（对齐方案）
 
-- 全国月度总量回测 MAPE ≤ 10%（M2，h=1..6）—— 实测 6.65% ✅
-- P10-P90 区间覆盖率 80% ± 10 —— 实测 86.1% ✅（conformal带宽校准）
+- 全国月度总量回测 MAPE ≤ 10%（M2，h=1..6）—— 模拟占位数据下 6.65%（真实数据结论见已知问题 5，两者不可比）
+- P10-P90 区间覆盖率 80% ± 10 —— 模拟占位数据下 86.1%（conformal带宽校准）
 - 动力份额和 = 100%（对账保证）—— 恒等式入库+对账双重保证 ✅
 - 每个预测可解释：数据截止日 / 模型版本 / 事件修正链 —— explain工具 ✅
 
@@ -64,12 +64,21 @@ python data/build_retail_from_workbook.py   # 31省份合计×四类动力 -> �
 
 1. **年度区间偏宽**：annual P10/P90 目前=月度区间直接加总（完全相关假设），
    后续改为相关性折中（sum 与 sqrt-sum 之间）；
-2. **真实数据替换**：把乘联会真实月度零售按 `ym,total,bev,phev,hev,ice`
-   列结构写入 `data/retail_monthly.csv`，SOURCE 改为 `CPCA_RETAIL_V1`，
-   重跑 ingest -> backtest -> run_forecast 即可，无需改代码；
+2. **真实数据替换（已完成，2026-11-16）**：`data/retail_monthly.csv` 已改为
+   `share-files/月度销量-省份.xlsx` 31 省×四类动力合计的真实零售（2012-01~2026-09，177 月），
+   由 `data/build_retail_from_workbook.py` 生成；来源与状态写
+   `data/retail_monthly.meta.json`（当前 `PROVINCE_WORKBOOK_V1`、`real_unvalidated`），
+   `ingest.py` 据此标注，不再写死。分省入库 `ingest/ingest_province.py` 仍读模拟
+   `data/province_monthly.csv`，分省表未入真实数据；
 3. **W5-W7 待做**：Chronos-2 基础模型进集成 / 分省维度（份额法）/
    数据采集 Agent 定时任务 / 自动月度回测记分卡；
-4. 事件系数（events.csv）目前来自调研假设，正式使用前应由分析师评审并补 evidence_url。
+4. 事件系数（events.csv）目前来自调研假设，正式使用前应由分析师评审并补 evidence_url；
+5. **真实数据回测结论（2026-11-16，引擎 M1/M2，12 起点 × h=1..6）**：
+   总量 MAPE 为 M1 季节基线 **17.09%**、M2 分位数模型 **18.46%**，
+   M2 未优于 M1（纯电 19.94% vs 14.48%、插混 33.49% vs 23.54%、
+   普混 15.35% vs 17.18%、燃油 31.83% vs 33.91%）；M2 总量 P10–P90 覆盖率 98.6%。
+   **验收标准里的 6.65% 与 86.1% 均来自模拟占位数据，与真实数据不可比，不得对外引用。**
+   模型选择策略与年度区间口径均待业务确认，页面只并列展示、不自动选优。
 
 ## 分省维度（V2，已交付）
 
