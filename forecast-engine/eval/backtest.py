@@ -42,11 +42,13 @@ def m3_forecast_frame(m3, train, horizon):
     return fc
 
 
-def evaluate(verbose=True, include_m3=True):
+def evaluate(verbose=True, include_m3=True, horizon=H, origins=N_ORIGINS, records=None):
     df = load_wide()
     n = len(df)
-    start = max(24, n - N_ORIGINS - H + 1)
-    origins = [i for i in range(start, n - H + 1)]
+    start = max(24, n - origins - horizon + 1)
+    idx = [i for i in range(start, n - horizon + 1)]
+    if not idx:
+        raise ValueError("历史长度 %d 不足以执行 %d 个起点、%d 个月回测" % (n, origins, horizon))
     models = ["m1", "m2", "m3", "ens"]
     m3 = try_load_m3() if include_m3 else None
     if m3 is None:
@@ -56,21 +58,32 @@ def evaluate(verbose=True, include_m3=True):
     abs_err = {(m, c): 0.0 for m in models for c in COLS}
     abs_actual = {(m, c): 0.0 for m in models for c in COLS}
 
-    def _accumulate(model, c, pred_values, actual_values):
+    def _accumulate(model, c, pred_values, actual_values, p10=None, p90=None, origin=None):
         e = np.abs(pred_values - actual_values)
         err[(model, c)].extend(list(e / actual_values))
         abs_err[(model, c)] += float(e.sum())
         abs_actual[(model, c)] += float(actual_values.sum())
+        if records is not None:
+            for j, value in enumerate(actual_values):
+                row = {"model": model, "powertrain": c, "origin": origin,
+                       "month": targets[j], "horizon": j + 1,
+                       "actual": float(value), "p50": float(pred_values[j])}
+                if p10 is not None:
+                    row["p10"], row["p90"] = float(p10[j]), float(p90[j])
+                records.append(row)
 
-    for i in origins:
-        train, horizon = df.iloc[:i], list(df.index[i:i + H])
-        actual = df.loc[horizon]
+    for i in idx:
+        train, targets = df.iloc[:i], list(df.index[i:i + horizon])
+        origin = df.index[i - 1]
+        actual = df.loc[targets]
         for c in COLS:
-            _accumulate("m1", c, m1_forecast(train, horizon, c), actual[c].values)
-        fc2 = M2Quantile().fit(train).predict(train, horizon)
+            _accumulate("m1", c, m1_forecast(train, targets, c), actual[c].values,
+                        origin=origin)
+        fc2 = M2Quantile().fit(train).predict(train, targets)
         fc2, _ = reconcile(fc2)
         for c in COLS:
-            _accumulate("m2", c, fc2[(c, 0.5)].values, actual[c].values)
+            _accumulate("m2", c, fc2[(c, 0.5)].values, actual[c].values,
+                        fc2[(c, 0.1)].values, fc2[(c, 0.9)].values, origin)
             cover[("m2", c)] += list(
                 (actual[c].values >= fc2[(c, 0.1)].values)
                 & (actual[c].values <= fc2[(c, 0.9)].values))
@@ -80,11 +93,13 @@ def evaluate(verbose=True, include_m3=True):
             fce = (fc2 + fc3) / 2.0
             fce, _ = reconcile(fce)
             for c in COLS:
-                _accumulate("m3", c, fc3[(c, 0.5)].values, actual[c].values)
+                _accumulate("m3", c, fc3[(c, 0.5)].values, actual[c].values,
+                            fc3[(c, 0.1)].values, fc3[(c, 0.9)].values, origin)
                 cover[("m3", c)] += list(
                     (actual[c].values >= fc3[(c, 0.1)].values)
                     & (actual[c].values <= fc3[(c, 0.9)].values))
-                _accumulate("ens", c, fce[(c, 0.5)].values, actual[c].values)
+                _accumulate("ens", c, fce[(c, 0.5)].values, actual[c].values,
+                            fce[(c, 0.1)].values, fce[(c, 0.9)].values, origin)
                 cover[("ens", c)] += list(
                     (actual[c].values >= fce[(c, 0.1)].values)
                     & (actual[c].values <= fce[(c, 0.9)].values))
@@ -98,7 +113,7 @@ def evaluate(verbose=True, include_m3=True):
         name = {"m1": "M1季节naive", "m2": "M2 LightGBM", "m3": "M3 Chronos",
                 "ens": "M2+M3集成"}
         print("=" * 82)
-        print("滚动起点回测：origins=%d, horizon=%d月, 逐月评估" % (len(origins), H))
+        print("滚动起点回测：origins=%d, horizon=%d月, 逐月评估" % (len(idx), horizon))
         if m3 is not None:
             print("M3模型: %s" % m3.model_name)
         print("=" * 82)

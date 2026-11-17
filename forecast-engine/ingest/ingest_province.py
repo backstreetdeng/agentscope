@@ -63,10 +63,11 @@ def ingest_province(df, source=SOURCE, source_url=SOURCE_URL):
 
 
 def validate_vs_national(df):
+    from ingest.ingest import SOURCE as NATIONAL_SOURCE
     conn = init_db()
     nat = pd.read_sql_query(
         "SELECT ym, value FROM indicators WHERE series_id='retail.total' "
-        "AND province='national'", conn)
+        "AND province='national' AND source=?", conn, params=(NATIONAL_SOURCE,))
     conn.close()
     nat = nat.set_index("ym")["value"]
     psum = df.groupby("ym")[["bev", "phev", "hev", "ice"]].sum().sum(axis=1)
