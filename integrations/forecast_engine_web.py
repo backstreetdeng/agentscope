@@ -24,7 +24,9 @@ def status():
     return dict(available=True,data_status='synthetic' if synthetic else 'real_unvalidated',source=source,
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
                 external_citation_allowed=False,events=[dict(event_id=e['event_id'],label=e.get('note') or e['event_id'],
-                    mult_base=float(e['mult_base']),scope=e['scope']) for e in events],
+                    mult_base=float(e['mult_base']),scope=e['scope'],
+                    review_status='reviewed' if str(e.get('evidence_url') or '').strip() else 'unreviewed',
+                    evidence_url=e.get('evidence_url') or '') for e in events],
                 default_model=config['providers']['deepseek_flash']['model'],complex_model=config['providers']['deepseek_pro']['model'])
 
 

@@ -469,7 +469,7 @@
       $('nf-download').addEventListener('click', () => { if (!state.result) return; const url = URL.createObjectURL(new Blob([JSON.stringify(state.result, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = '新版市场预测-内部核验-' + state.result.run_id + '.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
       const data = await request('/api/forecast-engine/status'); state.engine = data; state.events = data.events;
       text('nf-engine-status', '数学引擎已就绪'); $('nf-end').value = data.data_cutoff;
-      $('nf-event').innerHTML = data.events.map((item) => `<option value="${esc(item.event_id)}">${esc(item.label)}</option>`).join('');
+      $('nf-event').innerHTML = data.events.map((item) => `<option value="${esc(item.event_id)}">${esc(item.review_status === 'unreviewed' ? `未评审 · ${item.label}` : item.label)}</option>`).join('');
       if (data.events[0]) $('nf-mult').value = data.events[0].mult_base;
       try {
         const chronos = await request('/api/forecast-engine/chronos-status'); state.chronos = chronos;

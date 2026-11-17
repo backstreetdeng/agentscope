@@ -95,7 +95,7 @@ def run_pipeline(scenario="base", events_override=None, end_ym=None, save=True):
         fc = (fc + fc3) / 2.0
     fc, _ = reconcile(fc)
     events = events_override if events_override is not None else load_events(EVENTS_PATH)
-    fc, log = apply_events(fc, events, scenario)
+    fc, log = apply_events(fc, events, scenario, include_unreviewed=events_override is not None)
 
     if save:
         os.makedirs(OUT_DIR, exist_ok=True)
