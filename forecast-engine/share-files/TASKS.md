@@ -16,7 +16,7 @@
 | CHRONOS-002 | 第一阶段功能开发及技术验证已归档；真实数据回测参考门槛未达，业务精度和用户验收未完成 | 保留历史记录和遗留问题，业务验收按后续安排继续 | [TASK.md](tasks/CHRONOS-002/TASK.md) |
 | CHRONOS-003 | 第一阶段技术验证收口（2026-11-17）；SARIMAX 与油价试验结论已记录，真实业务精度未验收 | 不再承接新开发；剩余口径决策转 CHRONOS-006，历史记录与证据保留 | [TASK.md](tasks/CHRONOS-003/TASK.md) |
 | CHRONOS-004 | 市场预测工程加固（阶段 1）：source 过滤、目标年参数化、WAPE、回测记分卡、事件评审、口径标签；已完成 T001–T006（待独立复核） | 提交 T001 `1efbeb1` / T002 `253e395` / T003 `14a8db3` / T004 `858a3e9` / T005 `e5d48e4` / T006 `2724c8e`；下一步转 CHRONOS-005 T001 | [TASK.md](tasks/CHRONOS-004/TASK.md) |
-| CHRONOS-005 | 分省×动力数据接入与回测（阶段 0/2）：T001 验收脚本可立即开工，数据接入待业务七列文件 | 先做 T001；文件到位后 T002–T006 | [TASK.md](tasks/CHRONOS-005/TASK.md) |
+| CHRONOS-005 | 分省×动力数据接入与回测（阶段 0/2）：T001 七列验收脚本已完成，数据接入待业务七列文件 | T001 已交付；下一步等业务文件到位后 T002 → T006 | [TASK.md](tasks/CHRONOS-005/TASK.md) |
 | CHRONOS-006 | 口径决策与业务交付（阶段 3/4）：年度区间 A/B/C、广东插混、增程、批发、point-in-time；待业务决策 | 先做 D001/D002 量化对比，再出决策记录与交付包 | [TASK.md](tasks/CHRONOS-006/TASK.md) |
 | MKT-001 | 竞品对标能力（市场板块新增）；**已接入**（skill-integration-standard 12 项全部满足：S0–S8 完成，引擎/数据工具/规则库/agent+API+页面/skill runtime 隔离运行+run_id 恢复+回放/独立验收全部落地；双引擎共存冒烟 + 真实模型执行验收 PASS；月报 git 零改动已核查） | 已完成 | [TASK.md](tasks/MKT-001/TASK.md) |
 | MKT-002 | 深度调研能力（deep-research Skill，2026-11-06 用户确认立项）：确定性编排（模型仅 2 次受限调用，代码取证+引用清理+独立验收），双源搜索 any_search→tavily，端到端 78s/103s 验收 passed，单测 12/12，技能页+工作区入口已接 | 已交付（遗留 L01–L04 见 TASK.md） | [TASK.md](tasks/MKT-002/TASK.md) |
