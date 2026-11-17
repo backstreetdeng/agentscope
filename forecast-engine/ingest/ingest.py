@@ -63,18 +63,54 @@ def ingest(df, source=SOURCE, source_url=SOURCE_URL):
     return len(rows)
 
 
-def load_wide():
-    """从库读取宽表（每 series/ym 取最新 collected_at）。"""
+def select_source(df, source=None):
+    """按 source 过滤，并对同一 series/ym 只保留最新 collected_at。
+
+    source 为空时要求库内只有一个数据源，否则报错，避免真实与模拟行混读。
+    """
+    if df.empty:
+        raise ValueError("indicators 无零售数据")
+    if source is None:
+        sources = sorted(str(s) for s in df["source"].dropna().unique())
+        if len(sources) != 1:
+            raise ValueError("存在多个数据源 %s，请显式指定 source" % sources)
+        source = sources[0]
+    picked = df[df["source"] == source].copy()
+    if picked.empty:
+        raise ValueError("数据源 %s 无零售数据" % source)
+    picked = picked.sort_values("collected_at", na_position="first")
+    picked = picked.drop_duplicates(["series_id", "ym"], keep="last")
+    return picked, source
+
+
+def _load_selected(source):
     conn = init_db()
-    df = pd.read_sql_query(
-        "SELECT series_id, ym, value FROM indicators "
-        "WHERE metric='retail' AND province='national'", conn)
-    conn.close()
-    df = df.sort_values("collected_at") if "collected_at" in df.columns else df
+    try:
+        df = pd.read_sql_query(
+            "SELECT series_id, ym, value, source, collected_at FROM indicators "
+            "WHERE metric='retail' AND province='national'", conn)
+    finally:
+        conn.close()
+    return select_source(df, source)
+
+
+def load_wide(source=SOURCE):
+    """从库读取宽表：只取指定数据源，每 series/ym 取最新 collected_at。"""
+    df, _ = _load_selected(source)
     wide = df.pivot(index="ym", columns="series_id", values="value")
     wide.columns = [c.split(".")[1] for c in wide.columns]
     wide = wide[[c for c in ["total", "bev", "phev", "hev", "ice"] if c in wide.columns]]
     return wide.sort_index()
+
+
+def data_version(source=SOURCE):
+    """返回当前读取的数据源、截止月与源指纹，供回测/预测回执引用。"""
+    df, used = _load_selected(source)
+    return {
+        "source": used,
+        "data_cutoff": str(df["ym"].max()),
+        "source_sha256": _META.get("workbook_sha256") if used == SOURCE else None,
+    }
 
 
 def main():

@@ -13,7 +13,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from features.build_features import COLS  # noqa: E402
-from ingest.ingest import SOURCE, load_wide  # noqa: E402
+from ingest.ingest import SOURCE, data_version, load_wide  # noqa: E402
 from models.m1_baseline import m1_forecast  # noqa: E402
 from models.m2_lgbm_quantile import M2Quantile  # noqa: E402
 from reconcile.reconcile import reconcile  # noqa: E402
@@ -118,9 +118,12 @@ def summarize(err, cover):
     models = [m for m in ("m1", "m2", "m3", "ens") if any(k[0] == m for k in err)]
     series = list(COLS)
     origins = len(err[(models[0], series[0])]) // H
+    version = data_version()
     return dict(
         evaluation="rolling_origin_backtest", horizon=H, origins=origins,
         series=series, models=models,
+        source=version["source"], data_cutoff=version["data_cutoff"],
+        source_sha256=version["source_sha256"],
         mape_pct={m: {c: round(100 * float(np.mean(err[(m, c)])), 2)
                       for c in series} for m in models},
         coverage_pct={m: {c: round(100 * float(np.mean(cover[(m, c)])), 1)
