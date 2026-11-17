@@ -53,18 +53,24 @@ def evaluate(verbose=True, include_m3=True):
         models = ["m1", "m2"]
     err = {(m, c): [] for m in models for c in COLS}
     cover = {(m, c): [] for m in models if m != "m1" for c in COLS}
+    abs_err = {(m, c): 0.0 for m in models for c in COLS}
+    abs_actual = {(m, c): 0.0 for m in models for c in COLS}
+
+    def _accumulate(model, c, pred_values, actual_values):
+        e = np.abs(pred_values - actual_values)
+        err[(model, c)].extend(list(e / actual_values))
+        abs_err[(model, c)] += float(e.sum())
+        abs_actual[(model, c)] += float(actual_values.sum())
 
     for i in origins:
         train, horizon = df.iloc[:i], list(df.index[i:i + H])
         actual = df.loc[horizon]
         for c in COLS:
-            pred = m1_forecast(train, horizon, c)
-            err[("m1", c)] += list(np.abs(pred - actual[c].values) / actual[c].values)
+            _accumulate("m1", c, m1_forecast(train, horizon, c), actual[c].values)
         fc2 = M2Quantile().fit(train).predict(train, horizon)
         fc2, _ = reconcile(fc2)
         for c in COLS:
-            err[("m2", c)] += list(np.abs(fc2[(c, 0.5)].values - actual[c].values)
-                                   / actual[c].values)
+            _accumulate("m2", c, fc2[(c, 0.5)].values, actual[c].values)
             cover[("m2", c)] += list(
                 (actual[c].values >= fc2[(c, 0.1)].values)
                 & (actual[c].values <= fc2[(c, 0.9)].values))
@@ -74,16 +80,19 @@ def evaluate(verbose=True, include_m3=True):
             fce = (fc2 + fc3) / 2.0
             fce, _ = reconcile(fce)
             for c in COLS:
-                err[("m3", c)] += list(np.abs(fc3[(c, 0.5)].values - actual[c].values)
-                                       / actual[c].values)
+                _accumulate("m3", c, fc3[(c, 0.5)].values, actual[c].values)
                 cover[("m3", c)] += list(
                     (actual[c].values >= fc3[(c, 0.1)].values)
                     & (actual[c].values <= fc3[(c, 0.9)].values))
-                err[("ens", c)] += list(np.abs(fce[(c, 0.5)].values - actual[c].values)
-                                        / actual[c].values)
+                _accumulate("ens", c, fce[(c, 0.5)].values, actual[c].values)
                 cover[("ens", c)] += list(
                     (actual[c].values >= fce[(c, 0.1)].values)
                     & (actual[c].values <= fce[(c, 0.9)].values))
+
+    # WAPE 用误差绝对值与真实值绝对值之和计算；真实值合计为 0 时记为不可计算。
+    wape = {(m, c): round(100.0 * abs_err[(m, c)] / abs_actual[(m, c)], 2)
+            if abs_actual[(m, c)] > 0 else None
+            for m in models for c in COLS}
 
     if verbose:
         name = {"m1": "M1季节naive", "m2": "M2 LightGBM", "m3": "M3 Chronos",
@@ -106,19 +115,23 @@ def evaluate(verbose=True, include_m3=True):
             if m != "m1":
                 line += "%15.1f%%" % (100 * np.mean(cover[(m, "total")]))
         print(line + "   (total序列, 目标80%±10)")
+        print("总量 WAPE: " + "，".join(
+            "%s %s" % (name[m], "n/a" if wape[(m, "total")] is None else "%.2f%%" % wape[(m, "total")])
+            for m in models))
         best = min(models, key=lambda m: np.mean(err[(m, "total")]))
-        print("总量最优: %s (MAPE=%.2f%%)" % (
+        print("总量最优(MAPE): %s (%.2f%%)" % (
             name[best], 100 * np.mean(err[(best, "total")])))
         print("注: 数据来源 %s；结果供方法核验，不代表业务验收。" % SOURCE)
-    return err, cover
+    return err, cover, wape
 
 
-def summarize(err, cover):
+def summarize(err, cover, wape=None):
     """把回测误差压缩成页面可直接渲染的 JSON 结构。"""
     models = [m for m in ("m1", "m2", "m3", "ens") if any(k[0] == m for k in err)]
     series = list(COLS)
     origins = len(err[(models[0], series[0])]) // H
     version = data_version()
+    wape = wape or {}
     return dict(
         evaluation="rolling_origin_backtest", horizon=H, origins=origins,
         series=series, models=models,
@@ -126,9 +139,11 @@ def summarize(err, cover):
         source_sha256=version["source_sha256"],
         mape_pct={m: {c: round(100 * float(np.mean(err[(m, c)])), 2)
                       for c in series} for m in models},
+        wape_pct={m: {c: wape.get((m, c)) for c in series} for m in models},
         coverage_pct={m: {c: round(100 * float(np.mean(cover[(m, c)])), 1)
                           for c in series if (m, c) in cover} for m in models},
-        note="MAPE 为逐点相对误差均值；M1 季节基线不含预测区间，不参与覆盖率比较。")
+        note=("WAPE 为误差绝对值合计/真实值绝对值合计，零真实值不参与分母；"
+              "MAPE 为逐点相对误差均值；M1 季节基线不含预测区间，不参与覆盖率比较。"))
 
 
 if __name__ == "__main__":

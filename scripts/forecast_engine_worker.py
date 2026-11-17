@@ -48,8 +48,8 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
         data = tools.explain_forecast(**arguments)
     elif name == 'run_backtest':
         backtest = importlib.import_module('eval.backtest')
-        err, cover = backtest.evaluate(verbose=False, include_m3=bool(arguments.get('include_m3')))
-        data = backtest.summarize(err, cover)
+        err, cover, wape = backtest.evaluate(verbose=False, include_m3=bool(arguments.get('include_m3')))
+        data = backtest.summarize(err, cover, wape)
         data['scenario'] = 'history_backtest'
     elif name == 'run_province_backtest':
         province = importlib.import_module('ingest.ingest_province')

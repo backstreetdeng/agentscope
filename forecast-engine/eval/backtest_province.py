@@ -47,6 +47,10 @@ def _agg(values):
     return round(float(series.mean()), 2) if len(series) else None
 
 
+def _wape(error_sum, actual_sum):
+    return round(100.0 * error_sum / actual_sum, 2) if actual_sum > 0 else None
+
+
 def evaluate(verbose=True):
     nat = load_wide()
     prov = load_province_wide("total")
@@ -57,6 +61,9 @@ def evaluate(verbose=True):
 
     err_share = {p: [] for p in prov.columns}
     err_naive = {p: [] for p in prov.columns}
+    abs_err_share = {p: 0.0 for p in prov.columns}
+    abs_err_naive = {p: 0.0 for p in prov.columns}
+    abs_actual = {p: 0.0 for p in prov.columns}
     for ym in eval_months:
         actual = prov.loc[ym]
         shares = estimate_shares(sh, ym)
@@ -68,13 +75,18 @@ def evaluate(verbose=True):
                 continue
             err_share[p].append(abs(pred[p] - actual[p]) / actual[p])
             err_naive[p].append(abs(naive[p] - actual[p]) / actual[p])
+            abs_err_share[p] += abs(pred[p] - actual[p])
+            abs_err_naive[p] += abs(naive[p] - actual[p])
+            abs_actual[p] += actual[p]
 
     shares_mean = sh.tail(12).mean()
     rows = []
     for p in prov.columns:
         rows.append({"province": p, "tier": tier(float(shares_mean[p])),
                      "share_mape": _mean_pct(err_share[p]),
-                     "naive_mape": _mean_pct(err_naive[p])})
+                     "naive_mape": _mean_pct(err_naive[p]),
+                     "share_wape": _wape(abs_err_share[p], abs_actual[p]),
+                     "naive_wape": _wape(abs_err_naive[p], abs_actual[p])})
     rdf = pd.DataFrame(rows)
 
     if verbose:
@@ -91,6 +103,8 @@ def evaluate(verbose=True):
         print("-" * 66)
         print("全省平均: 份额法 %.2f%% vs 省级naive %.2f%%" % (
             rdf.share_mape.mean(), rdf.naive_mape.mean()))
+        print("全省 WAPE: 份额法 %.2f%% vs 省级naive %.2f%%" % (
+            rdf.share_wape.mean(), rdf.naive_wape.mean()))
         print("注: 数据来源 %s；误差只反映最近 %d 个月样本。" % (PROVINCE_SOURCE, len(eval_months)))
     return rdf
 
@@ -102,17 +116,24 @@ def summarize(rdf, origins=6):
         if len(group):
             tiers.append({"tier": name, "provinces": int(len(group)),
                           "share_mape_pct": _agg(group.share_mape),
-                          "naive_mape_pct": _agg(group.naive_mape)})
+                          "naive_mape_pct": _agg(group.naive_mape),
+                          "share_wape_pct": _agg(group.share_wape),
+                          "naive_wape_pct": _agg(group.naive_wape)})
     return dict(
         evaluation="province_share_backtest", horizon=1, origins=int(origins),
         provinces=int(len(rdf)), tier_summary=tiers,
         overall={"share_mape_pct": _agg(rdf.share_mape),
-                 "naive_mape_pct": _agg(rdf.naive_mape)},
+                 "naive_mape_pct": _agg(rdf.naive_mape),
+                 "share_wape_pct": _agg(rdf.share_wape),
+                 "naive_wape_pct": _agg(rdf.naive_wape)},
         rows=[{"province": row.province, "tier": row.tier,
                "share_mape_pct": _num(row.share_mape),
-               "naive_mape_pct": _num(row.naive_mape)} for row in rdf.itertuples()],
+               "naive_mape_pct": _num(row.naive_mape),
+               "share_wape_pct": _num(row.share_wape),
+               "naive_wape_pct": _num(row.naive_wape)} for row in rdf.itertuples()],
         data_status=data_status(),
         note=("份额法用滚动 12 月份额乘以全国实际值；省级季节基线用上年同月直接外推。"
+              "WAPE 为误差绝对值合计/真实值绝对值合计，MAPE 为逐点相对误差均值。"
               "误差只反映最近 %d 个月样本，不代表分省业务精度，也不改变任何省份的模型选择。"
               % origins),
     )
