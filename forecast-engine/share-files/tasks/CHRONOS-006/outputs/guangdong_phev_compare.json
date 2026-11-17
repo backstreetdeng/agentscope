@@ -1,0 +1,220 @@
+{
+  "protocol": {
+    "province": "广东",
+    "energy": "插电式混合动力",
+    "series_start": "2012-01",
+    "series_months": 177,
+    "origins": 12,
+    "horizon_months": 12,
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "source": "PROVINCE_WORKBOOK_V1",
+    "source_sha256": "078af48f4bd7acc43528f41528532f2f4776b2f7d0e580d721e93fb964746bb1",
+    "data_cutoff": "2026-09"
+  },
+  "models": {
+    "M1 省级季节基线": {
+      "status": "ok",
+      "by_horizon": {
+        "1": {
+          "observations": 12,
+          "wape_pct": 16.7,
+          "mape_pct": 16.91,
+          "mape_eligible": 12
+        },
+        "3": {
+          "observations": 12,
+          "wape_pct": 13.84,
+          "mape_pct": 14.2,
+          "mape_eligible": 12
+        },
+        "6": {
+          "observations": 12,
+          "wape_pct": 16.47,
+          "mape_pct": 17.8,
+          "mape_eligible": 12
+        },
+        "12": {
+          "observations": 12,
+          "wape_pct": 24.6,
+          "mape_pct": 27.42,
+          "mape_eligible": 12
+        }
+      },
+      "overall": {
+        "observations": 144,
+        "wape_pct": 17.61,
+        "mape_pct": 19.52,
+        "mape_eligible": 144
+      },
+      "note": "无预测区间，不参与覆盖率比较"
+    },
+    "M2×份额（全国预测锚）": {
+      "status": "ok",
+      "by_horizon": {
+        "1": {
+          "observations": 12,
+          "wape_pct": 12.64,
+          "mape_pct": 13.53,
+          "mape_eligible": 12,
+          "coverage_pct": 83.3
+        },
+        "3": {
+          "observations": 12,
+          "wape_pct": 16.37,
+          "mape_pct": 15.65,
+          "mape_eligible": 12,
+          "coverage_pct": 91.7
+        },
+        "6": {
+          "observations": 12,
+          "wape_pct": 20.3,
+          "mape_pct": 24.15,
+          "mape_eligible": 12,
+          "coverage_pct": 91.7
+        },
+        "12": {
+          "observations": 12,
+          "wape_pct": 39.93,
+          "mape_pct": 47.31,
+          "mape_eligible": 12,
+          "coverage_pct": 100.0
+        }
+      },
+      "overall": {
+        "observations": 144,
+        "wape_pct": 24.23,
+        "mape_pct": 28.82,
+        "mape_eligible": 144,
+        "coverage_pct": 93.1
+      },
+      "note": "全国 M2 PHEV 分位数 × 起点前 12 月广东份额均值"
+    },
+    "份额法（全国实际锚）": {
+      "status": "ok",
+      "by_horizon": {
+        "1": {
+          "observations": 12,
+          "wape_pct": 6.18,
+          "mape_pct": 7.19,
+          "mape_eligible": 12
+        },
+        "3": {
+          "observations": 12,
+          "wape_pct": 12.52,
+          "mape_pct": 11.26,
+          "mape_eligible": 12
+        },
+        "6": {
+          "observations": 12,
+          "wape_pct": 13.17,
+          "mape_pct": 11.51,
+          "mape_eligible": 12
+        },
+        "12": {
+          "observations": 12,
+          "wape_pct": 13.54,
+          "mape_pct": 11.63,
+          "mape_eligible": 12
+        }
+      },
+      "overall": {
+        "observations": 144,
+        "wape_pct": 12.43,
+        "mape_pct": 11.3,
+        "mape_eligible": 144
+      },
+      "note": "用全国 PHEV 实际值作锚，仅作上限参考，不可直接上线"
+    },
+    "Chronos-2（零样本）": {
+      "status": "ok",
+      "by_horizon": {
+        "1": {
+          "observations": 12,
+          "wape_pct": 9.95,
+          "mape_pct": 11.93,
+          "mape_eligible": 12,
+          "coverage_pct": 83.3
+        },
+        "3": {
+          "observations": 12,
+          "wape_pct": 19.02,
+          "mape_pct": 21.83,
+          "mape_eligible": 12,
+          "coverage_pct": 58.3
+        },
+        "6": {
+          "observations": 12,
+          "wape_pct": 26.11,
+          "mape_pct": 31.57,
+          "mape_eligible": 12,
+          "coverage_pct": 41.7
+        },
+        "12": {
+          "observations": 12,
+          "wape_pct": 46.8,
+          "mape_pct": 58.39,
+          "mape_eligible": 12,
+          "coverage_pct": 33.3
+        }
+      },
+      "overall": {
+        "observations": 144,
+        "wape_pct": 29.05,
+        "mape_pct": 35.89,
+        "mape_eligible": 144,
+        "coverage_pct": 49.3
+      },
+      "note": "本地权重零样本，12 起点×12 月"
+    },
+    "SARIMAX(0,1,1)(0,1,1,12)": {
+      "status": "ok",
+      "by_horizon": {
+        "1": {
+          "observations": 12,
+          "wape_pct": 11.48,
+          "mape_pct": 14.52,
+          "mape_eligible": 12,
+          "coverage_pct": 75.0
+        },
+        "3": {
+          "observations": 12,
+          "wape_pct": 24.05,
+          "mape_pct": 27.77,
+          "mape_eligible": 12,
+          "coverage_pct": 33.3
+        },
+        "6": {
+          "observations": 12,
+          "wape_pct": 24.89,
+          "mape_pct": 28.36,
+          "mape_eligible": 12,
+          "coverage_pct": 41.7
+        },
+        "12": {
+          "observations": 12,
+          "wape_pct": 39.62,
+          "mape_pct": 48.2,
+          "mape_eligible": 12,
+          "coverage_pct": 8.3
+        }
+      },
+      "overall": {
+        "observations": 144,
+        "wape_pct": 28.27,
+        "mape_pct": 33.6,
+        "mape_eligible": 144,
+        "coverage_pct": 32.6
+      },
+      "note": "每个起点仅用起点前数据拟合"
+    }
+  },
+  "share_stats": {
+    "last_12m_share_pct": 13.07,
+    "national_series_months": 177
+  }
+}

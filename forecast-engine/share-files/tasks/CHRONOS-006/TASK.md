@@ -1,6 +1,6 @@
 # CHRONOS-006：口径决策与业务交付（阶段 3/4）
 
-状态：待业务决策；T001/T002 可先用现有回测做量化对比。
+状态：T001/T002 已完成（量化数字已出）；D001–D005 待业务决策，T003 起不硬做。
 建立：2026-11-17，对应 `market-forecast-status-and-next-steps.md` 卡点 2/3/4/7 与阶段 3/4。
 前置：CHRONOS-004（记分卡/WAPE/口径标签）；年度区间方案如需分省，叠加 CHRONOS-005。
 允许写入：`competitor_insight/docs/`（决策记录）、本任务目录、页面状态文案、交付说明与月度记分卡产物。
@@ -36,3 +36,6 @@
 ## 执行记录
 
 - 2026-11-17 建立任务，未开工。
+- 2026-11-17 T001 完成：`tools/annual_interval_compare.py` 用 M2、12 起点×12 月回测跑年度区间 A/C。A（月度分位加总）覆盖 100% 但均值宽度为 P50 的 139.1%；C（扩张残差校准）覆盖 41.7%（已校准样本 12.5%），样本内 66.7%、宽度 15.9%；B 未定义不计。产物 `outputs/annual_interval_compare.json`，结论写入 `competitor_insight/docs/forecast-annual-interval-options.md`。
+- 2026-11-17 T002 完成：`tools/guangdong_phev_compare.py` 对比广东插混五条路径（M1 / M2×份额 / 份额法实际锚 / Chronos-2 / SARIMAX），统一 12 起点×1/3/6/12 月。整体 WAPE：M1 17.61%、M2×份额 24.23%、份额法 12.43%（不可上线）、Chronos 29.05%、SARIMAX 28.27%；h=1 最优为 Chronos 9.95%。产物 `outputs/guangdong_phev_compare.json`。
+- 建议已写入文档（默认 M1、h=1 可人工指定 Chronos、附三条拒绝条件），但 D001/D002 仍需业务确认，未写成“已定口径”。
