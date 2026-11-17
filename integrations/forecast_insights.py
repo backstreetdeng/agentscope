@@ -10,6 +10,7 @@ from collections import defaultdict
 from statistics import mean, median
 import re
 
+from integrations import forecast_labels
 from integrations.chronos2_data import FORECAST_ENERGIES, read_workbook
 from integrations.chronos2_forecast import CHRONOS_JOBS
 
@@ -154,7 +155,7 @@ def analyze(context, question):
             'comparison': _comparison(workbook, result['data_cutoff'], result['province'], result['energy'], question),
             'limitations': ['本次序列不包含价格、政策、竞争等外部变量，无法确认销量变化的原因。',
                             '当前历史数据是最新工作簿快照，无法核验历史预测时点的数据修订版本。',
-                            '结果与回测仍待业务验收；四类合计不含燃料电池。']}
+                            '结果与回测仍待业务验收；%s。' % forecast_labels.FOUR_TYPES]}
     if backtest:
         records = backtest.get('records', [])
         scored = [dict(origin=r['origin'], month=r['month'], horizon=r['horizon'], actual=r['actual'],

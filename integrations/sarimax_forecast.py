@@ -17,6 +17,7 @@ import sys
 from threading import Lock, Thread
 from uuid import uuid4
 
+from integrations import forecast_labels
 from integrations.chronos2_data import ALL_PROVINCES, PROJECT, SOURCE, describe, read_workbook
 from integrations.chronos2_forecast import metrics, next_month, validate as validate_chronos
 
@@ -83,9 +84,9 @@ def calculate(workbook, payload, predictor=predict):
         raise ValueError('连续历史不足 72 个月，无法稳定开展滚动评估。')
     values = [value for _, value in history]
     common = dict(source=SOURCE.name, source_sha256=workbook.source_hash,
-                  data_status='real_unvalidated', data_cutoff=history[-1][0],
+                  data_status=forecast_labels.DATA_STATUS_REAL, data_cutoff=history[-1][0],
                   history_start=history[0][0], history_months=len(history),
-                  province=args['province'], energy=args['energy'], metric='零售', unit='辆',
+                  province=args['province'], energy=args['energy'], metric=forecast_labels.METRIC, unit=forecast_labels.UNIT,
                   scenario='基准（无外部变量）', external_citation_allowed=False,
                   model=MODEL_NAME, model_revision='statsmodels-0.15.0',
                   method='固定季节阶数的统计模型；每个回测起点仅拟合该起点之前销量；未加入外部变量',

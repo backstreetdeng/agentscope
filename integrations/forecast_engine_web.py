@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 from threading import Lock, Thread
 from datetime import datetime
+from integrations import forecast_labels
 from integrations.forecast_engine_runtime import (ENGINE, PROJECT, ForecastEngineSession,
     prompt_and_specs, render_answer, validate_arguments)
 
@@ -19,9 +20,9 @@ def status():
         pass
     with (ENGINE/'data/retail_monthly.csv').open(encoding='utf-8-sig',newline='') as stream: rows=list(csv.DictReader(stream))
     with (ENGINE/'data/events.csv').open(encoding='utf-8-sig',newline='') as stream: events=list(csv.DictReader(stream))
-    synthetic='SAMPLE' in source.upper() or 'PLACEHOLDER' in source.upper()
     config=json.loads((PROJECT/'model_config/config.json').read_text(encoding='utf-8'))
-    return dict(available=True,data_status='synthetic' if synthetic else 'real_unvalidated',source=source,
+    return dict(available=True,data_status=forecast_labels.data_status(source),source=source,
+                labels=forecast_labels.as_dict(),
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
                 external_citation_allowed=False,events=[dict(event_id=e['event_id'],label=e.get('note') or e['event_id'],
                     mult_base=float(e['mult_base']),scope=e['scope'],

@@ -1,0 +1,55 @@
+"""市场预测口径标签单点定义。
+
+API、页面、回测与文档统一引用本模块，避免同一口径多处表述漂移。
+只定义文本与状态常量，不读写数据、不依赖其他业务模块。
+"""
+from __future__ import annotations
+
+FOUR_TYPES = '四类合计（不含燃料电池）'
+NATIONAL = '31省份合计'
+ALL_PROVINCES = NATIONAL
+UNIT = '辆'
+METRIC = '零售'
+METRIC_DEFINITION = '零售=上险四类聚合'
+PHEV_NOTE = '插混含增程'
+MISSING_AS_ZERO = '已出现月份中缺失的省份和类别按零处理'
+
+DATA_STATUS_SYNTHETIC = 'synthetic'
+DATA_STATUS_REAL = 'real_unvalidated'
+
+STATUS_TEXT = {
+    DATA_STATUS_SYNTHETIC: '模拟占位数据，仅供内部管道自检，禁止对外引用。',
+    DATA_STATUS_REAL: '真实数据尚未通过完整回测与业务审核，禁止对外引用。',
+}
+
+SCOPE_NOTE = ('数据口径：%s量（%s），单位：%s；%s，%s。%s。'
+              % (METRIC, METRIC_DEFINITION, UNIT, PHEV_NOTE, FOUR_TYPES, MISSING_AS_ZERO))
+POWERTRAIN_NOTE = '%s；%s。' % (FOUR_TYPES, PHEV_NOTE)
+
+
+def data_status(source):
+    """按数据来源判定状态：模拟占位源与真实源分开，不按调用方猜测。"""
+    text = str(source or '').upper()
+    if 'SAMPLE' in text or 'PLACEHOLDER' in text:
+        return DATA_STATUS_SYNTHETIC
+    return DATA_STATUS_REAL
+
+
+def status_text(status):
+    return STATUS_TEXT.get(status, STATUS_TEXT[DATA_STATUS_REAL])
+
+
+def as_dict():
+    return {
+        'four_types': FOUR_TYPES,
+        'national': NATIONAL,
+        'unit': UNIT,
+        'metric': METRIC,
+        'metric_definition': METRIC_DEFINITION,
+        'phev_note': PHEV_NOTE,
+        'missing_as_zero': MISSING_AS_ZERO,
+        'scope_note': SCOPE_NOTE,
+        'powertrain_note': POWERTRAIN_NOTE,
+        'data_status_synthetic': DATA_STATUS_SYNTHETIC,
+        'data_status_real': DATA_STATUS_REAL,
+    }

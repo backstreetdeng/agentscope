@@ -13,6 +13,7 @@ import re
 from threading import Lock, Thread
 from uuid import uuid4
 
+from integrations import forecast_labels
 from integrations.chronos2_data import ALL_PROVINCES, PROJECT, SOURCE, describe, read_workbook
 
 MODEL_DIR = PROJECT / 'forecast-engine' / '_models' / 'amazon__chronos-2'
@@ -61,9 +62,9 @@ def calculate(workbook, payload, predictor):
         raise ValueError('连续历史数据不足 30 个月，无法计算。')
     values = [v for _, v in history]
     operation = payload['operation']
-    common = dict(source=SOURCE.name, source_sha256=workbook.source_hash, data_status='real_unvalidated',
+    common = dict(source=SOURCE.name, source_sha256=workbook.source_hash, data_status=forecast_labels.DATA_STATUS_REAL,
                   data_cutoff=history[-1][0], history_start=history[0][0], history_months=len(history),
-                  province=province, energy=energy, metric='零售', unit='辆',
+                  province=province, energy=energy, metric=forecast_labels.METRIC, unit=forecast_labels.UNIT,
                   scenario='基准（未叠加事件系数）', external_citation_allowed=False,
                   model='amazon/chronos-2', model_revision='unknown',
                   method='预训练零样本推理，历史数据作为上下文，未进行再训练',

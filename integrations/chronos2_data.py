@@ -11,12 +11,12 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from integrations.forecast_labels import ALL_PROVINCES, DATA_STATUS_REAL, FOUR_TYPES, METRIC, UNIT
+
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT / 'forecast-engine' / 'share-files' / '月度销量-省份.xlsx'
 ENERGIES = ('传统燃料', '纯电动', '常规混合动力', '插电式混合动力', '燃料电池')
 FORECAST_ENERGIES = ('传统燃料', '纯电动', '常规混合动力', '插电式混合动力')
-FOUR_TYPES = '四类合计（不含燃料电池）'
-ALL_PROVINCES = '31省份合计'
 
 
 def _sha256(path):
@@ -124,5 +124,5 @@ def describe(workbook):
                 provinces=list(workbook.provinces), energies=list(FORECAST_ENERGIES) + [FOUR_TYPES],
                 source_categories=list(workbook.energies), missing_combination='zero_by_user_confirmation',
                 rows=len(workbook.records), blank_rows=workbook.blank_rows,
-                data_status='real_unvalidated', unit='辆', metric='零售',
+                data_status=DATA_STATUS_REAL, unit=UNIT, metric=METRIC,
                 external_citation_allowed=False)

@@ -161,7 +161,7 @@
     if (['run_forecast', 'adjust_scenario'].includes(job.tool)) state.runId = job.run_id;
     $('nf-empty').hidden = true; $('nf-result-content').hidden = false; $('nf-download').disabled = false;
     $('nf-decision').hidden = true;
-    text('nf-result-meta', `${({ base: '基准', bull: '乐观', bear: '保守' })[data.scenario] || data.scenario}情景 · 零售口径 · 数据截止 ${data.data_cutoff} · ${data.data_status === 'synthetic' ? '模拟数据' : '待业务验收'}`);
+    text('nf-result-meta', `${({ base: '基准', bull: '乐观', bear: '保守' })[data.scenario] || data.scenario}情景 · ${data.metric_definition || '零售口径'} · 数据截止 ${data.data_cutoff} · ${data.data_status === 'synthetic' ? '模拟数据' : '待业务验收'}`);
     $('nf-intervals').replaceChildren(); $('nf-metrics').replaceChildren();
     if (data.annual_by_powertrain) {
       const total = data.annual_by_powertrain.total;
@@ -469,6 +469,10 @@
       $('nf-download').addEventListener('click', () => { if (!state.result) return; const url = URL.createObjectURL(new Blob([JSON.stringify(state.result, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = '新版市场预测-内部核验-' + state.result.run_id + '.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
       const data = await request('/api/forecast-engine/status'); state.engine = data; state.events = data.events;
       text('nf-engine-status', '数学引擎已就绪'); $('nf-end').value = data.data_cutoff;
+      const labels = data.labels || {};
+      if (labels.scope_note) text('nf-scope-note', labels.scope_note);
+      if (labels.powertrain_note) text('nf-energy-hint', labels.powertrain_note);
+      if (labels.metric_definition) text('nf-metric-definition', labels.metric_definition);
       $('nf-event').innerHTML = data.events.map((item) => `<option value="${esc(item.event_id)}">${esc(item.review_status === 'unreviewed' ? `未评审 · ${item.label}` : item.label)}</option>`).join('');
       if (data.events[0]) $('nf-mult').value = data.events[0].mult_base;
       try {

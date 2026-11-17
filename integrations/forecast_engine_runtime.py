@@ -21,6 +21,8 @@ from agentscope.message import TextBlock, UserMsg
 from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import ToolBase, ToolChunk
 
+from integrations import forecast_labels
+
 PROJECT = Path(__file__).resolve().parents[1]
 ENGINE = PROJECT/'forecast-engine'
 TOOL_NAMES = ('query_indicator','run_forecast','adjust_scenario','explain_forecast')
@@ -149,9 +151,9 @@ def render_answer(session, question):
         return '本轮只有历史指标回执，尚未执行预测；不把历史数据当作未来预测。',False
     chosen=receipts[-1]
     data=chosen['result']['data']
-    label='模拟占位数据，仅供内部管道自检，禁止对外引用。' if data['data_status']=='synthetic' else '真实数据尚未通过完整回测与业务审核，禁止对外引用。'
+    label=forecast_labels.status_text(data['data_status'])
     lines=['## 市场预测工具结果',label,
-           f"口径：零售；单位：辆；情景：{data['scenario']}；数据截止：{data['data_cutoff']}；模型：{data['model_version']}。"]
+           f"口径：{forecast_labels.METRIC_DEFINITION}；单位：{forecast_labels.UNIT}；情景：{data['scenario']}；数据截止：{data['data_cutoff']}；模型：{data['model_version']}。"]
     if 'annual_by_powertrain' in data:
         years=data.get('year_range') or {}
         span=f"{years.get('start','?')} ~ {years.get('end','?')}"

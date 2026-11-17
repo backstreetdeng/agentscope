@@ -23,11 +23,10 @@ sys.path.insert(0, PROJECT)
 from eval import backtest, backtest_province  # noqa: E402
 from ingest import ingest_province as province_input  # noqa: E402
 from ingest.ingest import data_version, load_wide  # noqa: E402
+from integrations.forecast_labels import DATA_STATUS_REAL, FOUR_TYPES, NATIONAL  # noqa: E402
 
 HORIZONS = (1, 3, 6, 12)
 ORIGINS = 12
-NATIONAL = "31省份合计"
-FOUR_TYPES = "四类合计（不含燃料电池）"
 MODEL_LABELS = {"m1": "M1 季节基线", "m2": "M2 LightGBM 分位数",
                 "sarimax": "SARIMAX(0,1,1)(0,1,1,12)", "chronos": "Chronos-2（零样本）"}
 OUT_ROOT = os.path.join(BASE, "outputs", "forecast-scorecard")
@@ -35,7 +34,7 @@ NOTES = [
     "分省份额法以全国实际值作锚，只定义 h=1（最近 6 个月），不参与 h=3/6/12 比较。",
     "Chronos-2 与 SARIMAX 使用工作簿 31 省份四类合计；M1/M2 使用同一工作簿派生的全国零售总量。",
     "WAPE=Σ|误差|/Σ|真实值|，零真实值不计入分母；MAPE 只统计真实值为正的观测点。",
-    "本表只并列展示，不自动选优、不切换默认模型，也不代表业务验收通过（real_unvalidated）。",
+    "本表只并列展示，不自动选优、不切换默认模型，也不代表业务验收通过（%s）。" % DATA_STATUS_REAL,
     "2026-11-17 T003 对照：SARIMAX 13.43、Chronos 12.72、naive 14.21 为 12 起点×12 个月整体 WAPE；"
     "M1 17.09、M2 18.46 为 12 起点×6 个月 MAPE。口径不同处按本表协议列示。",
 ]

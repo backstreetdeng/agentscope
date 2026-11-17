@@ -11,6 +11,9 @@ import sys
 import traceback
 
 PROJECT = Path(__file__).resolve().parents[1]
+if str(PROJECT) not in sys.path:
+    sys.path.insert(0, str(PROJECT))
+from integrations import forecast_labels
 
 
 def execute(engine: Path, name: str, arguments: dict) -> dict:
@@ -68,8 +71,9 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
     data.setdefault('scenario', arguments.get('scenario', 'base'))
     data['source'] = ingest.SOURCE
     data['metric'] = 'retail'
-    data['unit'] = '辆'
-    data.setdefault('data_status', 'synthetic' if 'SAMPLE' in ingest.SOURCE.upper() or 'PLACEHOLDER' in ingest.SOURCE.upper() else 'real_unvalidated')
+    data['metric_definition'] = forecast_labels.METRIC_DEFINITION
+    data['unit'] = forecast_labels.UNIT
+    data.setdefault('data_status', forecast_labels.data_status(ingest.SOURCE))
     # Formal release needs separately reviewed real-data acceptance; changing SOURCE is insufficient.
     data['external_citation_allowed'] = False
     data['input_sha256'] = hashlib.sha256((engine/'data/retail_monthly.csv').read_bytes()).hexdigest()

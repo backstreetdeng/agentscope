@@ -7,6 +7,7 @@ from __future__ import annotations
 import calendar
 from datetime import date
 
+from integrations import forecast_labels
 from integrations.chronos2_forecast import next_month, metrics
 from integrations.gd_oil import load
 from integrations.oil_log_model import fit
@@ -54,7 +55,7 @@ def calculate(workbook, args, *, snapshot=None, fitter=fit, baseline=None, chron
         raise ValueError('共同历史不足 72 月，暂不能运行本试点。')
     common = dict(profile='gd_oil',model=MODEL,model_revision='log-constrained-v2-lag1-statsmodels-0.15.0',
         source='月度销量-省份.xlsx',source_sha256=workbook.source_hash,
-        province=args['province'],energy=args['energy'],metric='零售',unit='辆',
+        province=args['province'],energy=args['energy'],metric=forecast_labels.METRIC,unit=forecast_labels.UNIT,
         history_start=history[0][0],history_months=len(history),data_cutoff=history[-1][0],
         scenario='基准：未来油价最近水平不变；滞后1月',data_status='exploratory_snapshot',
         external_citation_allowed=False,oil_hashes=snapshot['hashes'],
