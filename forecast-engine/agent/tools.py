@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db import init_db  # noqa: E402
 from events.adjust import load_events  # noqa: E402
 from ingest.ingest import load_wide  # noqa: E402
-from run_forecast import EVENTS_PATH, run_pipeline  # noqa: E402
+from run_forecast import EVENTS_PATH, forecast_window, run_pipeline  # noqa: E402
 
 
 def query_indicator(powertrain="total", start=None, end=None):
@@ -38,14 +38,16 @@ def query_indicator(powertrain="total", start=None, end=None):
 def run_forecast_tool(scenario="base"):
     """工具2：运行预测，返回摘要。"""
     fc, log, cutoff = run_pipeline(scenario)
-    y27 = fc[fc.index >= "2027-01"]
-    total = y27[("total", 0.5)].sum()
-    nev = y27[("bev", 0.5)].sum() + y27[("phev", 0.5)].sum()
+    window, year_range = forecast_window(fc)
+    total = window[("total", 0.5)].sum()
+    nev = window[("bev", 0.5)].sum() + window[("phev", 0.5)].sum()
     return {
         "model_version": "M2LGBM-Q-v0.1", "data_cutoff": cutoff, "scenario": scenario,
-        "y2027_total_p50": round(total), "y2027_total_p10": round(y27[("total", 0.1)].sum()),
-        "y2027_total_p90": round(y27[("total", 0.9)].sum()),
-        "y2027_nev_penetration_pct": round(100 * nev / total, 1),
+        "target_year": int(year_range["end"][:4]), "year_range": year_range,
+        "total_p50": round(total),
+        "total_p10": round(window[("total", 0.1)].sum()),
+        "total_p90": round(window[("total", 0.9)].sum()),
+        "nev_penetration_pct": round(100 * nev / total, 1),
         "adjustments": len(log)}
 
 
@@ -59,13 +61,16 @@ def adjust_scenario(event_id, mult):
     events.loc[idx, "mult_base"] = mult
     after, _, _ = run_pipeline("base", events_override=events, save=False)
 
-    def y27_total(fc):
-        return fc[fc.index >= "2027-01"][("total", 0.5)].sum()
+    before_window, year_range = forecast_window(before)
+    after_window, _ = forecast_window(after)
+    before_total = before_window[("total", 0.5)].sum()
+    after_total = after_window[("total", 0.5)].sum()
 
     return {"event_id": event_id, "new_mult_base": mult,
-            "y2027_total_before": round(y27_total(before)),
-            "y2027_total_after": round(y27_total(after)),
-            "delta": round(y27_total(after) - y27_total(before))}
+            "target_year": int(year_range["end"][:4]), "year_range": year_range,
+            "total_before": round(before_total),
+            "total_after": round(after_total),
+            "delta": round(after_total - before_total)}
 
 
 def explain_forecast(ym, powertrain="total", scenario="base"):
@@ -91,14 +96,15 @@ def demo():
                      ensure_ascii=False, indent=2))
     print()
     print("【工具2】run_forecast(base)")
-    print(json.dumps(run_forecast_tool("base"), ensure_ascii=False, indent=2))
+    summary = run_forecast_tool("base")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     print()
     print("【工具3】adjust_scenario: 末班车效应 1.04 -> 1.10")
     print(json.dumps(adjust_scenario("tax_last_train_2027h2", 1.10),
                      ensure_ascii=False, indent=2))
     print()
-    print("【工具4】explain_forecast: 2027-12 total")
-    print(json.dumps(explain_forecast("2027-12", "total"),
+    print("【工具4】explain_forecast: %s total" % summary["year_range"]["end"])
+    print(json.dumps(explain_forecast(summary["year_range"]["end"], "total"),
                      ensure_ascii=False, indent=2))
 
 

@@ -34,7 +34,7 @@ def _province_frame(source_hash: str):
 
 
 def province_shares(national_p50=None):
-    """返回 31 省份额、最近完整年度累计与（可选）2027 分省 P50。"""
+    """返回 31 省份额、最近完整年度累计与（可选）目标年份分省 P50。"""
     probe = read_workbook()
     workbook, frame = _province_frame(probe.source_hash)
     national = frame.sum(axis=1)

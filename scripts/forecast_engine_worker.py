@@ -29,7 +29,7 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
         data = tools.query_indicator(**arguments)
     elif name == 'run_forecast':
         fc, log, cutoff = pipeline.run_pipeline(**arguments)
-        data = forecast_payload(fc, log, cutoff, arguments.get('scenario', 'base'), pipeline.MODEL_VERSION)
+        data = forecast_payload(fc, log, cutoff, arguments.get('scenario', 'base'), pipeline.MODEL_VERSION, pipeline.forecast_window)
     elif name == 'adjust_scenario':
         # Invoke the migrated function itself. All coefficient changes are in memory.
         data = tools.adjust_scenario(**arguments)
@@ -37,7 +37,7 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
             events = tools.load_events(pipeline.EVENTS_PATH)
             events.loc[events.event_id == arguments['event_id'], 'mult_base'] = arguments['mult']
             fc, log, cutoff = pipeline.run_pipeline('base', events_override=events, save=False)
-            data.update(forecast_payload(fc, log, cutoff, 'base', pipeline.MODEL_VERSION))
+            data.update(forecast_payload(fc, log, cutoff, 'base', pipeline.MODEL_VERSION, pipeline.forecast_window))
             # Store adjusted results only in this task's archive so explain uses them.
             db = importlib.import_module('db')
             conn = db.init_db()
@@ -76,17 +76,16 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
     return data
 
 
-def forecast_payload(fc, log, cutoff, scenario, model_version):
-    annual = fc[(fc.index >= '2027-01') & (fc.index <= '2027-12')]
-    if len(annual) != 12:
-        raise ValueError('2027 annual forecast does not contain twelve months')
-    parts = {c: {'p10': float(annual[(c,.1)].sum()), 'p50': float(annual[(c,.5)].sum()),
-                 'p90': float(annual[(c,.9)].sum())} for c in ('total','bev','phev','hev','ice')}
+def forecast_payload(fc, log, cutoff, scenario, model_version, window_fn):
+    window, year_range = window_fn(fc)
+    parts = {c: {'p10': float(window[(c,.1)].sum()), 'p50': float(window[(c,.5)].sum()),
+                 'p90': float(window[(c,.9)].sum())} for c in ('total','bev','phev','hev','ice')}
     total = parts['total']['p50']
     return dict(model_version=model_version, data_cutoff=cutoff, scenario=scenario,
-                y2027_total_p10=parts['total']['p10'], y2027_total_p50=total,
-                y2027_total_p90=parts['total']['p90'], annual_by_powertrain=parts,
-                y2027_nev_penetration_pct=100*(parts['bev']['p50']+parts['phev']['p50'])/total,
+                target_year=int(year_range['end'][:4]), year_range=year_range,
+                total_p10=parts['total']['p10'], total_p50=total,
+                total_p90=parts['total']['p90'], annual_by_powertrain=parts,
+                nev_penetration_pct=100*(parts['bev']['p50']+parts['phev']['p50'])/total,
                 adjustments=len(log), adjustment_chain=log.to_dict('records'),
                 interval_method='sum_of_monthly_marginal_quantiles; annual coverage not calibrated')
 

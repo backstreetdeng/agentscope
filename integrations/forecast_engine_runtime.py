@@ -30,7 +30,7 @@ HYPOTHETICAL = re.compile(r'如果|假设|要是|取消|调整.*(?:系数|补贴
 def is_forecast_question(question):
     """Explicit market forecasts enter math tools; ordinary strategy tasks stay unchanged."""
     market = re.search(r'销量|零售|渗透率|纯电|插混|新能源|市场总量',question)
-    intent = re.search(r'预测|情景测算|明年|2027|2028|如果.*(?:补贴|购置税)',question)
+    intent = re.search(r'预测|情景测算|明年|20\d{2}|如果.*(?:补贴|购置税)',question)
     return bool(market and intent)
 
 
@@ -145,7 +145,7 @@ def render_answer(session, question):
         return '本轮没有成功的预测工具回执，无法提供预测数值。请检查任务错误后重试。',False
     if HYPOTHETICAL.search(question) and not any(r['name']=='adjust_scenario' for r in receipts):
         return '假设推演尚未通过 adjust_scenario 重算，本轮不提供假设影响数值。',False
-    if re.search(r'预测|2027|明年',question) and not any(r['name'] in {'run_forecast','adjust_scenario','explain_forecast'} for r in receipts):
+    if re.search(r'预测|20\d{2}|明年',question) and not any(r['name'] in {'run_forecast','adjust_scenario','explain_forecast'} for r in receipts):
         return '本轮只有历史指标回执，尚未执行预测；不把历史数据当作未来预测。',False
     chosen=receipts[-1]
     data=chosen['result']['data']
@@ -153,12 +153,14 @@ def render_answer(session, question):
     lines=['## 市场预测工具结果',label,
            f"口径：零售；单位：辆；情景：{data['scenario']}；数据截止：{data['data_cutoff']}；模型：{data['model_version']}。"]
     if 'annual_by_powertrain' in data:
-        lines+=['| 2027 年序列 | P10 | P50 | P90 |','|---|---:|---:|---:|']
+        years=data.get('year_range') or {}
+        span=f"{years.get('start','?')} ~ {years.get('end','?')}"
+        lines+=[f'| {span} 序列 | P10 | P50 | P90 |','|---|---:|---:|---:|']
         for name,values in data['annual_by_powertrain'].items():
             lines.append(f"| {name} | {values['p10']:,.0f} | {values['p50']:,.0f} | {values['p90']:,.0f} |")
-        lines.append(f"新能源渗透率 P50：{data['y2027_nev_penetration_pct']:.1f}%。")
+        lines.append(f"新能源渗透率 P50：{data['nev_penetration_pct']:.1f}%。")
         if 'delta' in data:
-            lines.append(f"事件 {data['event_id']} 的基准系数改为 {data['new_mult_base']} 后，2027 年总量 P50 变化 {data['delta']:+,.0f} 辆；只调整本项假设，未修改原始事件库。")
+            lines.append(f"事件 {data['event_id']} 的基准系数改为 {data['new_mult_base']} 后，{span} 总量 P50 变化 {data['delta']:+,.0f} 辆；只调整本项假设，未修改原始事件库。")
         lines.append('年度上下界沿用迁移引擎的月度分位数加总方法，尚不代表已校准的年度覆盖率。')
     elif 'p50' in data:
         lines.append(f"{data['ym']} / {data['powertrain']}：P50 {data['p50']:,.0f}，P10 {data['p10']:,.0f}，P90 {data['p90']:,.0f}。")

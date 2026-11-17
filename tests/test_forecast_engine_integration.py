@@ -13,7 +13,8 @@ def receipt(name='run_forecast'):
     return dict(seq=1,name=name,result=dict(ok=True,data=dict(source='SAMPLE_PLACEHOLDER',
         model_version='test',data_cutoff='2026-09',scenario='base',data_status='synthetic',
         input_sha256='abc',annual_by_powertrain={'total':dict(p10=180,p50=200,p90=230)},
-        y2027_nev_penetration_pct=50,adjustment_chain=[])))
+        year_range=dict(start='2026-10',end='2027-09',months=12),nev_penetration_pct=50,
+        adjustment_chain=[])))
 
 
 class ForecastContractTests(unittest.TestCase):

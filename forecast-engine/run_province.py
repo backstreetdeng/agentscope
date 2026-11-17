@@ -49,9 +49,11 @@ def run(scenario="base"):
     out_path = os.path.join(OUT, "province_forecast_%s.csv" % scenario)
     result.to_csv(out_path, index=False, encoding="utf-8-sig")
 
-    y27 = result[result.ym >= "2027-01"]
-    top = y27.groupby("province")["total"].sum().sort_values(ascending=False).head(5)
-    print("[%s] 2027分省预测 -> %s (加总恒等: %s)" % (scenario, out_path, ok))
+    months = sorted(result["ym"].unique())[:12]
+    window = result[result["ym"].isin(months)]
+    top = window.groupby("province")["total"].sum().sort_values(ascending=False).head(5)
+    print("[%s] %s~%s分省预测 -> %s (加总恒等: %s)" % (
+        scenario, months[0], months[-1], out_path, ok))
     for p, v in top.items():
         print("  %s: %.1f万辆" % (p, v / 1e4))
     return result

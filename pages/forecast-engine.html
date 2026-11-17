@@ -29,7 +29,7 @@
         <div class="nf-field" data-nf-field="mult" hidden><label for="nf-mult">新的影响系数</label><input id="nf-mult" type="number" min="0" max="3" step="0.01" value="1.10"><p class="nf-hint">1.00 表示无影响；1.10 表示该假设的乘法系数。</p></div>
         <div class="nf-field" data-nf-field="powertrain" hidden><label for="nf-powertrain">动力类型</label><select id="nf-powertrain"><option value="total">乘用车总量</option><option value="bev">纯电 BEV</option><option value="phev">插混 / 增程 PHEV</option><option value="hev">普通混动 HEV</option><option value="ice">燃油 ICE</option></select></div>
         <div class="nf-field nf-months" data-nf-field="range" hidden><div><label for="nf-start">起始月份</label><input id="nf-start" type="month" value="2026-01"></div><div><label for="nf-end">结束月份</label><input id="nf-end" type="month" value="2026-09"></div></div>
-        <div class="nf-field" data-nf-field="month" hidden><label for="nf-month">查看月份</label><input id="nf-month" type="month" value="2027-12"><p class="nf-hint">先运行预测，再查看该任务的修正链。</p></div>
+        <div class="nf-field" data-nf-field="month" hidden><label for="nf-month">查看月份</label><input id="nf-month" type="month"><p class="nf-hint">运行预测后自动填入预测期末；可改为预测期内任一月查看修正链。</p></div>
         <button type="submit" class="nf-primary" id="nf-run" disabled>正在核对数据</button>
       </form>
       <div class="nf-run-state" aria-live="polite"><span id="nf-state-dot"></span><div><strong id="nf-state-text">等待运行</strong><p id="nf-state-detail">操作会保存独立的输入版本与计算回执。</p></div></div>

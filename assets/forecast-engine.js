@@ -165,13 +165,16 @@
     $('nf-intervals').replaceChildren(); $('nf-metrics').replaceChildren();
     if (data.annual_by_powertrain) {
       const total = data.annual_by_powertrain.total;
-      $('nf-metrics').innerHTML = `<div class="nf-metric"><p>2027 年零售总量 · P50</p><strong>${number(total.p50 / 10000, 2)}<small>万辆</small></strong><span>P10 ${number(total.p10 / 10000, 2)} — P90 ${number(total.p90 / 10000, 2)}</span></div><div class="nf-metric"><p>新能源渗透率 · P50</p><strong>${number(data.y2027_nev_penetration_pct, 1)}<small>%</small></strong><span>纯电与插混 / 增程合计</span></div>`;
+      const range = data.year_range || {};
+      const span = range.start && range.end ? `${range.start} ~ ${range.end}` : `${range.months || 12} 个月`;
+      if (range.end && $('nf-month')) $('nf-month').value = range.end;
+      $('nf-metrics').innerHTML = `<div class="nf-metric"><p>${esc(span)} 零售总量 · P50</p><strong>${number(total.p50 / 10000, 2)}<small>万辆</small></strong><span>P10 ${number(total.p10 / 10000, 2)} — P90 ${number(total.p90 / 10000, 2)}</span></div><div class="nf-metric"><p>新能源渗透率 · P50</p><strong>${number(data.nev_penetration_pct, 1)}<small>%</small></strong><span>纯电与插混 / 增程合计</span></div>`;
       const max = Math.max(...Object.values(data.annual_by_powertrain).map((x) => x.p90), 1);
       $('nf-intervals').innerHTML = Object.entries(data.annual_by_powertrain).map(([key, value]) => {
         const position = (n) => 6 + 288 * n / max;
         return `<div class="nf-interval-row"><span>${esc(names[key])}</span><svg viewBox="0 0 300 18" role="img" aria-label="${esc(names[key])}预测区间"><line x1="6" x2="294" y1="9" y2="9" stroke="#edf1f8" stroke-width="3"/><line x1="${position(value.p10)}" x2="${position(value.p90)}" y1="9" y2="9" stroke="#ccd8fb" stroke-width="8" stroke-linecap="round"/><circle cx="${position(value.p50)}" cy="9" r="4" fill="#5274ed"/></svg><span>${number(value.p50 / 10000, 2)} 万辆</span></div>`;
       }).join('');
-      $('nf-result-table').innerHTML = '<table><caption class="sr-only">2027 年各动力预测，单位万辆</caption><thead><tr><th>动力 · 万辆</th><th>P10</th><th>P50</th><th>P90</th></tr></thead><tbody>' + Object.entries(data.annual_by_powertrain).map(([key, value]) => `<tr><td>${esc(names[key])}</td><td>${number(value.p10 / 10000, 2)}</td><td>${number(value.p50 / 10000, 2)}</td><td>${number(value.p90 / 10000, 2)}</td></tr>`).join('') + '</tbody></table>';
+      $('nf-result-table').innerHTML = `<table><caption class="sr-only">${esc(span)} 各动力预测，单位万辆</caption><thead><tr><th>动力 · 万辆</th><th>P10</th><th>P50</th><th>P90</th></tr></thead><tbody>` + Object.entries(data.annual_by_powertrain).map(([key, value]) => `<tr><td>${esc(names[key])}</td><td>${number(value.p10 / 10000, 2)}</td><td>${number(value.p50 / 10000, 2)}</td><td>${number(value.p90 / 10000, 2)}</td></tr>`).join('') + '</tbody></table>';
       if (data.delta !== undefined) text('nf-result-meta', `${$('nf-result-meta').textContent} · 本项假设重算变化 ${data.delta >= 0 ? '+' : ''}${number(data.delta / 10000, 2)} 万辆`);
       if (job.tool === 'run_forecast') loadProvinceSplit(total.p50); else resetProvinceSplit();
     } else if (data.data) {

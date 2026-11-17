@@ -23,6 +23,24 @@ OUT_DIR = os.path.join(BASE, "outputs")
 MODEL_VERSION = "M2LGBM-Q-v0.1"
 SCENARIOS = ("base", "bull", "bear")
 USE_M3_ENSEMBLE = False  # True: M2+M3(Chronos)等权集成（见eval/backtest.py对比）
+DEFAULT_HORIZON_MONTHS = 12
+
+
+def default_end_ym(df, months=DEFAULT_HORIZON_MONTHS):
+    """数据截止月之后第 months 个月；截止 2026-09 时为 2027-09。"""
+    ym = df.index[-1]
+    for _ in range(months):
+        ym = next_ym(ym)
+    return ym
+
+
+def forecast_window(fc, months=DEFAULT_HORIZON_MONTHS):
+    """取预测期前 months 个月作为年度窗口；不足时报错，不静默截断。"""
+    if len(fc) < months:
+        raise ValueError("预测期只有 %d 个月，不足 %d 个月窗口" % (len(fc), months))
+    window = fc.iloc[:months]
+    return window, {"start": window.index[0], "end": window.index[-1],
+                    "months": len(window)}
 
 
 def horizon_months(df, end_ym):
@@ -61,10 +79,14 @@ def save_runs(conn, fc, log, scenario, data_cutoff):
     return run_id
 
 
-def run_pipeline(scenario="base", events_override=None, end_ym="2027-12", save=True):
+def run_pipeline(scenario="base", events_override=None, end_ym=None, save=True):
     assert scenario in SCENARIOS, "scenario 必须是 %s" % str(SCENARIOS)
     df = load_wide()
+    if end_ym is None:
+        end_ym = default_end_ym(df)
     horizon = horizon_months(df, end_ym)
+    if not horizon:
+        raise ValueError("预测期末 %s 不晚于数据截止 %s" % (end_ym, df.index[-1]))
     fc = M2Quantile().fit(df).predict(df, horizon)
     if USE_M3_ENSEMBLE:
         from eval.backtest import m3_forecast_frame
@@ -87,19 +109,21 @@ def run_pipeline(scenario="base", events_override=None, end_ym="2027-12", save=T
 
 
 def summarize(fc, scenario):
-    y27 = fc[fc.index >= "2027-01"]
-    total = y27[("total", 0.5)].sum()
-    nev = y27[("bev", 0.5)].sum() + y27[("phev", 0.5)].sum()
+    window, year_range = forecast_window(fc)
+    total = window[("total", 0.5)].sum()
+    nev = window[("bev", 0.5)].sum() + window[("phev", 0.5)].sum()
     pen = 100 * nev / total
-    lo = y27[("total", 0.1)].sum()
-    hi = y27[("total", 0.9)].sum()
-    print("[%s情景] 2027年零售预测" % scenario)
+    lo = window[("total", 0.1)].sum()
+    hi = window[("total", 0.9)].sum()
+    print("[%s情景] %s~%s（%d个月）零售预测" % (
+        scenario, year_range["start"], year_range["end"], year_range["months"]))
     print("  总量 P50 = %.0f 辆 (P10-P90: %.0f ~ %.0f)" % (total, lo, hi))
     print("  NEV渗透率 P50 = %.1f%%" % pen)
-    parts = "  ".join("%s=%.0f万" % (c, y27[(c, 0.5)].sum() / 1e4)
+    parts = "  ".join("%s=%.0f万" % (c, window[(c, 0.5)].sum() / 1e4)
                       for c in ["bev", "phev", "hev", "ice"])
     print("  分动力: " + parts)
-    return {"total": total, "lo": lo, "hi": hi, "nev_pen": pen}
+    return {"target_year": int(year_range["end"][:4]), "year_range": year_range,
+            "total": total, "lo": lo, "hi": hi, "nev_pen": pen}
 
 
 def main():
