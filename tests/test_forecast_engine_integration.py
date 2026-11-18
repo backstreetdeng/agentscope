@@ -12,8 +12,9 @@ from integrations.forecast_engine_runtime import (ForecastEngineSession, prompt_
 def receipt(name='run_forecast'):
     return dict(seq=1,name=name,result=dict(ok=True,data=dict(source='SAMPLE_PLACEHOLDER',
         model_version='test',data_cutoff='2026-09',scenario='base',data_status='synthetic',
-        input_sha256='abc',annual_by_powertrain={'total':dict(p10=180,p50=200,p90=230)},
+        input_sha256='abc',annual_by_powertrain={'total':dict(p10=None,p50=200,p90=None)},
         year_range=dict(start='2026-10',end='2027-09',months=12),nev_penetration_pct=50,
+        interval_available=False,interval_note='年度区间未校准，暂不提供；年度预测仅展示 P50 点值。',
         adjustment_chain=[])))
 
 
@@ -35,6 +36,23 @@ class ForecastContractTests(unittest.TestCase):
         self.assertIn('禁止对外引用',answer)
         self.assertIn('决策含义',answer)
         self.assertIn('数据截止',answer)
+
+    def test_interval_display_tiers_follow_d001(self):
+        from integrations import forecast_labels
+        self.assertTrue(forecast_labels.interval_available(3))
+        self.assertFalse(forecast_labels.interval_available(4))
+        short = forecast_labels.mask_interval(dict(p10=1,p50=2,p90=3),3)
+        self.assertTrue(short['interval_available']); self.assertEqual(short['p10'],1)
+        masked = forecast_labels.mask_interval(dict(p10=1,p50=2,p90=3),4)
+        self.assertFalse(masked['interval_available'])
+        self.assertIsNone(masked['p10']); self.assertIsNone(masked['p90'])
+
+    def test_annual_answer_does_not_publish_interval(self):
+        answer,ok=render_answer(SimpleNamespace(results=[receipt()],run_id='test'),'预测市场')
+        self.assertTrue(ok)
+        self.assertIn('年度区间未校准',answer)
+        self.assertNotIn('180',answer)
+        self.assertNotIn('230',answer)
 
     def test_hypothesis_requires_actual_adjust_tool(self):
         answer,ok=render_answer(SimpleNamespace(results=[receipt()],run_id='test'),'如果补贴取消呢')

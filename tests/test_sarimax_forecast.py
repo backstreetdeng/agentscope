@@ -47,6 +47,18 @@ class SarimaxTests(unittest.TestCase):
         self.assertEqual(len(result['forecast']),3)
         self.assertIn('无外部变量',result['scenario'])
 
+    def test_forecast_intervals_only_for_first_three_months(self):
+        def predictor(history, horizon):
+            return [dict(p10=10.,p50=20.,p90=30.,lower_clipped=False) for _ in range(horizon)]
+        result = calculate(self.wb, dict(self.base,operation='forecast',horizon=6), predictor)
+        rows = result['forecast']
+        self.assertEqual([row['interval_available'] for row in rows],
+                         [True, True, True, False, False, False])
+        self.assertTrue(all(isinstance(row['p10'], float) for row in rows[:3]))
+        self.assertTrue(all(row['p10'] is None and row['p90'] is None for row in rows[3:]))
+        self.assertEqual(result['interval_horizon_months'], 3)
+        self.assertIn('4–12 个月仅提供 P50', result['interval_note'])
+
     def jobs(self):
         def predictor(history, horizon):
             return [dict(p10=10.,p50=20.,p90=30.,lower_clipped=False) for _ in range(horizon)]
@@ -73,6 +85,25 @@ class SarimaxTests(unittest.TestCase):
     def test_short_history_fails(self):
         self.wb.values = self.wb.values[:60]
         with self.assertRaises(ValueError): calculate(self.wb,self.base,lambda *_:[])
+
+    def test_scorecard_reports_baseline_without_changing_forecasts(self):
+        c,s=self.jobs()
+        original=copy.deepcopy((c,s))
+        result=compare_backtests(c,s)
+        self.assertEqual(result['origins'],12)
+        self.assertEqual(result['evaluation_status'],'development_only')
+        self.assertTrue(all(r['lowest_wape_models']==['季节性基线'] for r in result['rows']))
+        self.assertEqual((c,s),original)
+        self.assertIn('不自动',result['selection_policy'])
+
+    def test_scorecard_zero_actuals_do_not_invent_a_winner(self):
+        c,s=self.jobs()
+        for job in (c,s):
+            for row in job['data']['backtest']['records']:
+                row['actual']=0
+        result=compare_backtests(c,s)
+        self.assertTrue(all(r['lowest_wape_models']==[] for r in result['rows']))
+        self.assertTrue(all(r['chronos']['wape_pct'] is None for r in result['rows']))
 
 
 if __name__ == '__main__': unittest.main()

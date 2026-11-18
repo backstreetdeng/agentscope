@@ -168,21 +168,19 @@
       const range = data.year_range || {};
       const span = range.start && range.end ? `${range.start} ~ ${range.end}` : `${range.months || 12} 个月`;
       if (range.end && $('nf-month')) $('nf-month').value = range.end;
-      $('nf-metrics').innerHTML = `<div class="nf-metric"><p>${esc(span)} 零售总量 · P50</p><strong>${number(total.p50 / 10000, 2)}<small>万辆</small></strong><span>P10 ${number(total.p10 / 10000, 2)} — P90 ${number(total.p90 / 10000, 2)}</span></div><div class="nf-metric"><p>新能源渗透率 · P50</p><strong>${number(data.nev_penetration_pct, 1)}<small>%</small></strong><span>纯电与插混 / 增程合计</span></div>`;
-      const max = Math.max(...Object.values(data.annual_by_powertrain).map((x) => x.p90), 1);
-      $('nf-intervals').innerHTML = Object.entries(data.annual_by_powertrain).map(([key, value]) => {
-        const position = (n) => 6 + 288 * n / max;
-        return `<div class="nf-interval-row"><span>${esc(names[key])}</span><svg viewBox="0 0 300 18" role="img" aria-label="${esc(names[key])}预测区间"><line x1="6" x2="294" y1="9" y2="9" stroke="#edf1f8" stroke-width="3"/><line x1="${position(value.p10)}" x2="${position(value.p90)}" y1="9" y2="9" stroke="#ccd8fb" stroke-width="8" stroke-linecap="round"/><circle cx="${position(value.p50)}" cy="9" r="4" fill="#5274ed"/></svg><span>${number(value.p50 / 10000, 2)} 万辆</span></div>`;
-      }).join('');
-      $('nf-result-table').innerHTML = `<table><caption class="sr-only">${esc(span)} 各动力预测，单位万辆</caption><thead><tr><th>动力 · 万辆</th><th>P10</th><th>P50</th><th>P90</th></tr></thead><tbody>` + Object.entries(data.annual_by_powertrain).map(([key, value]) => `<tr><td>${esc(names[key])}</td><td>${number(value.p10 / 10000, 2)}</td><td>${number(value.p50 / 10000, 2)}</td><td>${number(value.p90 / 10000, 2)}</td></tr>`).join('') + '</tbody></table>';
+      $('nf-metrics').innerHTML = `<div class="nf-metric"><p>${esc(span)} 零售总量 · P50</p><strong>${number(total.p50 / 10000, 2)}<small>万辆</small></strong><span>年度区间未校准，仅展示 P50</span></div><div class="nf-metric"><p>新能源渗透率 · P50</p><strong>${number(data.nev_penetration_pct, 1)}<small>%</small></strong><span>纯电与插混 / 增程合计</span></div>`;
+      $('nf-result-table').innerHTML = `<table><caption class="sr-only">${esc(span)} 各动力预测，单位万辆</caption><thead><tr><th>动力 · 万辆</th><th>P50</th></tr></thead><tbody>` + Object.entries(data.annual_by_powertrain).map(([key, value]) => `<tr><td>${esc(names[key])}</td><td>${number(value.p50 / 10000, 2)}</td></tr>`).join('') + '</tbody></table>';
       if (data.delta !== undefined) text('nf-result-meta', `${$('nf-result-meta').textContent} · 本项假设重算变化 ${data.delta >= 0 ? '+' : ''}${number(data.delta / 10000, 2)} 万辆`);
+      $('nf-decision').hidden = false;
+      text('nf-decision', data.interval_note || '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。');
       if (job.tool === 'run_forecast') loadProvinceSplit(total.p50); else resetProvinceSplit();
     } else if (data.data) {
       $('nf-result-table').innerHTML = '<table><thead><tr><th>月份</th><th>零售量 · 辆</th></tr></thead><tbody>' + Object.entries(data.data).map(([month, value]) => `<tr><td>${esc(month)}</td><td>${number(value)}</td></tr>`).join('') + '</tbody></table>';
     } else {
-      $('nf-result-table').innerHTML = `<table><thead><tr><th>月份 / 动力</th><th>P10 · 辆</th><th>P50 · 辆</th><th>P90 · 辆</th></tr></thead><tbody><tr><td>${esc(data.ym)} / ${esc(names[data.powertrain])}</td><td>${number(data.p10)}</td><td>${number(data.p50)}</td><td>${number(data.p90)}</td></tr></tbody></table>`;
+      const hasInterval = data.p10 !== null && data.p10 !== undefined;
+      $('nf-result-table').innerHTML = `<table><thead><tr><th>月份 / 动力</th><th>P10 · 辆</th><th>P50 · 辆</th><th>P90 · 辆</th></tr></thead><tbody><tr><td>${esc(data.ym)} / ${esc(names[data.powertrain])}</td><td>${hasInterval ? number(data.p10) : '—'}</td><td>${number(data.p50)}</td><td>${hasInterval ? number(data.p90) : '—'}</td></tr></tbody></table>`;
     }
-    text('nf-evidence-text', `数据来源：${data.source}\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n输入版本：${data.input_sha256}\n任务：${job.run_id}\n年度区间方法：月度分位数加总，年度覆盖率尚未独立校准。\n事件修正链：\n${JSON.stringify(data.adjustment_chain || [], null, 2)}`);
+    text('nf-evidence-text', `数据来源：${data.source}\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n输入版本：${data.input_sha256}\n任务：${job.run_id}\n区间口径：${data.interval_note || '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。'}\n事件修正链：\n${JSON.stringify(data.adjustment_chain || [], null, 2)}`);
   }
 
   function renderBacktest(job) {
@@ -199,7 +197,7 @@
     text('nf-result-meta', `引擎滚动起点回测 · ${data.origins} 个起点 · 前 ${data.horizon} 个月 · 零售 · 数据截止 ${data.data_cutoff} · 真实数据待验收`);
     $('nf-metrics').innerHTML = `<div class="nf-metric"><p>M2 总量 WAPE</p><strong>${pct(data.wape_pct?.m2?.total)}</strong><span>M1 季节基线 ${pct(data.wape_pct?.m1?.total)} · M2 MAPE ${pct(data.mape_pct?.m2?.total)}</span></div><div class="nf-metric"><p>总量区间覆盖 · M2</p><strong>${coverPct(data.coverage_pct?.m2?.total)}</strong><span>${number(data.origins)} 个起点 × ${number(data.horizon)} 个月</span></div>`;
     $('nf-result-table').innerHTML = '<table><caption class="sr-only">引擎回测各序列 WAPE 与 MAPE</caption><thead><tr><th>序列</th>' + models.map((m) => `<th>${esc(modelLabel[m] || m)} WAPE（MAPE）</th>`).join('') + '</tr></thead><tbody>' + data.series.map((c) => `<tr><td>${esc(names[c] || c)}</td>` + models.map((m) => `<td>${pct(data.wape_pct?.[m]?.[c])}（${pct(data.mape_pct?.[m]?.[c])}）</td>`).join('') + '</tr>').join('') + '</tbody></table>' + models.filter((m) => m !== 'm1').map((m) => `<p class="nf-hint">${esc(modelLabel[m] || m)} 总量 P10–P90 覆盖率：${coverPct(data.coverage_pct?.[m]?.total)}</p>`).join('') + `<p class="nf-hint">${esc(data.note)}</p>`;
-    text('nf-evidence-text', `数据来源：${data.source}（${data.data_status}）\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n回测协议：最近 ${data.origins} 个滚动起点，逐月评估前 ${data.horizon} 个月\n输入版本：${data.input_sha256}\n任务：${job.run_id}\n说明：M1/M2 使用同一份入库数据；回测覆盖年度区间的方法限制，不替代业务验收。`);
+    text('nf-evidence-text', `数据来源：${data.source}（${data.data_status}）\n模型版本：${data.model_version}\n数据截止：${data.data_cutoff}\n回测协议：最近 ${data.origins} 个滚动起点，逐月评估前 ${data.horizon} 个月\n输入版本：${data.input_sha256}\n任务：${job.run_id}\n说明：M1/M2 使用同一份入库数据；回测只评估月度 P10–P90，年度区间未校准。`);
   }
 
   function renderProvinceBacktest(job) {
@@ -225,18 +223,22 @@
     rememberRun(job, operation, data.profile === 'gd_oil' ? 'oil' : isSarimax ? 'sarimax' : 'chronos');
     text('nf-chat-context', `已关联${isSarimax ? 'SARIMAX' : 'Chronos-2'}${operation === 'forecast' ? '销量预测' : '历史回测'}：${data.province} / ${data.energy}，截止 ${data.data_cutoff}。`);
     $('nf-empty').hidden = true; $('nf-result-content').hidden = false; $('nf-download').disabled = false;
-    $('nf-decision').hidden = false; text('nf-decision', `决策含义：${data.decision_meaning}`);
+    $('nf-decision').hidden = false; text('nf-decision', `决策含义：${data.decision_meaning}${data.forecast && data.interval_note ? ' ' + data.interval_note : ''}`);
     text('nf-result-meta', `${data.model} · ${data.province} · ${data.energy} · 零售 · ${data.scenario} · 数据截止 ${data.data_cutoff} · 真实数据待验收`);
     $('nf-intervals').replaceChildren(); $('nf-metrics').replaceChildren();
     if (data.forecast) {
       const first = data.forecast[0];
       $('nf-metrics').innerHTML = `<div class="nf-metric"><p>${esc(first.month)} ${isSarimax ? '预测均值' : '预测 · P50'}</p><strong>${number(first.p50)}<small>辆</small></strong><span>${isSarimax ? '条件区间' : 'P10–P90'} ${number(first.p10)} — ${number(first.p90)} 辆</span></div><div class="nf-metric"><p>历史数据</p><strong>${data.history_months}<small>个月</small></strong><span>${esc(data.history_start)} — ${esc(data.data_cutoff)}</span></div>`;
       if (data.forecast.length > 1) {
-        const rows = data.forecast, max = Math.max(...rows.map((r) => r.p90), 1), x = (i) => 24 + i * 552 / (rows.length - 1), y = (v) => 140 - 120 * v / max;
-        const upper = rows.map((r, i) => `${x(i)},${y(r.p90)}`).join(' '), lower = rows.map((r, i) => `${x(i)},${y(r.p10)}`).reverse().join(' '), middle = rows.map((r, i) => `${x(i)},${y(r.p50)}`).join(' ');
-        $('nf-intervals').innerHTML = `<p class="nf-chart-title">月度预测区间 <span>${isSarimax ? '蓝线预测均值 · 条件 80% 区间' : '蓝线 P50 · 浅色范围 P10–P90'}</span></p><svg class="nf-chronos-chart" viewBox="0 0 600 160" role="img" aria-label="月度预测及区间，详细数值见下表"><line x1="24" y1="140" x2="576" y2="140" stroke="#e2e8f3"/><polygon points="${upper} ${lower}" fill="#dce6ff"/><polyline points="${middle}" fill="none" stroke="#5274ed" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div class="nf-chart-axis"><span>${esc(rows[0].month)}</span><span>${esc(rows[rows.length-1].month)}</span></div>`;
+        const rows = data.forecast;
+        const bandRows = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.p10 !== null && r.p90 !== null);
+        const max = Math.max(...rows.map((r) => r.p90 ?? r.p50), 1), x = (i) => 24 + i * 552 / (rows.length - 1), y = (v) => 140 - 120 * v / max;
+        const middle = rows.map((r, i) => `${x(i)},${y(r.p50)}`).join(' ');
+        const band = bandRows.length > 1 ? `<polygon points="${bandRows.map(({ r, i }) => `${x(i)},${y(r.p90)}`).join(' ')} ${bandRows.map(({ r, i }) => `${x(i)},${y(r.p10)}`).reverse().join(' ')}" fill="#dce6ff"/>` : '';
+        const bandLabel = bandRows.length < rows.length ? `前 ${bandRows.length} 个月显示区间，其余仅 P50` : (isSarimax ? '蓝线预测均值 · 条件 80% 区间' : '蓝线 P50 · 浅色范围 P10–P90');
+        $('nf-intervals').innerHTML = `<p class="nf-chart-title">月度预测区间 <span>${bandLabel}</span></p><svg class="nf-chronos-chart" viewBox="0 0 600 160" role="img" aria-label="月度预测及区间，详细数值见下表"><line x1="24" y1="140" x2="576" y2="140" stroke="#e2e8f3"/>${band}<polyline points="${middle}" fill="none" stroke="#5274ed" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div class="nf-chart-axis"><span>${esc(rows[0].month)}</span><span>${esc(rows[rows.length-1].month)}</span></div>`;
       }
-      $('nf-result-table').innerHTML = '<table><thead><tr><th>预测月</th><th>' + (isSarimax ? '区间下界' : 'P10') + ' · 辆</th><th>' + (isSarimax ? '预测均值' : 'P50') + ' · 辆</th><th>' + (isSarimax ? '区间上界' : 'P90') + ' · 辆</th></tr></thead><tbody>' + data.forecast.map((row) => `<tr><td>${esc(row.month)}</td><td>${number(row.p10)}</td><td>${number(row.p50)}</td><td>${number(row.p90)}</td></tr>`).join('') + '</tbody></table>';
+      $('nf-result-table').innerHTML = '<table><thead><tr><th>预测月</th><th>' + (isSarimax ? '区间下界' : 'P10') + ' · 辆</th><th>' + (isSarimax ? '预测均值' : 'P50') + ' · 辆</th><th>' + (isSarimax ? '区间上界' : 'P90') + ' · 辆</th></tr></thead><tbody>' + data.forecast.map((row) => `<tr><td>${esc(row.month)}</td><td>${row.p10 === null ? '—' : number(row.p10)}</td><td>${number(row.p50)}</td><td>${row.p90 === null ? '—' : number(row.p90)}</td></tr>`).join('') + '</tbody></table>';
     } else {
       const b = data.backtest;
       const mape = b.mape_pct === null ? '无法计算' : number(b.mape_pct, 2) + '%';
@@ -352,11 +354,11 @@
   async function chat(event) {
     event.preventDefault(); const question = $('nf-question').value.trim(); if (!question) return;
     const job = state.result;
-    if (!job || !/^chronos-[a-f0-9]{32}$/.test(job.run_id || '') || job.status !== 'completed') {
-      $('nf-chat-answer').hidden = false; text('nf-chat-answer', job && /^sarimax-/.test(job.run_id || '') ? 'SARIMAX 尚未接入预测助手，请切换 Chronos-2。' : '请先运行销量预测或历史回测，再基于该结果提问。'); return;
+    if (!job || !/^(?:chronos|sarimax)-[a-f0-9]{32}$/.test(job.run_id || '') || job.status !== 'completed') {
+      $('nf-chat-answer').hidden = false; text('nf-chat-answer', '请先运行销量预测或历史回测，再基于该结果提问。'); return;
     }
     const operation = job.data.forecast ? 'forecast' : 'backtest';
-    const other = state.chronosRuns[operation === 'forecast' ? 'backtest' : 'forecast'];
+    const other = state.modelRuns[operation === 'forecast' ? 'backtest' : 'forecast'][job.run_id.startsWith('sarimax-') ? 'sarimax' : 'chronos'];
     const keys = ['source_sha256','data_cutoff','province','energy','model','scenario'];
     const related = other && keys.every((key) => other.data[key] === job.data[key]) ? other.run_id : '';
     const runId = job.run_id;
@@ -379,7 +381,7 @@
 
   async function deepseekAnalysis() {
     const job = state.result;
-    if (!job || job.status !== 'completed' || !job.data || !job.data.forecast || !/^chronos-[a-f0-9]{32}$/.test(job.run_id || '')) {
+    if (!job || job.status !== 'completed' || !job.data || !job.data.forecast || !/^(?:chronos|sarimax)-[a-f0-9]{32}$/.test(job.run_id || '')) {
       $('nf-chat-answer').hidden = false;
       text('nf-chat-answer', '请先运行未来销量预测；历史回测不能发送给 DeepSeek。');
       return;
@@ -431,7 +433,7 @@
       const result = await request('/api/forecast-engine/model-comparison', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chronos_run_id:chronos.run_id,sarimax_run_id:sarimax.run_id}) });
       if (state.modelRuns.backtest.chronos !== chronos || state.modelRuns.backtest.sarimax !== sarimax || state.mode !== 'chronos-backtest' || !matchingRun(chronos, operation) || !matchingRun(sarimax, operation)) return;
       const pct = (value) => value === null ? '无法计算' : number(value, 2) + '%';
-      target.innerHTML = '<h3>同口径回测比较</h3><p class="nf-hint">' + esc(result.note) + '</p><table><thead><tr><th>预测期</th><th>样本数</th><th>Chronos MAE · 辆</th><th>SARIMAX MAE · 辆</th><th>季节基线 MAE · 辆</th><th>Chronos WAPE</th><th>SARIMAX WAPE</th><th>季节基线 WAPE</th><th>Chronos 覆盖率</th><th>SARIMAX 覆盖率</th></tr></thead><tbody>' + result.rows.map((row) => `<tr><td>${number(row.horizon)} 个月</td><td>${number(row.observations)}</td><td>${number(row.chronos.mae)}</td><td>${number(row.sarimax.mae)}</td><td>${number(row.seasonal_naive_mae)}</td><td>${pct(row.chronos.wape_pct)}</td><td>${pct(row.sarimax.wape_pct)}</td><td>${pct(row.seasonal_naive_wape_pct)}</td><td>${pct(row.chronos.interval_coverage_pct)}</td><td>${pct(row.sarimax.interval_coverage_pct)}</td></tr>`).join('') + '</tbody></table>';
+      target.innerHTML = '<h3>同口径回测记分卡</h3><p>' + esc(result.province) + ' / ' + esc(result.energy) + ' · 截止 ' + esc(result.data_cutoff) + ' · ' + number(result.origins) + ' 个共同起点</p><p class="nf-hint">' + esc(result.note) + '</p><p class="nf-hint">' + esc(result.horizon_note) + '</p><table><thead><tr><th>预测期</th><th>样本数</th><th>Chronos MAE · 辆</th><th>SARIMAX MAE · 辆</th><th>季节基线 MAE · 辆</th><th>Chronos WAPE</th><th>SARIMAX WAPE</th><th>季节基线 WAPE</th><th>Chronos 覆盖率</th><th>SARIMAX 覆盖率</th><th>本组误差较低的方法</th></tr></thead><tbody>' + result.rows.map((row) => `<tr><td>第 ${number(row.horizon)} 个月</td><td>${number(row.observations)}</td><td>${number(row.chronos.mae)}</td><td>${number(row.sarimax.mae)}</td><td>${number(row.seasonal_naive_mae)}</td><td>${pct(row.chronos.wape_pct)}</td><td>${pct(row.sarimax.wape_pct)}</td><td>${pct(row.seasonal_naive_wape_pct)}</td><td>${pct(row.chronos.interval_coverage_pct)}</td><td>${pct(row.sarimax.interval_coverage_pct)}</td><td>${esc(row.lowest_wape_models?.join('、') || '无法判断')}</td></tr>`).join('') + '</tbody></table><p class="nf-hint">' + esc(result.selection_policy) + '</p>';
     } catch (error) { target.textContent = '无法比较：' + error.message; }
   }
 
@@ -449,7 +451,7 @@
         state.result = null; $('nf-empty').hidden = false; $('nf-result-content').hidden = true; $('nf-download').disabled = true;
         clearAssistant();
         text('nf-model-hint', $('nf-forecast-model').value === 'oil' ? '仅广东插混（含增程），最多12月。使用92号月均油价，固定滞后1月，未来油价保持最近水平；当前快照内部试验，非因果。回测同时计算共同窗口模型比较。' : $('nf-forecast-model').value === 'sarimax' ? '根据历史销量的趋势和季节变化预测未来销量，可与 Chronos-2 对比参考；暂未考虑价格、优惠和油价等因素。' : '根据历史销量走势预测未来销量，并给出可能范围，帮助您提前规划。');
-        text('nf-interval-label', $('nf-forecast-model').value !== 'chronos' ? '条件 80% 区间 / 均值' : 'P10 / P50 / P90');
+        text('nf-interval-label', $('nf-forecast-model').value !== 'chronos' ? '1–3 月条件 80% 区间；4–12 月仅均值' : '1–3 月 P10 / P50 / P90；4–12 月仅 P50');
         const operation = state.mode === 'chronos-backtest' ? 'backtest' : 'forecast';
         const saved = state.modelRuns[operation][$('nf-forecast-model').value];
         if (state.mode.startsWith('chronos') && matchingRun(saved, operation)) { renderChronos(saved); setState('已恢复模型结果', '当前条件下的结果已从本机记录恢复。'); }

@@ -7,12 +7,12 @@
         <li><strong>生成预测：</strong>选择“销量预测”，设置地区、动力类型、历史数据截止月份和预测月数，点击“运行预测”。模型读取截止月份及之前的历史数据，生成之后各月的预测。</li>
         <li><strong>查看结果：</strong>Chronos-2 的 P50 是预测中位数，P10 和 P90 为预测区间；SARIMAX 展示预测均值和模型条件 80% 区间，两者不可视为同等校准。切换条件后需重新运行。</li>
         <li><strong>检验历史表现：</strong>选择“历史回测”，设置地区、动力类型与截止月份后运行。页面按 1、3、6、12 个月展示误差和区间覆盖，并与季节性基线比较；WAPE 越低，代表该样本中的相对误差越小。</li>
-        <li><strong>比较模型：</strong>在相同地区、动力和截止月份下，分别选择两种模型运行预测或历史回测，再点击比较按钮。预测还需选择相同的预测月数；页面会记住各模型最近一次结果。</li>
+        <li><strong>比较模型：</strong>在相同地区、动力和截止月份下，分别选择两种模型运行预测或历史回测，再点击比较按钮。预测还需选择相同的预测月数；页面会记住各模型最近一次结果。回测记分卡按第1、3、6、12个月分别评分，同时列出季节性基线；误差较低的方法只是本组结果，不自动切换默认模型，也不表示业务精度已通过。</li>
         <li><strong>保存结果：</strong>运行完成后点击“下载内部核验结果”，保存本次计算的 JSON 文件。结果需经过真实数据回测和业务复核后才能对外发布。</li>
       </ol>
       <p id="nf-scope-note">正在核对统计口径。</p>
       <p>油价试验：选择“SARIMAX + 广东油价”，地区选广东、动力选插电式混合动力，预测不超过12月。固定使用92号最高零售价的月均价、滞后1月，未来未知油价保持起点最近水平。回测自动运行共同窗口对照，滞后3月仅作敏感性检查；如有失败起点，页面明确报告，成功交集评分不能代表完整回测通过。价格权益尚未形成连续月度变量，不参与本次计算。输入是当前采集快照，统计关系不能解释为因果。</p>
-      <p>预测助手目前仅支持 Chronos-2；SARIMAX 不会自动调用助手或 DeepSeek。Chronos-2 选择固定分析类型时，DeepSeek 仅接收预测范围和未来各月预测区间，不发送历史实际、回测、提问原文或对话。“引擎情景预测”“假设推演”“指标查询”“预测依据”仍使用原引擎的模拟数据。</p>
+      <p>预测助手支持 Chronos-2 和无外部变量 SARIMAX：先完成当前模型预测或回测，再使用“本机分析问题”；历史、回测和连续追问仅在本机处理。点击 DeepSeek 固定分析按钮时，仅发送经过后端白名单核验的预测范围、基准情景和未来各月预测区间，不发送历史实际、回测、提问原文或对话。油价试验暂不开放 DeepSeek 分析。“引擎情景预测”“假设推演”“指标查询”“预测依据”使用 31 省份合计×四类动力的真实零售数据（待业务验收），不再使用模拟占位数据。</p>
     </div>
   </details>
   <div class="nf-workspace">
@@ -34,7 +34,7 @@
       </form>
       <div class="nf-run-state" aria-live="polite"><span id="nf-state-dot"></span><div><strong id="nf-state-text">等待运行</strong><p id="nf-state-detail">操作会保存独立的输入版本与计算回执。</p></div></div>
       <button type="button" class="nf-text-button" id="nf-compare">比较两个模型的预测 →</button><p class="nf-hint" id="nf-compare-hint">请在相同条件下分别运行两种模型。</p>
-      <dl class="nf-source-info"><div><dt>统计口径</dt><dd id="nf-metric-definition">—</dd></div><div><dt>历史数据</dt><dd id="nf-history-count">—</dd></div><div><dt>数据截止</dt><dd id="nf-cutoff">—</dd></div><div><dt>预测区间</dt><dd id="nf-interval-label">P10 / P50 / P90</dd></div></dl>
+      <dl class="nf-source-info"><div><dt>统计口径</dt><dd id="nf-metric-definition">—</dd></div><div><dt>历史数据</dt><dd id="nf-history-count">—</dd></div><div><dt>数据截止</dt><dd id="nf-cutoff">—</dd></div><div><dt>预测区间</dt><dd id="nf-interval-label">1–3 月 P10 / P50 / P90；4–12 月仅 P50</dd></div></dl>
     </section>
     <section class="nf-results" aria-label="预测结果"><div class="nf-panel-heading"><span>结果与依据</span><button type="button" class="nf-text-button" id="nf-download" disabled>下载内部核验结果 ↓</button></div>
       <div class="nf-empty" id="nf-empty"><svg viewBox="0 0 200 100" aria-hidden="true"><path d="M10 80H190M20 10V85" fill="none" stroke="#D8E2F3"/><path d="M25 70L55 57L85 62L115 40L145 47L180 22" fill="none" stroke="#5477EF" stroke-width="3"/><path d="M115 22L145 25L180 8V45L145 65L115 58Z" fill="#5477EF" opacity=".12"/></svg><h2>让预测从可核验的数据开始</h2><p>运行后查看总量、动力结构与区间；<br>每份结果保留情景、数据截止和来源。</p><span>尚未生成本次预测结果</span></div>

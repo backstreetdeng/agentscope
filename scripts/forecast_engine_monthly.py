@@ -90,7 +90,7 @@ def main():
                 if len(annual)!=12: raise RuntimeError('Incomplete annual forecast')
                 report.append('| '+scenario+' | '+' | '.join(f"{annual['total_'+q].sum():,.0f}" for q in ('p10','p50','p90'))+' |')
             report+=['## 决策含义','用于审查产能、产品线与预算的情景敏感性；当前验收状态不支持形成正式经营结论。',
-                     '## 待核验','事件假设需业务评审；年度区间为月度分位数加总；分省需同口径与独立回测；不将文档历史精度作为真实市场效果。']
+                     '## 待核验','事件假设需业务评审；年度区间未校准、仅提供 P50（1–3 月提供区间）；分省需同口径与独立回测；不将文档历史精度作为真实市场效果。']
             (root/'monthly-report.md').write_text('\n\n'.join(report),encoding='utf-8')
         state['status']='completed_internal_only'; save()
         print(json.dumps(dict(status=state['status'],output=str(root),scorecard=state.get('scorecard')),ensure_ascii=False)); return 0

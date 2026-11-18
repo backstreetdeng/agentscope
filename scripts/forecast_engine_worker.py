@@ -82,16 +82,17 @@ def execute(engine: Path, name: str, arguments: dict) -> dict:
 
 def forecast_payload(fc, log, cutoff, scenario, model_version, window_fn):
     window, year_range = window_fn(fc)
-    parts = {c: {'p10': float(window[(c,.1)].sum()), 'p50': float(window[(c,.5)].sum()),
-                 'p90': float(window[(c,.9)].sum())} for c in ('total','bev','phev','hev','ice')}
+    # D001（2026-11-18）：年度区间未校准，接口只返回 P50，不再返回年度 P10/P90。
+    parts = {c: {'p50': float(window[(c,.5)].sum())} for c in ('total','bev','phev','hev','ice')}
     total = parts['total']['p50']
     return dict(model_version=model_version, data_cutoff=cutoff, scenario=scenario,
                 target_year=int(year_range['end'][:4]), year_range=year_range,
-                total_p10=parts['total']['p10'], total_p50=total,
-                total_p90=parts['total']['p90'], annual_by_powertrain=parts,
+                total_p10=None, total_p50=total, total_p90=None,
+                annual_by_powertrain=parts,
                 nev_penetration_pct=100*(parts['bev']['p50']+parts['phev']['p50'])/total,
                 adjustments=len(log), adjustment_chain=log.to_dict('records'),
-                interval_method='sum_of_monthly_marginal_quantiles; annual coverage not calibrated')
+                interval_available=False, interval_note=forecast_labels.ANNUAL_INTERVAL_NOTE,
+                interval_method='annual interval not calibrated; P50 only')
 
 
 def main():

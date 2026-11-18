@@ -95,8 +95,11 @@ def calculate(workbook, payload, predictor=predict):
                   decision_meaning='仅用于内部统计预测和模型比较，业务精度尚待验收。')
     if args['operation'] == 'forecast':
         pred = predictor(values, args['horizon'])
-        common['forecast'] = [dict(month=next_month(history[-1][0], i+1), **row)
-                              for i, row in enumerate(pred)]
+        common['forecast'] = [forecast_labels.mask_interval(
+            dict(month=next_month(history[-1][0], i+1), **row), i+1)
+            for i, row in enumerate(pred)]
+        common['interval_horizon_months'] = forecast_labels.INTERVAL_HORIZON_MONTHS
+        common['interval_note'] = forecast_labels.INTERVAL_NOTE
         return common
     # Match Chronos-2's 12 origins, each with 12 future targets.
     records = []
@@ -170,10 +173,26 @@ def compare_backtests(chronos_job, sarimax_job):
                 sarimax={k:smetric[k] for k in ('mae','wape_pct','interval_coverage_pct')},
                 seasonal_naive_mae=sum(abs(r['actual']-r['seasonal_naive']) for r in cr if r['horizon'] == horizon) / cmetric['observations'],
                 seasonal_naive_wape_pct=cmetric['seasonal_naive_wape_pct']))
+            row = rows[-1]
+            scores = {'Chronos-2': cmetric['wape_pct'], 'SARIMAX': smetric['wape_pct'],
+                      '季节性基线': row['seasonal_naive_wape_pct']}
+            valid = {name: value for name, value in scores.items()
+                     if isinstance(value, (int, float)) and math.isfinite(value)}
+            lowest = min(valid.values()) if valid else None
+            row['lowest_wape_models'] = [name for name, value in valid.items()
+                                         if math.isclose(value, lowest, rel_tol=1e-9, abs_tol=1e-9)]
+            row['selection_note'] = (
+                '本组第' + str(horizon) + '个月WAPE较低：' + '、'.join(row['lowest_wape_models'])
+                + '；仅描述当前样本，不自动切换模型。' if valid else
+                '实际销量合计为零，WAPE不可计算，不能据此选型。')
     except (KeyError, TypeError, ZeroDivisionError):
         raise ValueError('回测记录不完整，不能比较。') from None
     return {'province':c['province'], 'energy':c['energy'], 'data_cutoff':c['data_cutoff'],
             'source_sha256':c['source_sha256'], 'rows':rows,
+            'origins': len({r['origin'] for r in cr}),
+            'evaluation_status': 'development_only',
+            'selection_policy': '逐周期查看误差及区间覆盖；当前开发窗口不等于独立留出，未完成业务验收，不自动选优或切换默认模型。',
+            'horizon_note': '第1/3/6/12个月分别评分，不是未来1/3/6/12个月累计误差；季节基线无预测区间，覆盖率不适用。',
             'note':'按同一数据版本及 12 个相同起点比较各预测期；'
                    'Chronos 分位区间与 SARIMAX 条件区间分别评价覆盖，不代表同等校准。'}
 

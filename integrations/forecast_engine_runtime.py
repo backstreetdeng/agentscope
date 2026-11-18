@@ -157,15 +157,16 @@ def render_answer(session, question):
     if 'annual_by_powertrain' in data:
         years=data.get('year_range') or {}
         span=f"{years.get('start','?')} ~ {years.get('end','?')}"
-        lines+=[f'| {span} 序列 | P10 | P50 | P90 |','|---|---:|---:|---:|']
+        lines+=[f'| {span} 序列 | P50 |','|---|---:|']
         for name,values in data['annual_by_powertrain'].items():
-            lines.append(f"| {name} | {values['p10']:,.0f} | {values['p50']:,.0f} | {values['p90']:,.0f} |")
+            lines.append(f"| {name} | {values['p50']:,.0f} |")
         lines.append(f"新能源渗透率 P50：{data['nev_penetration_pct']:.1f}%。")
         if 'delta' in data:
             lines.append(f"事件 {data['event_id']} 的基准系数改为 {data['new_mult_base']} 后，{span} 总量 P50 变化 {data['delta']:+,.0f} 辆；只调整本项假设，未修改原始事件库。")
-        lines.append('年度上下界沿用迁移引擎的月度分位数加总方法，尚不代表已校准的年度覆盖率。')
+        lines.append(data.get('interval_note') or '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。')
     elif 'p50' in data:
-        lines.append(f"{data['ym']} / {data['powertrain']}：P50 {data['p50']:,.0f}，P10 {data['p10']:,.0f}，P90 {data['p90']:,.0f}。")
+        interval = '' if data.get('p10') is None else f"，P10 {data['p10']:,.0f}，P90 {data['p90']:,.0f}"
+        lines.append(f"{data['ym']} / {data['powertrain']}：P50 {data['p50']:,.0f}{interval}。")
     elif 'data' in data:
         lines+=['| 月份 | 数值 |','|---|---:|']
         lines += [f'| {month} | {value:,.0f} |' for month,value in data['data'].items()]
@@ -176,7 +177,7 @@ def render_answer(session, question):
         lines.append('关键假设（工具回执）：'+'；'.join(f'{name} × {factor}' for name,factor in sorted(assumptions)))
     else: lines.append('关键假设：本回执未提供完整事件链，不补写原因。')
     lines+=['决策含义：可用于核查排产、动力产品线或预算的情景敏感性；当前数据/验收状态不支持形成正式排产或投资结论。',
-            '不确定性：真实数据版本、事件系数评审、年度区间覆盖及发布时间可得性仍需核验。',
+            '不确定性：真实数据版本、事件系数评审、短期区间覆盖及发布时间可得性仍需核验。',
             f'任务回执：{session.run_id} / tool-{chosen["seq"]}；输入 SHA256：{data["input_sha256"]}。']
     return '\n\n'.join(lines),True
 

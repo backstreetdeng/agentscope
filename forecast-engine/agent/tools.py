@@ -45,8 +45,10 @@ def run_forecast_tool(scenario="base"):
         "model_version": "M2LGBM-Q-v0.1", "data_cutoff": cutoff, "scenario": scenario,
         "target_year": int(year_range["end"][:4]), "year_range": year_range,
         "total_p50": round(total),
-        "total_p10": round(window[("total", 0.1)].sum()),
-        "total_p90": round(window[("total", 0.9)].sum()),
+        "total_p10": None,
+        "total_p90": None,
+        "interval_available": False,
+        "interval_note": "年度区间未校准，暂不提供；年度预测仅展示 P50 点值。",
         "nev_penetration_pct": round(100 * nev / total, 1),
         "adjustments": len(log)}
 

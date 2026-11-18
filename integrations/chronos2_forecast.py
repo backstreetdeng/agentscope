@@ -74,9 +74,12 @@ def calculate(workbook, payload, predictor):
     if operation == 'forecast':
         horizon = payload['horizon']
         predicted = predictor.predict(values, horizon)
-        common['forecast'] = [dict(month=next_month(history[-1][0], i+1),
-                                   p10=float(predicted[0.1][i]), p50=float(predicted[0.5][i]),
-                                   p90=float(predicted[0.9][i])) for i in range(horizon)]
+        common['forecast'] = [forecast_labels.mask_interval(
+            dict(month=next_month(history[-1][0], i+1),
+                 p10=float(predicted[0.1][i]), p50=float(predicted[0.5][i]),
+                 p90=float(predicted[0.9][i])), i+1) for i in range(horizon)]
+        common['interval_horizon_months'] = forecast_labels.INTERVAL_HORIZON_MONTHS
+        common['interval_note'] = forecast_labels.INTERVAL_NOTE
     else:
         # 12 rolling origins, 1-12 months each. At each origin the predictor sees
         # only data available on/before that origin; no later training inputs.
