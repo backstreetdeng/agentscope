@@ -1,6 +1,6 @@
 # CHRONOS-006：口径决策与业务交付（阶段 3/4）
 
-状态：T001/T002 已完成（量化数字已出）；D001–D005 待业务决策，T003 起不硬做。
+状态：T001/T002/T007 已完成（量化数字已出）；D001–D005 待业务决策，T003 起不硬做。
 建立：2026-11-17，对应 `market-forecast-status-and-next-steps.md` 卡点 2/3/4/7 与阶段 3/4。
 前置：CHRONOS-004（记分卡/WAPE/口径标签）；年度区间方案如需分省，叠加 CHRONOS-005。
 允许写入：`competitor_insight/docs/`（决策记录）、本任务目录、页面状态文案、交付说明与月度记分卡产物。
@@ -26,6 +26,7 @@
 | T004 | 决策记录 | 页面与接口按决策改文案/状态（试用/参考/不可对外），清理“2027”与旧口径表述 | 页面验收 + 前端测试 |
 | T005 | T003/T004 | 业务交付包：月度记分卡、使用说明、已知限制、签字清单 | `outputs/forecast-scorecard/` 月度产物 + 交付说明 |
 | T006 | T005 | 业务签字后更新 TASKS 与本任务状态；未签字保持“未验收” | 状态记录 |
+| T007 | 立即（不改生产口径） | D001 可行化实验：滚动起点扩到 36/48；时间序列分裂 conformal；年度累计总量直接建模+校准。统一协议输出覆盖率/宽度/失败占比 | `outputs/annual_interval_feasibility.json` + 对比表 |
 
 ## 验收标准
 
@@ -39,3 +40,4 @@
 - 2026-11-17 T001 完成：`tools/annual_interval_compare.py` 用 M2、12 起点×12 月回测跑年度区间 A/C。A（月度分位加总）覆盖 100% 但均值宽度为 P50 的 139.1%；C（扩张残差校准）覆盖 41.7%（已校准样本 12.5%），样本内 66.7%、宽度 15.9%；B 未定义不计。产物 `outputs/annual_interval_compare.json`，结论写入 `competitor_insight/docs/forecast-annual-interval-options.md`。
 - 2026-11-17 T002 完成：`tools/guangdong_phev_compare.py` 对比广东插混五条路径（M1 / M2×份额 / 份额法实际锚 / Chronos-2 / SARIMAX），统一 12 起点×1/3/6/12 月。整体 WAPE：M1 17.61%、M2×份额 24.23%、份额法 12.43%（不可上线）、Chronos 29.05%、SARIMAX 28.27%；h=1 最优为 Chronos 9.95%。产物 `outputs/guangdong_phev_compare.json`。
 - 建议已写入文档（默认 M1、h=1 可人工指定 Chronos、附三条拒绝条件），但 D001/D002 仍需业务确认，未写成“已定口径”。
+- 2026-11-18 T007 完成：`tools/annual_interval_feasibility.py`，数据截止 2026-10（178 个月），M2 全国零售总量、48 起点×12 月统一协议。A 月度分位加总覆盖 100%/宽度 133.8% P50（48 起点全部宽度失控）；B 分裂 conformal（扩张残差）覆盖 72.9%（已校准 67.5%）/宽度 16.5%；C 年度累计直接建模原始覆盖 22.9%、加 conformal 43.8%/宽度 14.6%。扩起点（12/36/48）不改变 A 的覆盖率与宽度占比。最近 12 起点：A 100%/120.3%，B 8.3%（滚动 12 期 25%），C 50%。根因是点预测时变偏差（滚动 conformal 与扩张同覆盖，水平修正降 WAPE 至 6.14% 但覆盖不变）。产物 `outputs/annual_interval_feasibility.json`，结论写入 `competitor_insight/docs/forecast-annual-interval-options.md` 第四节；未改生产口径，D001 仍待决策。

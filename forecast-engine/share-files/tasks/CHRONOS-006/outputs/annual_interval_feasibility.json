@@ -1,0 +1,591 @@
+{
+  "protocol": {
+    "model": "M2 LightGBM 分位数（全国零售总量）",
+    "data_months": 178,
+    "data_start": "2012-01",
+    "data_cutoff": "2026-10",
+    "origins_requested": [
+      12,
+      36,
+      48
+    ],
+    "origins_used_max": 48,
+    "horizon_months": 12,
+    "annual_definition": "每个起点未来 12 个月 total P10/P50/P90 分别加总",
+    "conformal": "时间序列分裂 conformal，alpha=0.2，仅用前序起点残差，MIN_CALIB=8",
+    "direct_model": "LightGBM quantile，标签=未来 12 个月合计，特征=s12/s12_prev/yoy/last/roll3/month/t",
+    "failure_definition": "未覆盖，或 (P90-P10)/P50 > 100%",
+    "nominal_coverage": 0.8,
+    "source": "PROVINCE_WORKBOOK_V1",
+    "source_sha256": "7ccf2fb5d2fcfe3c2aa3a5b4e9271aec01b27c68bceb37f1d50200c00015c4a0"
+  },
+  "A_sum_monthly_quantiles": {
+    "origins_12": {
+      "origins": 12,
+      "hits": 12,
+      "coverage_pct": 100.0,
+      "uncovered_pct": 0.0,
+      "mean_width": 29382782.0,
+      "mean_width_pct_of_p50": 120.3,
+      "width_over_100pct_share": 100.0,
+      "failure_share_pct": 100.0,
+      "annual_wape_pct": 11.42
+    },
+    "origins_36": {
+      "origins": 36,
+      "hits": 36,
+      "coverage_pct": 100.0,
+      "uncovered_pct": 0.0,
+      "mean_width": 29507435.0,
+      "mean_width_pct_of_p50": 130.7,
+      "width_over_100pct_share": 100.0,
+      "failure_share_pct": 100.0,
+      "annual_wape_pct": 7.65
+    },
+    "origins_48": {
+      "origins": 48,
+      "hits": 48,
+      "coverage_pct": 100.0,
+      "uncovered_pct": 0.0,
+      "mean_width": 29343648.0,
+      "mean_width_pct_of_p50": 133.8,
+      "width_over_100pct_share": 100.0,
+      "failure_share_pct": 100.0,
+      "annual_wape_pct": 6.88
+    }
+  },
+  "B_conformal_residual": {
+    "origins_48": {
+      "origins": 48,
+      "hits": 35,
+      "coverage_pct": 72.9,
+      "uncovered_pct": 27.1,
+      "mean_width": 7845990.0,
+      "mean_width_pct_of_p50": 37.6,
+      "width_over_100pct_share": 16.7,
+      "failure_share_pct": 43.8,
+      "annual_wape_pct": 6.88
+    },
+    "calibrated_only": {
+      "origins": 40,
+      "hits": 27,
+      "coverage_pct": 67.5,
+      "uncovered_pct": 32.5,
+      "mean_width": 3666484.0,
+      "mean_width_pct_of_p50": 16.5,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 32.5,
+      "annual_wape_pct": 7.33
+    },
+    "last_12": {
+      "origins": 12,
+      "hits": 1,
+      "coverage_pct": 8.3,
+      "uncovered_pct": 91.7,
+      "mean_width": 3768414.0,
+      "mean_width_pct_of_p50": 15.4,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 91.7,
+      "annual_wape_pct": 11.42
+    },
+    "diagnostic_rolling12_conformal": {
+      "origins": 40,
+      "hits": 27,
+      "coverage_pct": 67.5,
+      "uncovered_pct": 32.5,
+      "mean_width": 3348109.0,
+      "mean_width_pct_of_p50": 15.0,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 32.5,
+      "annual_wape_pct": 7.33
+    },
+    "diagnostic_rolling12_last_12": {
+      "origins": 12,
+      "hits": 3,
+      "coverage_pct": 25.0,
+      "uncovered_pct": 75.0,
+      "mean_width": 3882953.0,
+      "mean_width_pct_of_p50": 15.8,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 75.0,
+      "annual_wape_pct": 11.42
+    },
+    "diagnostic_rolling12_level_conformal": {
+      "origins": 40,
+      "hits": 27,
+      "coverage_pct": 67.5,
+      "uncovered_pct": 32.5,
+      "mean_width": 3348109.0,
+      "mean_width_pct_of_p50": 14.6,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 32.5,
+      "annual_wape_pct": 6.14
+    },
+    "diagnostic_rolling12_level_last_12": {
+      "origins": 12,
+      "hits": 3,
+      "coverage_pct": 25.0,
+      "uncovered_pct": 75.0,
+      "mean_width": 3882953.0,
+      "mean_width_pct_of_p50": 15.9,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 75.0,
+      "annual_wape_pct": 12.35
+    }
+  },
+  "C_direct_annual_model": {
+    "raw_model": {
+      "origins": 48,
+      "hits": 11,
+      "coverage_pct": 22.9,
+      "uncovered_pct": 77.1,
+      "mean_width": 2292210.0,
+      "mean_width_pct_of_p50": 10.4,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 77.1,
+      "annual_wape_pct": 7.58
+    },
+    "conformal_48": {
+      "origins": 48,
+      "hits": 21,
+      "coverage_pct": 43.8,
+      "uncovered_pct": 56.2,
+      "mean_width": 3199453.0,
+      "mean_width_pct_of_p50": 14.6,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 56.2,
+      "annual_wape_pct": 7.58
+    },
+    "conformal_calibrated_only": {
+      "origins": 40,
+      "hits": 21,
+      "coverage_pct": 52.5,
+      "uncovered_pct": 47.5,
+      "mean_width": 3459737.0,
+      "mean_width_pct_of_p50": 15.8,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 47.5,
+      "annual_wape_pct": 7.96
+    },
+    "conformal_last_12": {
+      "origins": 12,
+      "hits": 6,
+      "coverage_pct": 50.0,
+      "uncovered_pct": 50.0,
+      "mean_width": 4167090.0,
+      "mean_width_pct_of_p50": 17.8,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 50.0,
+      "annual_wape_pct": 8.76
+    },
+    "diagnostic_rolling12_conformal": {
+      "origins": 40,
+      "hits": 16,
+      "coverage_pct": 40.0,
+      "uncovered_pct": 60.0,
+      "mean_width": 2381408.0,
+      "mean_width_pct_of_p50": 10.7,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 60.0,
+      "annual_wape_pct": 7.96
+    },
+    "diagnostic_rolling12_level_conformal": {
+      "origins": 40,
+      "hits": 16,
+      "coverage_pct": 40.0,
+      "uncovered_pct": 60.0,
+      "mean_width": 2381408.0,
+      "mean_width_pct_of_p50": 10.4,
+      "width_over_100pct_share": 0.0,
+      "failure_share_pct": 60.0,
+      "annual_wape_pct": 6.65
+    },
+    "training_years_median": 107
+  },
+  "A_origins_detail": [
+    {
+      "origin": "2021-11",
+      "actual": 20447064.0,
+      "p10": 6274217.464564132,
+      "p50": 20563996.609752823,
+      "p90": 35214981.82233676,
+      "points": 12
+    },
+    {
+      "origin": "2021-12",
+      "actual": 20702522.0,
+      "p10": 6104924.359798553,
+      "p50": 20741057.239549477,
+      "p90": 35470239.18280996,
+      "points": 12
+    },
+    {
+      "origin": "2022-01",
+      "actual": 19727584.0,
+      "p10": 6408746.657329246,
+      "p50": 21101334.494351484,
+      "p90": 35778044.876285225,
+      "points": 12
+    },
+    {
+      "origin": "2022-02",
+      "actual": 19856251.0,
+      "p10": 6211306.00309112,
+      "p50": 20223968.176965438,
+      "p90": 34856218.32318689,
+      "points": 12
+    },
+    {
+      "origin": "2022-03",
+      "actual": 20023439.0,
+      "p10": 6573148.012126454,
+      "p50": 20304511.4787417,
+      "p90": 34941842.329967216,
+      "points": 12
+    },
+    {
+      "origin": "2022-04",
+      "actual": 20624600.0,
+      "p10": 6041580.541731613,
+      "p50": 19683054.617103938,
+      "p90": 34560610.24346828,
+      "points": 12
+    },
+    {
+      "origin": "2022-05",
+      "actual": 21058239.0,
+      "p10": 5119731.570384673,
+      "p50": 18296287.513403848,
+      "p90": 33214049.88311097,
+      "points": 12
+    },
+    {
+      "origin": "2022-06",
+      "actual": 21088891.0,
+      "p10": 6080527.921490038,
+      "p50": 19849656.09352896,
+      "p90": 34726366.8728975,
+      "points": 12
+    },
+    {
+      "origin": "2022-07",
+      "actual": 21073618.0,
+      "p10": 5936908.341282722,
+      "p50": 19968923.07361042,
+      "p90": 34786945.3733253,
+      "points": 12
+    },
+    {
+      "origin": "2022-08",
+      "actual": 21104525.0,
+      "p10": 5922601.673576137,
+      "p50": 20101011.35048901,
+      "p90": 34888797.22395702,
+      "points": 12
+    },
+    {
+      "origin": "2022-09",
+      "actual": 21210250.0,
+      "p10": 6265695.149488488,
+      "p50": 20891678.505115844,
+      "p90": 35621761.76761609,
+      "points": 12
+    },
+    {
+      "origin": "2022-10",
+      "actual": 21511702.0,
+      "p10": 5864761.689918885,
+      "p50": 20301040.6471649,
+      "p90": 34971720.21196887,
+      "points": 12
+    },
+    {
+      "origin": "2022-11",
+      "actual": 21867178.0,
+      "p10": 5961969.949636028,
+      "p50": 20228749.283627853,
+      "p90": 34859442.00848504,
+      "points": 12
+    },
+    {
+      "origin": "2022-12",
+      "actual": 21869453.0,
+      "p10": 6090263.248237611,
+      "p50": 20463593.66291467,
+      "p90": 35059676.279244095,
+      "points": 12
+    },
+    {
+      "origin": "2023-01",
+      "actual": 22793332.0,
+      "p10": 5163541.866785604,
+      "p50": 19928293.5344817,
+      "p90": 35063535.38378686,
+      "points": 12
+    },
+    {
+      "origin": "2023-02",
+      "actual": 22592779.0,
+      "p10": 4943092.926718818,
+      "p50": 19092875.14507274,
+      "p90": 34170676.564764656,
+      "points": 12
+    },
+    {
+      "origin": "2023-03",
+      "actual": 22526128.0,
+      "p10": 6060536.286255977,
+      "p50": 20080045.760531064,
+      "p90": 35105796.36204367,
+      "points": 12
+    },
+    {
+      "origin": "2023-04",
+      "actual": 22472517.0,
+      "p10": 6286849.1053353045,
+      "p50": 20340726.097833976,
+      "p90": 35480900.586972915,
+      "points": 12
+    },
+    {
+      "origin": "2023-05",
+      "actual": 22419162.0,
+      "p10": 6234944.167092777,
+      "p50": 20574121.311695874,
+      "p90": 35736918.844261445,
+      "points": 12
+    },
+    {
+      "origin": "2023-06",
+      "actual": 22217269.0,
+      "p10": 6732048.849827475,
+      "p50": 21593698.23543976,
+      "p90": 36696342.85253251,
+      "points": 12
+    },
+    {
+      "origin": "2023-07",
+      "actual": 22250226.0,
+      "p10": 6457675.05653079,
+      "p50": 21305821.166158974,
+      "p90": 36350947.08376608,
+      "points": 12
+    },
+    {
+      "origin": "2023-08",
+      "actual": 22303732.0,
+      "p10": 6643057.785358065,
+      "p50": 21462328.73340426,
+      "p90": 36448690.67590992,
+      "points": 12
+    },
+    {
+      "origin": "2023-09",
+      "actual": 22502470.0,
+      "p10": 7128003.51165174,
+      "p50": 22058094.884854775,
+      "p90": 36988186.25805781,
+      "points": 12
+    },
+    {
+      "origin": "2023-10",
+      "actual": 22868148.0,
+      "p10": 7264859.137784865,
+      "p50": 22168079.105950247,
+      "p90": 37075433.894059084,
+      "points": 12
+    },
+    {
+      "origin": "2023-11",
+      "actual": 23321742.0,
+      "p10": 7778703.53008637,
+      "p50": 22679161.339294773,
+      "p90": 37579619.14850317,
+      "points": 12
+    },
+    {
+      "origin": "2023-12",
+      "actual": 23568946.0,
+      "p10": 8226441.714105397,
+      "p50": 23071581.93790227,
+      "p90": 37916722.16169915,
+      "points": 12
+    },
+    {
+      "origin": "2024-01",
+      "actual": 23182568.0,
+      "p10": 8106711.267292111,
+      "p50": 23292069.224601414,
+      "p90": 38477427.181910716,
+      "points": 12
+    },
+    {
+      "origin": "2024-02",
+      "actual": 23411221.0,
+      "p10": 8110990.699323569,
+      "p50": 22645279.928021748,
+      "p90": 37807620.905515596,
+      "points": 12
+    },
+    {
+      "origin": "2024-03",
+      "actual": 23714348.0,
+      "p10": 8815511.972541362,
+      "p50": 22968384.269876093,
+      "p90": 38081950.68348891,
+      "points": 12
+    },
+    {
+      "origin": "2024-04",
+      "actual": 23867638.0,
+      "p10": 8259165.837000922,
+      "p50": 22348479.738167137,
+      "p90": 37412222.39861499,
+      "points": 12
+    },
+    {
+      "origin": "2024-05",
+      "actual": 24037868.0,
+      "p10": 8324175.612517854,
+      "p50": 22545739.742048655,
+      "p90": 37560111.866380155,
+      "points": 12
+    },
+    {
+      "origin": "2024-06",
+      "actual": 24421737.0,
+      "p10": 8055302.037106106,
+      "p50": 22514819.724673357,
+      "p90": 37507062.76667449,
+      "points": 12
+    },
+    {
+      "origin": "2024-07",
+      "actual": 24459526.0,
+      "p10": 7866352.4182541985,
+      "p50": 22663145.27695881,
+      "p90": 37601516.01126474,
+      "points": 12
+    },
+    {
+      "origin": "2024-08",
+      "actual": 24478577.0,
+      "p10": 8171741.7215131745,
+      "p50": 23055935.959971502,
+      "p90": 37940864.52501918,
+      "points": 12
+    },
+    {
+      "origin": "2024-09",
+      "actual": 24569023.0,
+      "p10": 8337256.730341172,
+      "p50": 23180188.314717438,
+      "p90": 38023119.899093695,
+      "points": 12
+    },
+    {
+      "origin": "2024-10",
+      "actual": 24355042.0,
+      "p10": 8510158.978029942,
+      "p50": 23419726.535846356,
+      "p90": 38258867.870339684,
+      "points": 12
+    },
+    {
+      "origin": "2024-11",
+      "actual": 23959398.0,
+      "p10": 9126718.24651276,
+      "p50": 24100106.81706346,
+      "p90": 38965340.03862691,
+      "points": 12
+    },
+    {
+      "origin": "2024-12",
+      "actual": 23498675.0,
+      "p10": 9491243.060076218,
+      "p50": 24558778.92188809,
+      "p90": 39389944.44860198,
+      "points": 12
+    },
+    {
+      "origin": "2025-01",
+      "actual": 23222052.0,
+      "p10": 8937663.845136749,
+      "p50": 23812591.428887874,
+      "p90": 38687519.01263899,
+      "points": 12
+    },
+    {
+      "origin": "2025-02",
+      "actual": 23035215.0,
+      "p10": 9556594.257778475,
+      "p50": 23826200.109154273,
+      "p90": 38664555.61532406,
+      "points": 12
+    },
+    {
+      "origin": "2025-03",
+      "actual": 22620089.0,
+      "p10": 9741064.828418495,
+      "p50": 23899762.70135389,
+      "p90": 38716629.37782727,
+      "points": 12
+    },
+    {
+      "origin": "2025-04",
+      "actual": 22283593.0,
+      "p10": 10223538.578691052,
+      "p50": 24559988.702670045,
+      "p90": 39331048.07898275,
+      "points": 12
+    },
+    {
+      "origin": "2025-05",
+      "actual": 21906304.0,
+      "p10": 9997846.273136199,
+      "p50": 24583720.47322857,
+      "p90": 39311044.10949503,
+      "points": 12
+    },
+    {
+      "origin": "2025-06",
+      "actual": 21443506.0,
+      "p10": 10410429.37168821,
+      "p50": 25124679.145656776,
+      "p90": 39852367.99797407,
+      "points": 12
+    },
+    {
+      "origin": "2025-07",
+      "actual": 21062975.0,
+      "p10": 9957811.315952139,
+      "p50": 24636907.729604706,
+      "p90": 39316004.143257275,
+      "points": 12
+    },
+    {
+      "origin": "2025-08",
+      "actual": 20610646.0,
+      "p10": 10061238.875235911,
+      "p50": 24692789.688713983,
+      "p90": 39324340.50219206,
+      "points": 12
+    },
+    {
+      "origin": "2025-09",
+      "actual": 20005141.0,
+      "p10": 10109501.192745354,
+      "p50": 24693567.13893816,
+      "p90": 39277633.085130975,
+      "points": 12
+    },
+    {
+      "origin": "2025-10",
+      "actual": 19490214.0,
+      "p10": 9896179.40361987,
+      "p50": 24695221.140700005,
+      "p90": 39266781.13110294,
+      "points": 12
+    }
+  ]
+}
