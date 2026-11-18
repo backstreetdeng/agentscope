@@ -1,0 +1,154 @@
+{
+  "layer": 2,
+  "protocol": {
+    "origins": 48,
+    "first_origin": "2021-11",
+    "last_origin": "2025-10",
+    "center": "M2 原始年度 P50（第一层偏差修正未通过，不采用）",
+    "residual_availability": "起点 j 的年度残差在 j+12 后才能用于起点 i，校准信息至少滞后 12 个月",
+    "min_calibration": 8,
+    "nominal_coverage": 0.8,
+    "width_limit_pct": 40.0
+  },
+  "variants": {
+    "expanding": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 37,
+        "coverage_pct": 77.1,
+        "mean_width_pct_of_p50": 66.4,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 18,
+        "coverage_pct": 62.1,
+        "mean_width_pct_of_p50": 15.6,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 1,
+        "coverage_pct": 8.3,
+        "mean_width_pct_of_p50": 12.7,
+        "width_over_limit_share": 0.0
+      }
+    },
+    "rolling12": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 36,
+        "coverage_pct": 75.0,
+        "mean_width_pct_of_p50": 65.1,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 17,
+        "coverage_pct": 58.6,
+        "mean_width_pct_of_p50": 13.4,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 0,
+        "coverage_pct": 0.0,
+        "mean_width_pct_of_p50": 9.6,
+        "width_over_limit_share": 0.0
+      }
+    },
+    "rolling24": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 37,
+        "coverage_pct": 77.1,
+        "mean_width_pct_of_p50": 66.0,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 18,
+        "coverage_pct": 62.1,
+        "mean_width_pct_of_p50": 14.9,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 1,
+        "coverage_pct": 8.3,
+        "mean_width_pct_of_p50": 11.2,
+        "width_over_limit_share": 0.0
+      }
+    },
+    "ewma": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 36,
+        "coverage_pct": 75.0,
+        "mean_width_pct_of_p50": 62.7,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 17,
+        "coverage_pct": 58.6,
+        "mean_width_pct_of_p50": 9.4,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 0,
+        "coverage_pct": 0.0,
+        "mean_width_pct_of_p50": 6.8,
+        "width_over_limit_share": 0.0
+      }
+    },
+    "block24": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 37,
+        "coverage_pct": 77.1,
+        "mean_width_pct_of_p50": 64.1,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 18,
+        "coverage_pct": 62.1,
+        "mean_width_pct_of_p50": 11.8,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 1,
+        "coverage_pct": 8.3,
+        "mean_width_pct_of_p50": 9.5,
+        "width_over_limit_share": 0.0
+      }
+    },
+    "block36": {
+      "all_origins": {
+        "origins": 48,
+        "hits": 37,
+        "coverage_pct": 77.1,
+        "mean_width_pct_of_p50": 64.5,
+        "width_over_limit_share": 39.6
+      },
+      "calibrated_only": {
+        "origins": 29,
+        "hits": 18,
+        "coverage_pct": 62.1,
+        "mean_width_pct_of_p50": 12.3,
+        "width_over_limit_share": 0.0
+      },
+      "last_12_calibrated": {
+        "origins": 12,
+        "hits": 1,
+        "coverage_pct": 8.3,
+        "mean_width_pct_of_p50": 11.2,
+        "width_over_limit_share": 0.0
+      }
+    }
+  },
+  "calibrated_origin_count": 29
+}

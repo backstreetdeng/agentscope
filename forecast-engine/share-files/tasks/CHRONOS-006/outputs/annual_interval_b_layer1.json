@@ -1,0 +1,747 @@
+{
+  "layer": 1,
+  "protocol": {
+    "origins": 48,
+    "first_origin": "2021-11",
+    "last_origin": "2025-10",
+    "horizon_months": 12,
+    "bias_rule": "月度分位偏差项（近期残差加权 + 趋势外推）与年度层面残差修正分开评",
+    "leakage_note": "上一轮 6.14% 用了尚未走完 12 个月的起点残差，含前视；本节为重算的干净口径"
+  },
+  "monthly_horizon_correction": {
+    "grid": [
+      {
+        "window": 24,
+        "decay": 1.0,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.52,
+        "annual_wape_corrected_only_pct": 7.65,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 1.0,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.55,
+        "annual_wape_corrected_only_pct": 7.68,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 1.0,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.98,
+        "annual_wape_corrected_only_pct": 8.13,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.85,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.09,
+        "annual_wape_corrected_only_pct": 8.24,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.85,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.21,
+        "annual_wape_corrected_only_pct": 8.36,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.85,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.77,
+        "annual_wape_corrected_only_pct": 8.93,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.7,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.8,
+        "annual_wape_corrected_only_pct": 8.96,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.7,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.83,
+        "annual_wape_corrected_only_pct": 8.99,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 1.0,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 8.95,
+        "annual_wape_corrected_only_pct": 9.12,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 1.0,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.11,
+        "annual_wape_corrected_only_pct": 9.28,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.85,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.14,
+        "annual_wape_corrected_only_pct": 9.31,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 1.0,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.15,
+        "annual_wape_corrected_only_pct": 9.32,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.7,
+        "damping": 0.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.21,
+        "annual_wape_corrected_only_pct": 9.38,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.7,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.69,
+        "annual_wape_corrected_only_pct": 9.87,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.85,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 9.87,
+        "annual_wape_corrected_only_pct": 10.05,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.85,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 10.03,
+        "annual_wape_corrected_only_pct": 10.21,
+        "corrected_origins": 47
+      },
+      {
+        "window": 24,
+        "decay": 0.7,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 10.85,
+        "annual_wape_corrected_only_pct": 11.05,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.7,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 10.86,
+        "annual_wape_corrected_only_pct": 11.06,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 1.0,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 11.27,
+        "annual_wape_corrected_only_pct": 11.48,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 1.0,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 11.72,
+        "annual_wape_corrected_only_pct": 11.94,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.85,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 12.3,
+        "annual_wape_corrected_only_pct": 12.53,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.85,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 12.37,
+        "annual_wape_corrected_only_pct": 12.6,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.7,
+        "damping": 0.5,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 13.17,
+        "annual_wape_corrected_only_pct": 13.42,
+        "corrected_origins": 47
+      },
+      {
+        "window": 12,
+        "decay": 0.7,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 13.2,
+        "annual_wape_corrected_only_pct": 13.45,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 1.0,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 16.93,
+        "annual_wape_corrected_only_pct": 17.25,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.85,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 17.75,
+        "annual_wape_corrected_only_pct": 18.09,
+        "corrected_origins": 47
+      },
+      {
+        "window": 6,
+        "decay": 0.7,
+        "damping": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 18.66,
+        "annual_wape_corrected_only_pct": 19.01,
+        "corrected_origins": 47
+      }
+    ],
+    "best": {
+      "window": 24,
+      "decay": 1.0,
+      "damping": 0.0,
+      "annual_wape_raw_pct": 6.88,
+      "annual_wape_corrected_pct": 7.52,
+      "annual_wape_corrected_only_pct": 7.65,
+      "corrected_origins": 47
+    },
+    "horizon_bias_raw": {
+      "h1": {
+        "origins": 36,
+        "raw_bias_pct": 0.27,
+        "corrected_bias_pct": -0.4,
+        "raw_abs_bias_pct": 10.73,
+        "corrected_abs_bias_pct": 11.0
+      },
+      "h3": {
+        "origins": 36,
+        "raw_bias_pct": 1.11,
+        "corrected_bias_pct": 0.2,
+        "raw_abs_bias_pct": 10.69,
+        "corrected_abs_bias_pct": 11.55
+      },
+      "h6": {
+        "origins": 36,
+        "raw_bias_pct": -0.62,
+        "corrected_bias_pct": -5.87,
+        "raw_abs_bias_pct": 12.04,
+        "corrected_abs_bias_pct": 12.85
+      },
+      "h12": {
+        "origins": 36,
+        "raw_bias_pct": -5.55,
+        "corrected_bias_pct": -11.51,
+        "raw_abs_bias_pct": 15.81,
+        "corrected_abs_bias_pct": 18.28
+      }
+    },
+    "horizon_bias_corrected": {
+      "h1": {
+        "origins": 36,
+        "raw_bias_pct": 0.27,
+        "corrected_bias_pct": -1.11,
+        "raw_abs_bias_pct": 10.73,
+        "corrected_abs_bias_pct": 11.02
+      },
+      "h3": {
+        "origins": 36,
+        "raw_bias_pct": 1.11,
+        "corrected_bias_pct": -0.95,
+        "raw_abs_bias_pct": 10.69,
+        "corrected_abs_bias_pct": 11.58
+      },
+      "h6": {
+        "origins": 36,
+        "raw_bias_pct": -0.62,
+        "corrected_bias_pct": -5.9,
+        "raw_abs_bias_pct": 12.04,
+        "corrected_abs_bias_pct": 12.88
+      },
+      "h12": {
+        "origins": 36,
+        "raw_bias_pct": -5.55,
+        "corrected_bias_pct": -12.02,
+        "raw_abs_bias_pct": 15.81,
+        "corrected_abs_bias_pct": 18.78
+      }
+    },
+    "abs_bias_raw": [
+      10.73,
+      10.69,
+      12.04,
+      15.81
+    ],
+    "abs_bias_corrected": [
+      11.02,
+      11.58,
+      12.88,
+      18.78
+    ],
+    "bias_not_monotonic": false
+  },
+  "annual_level_correction": {
+    "grid": [
+      {
+        "window": 12,
+        "decay": 0.85,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.07,
+        "annual_wape_corrected_only_pct": 7.9,
+        "corrected_origins": 36
+      },
+      {
+        "window": 24,
+        "decay": 0.85,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.08,
+        "annual_wape_corrected_only_pct": 7.91,
+        "corrected_origins": 36
+      },
+      {
+        "window": 12,
+        "decay": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.1,
+        "annual_wape_corrected_only_pct": 7.94,
+        "corrected_origins": 36
+      },
+      {
+        "window": 6,
+        "decay": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.24,
+        "annual_wape_corrected_only_pct": 8.12,
+        "corrected_origins": 36
+      },
+      {
+        "window": 24,
+        "decay": 1.0,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.27,
+        "annual_wape_corrected_only_pct": 8.16,
+        "corrected_origins": 36
+      },
+      {
+        "window": 6,
+        "decay": 0.85,
+        "annual_wape_raw_pct": 6.88,
+        "annual_wape_corrected_pct": 7.31,
+        "annual_wape_corrected_only_pct": 8.21,
+        "corrected_origins": 36
+      }
+    ],
+    "best": {
+      "window": 12,
+      "decay": 0.85,
+      "annual_wape_raw_pct": 6.88,
+      "annual_wape_corrected_pct": 7.07,
+      "annual_wape_corrected_only_pct": 7.9,
+      "corrected_origins": 36
+    }
+  },
+  "chosen": {
+    "window": 12,
+    "decay": 0.85,
+    "annual_wape_raw_pct": 6.88,
+    "annual_wape_corrected_pct": 7.07,
+    "annual_wape_corrected_only_pct": 7.9,
+    "corrected_origins": 36,
+    "method": "annual_level"
+  },
+  "origins_detail": [
+    {
+      "origin": 0,
+      "actual": 20447064.0,
+      "raw": 20563996.609752823,
+      "corrected": 20563996.609752823,
+      "usable_points": 0
+    },
+    {
+      "origin": 1,
+      "actual": 20702522.0,
+      "raw": 20741057.239549477,
+      "corrected": 20741057.239549477,
+      "usable_points": 1
+    },
+    {
+      "origin": 2,
+      "actual": 19727584.0,
+      "raw": 21101334.494351484,
+      "corrected": 21101334.494351484,
+      "usable_points": 3
+    },
+    {
+      "origin": 3,
+      "actual": 19856251.0,
+      "raw": 20223968.176965438,
+      "corrected": 20223968.176965438,
+      "usable_points": 6
+    },
+    {
+      "origin": 4,
+      "actual": 20023439.0,
+      "raw": 20304511.4787417,
+      "corrected": 20304511.4787417,
+      "usable_points": 10
+    },
+    {
+      "origin": 5,
+      "actual": 20624600.0,
+      "raw": 19683054.617103938,
+      "corrected": 19683054.617103938,
+      "usable_points": 15
+    },
+    {
+      "origin": 6,
+      "actual": 21058239.0,
+      "raw": 18296287.513403848,
+      "corrected": 18148272.291792285,
+      "usable_points": 21
+    },
+    {
+      "origin": 7,
+      "actual": 21088891.0,
+      "raw": 19849656.09352896,
+      "corrected": 19646733.19204777,
+      "usable_points": 28
+    },
+    {
+      "origin": 8,
+      "actual": 21073618.0,
+      "raw": 19968923.07361042,
+      "corrected": 19693777.73494445,
+      "usable_points": 36
+    },
+    {
+      "origin": 9,
+      "actual": 21104525.0,
+      "raw": 20101011.35048901,
+      "corrected": 19906661.238954213,
+      "usable_points": 45
+    },
+    {
+      "origin": 10,
+      "actual": 21210250.0,
+      "raw": 20891678.505115844,
+      "corrected": 20830473.332833424,
+      "usable_points": 55
+    },
+    {
+      "origin": 11,
+      "actual": 21511702.0,
+      "raw": 20301040.6471649,
+      "corrected": 20362515.207020316,
+      "usable_points": 66
+    },
+    {
+      "origin": 12,
+      "actual": 21867178.0,
+      "raw": 20228749.283627853,
+      "corrected": 20368618.094297238,
+      "usable_points": 78
+    },
+    {
+      "origin": 13,
+      "actual": 21869453.0,
+      "raw": 20463593.66291467,
+      "corrected": 21113254.743605897,
+      "usable_points": 90
+    },
+    {
+      "origin": 14,
+      "actual": 22793332.0,
+      "raw": 19928293.5344817,
+      "corrected": 19842069.754051257,
+      "usable_points": 102
+    },
+    {
+      "origin": 15,
+      "actual": 22592779.0,
+      "raw": 19092875.14507274,
+      "corrected": 18921690.881709788,
+      "usable_points": 114
+    },
+    {
+      "origin": 16,
+      "actual": 22526128.0,
+      "raw": 20080045.760531064,
+      "corrected": 20089905.0396518,
+      "usable_points": 126
+    },
+    {
+      "origin": 17,
+      "actual": 22472517.0,
+      "raw": 20340726.097833976,
+      "corrected": 20548816.999395564,
+      "usable_points": 138
+    },
+    {
+      "origin": 18,
+      "actual": 22419162.0,
+      "raw": 20574121.311695874,
+      "corrected": 21076086.54033506,
+      "usable_points": 150
+    },
+    {
+      "origin": 19,
+      "actual": 22217269.0,
+      "raw": 21593698.23543976,
+      "corrected": 22323433.03039124,
+      "usable_points": 162
+    },
+    {
+      "origin": 20,
+      "actual": 22250226.0,
+      "raw": 21305821.166158974,
+      "corrected": 22042482.457121823,
+      "usable_points": 174
+    },
+    {
+      "origin": 21,
+      "actual": 22303732.0,
+      "raw": 21462328.73340426,
+      "corrected": 22296428.06051803,
+      "usable_points": 186
+    },
+    {
+      "origin": 22,
+      "actual": 22502470.0,
+      "raw": 22058094.884854775,
+      "corrected": 22982674.134214796,
+      "usable_points": 198
+    },
+    {
+      "origin": 23,
+      "actual": 22868148.0,
+      "raw": 22168079.105950247,
+      "corrected": 23222213.102569688,
+      "usable_points": 210
+    },
+    {
+      "origin": 24,
+      "actual": 23321742.0,
+      "raw": 22679161.339294773,
+      "corrected": 23846209.7553927,
+      "usable_points": 222
+    },
+    {
+      "origin": 25,
+      "actual": 23568946.0,
+      "raw": 23071581.93790227,
+      "corrected": 24369601.636179496,
+      "usable_points": 233
+    },
+    {
+      "origin": 26,
+      "actual": 23182568.0,
+      "raw": 23292069.224601414,
+      "corrected": 24832673.23381251,
+      "usable_points": 243
+    },
+    {
+      "origin": 27,
+      "actual": 23411221.0,
+      "raw": 22645279.928021748,
+      "corrected": 23962504.835179154,
+      "usable_points": 252
+    },
+    {
+      "origin": 28,
+      "actual": 23714348.0,
+      "raw": 22968384.269876093,
+      "corrected": 24242478.231518887,
+      "usable_points": 260
+    },
+    {
+      "origin": 29,
+      "actual": 23867638.0,
+      "raw": 22348479.738167137,
+      "corrected": 23662643.674381368,
+      "usable_points": 267
+    },
+    {
+      "origin": 30,
+      "actual": 24037868.0,
+      "raw": 22545739.742048655,
+      "corrected": 23862439.592461698,
+      "usable_points": 273
+    },
+    {
+      "origin": 31,
+      "actual": 24421737.0,
+      "raw": 22514819.724673357,
+      "corrected": 23647028.375511162,
+      "usable_points": 278
+    },
+    {
+      "origin": 32,
+      "actual": 24459526.0,
+      "raw": 22663145.27695881,
+      "corrected": 23712798.997768253,
+      "usable_points": 282
+    },
+    {
+      "origin": 33,
+      "actual": 24478577.0,
+      "raw": 23055935.959971502,
+      "corrected": 24037597.125919268,
+      "usable_points": 285
+    },
+    {
+      "origin": 34,
+      "actual": 24569023.0,
+      "raw": 23180188.314717438,
+      "corrected": 24156630.22196294,
+      "usable_points": 287
+    },
+    {
+      "origin": 35,
+      "actual": 24355042.0,
+      "raw": 23419726.535846356,
+      "corrected": 24556472.38781414,
+      "usable_points": 288
+    },
+    {
+      "origin": 36,
+      "actual": 23959398.0,
+      "raw": 24100106.81706346,
+      "corrected": 25438829.96565744,
+      "usable_points": 288
+    },
+    {
+      "origin": 37,
+      "actual": 23498675.0,
+      "raw": 24558778.92188809,
+      "corrected": 25799354.737084754,
+      "usable_points": 288
+    },
+    {
+      "origin": 38,
+      "actual": 23222052.0,
+      "raw": 23812591.428887874,
+      "corrected": 25284446.26176938,
+      "usable_points": 288
+    },
+    {
+      "origin": 39,
+      "actual": 23035215.0,
+      "raw": 23826200.109154273,
+      "corrected": 25314088.367054224,
+      "usable_points": 288
+    },
+    {
+      "origin": 40,
+      "actual": 22620089.0,
+      "raw": 23899762.70135389,
+      "corrected": 25418419.427906767,
+      "usable_points": 288
+    },
+    {
+      "origin": 41,
+      "actual": 22283593.0,
+      "raw": 24559988.702670045,
+      "corrected": 26020805.82972546,
+      "usable_points": 288
+    },
+    {
+      "origin": 42,
+      "actual": 21906304.0,
+      "raw": 24583720.47322857,
+      "corrected": 25955807.08037056,
+      "usable_points": 288
+    },
+    {
+      "origin": 43,
+      "actual": 21443506.0,
+      "raw": 25124679.145656776,
+      "corrected": 26517416.45671507,
+      "usable_points": 288
+    },
+    {
+      "origin": 44,
+      "actual": 21062975.0,
+      "raw": 24636907.729604706,
+      "corrected": 25951709.20391778,
+      "usable_points": 288
+    },
+    {
+      "origin": 45,
+      "actual": 20610646.0,
+      "raw": 24692789.688713983,
+      "corrected": 25891204.844941694,
+      "usable_points": 288
+    },
+    {
+      "origin": 46,
+      "actual": 20005141.0,
+      "raw": 24693567.13893816,
+      "corrected": 25828459.31326194,
+      "usable_points": 288
+    },
+    {
+      "origin": 47,
+      "actual": 19490214.0,
+      "raw": 24695221.140700005,
+      "corrected": 25636976.925542306,
+      "usable_points": 288
+    }
+  ]
+}

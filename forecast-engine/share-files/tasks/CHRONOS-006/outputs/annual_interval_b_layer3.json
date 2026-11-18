@@ -1,0 +1,94 @@
+{
+  "layer": 3,
+  "protocol": {
+    "origins": 48,
+    "first_origin": "2021-11",
+    "last_origin": "2025-10",
+    "interval": "第二层 expanding conformal，中心为 M2 原始年度 P50",
+    "gate": "覆盖率 70~90% 且 平均宽度 <= P50 的 40%"
+  },
+  "evaluation": {
+    "all_48": {
+      "metrics": {
+        "origins": 48,
+        "hits": 37,
+        "coverage_pct": 77.1,
+        "mean_width_pct_of_p50": 66.4,
+        "width_over_limit_share": 39.6
+      },
+      "below_p10": 11,
+      "above_p90": 0,
+      "gate": {
+        "coverage_ok": true,
+        "width_ok": false,
+        "passed": false
+      },
+      "fail_reason": "宽度 66.4% 超过 P50 的 40%"
+    },
+    "calibrated_only": {
+      "metrics": {
+        "origins": 29,
+        "hits": 18,
+        "coverage_pct": 62.1,
+        "mean_width_pct_of_p50": 15.6,
+        "width_over_limit_share": 0.0
+      },
+      "below_p10": 11,
+      "above_p90": 0,
+      "gate": {
+        "coverage_ok": false,
+        "width_ok": true,
+        "passed": false
+      },
+      "fail_reason": "覆盖率 62.1% 不在 70~90%"
+    },
+    "last_12": {
+      "metrics": {
+        "origins": 12,
+        "hits": 1,
+        "coverage_pct": 8.3,
+        "mean_width_pct_of_p50": 12.7,
+        "width_over_limit_share": 0.0
+      },
+      "below_p10": 11,
+      "above_p90": 0,
+      "gate": {
+        "coverage_ok": false,
+        "width_ok": true,
+        "passed": false
+      },
+      "fail_reason": "覆盖率 8.3% 不在 70~90%"
+    },
+    "last_origin": {
+      "metrics": {
+        "origins": 1,
+        "hits": 0,
+        "coverage_pct": 0.0,
+        "mean_width_pct_of_p50": 12.3,
+        "width_over_limit_share": 0.0
+      },
+      "below_p10": 1,
+      "above_p90": 0,
+      "gate": {
+        "coverage_ok": false,
+        "width_ok": true,
+        "passed": false
+      }
+    }
+  },
+  "oracle_reference": {
+    "all_48": {
+      "in_sample_width_pct_of_p50": 28.0,
+      "sample": 48
+    },
+    "last_12": {
+      "in_sample_width_pct_of_p50": 20.7,
+      "sample": 12
+    }
+  },
+  "conclusion": {
+    "passed_any_scope": false,
+    "blocked_at": "第一层（偏差修正使 WAPE 6.88->7.07/7.52）与第二层（校准后覆盖 58.6~62.1%）",
+    "binding_constraint": "年度残差至少滞后 12 个月，且 2024-10 后为单边偏差；宽度不是瓶颈"
+  }
+}
