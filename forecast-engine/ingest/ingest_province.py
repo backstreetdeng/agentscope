@@ -3,7 +3,7 @@
 真实分省数据（province_monthly_real.csv + meta）存在时优先使用，
 否则回退到模拟占位 province_monthly.csv。
 校验1：省内 bev+phev+hev+ice 自洽（total为计算列）。
-校验2：分省加总 == 全国（容差：省数x取整误差）。
+校验2：分省加总 == 全国（容差 0，业务批准的口径等式）。
 """
 import json
 import os
@@ -72,7 +72,7 @@ def validate_vs_national(df):
     nat = nat.set_index("ym")["value"]
     psum = df.groupby("ym")[["bev", "phev", "hev", "ice"]].sum().sum(axis=1)
     merged = pd.DataFrame({"prov": psum, "nat": nat}).dropna()
-    bad = merged[(merged.prov - merged.nat).abs() > 40 * len(df.province.unique())]
+    bad = merged[(merged.prov - merged.nat).abs() > 0]
     assert bad.empty, "分省加总与全国不符:\n%s" % bad
 
 

@@ -105,6 +105,13 @@ class ProvincePowertrainValidationTests(unittest.TestCase):
         self.assertEqual(report["status"], "fail")
         self.assertIn("合资", check(report, "origin_enum")["details"])
 
+    def test_segment_window_ignores_history(self):
+        frame = fixture()
+        report = validator.validate(frame, national=national(frame), start_ym="2012-02")
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(report["summary"]["months"], 2)
+        self.assertEqual(report["summary"]["month_start"], "2012-02")
+
     def test_cli_pass_and_fail(self):
         frame = fixture()
         with tempfile.TemporaryDirectory() as tmp:

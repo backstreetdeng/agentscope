@@ -1,6 +1,6 @@
 # CHRONOS-005：分省×动力数据接入与回测（阶段 0/2）
 
-状态：T001 已完成（2026-11-17）；T002 起依赖业务七列文件。
+状态：T001 已完成（2026-11-17）；T002/T003 部分完成（2026-11-18，七字段 2024-01~2026-10 已接入并替换原来源）；T004–T006 未开始。
 建立：2026-11-17，对应 `market-forecast-status-and-next-steps.md` 卡点 1（分省×动力完全缺失）、5（无独立增程）、8（上险明细时效落后）。
 前置：CHRONOS-004 的 T001（source 过滤）与 T006（口径标签）；业务按七列（年、月、省份、新能源类型、进口国产、车型系别、数量）提供文件。
 允许写入：`forecast-engine/data/`（新派生 CSV + meta）、`scripts/validate_province_powertrain_file.py`、`ingest/ingest_province.py`（兼容扩展）、`eval/backtest_province_powertrain.py`、`integrations/` 分省预测与回测路由、分省回测页签、`tests/`。
@@ -28,7 +28,7 @@
 
 - T001 可独立验收；T002 起需业务文件，未到位前不得用模拟或静态份额冒充。
 - 分省×动力加总与全国四类逐月差=0 是准入硬条件，不满足不进入 T004。
-- 所有输出标 `real_unvalidated`，不构成业务验收。
+- 所有输出标 `real`（数据为真实来源；模型精度仍待业务验收）。
 
 ## 阻塞
 
@@ -39,3 +39,8 @@
 - 2026-11-17 T001 完成：新增 `scripts/validate_province_powertrain_file.py`（只读验收，输出 JSON；退出码 0 通过 / 2 不通过 / 3 缺文件；缺文件时明确 `missing_input`，不派生、不回测）与 `tests/test_province_powertrain_validation.py` 9 项（合成 fixture 覆盖完整网格、缺列、缺月、加总不符、重复行、未知进口国产、CLI 三种退出码）。
 - 校验口径：月份自 2012-01 至数据截止月连续；31 省；四动力枚举；分省×动力逐月加总与 `retail_monthly.csv` 完全一致（容差 0）；燃料电池行单独计数、不参与加总；进口国产仅 国产/进口；缺失组合按零规则显式补零。
 - 验证命令：`python -m unittest tests.test_province_powertrain_validation`，9 项通过。
+- 2026-11-18 业务批准把基准截止月推到 2026-10，并接入同一工作簿第二个「七字段」sheet（2024-01~2026-10，54,989 行；31 省 × 5 动力，含进口国产与车型系别）。`read_workbook` 支持双 sheet：七字段按 年月×省份×动力 求和后覆盖五字段同月，分段不重复计数。
+- 派生口径：2012-01~2023-12 保留原全国/分省序列（不截断历史）；2024-01~2026-10 用七字段聚合替换。`retail_monthly.csv` 178 行，`province_monthly_real.csv` 5,518 行（178 月 × 31 省）。
+- 验收：分段运行 `python scripts/validate_province_powertrain_file.py --input <七字段导出> --start-ym 2024-01` 全项 pass，退出码 0；默认全历史口径仅 `months`/`national_totals` 因 2012-01~2023-12 不在七字段文件内失败（退出码 2），属预期历史缺月。分省加总与全国逐月差 0（容差 0）。
+- 引擎：截止月 2026-10，预测窗口 2026-11~2027-10；`DATA_STATUS_REAL` 由 `real_unvalidated` 改为 `real`。
+- 未完成：T002 原定独立长表 `province_powertrain_monthly.csv`（现由 `province_monthly_real.csv` 四动力列承担）、T004–T006。

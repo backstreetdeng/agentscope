@@ -27,7 +27,7 @@ DEFAULT_HORIZON_MONTHS = 12
 
 
 def default_end_ym(df, months=DEFAULT_HORIZON_MONTHS):
-    """数据截止月之后第 months 个月；截止 2026-09 时为 2027-09。"""
+    """数据截止月之后第 months 个月；截止 2026-10 时为 2027-10。"""
     ym = df.index[-1]
     for _ in range(months):
         ym = next_ym(ym)

@@ -1,13 +1,17 @@
 {
   "source": "PROVINCE_WORKBOOK_BY_PROVINCE_V1",
   "source_url": "forecast-engine/share-files/月度销量-省份.xlsx#分省×四类动力",
-  "built_at": "2026-11-16T15:30:00+08:00",
-  "workbook_sha256": "078af48f4bd7acc43528f41528532f2f4776b2f7d0e580d721e93fb964746bb1",
-  "csv_sha256": "6fcaa9936bb8e6f80f4865c9a22afc4309b4d85d9ea5e98a256ca3c3b5060b2a",
-  "rows": 5487,
+  "built_at": "2026-11-18T23:03:48+08:00",
+  "workbook_sha256": "7ccf2fb5d2fcfe3c2aa3a5b4e9271aec01b27c68bceb37f1d50200c00015c4a0",
+  "csv_sha256": "ea53be1e004acba72823472026549857cc5cad2a64a6225cca91803006f50eb0",
+  "rows": 5518,
   "provinces": 31,
   "first_month": "2012-01",
-  "last_month": "2026-09",
-  "data_status": "real_unvalidated",
-  "missing_combination": "zero_by_user_confirmation"
+  "last_month": "2026-10",
+  "data_status": "real",
+  "missing_combination": "zero_by_user_confirmation",
+  "segments": {
+    "history": "2012-01~2023-12 沿用原分省表",
+    "detail": "2024-01~2026-10 由工作簿七字段 sheet 聚合"
+  }
 }

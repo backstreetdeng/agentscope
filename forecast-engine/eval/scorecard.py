@@ -23,6 +23,7 @@ sys.path.insert(0, PROJECT)
 from eval import backtest, backtest_province  # noqa: E402
 from ingest import ingest_province as province_input  # noqa: E402
 from ingest.ingest import data_version, load_wide  # noqa: E402
+from integrations import forecast_labels  # noqa: E402
 from integrations.forecast_labels import DATA_STATUS_REAL, FOUR_TYPES, NATIONAL  # noqa: E402
 
 HORIZONS = (1, 3, 6, 12)
@@ -254,7 +255,7 @@ def build(models):
                  "months": int(len(load_wide())), "national_series": "%s / %s" % (NATIONAL, FOUR_TYPES)},
         "protocol": {"origins": ORIGINS, "horizons": list(HORIZONS),
                      "selection_policy": "只并列展示，不自动选优、不切换默认模型",
-                     "acceptance": "real_unvalidated，未通过业务验收，禁止对外引用"},
+                     "acceptance": forecast_labels.status_text(DATA_STATUS_REAL)},
         "alignment": alignment,
         "models": results,
         "notes": NOTES,

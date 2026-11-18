@@ -64,13 +64,14 @@ python data/build_retail_from_workbook.py   # 31省份合计×四类动力 -> �
 
 1. **年度区间偏宽**：annual P10/P90 目前=月度区间直接加总（完全相关假设），
    后续改为相关性折中（sum 与 sqrt-sum 之间）；
-2. **真实数据替换（已完成，2026-11-16）**：`data/retail_monthly.csv` 已改为
-   `share-files/月度销量-省份.xlsx` 31 省×四类动力合计的真实零售（2012-01~2026-09，177 月），
+2. **真实数据替换（已完成，2026-11-18 起含七字段明细）**：`data/retail_monthly.csv` 为
+   `share-files/月度销量-省份.xlsx` 31 省×四类动力合计的真实零售（2012-01~2026-10，178 月）；
+   2012-01~2023-12 沿用原全国序列，2024-01 起由第二个「七字段」sheet 按省×动力聚合替换，
    由 `data/build_retail_from_workbook.py` 生成；来源与状态写
-   `data/retail_monthly.meta.json`（当前 `PROVINCE_WORKBOOK_V1`、`real_unvalidated`），
-   `ingest.py` 据此标注，不再写死。分省入库 `ingest/ingest_province.py` 已改为优先读
-   `data/province_monthly_real.csv`（由 `data/build_province_from_workbook.py` 从同一
-   工作簿按省展开，31 省 × 177 月），meta 缺失时才回退模拟占位 `province_monthly.csv`；
+   `data/retail_monthly.meta.json`（`PROVINCE_WORKBOOK_V1`、`real`），`ingest.py` 据此标注。
+   分省入库 `ingest/ingest_province.py` 优先读 `data/province_monthly_real.csv`
+   （由 `data/build_province_from_workbook.py` 同口径展开，31 省 × 178 月），
+   分省加总与全国逐月一致（容差 0），meta 缺失时才回退模拟占位 `province_monthly.csv`；
 3. **W5-W7 待做**：Chronos-2 基础模型进集成 / 分省维度（份额法）/
    数据采集 Agent 定时任务 / 自动月度回测记分卡；
 4. 事件系数（events.csv）目前来自调研假设，正式使用前应由分析师评审并补 evidence_url；

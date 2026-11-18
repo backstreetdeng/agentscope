@@ -210,6 +210,8 @@ def main(argv=None):
     parser.add_argument("--national", help="全国基准 CSV，默认 forecast-engine/data/retail_monthly.csv")
     parser.add_argument("--json-out", help="JSON 报告输出路径")
     parser.add_argument("--tolerance", type=float, default=0.0)
+    parser.add_argument("--start-ym", default=START_YM,
+                        help="起始月（YYYY-MM）。整表从 2012-01 起验收；分段文件可设为 2024-01。")
     args = parser.parse_args(argv)
 
     if not args.input:
@@ -223,7 +225,8 @@ def main(argv=None):
             try:
                 frame = read_input(path)
                 national = load_national(Path(args.national)) if args.national else None
-                report = validate(frame, national=national, tolerance=args.tolerance)
+                report = validate(frame, national=national, start_ym=args.start_ym,
+                                  tolerance=args.tolerance)
                 report.update({"input": str(path), "sha256": sha256(path),
                                "generated_at": datetime.now().astimezone().isoformat(timespec="seconds")})
             except (OSError, ValueError) as exc:

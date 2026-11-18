@@ -2,12 +2,20 @@
 
 The user confirmed that absent province/month/energy combinations mean zero.
 An entirely absent month is still a data gap. This module never modifies inputs.
+
+The workbook may hold two sheets: the historical five-field sheet (年/月/使用省份/
+新能源类型/数量) and the seven-field detail sheet (年月/使用省份/新能源类型/进口国产/
+新车型系别/车型系别/数量). Detail months replace the same months in the historical
+sheet, so the segments never double count. Both sheets are business-provided data.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime
 import hashlib
+import math
 from pathlib import Path
+import re
 
 from openpyxl import load_workbook
 
@@ -17,6 +25,8 @@ PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT / 'forecast-engine' / 'share-files' / '月度销量-省份.xlsx'
 ENERGIES = ('传统燃料', '纯电动', '常规混合动力', '插电式混合动力', '燃料电池')
 FORECAST_ENERGIES = ('传统燃料', '纯电动', '常规混合动力', '插电式混合动力')
+FIVE_FIELDS = ('年', '月', '使用省份', '新能源类型', '数量')
+SEVEN_FIELDS = ('年月', '使用省份', '新能源类型', '进口国产', '新车型系别', '车型系别', '数量')
 
 
 def _sha256(path):
@@ -73,39 +83,103 @@ class ProvinceWorkbook:
         return result
 
 
+def _text(value):
+    return '' if value is None else str(value).strip()
+
+
+def _ym(value):
+    """把七字段表的年月单元格规范为 YYYY-MM。"""
+    if isinstance(value, (datetime, date)):
+        return value.strftime('%Y-%m')
+    match = re.fullmatch(r'(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?', _text(value))
+    if not match:
+        raise ValueError('年月不是有效日期')
+    year, month = int(match.group(1)), int(match.group(2))
+    if not 1900 <= year <= 2200 or not 1 <= month <= 12:
+        raise ValueError('年月超出范围')
+    return f'{year:04d}-{month:02d}'
+
+
+def _read_five(rows, label):
+    """读取五字段表：年、月、使用省份、新能源类型、数量。"""
+    records, provinces, energies = {}, set(), set()
+    empty = 0
+    for row_number, row in enumerate(rows, start=2):
+        if not any(value is not None for value in row):
+            empty += 1
+            continue
+        year, month, province, energy, value = row[3:8]
+        if (isinstance(year, bool) or not isinstance(year, int) or not 1900 <= year <= 2200
+                or isinstance(month, bool) or not isinstance(month, int) or not 1 <= month <= 12
+                or not isinstance(province, str) or not province.strip()
+                or energy not in ENERGIES or isinstance(value, bool)
+                or not isinstance(value, (int, float))):
+            raise ValueError(f'{label}第 {row_number} 行字段不合法。')
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f'{label}第 {row_number} 行数量不是非负有限数。')
+        key = (f'{year:04d}-{month:02d}', province.strip(), energy)
+        if key in records:
+            raise ValueError(f'{label}第 {row_number} 行与已有省份、月份、类别重复。')
+        records[key] = float(value)
+        provinces.add(key[1]); energies.add(energy)
+    return records, provinces, energies, empty
+
+
+def _read_seven(rows, label):
+    """读取七字段表：年月、使用省份、新能源类型、进口国产、新车型系别、车型系别、数量。
+
+    七字段是更细的结构维度，按 年月×省份×动力 求和后覆盖五字段同月数据。
+    """
+    records, provinces, energies, months = {}, set(), set(), set()
+    empty = 0
+    for row_number, row in enumerate(rows, start=2):
+        if not any(value is not None for value in row):
+            empty += 1
+            continue
+        try:
+            ym = _ym(row[1])
+        except ValueError:
+            raise ValueError(f'{label}第 {row_number} 行年月不合法。') from None
+        province, energy, value = row[2], row[3], row[7]
+        if (not isinstance(province, str) or not province.strip()
+                or energy not in ENERGIES or isinstance(value, bool)
+                or not isinstance(value, (int, float))):
+            raise ValueError(f'{label}第 {row_number} 行字段不合法。')
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f'{label}第 {row_number} 行数量不是非负有限数。')
+        key = (ym, province.strip(), energy)
+        records[key] = records.get(key, 0.0) + float(value)
+        provinces.add(key[1]); energies.add(energy); months.add(ym)
+    return records, provinces, energies, empty, months
+
+
 def read_workbook(path=SOURCE):
     path = Path(path)
     before = _sha256(path)
     book = load_workbook(path, read_only=True, data_only=True)
     try:
-        if len(book.worksheets) != 1:
-            raise ValueError('需要核对工作簿表数量，未自动选择数据表。')
-        rows = book.worksheets[0].iter_rows(values_only=True)
-        header = next(rows, ())
-        if tuple(header[3:8]) != ('年', '月', '使用省份', '新能源类型', '数量'):
+        five = seven = None
+        five_label = seven_label = ''
+        for sheet in book.worksheets:
+            rows = sheet.iter_rows(values_only=True)
+            header = tuple(_text(value) for value in next(rows, ()))
+            if five is None and header[3:8] == FIVE_FIELDS:
+                five, five_label = rows, sheet.title
+            elif seven is None and header[1:8] == SEVEN_FIELDS:
+                seven, seven_label = rows, sheet.title
+            if five is not None and seven is not None:
+                break
+        if five is None:
             raise ValueError('工作簿字段与预期不一致。')
-        records = {}
-        provinces, energies = set(), set()
-        empty = 0
-        for row_number, row in enumerate(rows, start=2):
-            if not any(value is not None for value in row):
-                empty += 1
-                continue
-            year, month, province, energy, value = row[3:8]
-            if (isinstance(year, bool) or not isinstance(year, int) or not 1900 <= year <= 2200
-                    or isinstance(month, bool) or not isinstance(month, int) or not 1 <= month <= 12
-                    or not isinstance(province, str) or not province.strip()
-                    or energy not in ENERGIES or isinstance(value, bool)
-                    or not isinstance(value, (int, float))):
-                raise ValueError(f'工作簿第 {row_number} 行字段不合法。')
-            import math
-            if not math.isfinite(value) or value < 0:
-                raise ValueError(f'工作簿第 {row_number} 行数量不是非负有限数。')
-            key = (f'{year:04d}-{month:02d}', province.strip(), energy)
-            if key in records:
-                raise ValueError(f'工作簿第 {row_number} 行与已有省份、月份、类别重复。')
-            records[key] = float(value)
-            provinces.add(key[1]); energies.add(energy)
+        records, provinces, energies, empty = _read_five(five, (five_label + ' ').strip())
+        if seven is not None:
+            detail, detail_provinces, detail_energies, detail_empty, detail_months = _read_seven(
+                seven, (seven_label + ' ').strip())
+            records = {key: value for key, value in records.items() if key[0] not in detail_months}
+            records.update(detail)
+            provinces |= detail_provinces
+            energies |= detail_energies
+            empty += detail_empty
         if not records:
             raise ValueError('工作簿没有可用数据。')
         after = _sha256(path)

@@ -19,14 +19,14 @@ class ForecastLabelTests(unittest.TestCase):
         self.assertEqual(labels.METRIC, "零售")
         self.assertEqual(labels.METRIC_DEFINITION, "零售=上险四类聚合")
         self.assertEqual(labels.PHEV_NOTE, "插混含增程")
-        self.assertEqual(labels.DATA_STATUS_REAL, "real_unvalidated")
+        self.assertEqual(labels.DATA_STATUS_REAL, "real")
         self.assertIn(labels.FOUR_TYPES, labels.SCOPE_NOTE)
         self.assertIn(labels.UNIT, labels.SCOPE_NOTE)
         self.assertIn(labels.PHEV_NOTE, labels.POWERTRAIN_NOTE)
         self.assertEqual(labels.status_text("synthetic"), labels.STATUS_TEXT["synthetic"])
 
     def test_data_status_by_source(self):
-        self.assertEqual(labels.data_status("PROVINCE_WORKBOOK_V1"), "real_unvalidated")
+        self.assertEqual(labels.data_status("PROVINCE_WORKBOOK_V1"), "real")
         self.assertEqual(labels.data_status("SAMPLE_PLACEHOLDER"), "synthetic")
         self.assertEqual(labels.data_status("sample_province_v1"), "synthetic")
 
@@ -45,6 +45,7 @@ class ForecastLabelTests(unittest.TestCase):
                 self.assertNotIn("四类合计（不含燃料电池）", text)
                 self.assertNotIn("31省份合计", text)
                 self.assertNotIn("'real_unvalidated'", text)
+                self.assertNotIn("'real'", text)
 
     def test_scorecard_uses_shared_labels(self):
         text = (PROJECT / "forecast-engine/eval/scorecard.py").read_text(encoding="utf-8")

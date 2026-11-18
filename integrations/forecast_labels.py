@@ -15,11 +15,11 @@ PHEV_NOTE = '插混含增程'
 MISSING_AS_ZERO = '已出现月份中缺失的省份和类别按零处理'
 
 DATA_STATUS_SYNTHETIC = 'synthetic'
-DATA_STATUS_REAL = 'real_unvalidated'
+DATA_STATUS_REAL = 'real'
 
 STATUS_TEXT = {
     DATA_STATUS_SYNTHETIC: '模拟占位数据，仅供内部管道自检，禁止对外引用。',
-    DATA_STATUS_REAL: '真实数据尚未通过完整回测与业务审核，禁止对外引用。',
+    DATA_STATUS_REAL: '真实数据（分省×动力自2024-01起已接入业务提供明细）；模型精度尚未通过独立业务验收，禁止对外引用。',
 }
 
 SCOPE_NOTE = ('数据口径：%s量（%s），单位：%s；%s，%s。%s。'

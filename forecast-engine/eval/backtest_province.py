@@ -10,6 +10,8 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from integrations import forecast_labels  # noqa: E402
 from ingest.ingest import load_wide  # noqa: E402
 from ingest.ingest_province import SOURCE as PROVINCE_SOURCE  # noqa: E402
 from ingest.ingest_province import load_province_wide  # noqa: E402
@@ -27,8 +29,7 @@ def tier(share):
 
 
 def data_status():
-    label = PROVINCE_SOURCE.upper()
-    return "synthetic" if "SAMPLE" in label or "PLACEHOLDER" in label else "real_unvalidated"
+    return forecast_labels.data_status(PROVINCE_SOURCE)
 
 
 def _mean_pct(values):
