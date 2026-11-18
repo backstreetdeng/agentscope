@@ -1,0 +1,8 @@
+event_id,event_type,date_start,date_end,scope,mult_base,mult_bull,mult_bear,evidence_url,note,source_name,source_url,source_status
+nev_tax_half_2026_27,tax,2026-01,2027-12,nev,0.99,1.00,0.97,,新能源购置税2026-2027减半征收(免5%上限1.5万) 相对2024-25免税期的轻度负向,财政部 税务总局 工业和信息化部公告2023年第10号,https://www.gov.cn/zhengce/zhengceku/202306/content_6887734.htm,官方原文
+tax_last_train_2027h2,tax,2027-07,2027-12,nev,1.04,1.06,1.03,,2028-01恢复全额购置税 末班车需求前置 参照2025-12免税末班车冲量,财政部 税务总局 工业和信息化部公告2023年第10号(2028-01起恢复全额),https://www.gov.cn/zhengce/zhengceku/202306/content_6887734.htm,官方原文
+tradein_2027,subsidy,2027-01,2027-12,all,1.015,1.02,1.005,,以旧换新2027延续假设(力度持平或略降) 托底作用,2026年汽车以旧换新补贴实施细则(2027年度未发布 为参照),https://www.gov.cn/zhengce/zhengceku/202512/content_7053324.htm,情景假设
+l3_gb44721_202707,standard,2027-07,2027-12,bev,1.04,1.05,1.03,,L3/L4智驾国标GB44721 2027-07实施 利好中高端纯电,GB 44721-2026 智能网联汽车 自动驾驶系统安全要求(2026-07-30发布 2027-07-01实施),https://std.samr.gov.cn/gb/search/gbDetailed?id=581F707DDAB98B4AE06397BE0A0ADF96,官方原文
+replacement_cycle_down,cycle,2027-01,2027-12,all,0.975,0.99,0.95,,8年换购周期下行段(2017峰-2020谷-2025峰) 2026-28处下行,内部换购周期假设(可用上险数据自证峰谷),,情景假设
+oil_price_high,oil,2027-01,2027-12,ice,0.92,0.95,0.85,,油价高位假设 燃油负向(替代边际放缓),油价高位假设(定量口径待定 未指定调价公告或Brent均价),,情景假设
+oil_price_high_bev,oil,2027-01,2027-12,bev,1.03,1.05,1.01,,油价高位 纯电使用成本优势延续,油价高位假设(定量口径待定 未指定调价公告或Brent均价),,情景假设
