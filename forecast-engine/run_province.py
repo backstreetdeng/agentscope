@@ -3,9 +3,10 @@
 份额法下钻到31省，输出 outputs/province_forecast_{scenario}.csv。
 两层保证：分省加总==全国（总量）；省内动力和==省总量（结构）。
 
-开关 FORECAST_PROVINCE_ROUTING=1 时，动力结构改用 CHRONOS-008 路由
+开关 FORECAST_PROVINCE_ROUTING 默认开启，动力结构走 CHRONOS-008 路由
 （分省×动力：份额/绝对量按视界选择），并输出 province_forecast_{scenario}.meta.json
-说明所用模型、窗口与数据月数；开关关闭时不产生额外文件、结果与旧路径逐字节一致。
+说明所用模型、窗口与数据月数；显式设 0/false/off/no 才回退旧路径，
+此时不产生额外文件、结果与接入前逐字节一致。
 """
 import json
 import os

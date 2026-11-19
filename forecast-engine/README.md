@@ -98,11 +98,12 @@ python run_province.py                # 2027分省预测（三情景）
   省级季节基线 29.39%；大省 4.06%、中部 7.65%、小省 8.97%（广东 3.94%）。
   样本仅 6 个月，且分省数据尚未通过业务验收，不得单独对外引用；
 - 输出：`outputs/province_forecast_{base,bull,bear}.csv`
-- 动力结构开关（默认关闭）：设置 `FORECAST_PROVINCE_ROUTING=1`（或
-  `python run_province.py --routing`）改用分省×动力路由（燃油全份额、纯电/常规混动全绝对、
+- 动力结构（**默认开启**）：分省×动力路由（燃油全份额、纯电/常规混动全绝对、
   插混 h≤6 份额 h=12 绝对；窗口默认 58 个月，燃油@h12 与小省@h12 用 24 个月），
-  并生成 `outputs/province_forecast_{scenario}.meta.json` 记录模型/窗口/数据月数；
-  关闭时不生成 meta，CSV 与旧路径逐字节一致。增程因分省库无独立序列未接线（含在插混内）。
+  并生成 `outputs/province_forecast_{scenario}.meta.json` 记录模型/窗口/数据月数
+  （`model_version=routing-v1`，便于追溯是路由版还是旧版产出）；
+  回退：显式设 `FORECAST_PROVINCE_ROUTING=0`（或 false/off/no），回到静态结构近 12 月均值，
+  不生成 meta，CSV 与接入前逐字节一致。增程因分省库无独立序列未接线（含在插混内）。
 
 ## 真实数据采集结论（2026-10-26 调研）
 

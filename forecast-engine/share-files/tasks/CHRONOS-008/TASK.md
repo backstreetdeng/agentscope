@@ -30,6 +30,7 @@
 | T011 | T008、T010 | 把路由与窗口接入生产：`run_province.py` 加开关（默认关闭），开启时按 T008 路由 + T010 窗口输出分省×动力，并生成模型/窗口/月数元数据；关闭时旧路径逐字节不变 | `province/routing.py`、`run_province.py`、`outputs/province_forecast_{scenario}.meta.json` | 已完成（2026-11-19） |
 | T012 | T008、T010、T011 | 年度加总评估（只出数字）：同一路由/窗口下把 h=1~12 预测按月加总，与 12 个月实际合计对比，回答年度可用格数、分动力差异、是否比逐月 h=12 恶化 | `tools/annual_routing.py`、`outputs/annual_routing.{csv,md}`、`annual_routing_summary.json` | 已完成（2026-11-19） |
 | T013 | T012 | h=12 攻关（只出数字、不接生产）：实测一条新思路（h=12 水平锚增长校正），判断是否改善并定位失败原因 | `tools/h12_growth_anchor.py`、`outputs/h12_growth_anchor.{csv,md}`、`h12_growth_anchor_summary.json` | 已完成（2026-11-19，结论不采用） |
+| T014 | T011 | 路由开关改为**默认开启**：未设置/空/1/true/on/yes 走路由，仅显式 0/false/off/no 回退旧路径；meta 增加 `model_version` 与开关原值，便于追溯月度批处理数字由哪版产出 | `province/routing.py`、`run_province.py`、`README.md`、`outputs/province_forecast_{scenario}.meta.json` | 已完成（2026-11-19） |
 
 ## 交付记录（计划 ↔ 实际，2026-11-19）
 
@@ -199,3 +200,12 @@
 - 标量诊断（推翻「只是标量没调对」的可能）：每格最优 k 中位数 1.022，102/151 落在 0.85~1.15；分动力中位数 传统燃料 1.007、纯电 1.181、插混 0.937、常规混动 1.030、增程 1.007。即便允许每格拟合一个标量（上界），平均 WAPE 只从 29.16% 到 25.11%，插混 40.70%→35.09%。结论：h=12 的误差以波动为主，不存在可被一个共同/缓慢变化因子吸收的系统性水平偏差。
 - 判断：该方向不成立，**不接生产、不加开关**；也不建议继续在「水平校正」上找系数（等价于调参）。若后续再攻关，应转向降低波动/区间表达（分位数直接给区间）而不是点预测的水平。
 - 产物：`tools/h12_growth_anchor.py`、`outputs/h12_growth_anchor.csv`、`h12_growth_anchor.md`、`h12_growth_anchor_summary.json`；T012 及更早产物未改动。
+
+## T014 路由开关默认开启（2026-11-19）
+
+- 开关语义：`FORECAST_PROVINCE_ROUTING` 未设置、空值、`1/true/on/yes` → 启用路由；仅显式 `0/false/off/no` → 回退旧路径（静态结构近 12 月均值）。
+- 可追溯性：meta 新增 `model_version="routing-v1"`、`switch_env_value`（运行时原值），`switch` 写明「默认开启、如何回退」；月度批处理数字变化可据此判断由哪一版产出。
+- 验证（不设变量）：`run_province.py` 三情景均打印「模型=分省×动力路由」，meta 中 `model_version=routing-v1`、`history_months=58`、`data_cutoff=2026-10`。
+- 验证（显式 0）：三情景 CSV 的 SHA256 与改动前关闭态基线逐字节一致（`base=9DD0E8A4…5813`），且不生成 meta；默认开启时 base 为 `3B15046E…F917`，确认两版确实不同。
+- 影响：默认开启后月度批处理的分省动力结构会变为路由版（T012 口径下 12 个月合计插混/燃油量级变化），但总量与省总量恒等不变；需要旧数字时显式设 0 重跑。
+- 未做（等用户单独确认）：增程独立序列接线、h=12 不达标格的界面标注。

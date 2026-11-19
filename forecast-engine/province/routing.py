@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
-"""分省 × 动力路由（生产接入，开关默认关闭）。
+"""分省 × 动力路由（生产接入，开关默认开启）。
 
 背景：CHRONOS-008 T008 给出按动力 × 视界的模型路由，T010 给出训练窗口。
-本模块只在开关打开时被 run_province.py 调用；关闭时生产路径完全不变。
+默认走路由；显式设置 FORECAST_PROVINCE_ROUTING=0/false/off/no 时回退旧路径
+（静态结构近 12 月均值），旧路径输出与接入前逐字节一致。
 
-开关：环境变量 FORECAST_PROVINCE_ROUTING=1
-（或 `python run_province.py --routing`，仅为当前进程设置同一开关）。
+开关：环境变量 FORECAST_PROVINCE_ROUTING
+- 未设置、空值、1/true/on/yes → 启用路由（默认）
+- 0/false/off/no → 关闭路由，回退旧路径
+（`python run_province.py --routing` 仅强制当前进程打开，等价于默认）。
 
 路由（只决定省内动力结构模型）：
 - ice（传统燃料）：全部份额
@@ -42,10 +45,10 @@ SHARE_EPS = 0.001
 
 
 def routing_enabled():
-    """开关：FORECAST_PROVINCE_ROUTING=1/true/on/yes 时启用，其余一律走旧路径。"""
+    """开关默认开启；仅显式 0/false/off/no 关闭（未设置或空值也算开启）。"""
     import os
     value = os.environ.get(ROUTING_ENV, "").strip().lower()
-    return value in ("1", "true", "on", "yes")
+    return value not in ("0", "false", "off", "no")
 
 
 def route_of(pt, horizon):
@@ -191,9 +194,12 @@ def apply_routing(result, nat_fc, scenario):
                     "provinces": len(provs),
                 })
 
+    import os
     meta = {
         "scenario": scenario,
-        "switch": "%s=1" % ROUTING_ENV,
+        "model_version": "routing-v1",
+        "switch": "%s（默认开启；显式 0/false/off/no 回退旧路径）" % ROUTING_ENV,
+        "switch_env_value": os.environ.get(ROUTING_ENV, ""),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "data_cutoff": cutoff,
         "history_span": [months[0], cutoff],
