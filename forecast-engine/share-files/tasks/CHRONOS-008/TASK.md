@@ -1,6 +1,6 @@
 # CHRONOS-008：分省 × 动力实测记分卡与训练窗口对照
 
-状态：T001/T002 已完成（2026-11-19，34 个月明细口径）；T003 待五年数据接入后重跑。**只读，不改生产模型**。
+状态：T001–T007 已完成（2026-11-19）；T008/T009/T010 待开工。**只读，不改生产模型**。
 建立：2026-11-19，承接用户「按省份 × 能源类型 × 月度/年度预测，先弄清精度到哪、哪些格子能用」。
 前置：CHRONOS-005（分省×动力数据接入）、CHRONOS-006（口径决策）。
 允许写入：本任务目录。不改 `forecast-engine/` 下任何生产代码、模型参数、区间方法。
@@ -8,7 +8,8 @@
 ## 背景与边界
 
 - 用户诉求：按省份 × 动力（燃油/纯电/插混等）做月度与年度预测；当前唯一实测过的分省数字只有广东插混一个格子，没有全量记分卡。
-- **硬约束**：`province_monthly_real.meta.json` 明确 `segments.detail = 2024-01~2026-10` 才是七字段聚合的真实明细；`2012-01~2023-12` 为「沿用原分省表」旧口径，**不作同口径样本**。故分省 × 动力只有 34 个月。
+- **硬约束**：`province_monthly_real.meta.json` 明确 `segments.detail = 2024-01~2026-10` 才是七字段聚合的真实明细；`2012-01~2023-12` 为「沿用原分省表」旧口径，**不作同口径样本**。故该表分省 × 动力只有 34 个月。
+- **2026-11-19 更新**：新交付文件把七字段明细前推到 **2022-01**，现为 58 个月（T003/T004），已入库并替代 34 个月版做记分卡；`province_monthly_real.csv`（34 个月）仍保留，两套口径并存，结论分版本记录。
 - 燃料电池不在该表口径内，按要求排除；「传统燃料」= `ice`。
 - 全国序列 `retail_monthly.csv` 178 个月（2012-01~2026-10），2012-2023 同样标注「沿用原全国序列」，2024-01 起为七字段聚合，存在口径断点。
 
@@ -18,11 +19,26 @@
 |---|---|---|---|---|
 | T001 | 立即 | 31 省 × 4 类动力 × h=1/3/6/12 滚动起点记分卡；WAPE + 有效样本；按事前判据标注可用性并归因 | `tools/province_powertrain_scorecard.py`、`outputs/scorecard.csv`、`scorecard.md`、`scorecard_summary.json` | 已完成 |
 | T002 | T001 | 训练窗口对照：分省层 24 月 vs 全明细（36/60/全历史 N/A）；全国层 24/36/60/全历史；回答短窗口是否胜出、推荐窗口 | `tools/window_compare.py`、`outputs/window_compare_province.csv`、`window_compare_national.csv`、`window_compare.md` | 已完成 |
-| T003 | 2021-01 起五年分省×动力明细接入并通过验收脚本 | 用同一脚本重跑记分卡与四窗口对照，新旧两版并存对比 | 更新上述 outputs + 记录 | 待数据 |
+| T003 | 2021-01 起五年分省×动力明细接入并通过验收脚本 | 用同一脚本重跑记分卡与四窗口对照，新旧两版并存对比 | 更新上述 outputs + 记录 | 已完成（数据接入与记分卡重跑）；实际交付 **2022-01~2026-10 共 58 个月**（非 2021 起），验收见 T004、重跑见 T006；**四窗口对照重跑未做，拆为 T010** |
 | T004 | 新明细文件 `月度零售销量数据_2022-01至2026-10.xlsx` 到位 | 只读验收：月份/省份/枚举/增程列/重复行/全国对账/空值负值/燃料电池；并评估增程按省单独建模可行性 | `tools/validate_monthly_detail.py`、`outputs/acceptance_v2.{json,md}` | 已完成（2026-11-19，验收通过） |
-| T005 | T004 通过 | 在 3.146 建专用明细表（唯一键 + 幂等 upsert + 指纹/版本记录），提供一条命令的增量维护脚本 | `tools/maintain_monthly_detail.py`、DDL/GRANT、维护说明 | 已完成（2026-11-19，69,126 行入库） |
+| T005 | T004 通过 | 在 3.146 建专用明细表（唯一键 + 幂等 upsert + 指纹/版本记录），提供一条命令的增量维护脚本 | `tools/maintain_monthly_detail.py`、`public.forecast_province_powertrain_monthly`、`..._load` | 已完成（2026-11-19，69,126 行入库） |
 | T006 | T005 入库完成 | 用 58 个月重跑分省 × 动力记分卡（含增程单独一类），新旧两版并存 | `outputs/scorecard_v2.*` | 已完成（2026-11-19） |
 | T007 | T006 | 份额化（S 曲线）+ 结构性断点，四组对照（原始/只份额/只断点/份额+断点），同一判据同一滚动起点 | `tools/province_powertrain_share_break.py`、`outputs/share_break.*` | 已完成（2026-11-19） |
+| T008 | T007 | 分周期组合记分卡：h=1~3 用份额化、h≥6 用绝对量（SH），实测混搭总可用格数能否超过单用任一种 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.*`（待产出） | 待办（未开工） |
+| T009 | T007 | 断点定向验证：只在插混/增程、且断点与全国同向时启用断点重置，检验 h=6/12 是否为正收益 | `tools/break_targeted.py`、`outputs/break_targeted.*`（待产出） | 待办（未开工） |
+| T010 | T006 | 四窗口对照 58 个月重跑（分省层 36 月可用、60 月 N/A），与 34 个月版并存 | `tools/window_compare.py` 重跑、`outputs/window_compare_v2.*`（待产出） | 待办（未开工） |
+
+## 交付记录（计划 ↔ 实际，2026-11-19）
+
+| 编号 | 完成时间 | 交付物 | 关键结论 | 提交 |
+|---|---|---|---|---|
+| T001 | 2026-11-19 | `tools/province_powertrain_scorecard.py`、`outputs/scorecard.csv/md/summary.json` | 34 个月 124 格；短期可用 82/124；分动力 传统燃料 1/31、纯电 30/31、插混 23/31、常规混动 28/31 | a386356 |
+| T002 | 2026-11-19 | `tools/window_compare.py`、`outputs/window_compare{,_province,_national}.csv/md` | 34 个月不足以检验窗口长度（24 月与全明细数学等价）；分省插混 24 月更优，其余差异 0.7~3.4pp | a386356 |
+| T003 | 2026-11-19 | —— | 数据接入完成：2022-01~2026-10 共 58 个月，31 省 × 4 动力；四窗口重跑拆 T010 | a386356 |
+| T004 | 2026-11-19 | `tools/validate_monthly_detail.py`、`outputs/acceptance_v2.{json,md}` | 验收通过：58 月连续、31 省一致、58/58 月分省加总=全国、无重复与负值；增程 3,321 行 100% 在插混；① 进口行 `是否增程式` 空 21,487 行（占插混量 0.39%）；② 燃料电池 0 行 | a386356 |
+| T005 | 2026-11-19 | `tools/maintain_monthly_detail.py`、`public.forecast_province_powertrain_monthly`（69,126 行）、`public.forecast_province_powertrain_load`（版本表） | 唯一键 `(ym, province, powertrain, origin, series_origin, is_erev)` 幂等 upsert；一条命令完成校验+增量入库+版本记录；重复执行只写最后已入库月 | 42fd5f9 |
+| T006 | 2026-11-19 | `outputs/scorecard_v2.{csv,md}`、`scorecard_v2_summary.json` | 58 个月 155 格；短期可用 82/155；h1/3/6/12 可用 86/82/137/148；插混 h=1 0/31；结论：限制在模型不在数据长度 | 3ebcbd0 |
+| T007 | 2026-11-19 | `tools/province_powertrain_share_break.py`、`outputs/share_break.{md,csv}`、`share_break_breakpoints.csv`、`share_break_summary.json` | 份额化把 h=1 可用 86→136（插混 0→28、增程 1→26），但 h12 过冲 +7.5pp；断点仅插混 31/31、增程 30/31 省一致且集中 2025-01，作通用组件不划算 | b66a241 |
 
 ## 判据（事前设定，不因结果调整）
 
