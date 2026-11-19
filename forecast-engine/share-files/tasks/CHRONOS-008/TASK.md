@@ -27,6 +27,7 @@
 | T008 | T007 | 分周期组合记分卡：h=1~3 用份额化、h≥6 用绝对量（SH），实测混搭总可用格数能否超过单用任一种 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.{csv,md}`、`hybrid_summary.json` | 已完成（2026-11-19） |
 | T009 | T008 | 断点定向验证：只在插混/增程、且断点与全国同向时启用，检验 h=6/12 是否为正收益；附斜率上限敏感性 | `tools/break_targeted.py`、`outputs/break_targeted.{csv,md}`、`break_targeted_summary.json` | 已完成（2026-11-19） |
 | T010 | T006 | 四窗口对照 58 个月重跑（分省层 36 月可用、60 月 N/A），与 34 个月版并存 | `tools/window_compare_v2.py`、`outputs/window_compare_v2.{md,csv}`、`window_compare_v2_summary.json` | 已完成（2026-11-19） |
+| T011 | T008、T010 | 把路由与窗口接入生产：`run_province.py` 加开关（默认关闭），开启时按 T008 路由 + T010 窗口输出分省×动力，并生成模型/窗口/月数元数据；关闭时旧路径逐字节不变 | `province/routing.py`、`run_province.py`、`outputs/province_forecast_{scenario}.meta.json` | 已完成（2026-11-19） |
 
 ## 交付记录（计划 ↔ 实际，2026-11-19）
 
@@ -42,6 +43,7 @@
 | T008 | 2026-11-19 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.{csv,md}`、`hybrid_summary.json` | 统一混搭（h≤3 份额、h≥6 绝对）短期 121/151、全年 115/151（单用绝对 82/82、单用份额 121/90）；分动力路由 传统燃料 全份额、纯电 全绝对、插混 h≤6 份额、常规混动 全绝对、增程 h≤3 份额，合计短期 124/151、h1 139；插混/增程「h=1 吃份额、h=12 不吃过冲」成立 | b66093b |
 | T009 | 2026-11-19 | `tools/break_targeted.py`、`outputs/break_targeted.{csv,md}`、`break_targeted_summary.json` | 定向断点（插混/增程 + 与全国断点 ±3 月）：h6 负收益（可用 53→46、WAPE 35.05→36.48），h12 仅插混转正（14→23、50.83→45.08）、增程仍 0/30；斜率上限 0.02~0.16 不改变结论 | 03b1014 |
 | T010 | 2026-11-19 | `tools/window_compare_v2.py`、`outputs/window_compare_v2.{md,csv}`、`window_compare_v2_summary.json` | 58 个月补上 36 月窗口与 h=12（24 月 vs 36 月 vs 全明细）：分省 h1/h3 全明细最优、h12 传统燃料 24 月 48.37% vs 全明细 56.96% 但插混 52.69% vs 46.81% 反向；全国层与 34 个月版逐格一致 | 50646d5 |
+| T011 | 2026-11-19 | `province/routing.py`、`run_province.py`、README、`outputs/province_forecast_{scenario}.meta.json` | 开关 `FORECAST_PROVINCE_ROUTING`（默认 0，亦可 `--routing`）；开启后按 T008 路由 + T010 窗口（默认 58 月，燃油@h12/小省@h12 24 月），逐省逐月归位到省总量并满足两层恒等；关闭时三情景 CSV SHA256 与改动前逐字节一致（`9DD0E8A4…5813`）且不残留 meta；54 项单测全过。**观察**：58 月窗口下路由结构与全国 M2 分动力口径分歧明显（12 月合计 插混 +35.8%、燃油 −27.2%），归位缩放 0.777~1.522，待第二步年度误差定量判定 | 1611f6e |
 
 ## 判据（事前设定，不因结果调整）
 
