@@ -1,0 +1,477 @@
+{
+  "data_source": "public.forecast_province_powertrain_monthly（3.146 vectordb）",
+  "window": [
+    "2022-01",
+    "2026-10"
+  ],
+  "months": 58,
+  "cells": 155,
+  "cells_main": 151,
+  "sample_short_cells": [
+    {
+      "powertrain": "纯电",
+      "province": "西藏",
+      "avg_monthly_24m": 153.7
+    },
+    {
+      "powertrain": "常规混动",
+      "province": "西藏",
+      "avg_monthly_24m": 136.7
+    },
+    {
+      "powertrain": "常规混动",
+      "province": "青海",
+      "avg_monthly_24m": 256.1
+    },
+    {
+      "powertrain": "增程(插混子集)",
+      "province": "西藏",
+      "avg_monthly_24m": 128.3
+    }
+  ],
+  "criteria": {
+    "min_sample": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "min_monthly": 300,
+    "wape_limit": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "methods": {
+    "m0": "SH：省近12月比值份额 × 全国同动力季节 naive",
+    "m1": "T(t-12) × logit份额外推（近24月拟合，斜率上限±0.06/月，四类归一化）",
+    "m2": "M0 + 因果断点：断点后份额窗口 + 全国水平×断点后对数增速",
+    "m3": "M1 + 因果断点：与 M2 相同的断点后重置",
+    "break_detection": "log1p 两段线性，两段各≥12月，SSE 相对下降≥20% 且斜率差≥0.006/月"
+  },
+  "totals": {
+    "m0": {
+      "cells": 151,
+      "usable_short": 82,
+      "usable_year": 82,
+      "usable_h1": 86,
+      "usable_h3": 82,
+      "usable_h6": 137,
+      "usable_h12": 148,
+      "mean_wape": {
+        "h1": 28.21,
+        "h3": 28.75,
+        "h6": 29.12,
+        "h12": 30.19
+      }
+    },
+    "m1": {
+      "cells": 151,
+      "usable_short": 121,
+      "usable_year": 90,
+      "usable_h1": 136,
+      "usable_h3": 121,
+      "usable_h6": 141,
+      "usable_h12": 103,
+      "mean_wape": {
+        "h1": 23.03,
+        "h3": 25.15,
+        "h6": 28.32,
+        "h12": 37.66
+      }
+    },
+    "m2": {
+      "cells": 151,
+      "usable_short": 80,
+      "usable_year": 80,
+      "usable_h1": 96,
+      "usable_h3": 80,
+      "usable_h6": 97,
+      "usable_h12": 125,
+      "mean_wape": {
+        "h1": 27.15,
+        "h3": 30.94,
+        "h6": 34.31,
+        "h12": 38.88
+      }
+    },
+    "m3": {
+      "cells": 151,
+      "usable_short": 93,
+      "usable_year": 76,
+      "usable_h1": 130,
+      "usable_h3": 93,
+      "usable_h6": 123,
+      "usable_h12": 104,
+      "mean_wape": {
+        "h1": 23.96,
+        "h3": 28.32,
+        "h6": 31.91,
+        "h12": 39.89
+      }
+    }
+  },
+  "by_powertrain": {
+    "传统燃料": {
+      "m0": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 25.85,
+          "h3": 26.71,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      },
+      "m1": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 23.22,
+          "h12": 19.8
+        }
+      },
+      "m2": {
+        "cells": 31,
+        "usable_short": 28,
+        "usable_h1": 29,
+        "usable_h3": 28,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 24.95,
+          "h3": 26.92,
+          "h6": 28.93,
+          "h12": 34.44
+        }
+      },
+      "m3": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.3,
+          "h3": 25.11,
+          "h6": 24.91,
+          "h12": 23.09
+        }
+      }
+    },
+    "纯电": {
+      "m0": {
+        "cells": 30,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.21,
+          "h3": 24.23,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      },
+      "m1": {
+        "cells": 30,
+        "usable_short": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 28,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 26.62,
+          "h12": 26.74
+        }
+      },
+      "m2": {
+        "cells": 30,
+        "usable_short": 22,
+        "usable_h1": 24,
+        "usable_h3": 22,
+        "usable_h6": 27,
+        "usable_h12": 28,
+        "mean_wape": {
+          "h1": 24.61,
+          "h3": 27.01,
+          "h6": 29.9,
+          "h12": 33.47
+        }
+      },
+      "m3": {
+        "cells": 30,
+        "usable_short": 13,
+        "usable_h1": 20,
+        "usable_h3": 13,
+        "usable_h6": 24,
+        "usable_h12": 26,
+        "mean_wape": {
+          "h1": 26.5,
+          "h3": 30.46,
+          "h6": 33.84,
+          "h12": 36.64
+        }
+      }
+    },
+    "插混(含增程)": {
+      "m0": {
+        "cells": 31,
+        "usable_short": 0,
+        "usable_h1": 0,
+        "usable_h3": 0,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 36.42,
+          "h3": 36.75,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      },
+      "m1": {
+        "cells": 31,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 14,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 33.18,
+          "h12": 50.83
+        }
+      },
+      "m2": {
+        "cells": 31,
+        "usable_short": 0,
+        "usable_h1": 9,
+        "usable_h3": 0,
+        "usable_h6": 8,
+        "usable_h12": 21,
+        "mean_wape": {
+          "h1": 32.13,
+          "h3": 38.8,
+          "h6": 45.13,
+          "h12": 49.32
+        }
+      },
+      "m3": {
+        "cells": 31,
+        "usable_short": 15,
+        "usable_h1": 26,
+        "usable_h3": 15,
+        "usable_h6": 22,
+        "usable_h12": 17,
+        "mean_wape": {
+          "h1": 23.39,
+          "h3": 30.17,
+          "h6": 36.98,
+          "h12": 49.03
+        }
+      }
+    },
+    "常规混动": {
+      "m0": {
+        "cells": 29,
+        "usable_short": 29,
+        "usable_h1": 29,
+        "usable_h3": 29,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 18.32,
+          "h3": 18.81,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      },
+      "m1": {
+        "cells": 29,
+        "usable_short": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 21.36,
+          "h12": 23.65
+        }
+      },
+      "m2": {
+        "cells": 29,
+        "usable_short": 29,
+        "usable_h1": 29,
+        "usable_h3": 29,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 18.9,
+          "h3": 19.69,
+          "h6": 21.05,
+          "h12": 25.15
+        }
+      },
+      "m3": {
+        "cells": 29,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 29,
+        "usable_h12": 28,
+        "mean_wape": {
+          "h1": 20.86,
+          "h3": 22.81,
+          "h6": 23.52,
+          "h12": 27.5
+        }
+      }
+    },
+    "增程(插混子集)": {
+      "m0": {
+        "cells": 30,
+        "usable_short": 1,
+        "usable_h1": 1,
+        "usable_h3": 1,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 36.72,
+          "h3": 36.73,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      },
+      "m1": {
+        "cells": 30,
+        "usable_short": 18,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 0,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.99,
+          "h12": 66.96
+        }
+      },
+      "m2": {
+        "cells": 30,
+        "usable_short": 1,
+        "usable_h1": 5,
+        "usable_h3": 1,
+        "usable_h6": 2,
+        "usable_h12": 16,
+        "mean_wape": {
+          "h1": 34.78,
+          "h3": 41.79,
+          "h6": 45.92,
+          "h12": 51.34
+        }
+      },
+      "m3": {
+        "cells": 30,
+        "usable_short": 11,
+        "usable_h1": 28,
+        "usable_h3": 11,
+        "usable_h6": 17,
+        "usable_h12": 2,
+        "mean_wape": {
+          "h1": 25.68,
+          "h3": 32.9,
+          "h6": 40.1,
+          "h12": 63.05
+        }
+      }
+    }
+  },
+  "break_consistency": {
+    "传统燃料": {
+      "accepted": 21,
+      "provinces": 31,
+      "national": "2025-09",
+      "mode_break_ym": "2025-10",
+      "provinces_at_mode": 6,
+      "within_3m_of_mode": 13,
+      "earliest": "2023-01",
+      "latest": "2025-11"
+    },
+    "纯电": {
+      "accepted": 11,
+      "provinces": 31,
+      "national": "",
+      "mode_break_ym": "2025-11",
+      "provinces_at_mode": 5,
+      "within_3m_of_mode": 5,
+      "earliest": "2023-01",
+      "latest": "2025-11"
+    },
+    "插混(含增程)": {
+      "accepted": 31,
+      "provinces": 31,
+      "national": "2025-01",
+      "mode_break_ym": "2025-01",
+      "provinces_at_mode": 21,
+      "within_3m_of_mode": 28,
+      "earliest": "2023-01",
+      "latest": "2025-01"
+    },
+    "常规混动": {
+      "accepted": 7,
+      "provinces": 31,
+      "national": "",
+      "mode_break_ym": "2023-01",
+      "provinces_at_mode": 2,
+      "within_3m_of_mode": 3,
+      "earliest": "2023-01",
+      "latest": "2025-11"
+    },
+    "增程(插混子集)": {
+      "accepted": 30,
+      "provinces": 31,
+      "national": "2025-01",
+      "mode_break_ym": "2025-01",
+      "provinces_at_mode": 12,
+      "within_3m_of_mode": 16,
+      "earliest": "2023-01",
+      "latest": "2025-01"
+    }
+  },
+  "national_break": {
+    "传统燃料": "2025-09",
+    "纯电": "",
+    "插混(含增程)": "2025-01",
+    "常规混动": "",
+    "增程(插混子集)": "2025-01"
+  },
+  "consistency_with_v2": {
+    "cells_compared": 155,
+    "max_abs_diff_by_h": {
+      "h1": 0.0,
+      "h3": 0.0,
+      "h6": 0.0,
+      "h12": 0.0
+    }
+  },
+  "note_double_count": "「插混(含增程)」与「增程(插混子集)」有重叠，不能相加"
+}
