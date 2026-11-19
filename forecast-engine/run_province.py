@@ -2,7 +2,12 @@
 """分省预测入口：读取 outputs/forecast_{scenario}.csv（全国P50），
 份额法下钻到31省，输出 outputs/province_forecast_{scenario}.csv。
 两层保证：分省加总==全国（总量）；省内动力和==省总量（结构）。
+
+开关 FORECAST_PROVINCE_ROUTING=1 时，动力结构改用 CHRONOS-008 路由
+（分省×动力：份额/绝对量按视界选择），并输出 province_forecast_{scenario}.meta.json
+说明所用模型、窗口与数据月数；开关关闭时不产生额外文件、结果与旧路径逐字节一致。
 """
+import json
 import os
 import sys
 
@@ -11,6 +16,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest.ingest import load_wide  # noqa: E402
 from ingest.ingest_province import load_province_wide  # noqa: E402
+from province.routing import ROUTING_ENV, routing_enabled  # noqa: E402
 from province.share_method import forecast_provinces, share_history  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -37,28 +43,51 @@ def run(scenario="base"):
     sh = share_history(load_province_wide("total"), nat_hist)
     result = forecast_provinces(nat_fc, sh)  # ym, province, total
 
-    struct = province_structure()
-    for pt in PTS:
-        result[pt] = [t * struct.loc[p, pt]
-                      for t, p in zip(result["total"], result["province"])]
-    result = result[["ym", "province", "total"] + PTS]
+    meta = None
+    if routing_enabled():
+        from province.routing import apply_routing
+        result, meta = apply_routing(result, fc, scenario)
+    else:
+        struct = province_structure()
+        for pt in PTS:
+            result[pt] = [t * struct.loc[p, pt]
+                          for t, p in zip(result["total"], result["province"])]
+        result = result[["ym", "province", "total"] + PTS]
 
     # 校验：分省加总 == 全国
     chk = result.groupby("ym")["total"].sum()
     ok = (chk - nat_fc["total"]).abs().max() < 1.0
     out_path = os.path.join(OUT, "province_forecast_%s.csv" % scenario)
     result.to_csv(out_path, index=False, encoding="utf-8-sig")
+    if meta is not None:
+        with open(os.path.join(OUT, "province_forecast_%s.meta.json" % scenario),
+                  "w", encoding="utf-8") as stream:
+            json.dump(meta, stream, ensure_ascii=False, indent=2)
+    else:
+        stale = os.path.join(OUT, "province_forecast_%s.meta.json" % scenario)
+        if os.path.exists(stale):
+            os.remove(stale)  # 开关关闭时不保留上次路由运行的元数据，避免误导
 
     months = sorted(result["ym"].unique())[:12]
     window = result[result["ym"].isin(months)]
     top = window.groupby("province")["total"].sum().sort_values(ascending=False).head(5)
     print("[%s] %s~%s分省预测 -> %s (加总恒等: %s)" % (
         scenario, months[0], months[-1], out_path, ok))
+    if meta is None:
+        print("  模型=静态结构(近12月均值)")
+    else:
+        print("  模型=分省×动力路由(%s) 窗口=%d/%d月 明细=%s~%s(%d个月) 归位缩放=%.3f~%.3f" % (
+            "ice:share,bev:abs,hev:abs,phev:share@h<=6/abs@h12",
+            meta["window_rule"]["default_months"], meta["window_rule"]["short_months"],
+            meta["history_span"][0], meta["history_span"][1], meta["history_months"],
+            meta["reconcile"]["scale_min"], meta["reconcile"]["scale_max"]))
     for p, v in top.items():
         print("  %s: %.1f万辆" % (p, v / 1e4))
     return result
 
 
 if __name__ == "__main__":
+    if "--routing" in sys.argv:
+        os.environ[ROUTING_ENV] = "1"
     for s in ["base", "bull", "bear"]:
         run(s)
