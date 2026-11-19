@@ -1,0 +1,209 @@
+{
+  "data": "retail_monthly.csv",
+  "span": [
+    "2012-01",
+    "2026-10"
+  ],
+  "months": 178,
+  "ledger": "policy_ledger.csv",
+  "events_total": 3,
+  "events_reviewed": 0,
+  "reviewed_ids": [],
+  "modes": {
+    "strict": {
+      "events_used": [],
+      "by_powertrain": {
+        "总量": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 12.54,
+            "wape_exog": 12.54,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 15.67,
+            "wape_exog": 15.67,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        },
+        "传统燃料": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 14.05,
+            "wape_exog": 14.05,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 17.38,
+            "wape_exog": 17.38,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        },
+        "纯电": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 24.67,
+            "wape_exog": 24.67,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 29.07,
+            "wape_exog": 29.07,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        },
+        "插混(含增程)": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 30.03,
+            "wape_exog": 30.03,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 38.85,
+            "wape_exog": 38.85,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        },
+        "常规混动": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 17.93,
+            "wape_exog": 17.93,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 17.96,
+            "wape_exog": 17.96,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        }
+      }
+    },
+    "include-unreviewed": {
+      "events_used": [
+        "nev_tax_half_2026_27",
+        "tax_last_train_2027h2",
+        "tradein_2027"
+      ],
+      "by_powertrain": {
+        "总量": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 10,
+            "wape_base": 12.54,
+            "wape_exog": 12.5,
+            "wape_base_affected": 20.01,
+            "wape_exog_affected": 19.37
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 10,
+            "wape_base": 15.67,
+            "wape_exog": 15.63,
+            "wape_base_affected": 32.13,
+            "wape_exog_affected": 31.43
+          }
+        },
+        "传统燃料": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 14.05,
+            "wape_exog": 14.05,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 17.38,
+            "wape_exog": 17.38,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        },
+        "纯电": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 10,
+            "wape_base": 24.67,
+            "wape_exog": 24.64,
+            "wape_base_affected": 10.39,
+            "wape_exog_affected": 10.23
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 10,
+            "wape_base": 29.07,
+            "wape_exog": 29.02,
+            "wape_base_affected": 13.38,
+            "wape_exog_affected": 13.1
+          }
+        },
+        "插混(含增程)": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 10,
+            "wape_base": 30.03,
+            "wape_exog": 29.82,
+            "wape_base_affected": 33.17,
+            "wape_exog_affected": 31.84
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 10,
+            "wape_base": 38.85,
+            "wape_exog": 38.6,
+            "wape_base_affected": 54.81,
+            "wape_exog_affected": 53.26
+          }
+        },
+        "常规混动": {
+          "h6": {
+            "n_eff": 167,
+            "n_affected": 0,
+            "wape_base": 17.93,
+            "wape_exog": 17.93,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          },
+          "h12": {
+            "n_eff": 161,
+            "n_affected": 0,
+            "wape_base": 17.96,
+            "wape_exog": 17.96,
+            "wape_base_affected": null,
+            "wape_exog_affected": null
+          }
+        }
+      }
+    }
+  },
+  "baseline": "全国月度 M2（近6月水平 × 全历史同月序占比）；total=四类之和；系数连乘，不引入新系数"
+}
