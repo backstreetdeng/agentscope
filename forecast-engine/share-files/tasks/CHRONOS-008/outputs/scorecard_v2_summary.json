@@ -1,0 +1,382 @@
+{
+  "data_source": "public.forecast_province_powertrain_monthly（3.146 vectordb）",
+  "caliber": "分省明细 2022-01~2026-10，58 个月；2022-2023 已与新文件对齐全国序列（差异 0）",
+  "window": [
+    "2022-01",
+    "2026-10"
+  ],
+  "months": 58,
+  "cells": 155,
+  "criteria": {
+    "min_sample": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "min_monthly": 300,
+    "wape_limit": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "totals": {
+    "usable_short": 82,
+    "usable_year": 82,
+    "usable_h1": 86,
+    "usable_h3": 82,
+    "usable_h6": 137,
+    "usable_h12": 148
+  },
+  "by_powertrain": {
+    "传统燃料": {
+      "cells": 31,
+      "usable_short": 27,
+      "usable_year": 27,
+      "usable_h1": 28,
+      "usable_h3": 27,
+      "usable_h6": 31,
+      "usable_h12": 31,
+      "mean_wape": {
+        "h1": 25.85,
+        "h3": 26.71,
+        "h6": 27.52,
+        "h12": 31.39
+      },
+      "mean_wape_naive": {
+        "h1": 27.56,
+        "h3": 28.3,
+        "h6": 28.95,
+        "h12": 31.07
+      }
+    },
+    "纯电": {
+      "cells": 31,
+      "usable_short": 25,
+      "usable_year": 25,
+      "usable_h1": 28,
+      "usable_h3": 25,
+      "usable_h6": 29,
+      "usable_h12": 29,
+      "mean_wape": {
+        "h1": 23.54,
+        "h3": 24.55,
+        "h6": 25.24,
+        "h12": 27.14
+      },
+      "mean_wape_naive": {
+        "h1": 27.2,
+        "h3": 27.12,
+        "h6": 26.67,
+        "h12": 25.85
+      }
+    },
+    "插混(含增程)": {
+      "cells": 31,
+      "usable_short": 0,
+      "usable_year": 0,
+      "usable_h1": 0,
+      "usable_h3": 0,
+      "usable_h6": 24,
+      "usable_h12": 29,
+      "mean_wape": {
+        "h1": 36.42,
+        "h3": 36.75,
+        "h6": 36.83,
+        "h12": 37.3
+      },
+      "mean_wape_naive": {
+        "h1": 39.69,
+        "h3": 39.32,
+        "h6": 38.49,
+        "h12": 35.06
+      }
+    },
+    "常规混动": {
+      "cells": 31,
+      "usable_short": 29,
+      "usable_year": 29,
+      "usable_h1": 29,
+      "usable_h3": 29,
+      "usable_h6": 29,
+      "usable_h12": 29,
+      "mean_wape": {
+        "h1": 18.98,
+        "h3": 19.59,
+        "h6": 20.53,
+        "h12": 22.6
+      },
+      "mean_wape_naive": {
+        "h1": 21.41,
+        "h3": 21.36,
+        "h6": 21.35,
+        "h12": 20.82
+      }
+    },
+    "增程(插混子集)": {
+      "cells": 31,
+      "usable_short": 1,
+      "usable_year": 1,
+      "usable_h1": 1,
+      "usable_h3": 1,
+      "usable_h6": 24,
+      "usable_h12": 30,
+      "mean_wape": {
+        "h1": 36.64,
+        "h3": 36.66,
+        "h6": 36.13,
+        "h12": 33.47
+      },
+      "mean_wape_naive": {
+        "h1": 38.74,
+        "h3": 38.57,
+        "h6": 37.6,
+        "h12": 33.28
+      }
+    }
+  },
+  "attribution": {
+    "传统燃料": {
+      "all_sample_short": 0,
+      "model_fit_when_sample_ok": 0,
+      "usable": 31
+    },
+    "纯电": {
+      "all_sample_short": 1,
+      "model_fit_when_sample_ok": 1,
+      "usable": 29
+    },
+    "插混(含增程)": {
+      "all_sample_short": 0,
+      "model_fit_when_sample_ok": 2,
+      "usable": 29
+    },
+    "常规混动": {
+      "all_sample_short": 2,
+      "model_fit_when_sample_ok": 0,
+      "usable": 29
+    },
+    "增程(插混子集)": {
+      "all_sample_short": 1,
+      "model_fit_when_sample_ok": 0,
+      "usable": 30
+    }
+  },
+  "attribution_by_h": {
+    "传统燃料": {
+      "h1": {
+        "fail": 3,
+        "sample_fail": 0,
+        "model_fail": 3
+      },
+      "h3": {
+        "fail": 4,
+        "sample_fail": 0,
+        "model_fail": 4
+      },
+      "h6": {
+        "fail": 0,
+        "sample_fail": 0,
+        "model_fail": 0
+      },
+      "h12": {
+        "fail": 0,
+        "sample_fail": 0,
+        "model_fail": 0
+      }
+    },
+    "纯电": {
+      "h1": {
+        "fail": 3,
+        "sample_fail": 1,
+        "model_fail": 2
+      },
+      "h3": {
+        "fail": 6,
+        "sample_fail": 1,
+        "model_fail": 5
+      },
+      "h6": {
+        "fail": 2,
+        "sample_fail": 1,
+        "model_fail": 1
+      },
+      "h12": {
+        "fail": 2,
+        "sample_fail": 1,
+        "model_fail": 1
+      }
+    },
+    "插混(含增程)": {
+      "h1": {
+        "fail": 31,
+        "sample_fail": 0,
+        "model_fail": 31
+      },
+      "h3": {
+        "fail": 31,
+        "sample_fail": 0,
+        "model_fail": 31
+      },
+      "h6": {
+        "fail": 7,
+        "sample_fail": 0,
+        "model_fail": 7
+      },
+      "h12": {
+        "fail": 2,
+        "sample_fail": 0,
+        "model_fail": 2
+      }
+    },
+    "常规混动": {
+      "h1": {
+        "fail": 2,
+        "sample_fail": 2,
+        "model_fail": 0
+      },
+      "h3": {
+        "fail": 2,
+        "sample_fail": 2,
+        "model_fail": 0
+      },
+      "h6": {
+        "fail": 2,
+        "sample_fail": 2,
+        "model_fail": 0
+      },
+      "h12": {
+        "fail": 2,
+        "sample_fail": 2,
+        "model_fail": 0
+      }
+    },
+    "增程(插混子集)": {
+      "h1": {
+        "fail": 30,
+        "sample_fail": 1,
+        "model_fail": 29
+      },
+      "h3": {
+        "fail": 30,
+        "sample_fail": 1,
+        "model_fail": 29
+      },
+      "h6": {
+        "fail": 7,
+        "sample_fail": 1,
+        "model_fail": 6
+      },
+      "h12": {
+        "fail": 1,
+        "sample_fail": 1,
+        "model_fail": 0
+      }
+    }
+  },
+  "model_vs_sn": {
+    "传统燃料": {
+      "share_better_cells": 12,
+      "cells": 31
+    },
+    "纯电": {
+      "share_better_cells": 14,
+      "cells": 31
+    },
+    "插混(含增程)": {
+      "share_better_cells": 6,
+      "cells": 31
+    },
+    "常规混动": {
+      "share_better_cells": 5,
+      "cells": 31
+    },
+    "增程(插混子集)": {
+      "share_better_cells": 15,
+      "cells": 31
+    }
+  },
+  "limits": {
+    "corr_log_volume_vs_wape12": -0.1172,
+    "corr_nonzero_months_vs_wape12": -0.1899,
+    "quartiles": [
+      {
+        "quartile": "Q1",
+        "volume_range": [
+          128,
+          2026
+        ],
+        "mean_wape12": 29.49
+      },
+      {
+        "quartile": "Q2",
+        "volume_range": [
+          2066,
+          6425
+        ],
+        "mean_wape12": 31.34
+      },
+      {
+        "quartile": "Q3",
+        "volume_range": [
+          6486,
+          15425
+        ],
+        "mean_wape12": 32.72
+      },
+      {
+        "quartile": "Q4",
+        "volume_range": [
+          16106,
+          73072
+        ],
+        "mean_wape12": 28.16
+      }
+    ]
+  },
+  "vs_old": {
+    "传统燃料": {
+      "old_months": 34,
+      "new_months": 58,
+      "old_usable_short": 1,
+      "new_usable_short": 27,
+      "old_wape12": 53.83,
+      "new_wape12": 31.39,
+      "old_wape1": 33.01,
+      "new_wape1": 25.85
+    },
+    "纯电": {
+      "old_months": 34,
+      "new_months": 58,
+      "old_usable_short": 30,
+      "new_usable_short": 25,
+      "old_wape12": 19.17,
+      "new_wape12": 27.14,
+      "old_wape1": 20.23,
+      "new_wape1": 23.54
+    },
+    "插混": {
+      "old_months": 34,
+      "new_months": 58,
+      "old_usable_short": 23,
+      "new_usable_short": 0,
+      "old_wape12": 37.5,
+      "new_wape12": 37.3,
+      "old_wape1": 25.02,
+      "new_wape1": 36.42
+    },
+    "常规混动": {
+      "old_months": 34,
+      "new_months": 58,
+      "old_usable_short": 28,
+      "new_usable_short": 29,
+      "old_wape12": 18.67,
+      "new_wape12": 22.6,
+      "old_wape1": 19.28,
+      "new_wape1": 18.98
+    }
+  },
+  "note_double_count": "「插混(含增程)」与「增程(插混子集)」有重叠，不能相加"
+}
