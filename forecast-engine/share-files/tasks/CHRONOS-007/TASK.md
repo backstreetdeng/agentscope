@@ -25,6 +25,7 @@
 | T007 | 立即 | 核查 3.146 `miit.vehicle_spec_master`（款型级 `launch_date`）能否替代车型级近似表：结构、覆盖、关联可行性、解释力验证 | 本节执行记录 | 已完成：覆盖不足，不可用 |
 | T008 | T002/T005 | 政策台账表：事件名/文件与文号/机构/发布日/生效区间/覆盖范围/方向/系数与区间/依据/`evidence_url`/评审状态/最后核对日；先填置信度最高的 3 条，无依据标 unreviewed | `data/policy_ledger.csv` | 已完成（2026-11-19） |
 | T009 | T008 | 「有外因 vs 无外因」一键对照：同一滚动起点与判据，看 h=6/12 的 WAPE 是否下降；无已评审事件则如实报「基线不变」 | `tools/exog_backtest.py`、`outputs/exog_backtest.{csv,md}`、`exog_backtest_summary.json` | 已完成（2026-11-19） |
+| T010 | T008 | 政策事件库重建（结构与口径，不含采集）：按 L1–L4 分级设必填字段，落自有库 `public`，3 条已知政策样例，并说明事件如何接到情景系数 | `policy/001_policy_event_ddl.sql`、`policy/policy_event_sample.csv`、`policy/policy_event_coefficient_sample.csv`、`policy/load_policy_event.py`、`policy/policy-event-spec.md` | 已完成（2026-11-19） |
 
 ## 验收标准
 
@@ -63,3 +64,19 @@
   - 未用 12 月季节 naive 作基线：它在 h=6 与 h=12 上评估同一组（目标月, 去年同期）对，两视界数字必然相同，无法回答视界差异。
   - 事件窗口止于 2027-12、数据止于 2026-10，实际命中目标月仅 2026-01~2026-10，故 h=6/12 各 10 个受影响起点。
 - 待办：系数评审需历史同类事件弹性（如 2025-12 免税末班车的实测量级）与评审人；在此之前台账不进生产、不改 `interval_method`。
+
+## T010 政策事件库重建：结构与口径（2026-11-19，不含采集）
+
+- 换个库的原因（实测，不是推断）：`external_data` 对 `user_insight_loader` 的 `has_schema_privilege` 为 USAGE=false、CREATE=false，既读不到也建不了；`policycrawlerdb` 非用户维护。`public` 两者均为 true，故落自有 `public`。
+- 结构：`public.policy_event`（事件主表，24 列 + 6 条 CHECK）、`public.policy_event_coefficient`（事件 × base/bull/bear，`layer` 只允许 `powertrain`）、`public.policy_event_feed`（视图，列名与 `data/events.csv` 对齐）。DDL：`policy/001_policy_event_ddl.sql`，可重复执行。
+- 分级必填差别化（约束强制）：L1 文号必填；L2 通告编号可空但发布主体/原文链接必填；L3/L4 不要求文号，靠发布主体 + 原文链接。共性必填：发布主体、发布日期、原文链接、tier、覆盖范围（地域/动力/是否限车型）、影响方向、是否纳入预测。
+- 「未明确」显式标注：`start_rule=from_publish`（发布之日起实施）、`end_rule=open_ended`、`start_rule/end_rule=derived`（派生窗口）；强度 `multiplier` 为空时必须 `strength_status=unset`，有依据才填 `assumed/estimated` 并写 `basis`。
+- 约束实测拦截 7 类非法行（L1 缺文号、结束早于开始、全国带行政区划、限车型无说明、已评审无评审人、空乘数配 assumed、无结束月却标 explicit_date），全部拒绝且未留脏数据。
+- 样例已入库（`python policy/load_policy_event.py`，可重复执行）：3 事件 / 9 系数；`policy_event_feed` 0 行（全部 `unreviewed` + `included_in_forecast=false`），为预期状态。
+  - `nev_tax_half_2026_27`（L1，公告2023年第10号，2026-01-01~2027-12-31，nev，negative，official_text，0.99/1.00/0.97）
+  - `tax_last_train_2027h2`（L1 同公告派生，2027-07-01~2027-12-31，nev，positive，official_derived，1.04/1.06/1.03）
+  - `tradein_2027`（L1，商办消费函2025年第467号，2027-01-01~2027-12-31，all，positive，scenario_assumption，1.015/1.02/1.005）
+  - 文号与发布日已按官方原文复核（2023-06-19、2025-12-30），未凭记忆填写。
+- 接预测的口径：沿用 `events/adjust.py` 现状——系数只乘 `bev/phev/hev/ice` 分量，`total` 由分量加总重算；新能源结构类用 `scope=nev`，总量类用 `scope=all`（四类同乘，等价总量变动且不破坏恒等式）；不设 `total` 层。生效月含当月，结束月含当月、次月失效；无结束月输出 `9999-12`。
+- 采集范围已写死在 `policy/policy-event-spec.md` 第 4 节（5 类采、5 类不采，每周个位数到十几条），本轮不写爬虫。
+- 产物：`policy/001_policy_event_ddl.sql`、`policy/policy_event_sample.csv`、`policy/policy_event_coefficient_sample.csv`、`policy/load_policy_event.py`、`policy/policy-event-spec.md`。
