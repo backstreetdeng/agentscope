@@ -1,0 +1,389 @@
+{
+  "file": "月度零售销量数据_2022-01至2026-10.xlsx",
+  "sha256": "6db6dbd85818309f2d7befc05a7696524f99d4953ba470c9534219d8600af7fa",
+  "rows": 69126,
+  "non_data_rows": {
+    "rows": 1,
+    "markers": [
+      "合计"
+    ]
+  },
+  "checks": {
+    "months": {
+      "count": 58,
+      "first": "2022-01",
+      "last": "2026-10",
+      "missing": [],
+      "extra": []
+    },
+    "provinces": {
+      "count": 31,
+      "missing": [],
+      "extra": []
+    },
+    "types": {
+      "values": [
+        "传统燃料",
+        "常规混合动力",
+        "插电式混合动力",
+        "纯电动"
+      ],
+      "unexpected": []
+    },
+    "range_extender": {
+      "distribution": {
+        "否": 44318,
+        "(空)": 21487,
+        "是": 3321
+      },
+      "blank_by_type": {
+        "传统燃料": 9934,
+        "常规混合动力": 2021,
+        "插电式混合动力": 5633,
+        "纯电动": 3899
+      },
+      "blank_by_import": {
+        "进口": 21487
+      },
+      "by_type": {
+        "插电式混合动力": 3321
+      },
+      "import_quantity_share_pct": {
+        "传统燃料": 4.48,
+        "常规混合动力": 8.84,
+        "插电式混合动力": 0.39,
+        "纯电动": 0.23
+      },
+      "blank_quantity_by_type": {
+        "传统燃料": 2500514,
+        "常规混合动力": 403525,
+        "插电式混合动力": 60879,
+        "纯电动": 65330
+      }
+    },
+    "duplicates": {
+      "rows": 0,
+      "examples": []
+    },
+    "vs_national": {
+      "months_compared": 58,
+      "mismatch_months": 0,
+      "mismatch_by_period": {
+        "2022-2023": 0,
+        "2024-2026": 0
+      },
+      "worst": []
+    },
+    "values": {
+      "null": 0,
+      "negative": 0,
+      "min": 1.0,
+      "max": 81302.0
+    },
+    "fuel_cell": {
+      "rows": 0,
+      "quantity": 0,
+      "months": 0,
+      "provinces": 0,
+      "excluded": true
+    },
+    "range_extender_feasibility": {
+      "provinces": 31,
+      "rows": [
+        {
+          "province": "广东",
+          "months": 58,
+          "mean": 10664.3,
+          "min": 1416.0,
+          "nonzero": 58,
+          "mean24": 14102.4,
+          "total": 618527.0
+        },
+        {
+          "province": "浙江",
+          "months": 58,
+          "mean": 6605.3,
+          "min": 936.0,
+          "nonzero": 58,
+          "mean24": 8015.0,
+          "total": 383109.0
+        },
+        {
+          "province": "江苏",
+          "months": 58,
+          "mean": 5303.5,
+          "min": 458.0,
+          "nonzero": 58,
+          "mean24": 6486.0,
+          "total": 307602.0
+        },
+        {
+          "province": "四川",
+          "months": 58,
+          "mean": 4116.6,
+          "min": 400.0,
+          "nonzero": 58,
+          "mean24": 5438.1,
+          "total": 238761.0
+        },
+        {
+          "province": "山东",
+          "months": 58,
+          "mean": 3912.3,
+          "min": 468.0,
+          "nonzero": 58,
+          "mean24": 5395.8,
+          "total": 226913.0
+        },
+        {
+          "province": "河南",
+          "months": 58,
+          "mean": 3207.2,
+          "min": 480.0,
+          "nonzero": 58,
+          "mean24": 4108.4,
+          "total": 186017.0
+        },
+        {
+          "province": "重庆",
+          "months": 58,
+          "mean": 2688.3,
+          "min": 291.0,
+          "nonzero": 58,
+          "mean24": 3297.4,
+          "total": 155924.0
+        },
+        {
+          "province": "河北",
+          "months": 58,
+          "mean": 2618.4,
+          "min": 175.0,
+          "nonzero": 58,
+          "mean24": 3639.6,
+          "total": 151870.0
+        },
+        {
+          "province": "陕西",
+          "months": 58,
+          "mean": 2615.1,
+          "min": 68.0,
+          "nonzero": 58,
+          "mean24": 3416.0,
+          "total": 151673.0
+        },
+        {
+          "province": "湖北",
+          "months": 58,
+          "mean": 2578.2,
+          "min": 294.0,
+          "nonzero": 58,
+          "mean24": 3516.7,
+          "total": 149534.0
+        },
+        {
+          "province": "安徽",
+          "months": 58,
+          "mean": 2005.6,
+          "min": 127.0,
+          "nonzero": 58,
+          "mean24": 2907.7,
+          "total": 116327.0
+        },
+        {
+          "province": "湖南",
+          "months": 58,
+          "mean": 1933.5,
+          "min": 239.0,
+          "nonzero": 58,
+          "mean24": 2634.5,
+          "total": 112141.0
+        },
+        {
+          "province": "北京",
+          "months": 58,
+          "mean": 1931.8,
+          "min": 145.0,
+          "nonzero": 58,
+          "mean24": 2516.4,
+          "total": 112047.0
+        },
+        {
+          "province": "福建",
+          "months": 58,
+          "mean": 1905.3,
+          "min": 230.0,
+          "nonzero": 58,
+          "mean24": 2510.3,
+          "total": 110507.0
+        },
+        {
+          "province": "辽宁",
+          "months": 58,
+          "mean": 1666.0,
+          "min": 112.0,
+          "nonzero": 58,
+          "mean24": 2326.1,
+          "total": 96630.0
+        },
+        {
+          "province": "上海",
+          "months": 58,
+          "mean": 1434.1,
+          "min": 4.0,
+          "nonzero": 58,
+          "mean24": 1735.2,
+          "total": 83176.0
+        },
+        {
+          "province": "内蒙古",
+          "months": 58,
+          "mean": 1357.5,
+          "min": 64.0,
+          "nonzero": 58,
+          "mean24": 2019.6,
+          "total": 78737.0
+        },
+        {
+          "province": "贵州",
+          "months": 58,
+          "mean": 1299.4,
+          "min": 116.0,
+          "nonzero": 58,
+          "mean24": 1894.5,
+          "total": 75368.0
+        },
+        {
+          "province": "天津",
+          "months": 58,
+          "mean": 1291.7,
+          "min": 135.0,
+          "nonzero": 58,
+          "mean24": 1712.9,
+          "total": 74916.0
+        },
+        {
+          "province": "江西",
+          "months": 58,
+          "mean": 1285.3,
+          "min": 108.0,
+          "nonzero": 58,
+          "mean24": 1808.0,
+          "total": 74547.0
+        },
+        {
+          "province": "山西",
+          "months": 58,
+          "mean": 1277.4,
+          "min": 81.0,
+          "nonzero": 58,
+          "mean24": 1796.9,
+          "total": 74089.0
+        },
+        {
+          "province": "新疆",
+          "months": 58,
+          "mean": 1221.5,
+          "min": 0.0,
+          "nonzero": 57,
+          "mean24": 1853.7,
+          "total": 70849.0
+        },
+        {
+          "province": "广西",
+          "months": 58,
+          "mean": 1031.7,
+          "min": 88.0,
+          "nonzero": 58,
+          "mean24": 1407.5,
+          "total": 59838.0
+        },
+        {
+          "province": "黑龙江",
+          "months": 58,
+          "mean": 940.4,
+          "min": 33.0,
+          "nonzero": 58,
+          "mean24": 1444.6,
+          "total": 54543.0
+        },
+        {
+          "province": "吉林",
+          "months": 58,
+          "mean": 863.6,
+          "min": 1.0,
+          "nonzero": 58,
+          "mean24": 1192.0,
+          "total": 50086.0
+        },
+        {
+          "province": "云南",
+          "months": 58,
+          "mean": 797.7,
+          "min": 63.0,
+          "nonzero": 58,
+          "mean24": 1160.2,
+          "total": 46266.0
+        },
+        {
+          "province": "海南",
+          "months": 58,
+          "mean": 590.0,
+          "min": 85.0,
+          "nonzero": 58,
+          "mean24": 667.6,
+          "total": 34221.0
+        },
+        {
+          "province": "甘肃",
+          "months": 58,
+          "mean": 490.3,
+          "min": 20.0,
+          "nonzero": 58,
+          "mean24": 780.8,
+          "total": 28435.0
+        },
+        {
+          "province": "宁夏",
+          "months": 58,
+          "mean": 469.6,
+          "min": 23.0,
+          "nonzero": 58,
+          "mean24": 658.9,
+          "total": 27239.0
+        },
+        {
+          "province": "青海",
+          "months": 58,
+          "mean": 189.2,
+          "min": 2.0,
+          "nonzero": 58,
+          "mean24": 302.8,
+          "total": 10973.0
+        },
+        {
+          "province": "西藏",
+          "months": 58,
+          "mean": 79.8,
+          "min": 0.0,
+          "nonzero": 56,
+          "mean24": 128.3,
+          "total": 4629.0
+        }
+      ],
+      "mean_of_means": 2205.5,
+      "provinces_nonzero_58": 29,
+      "provinces_below_100": 1,
+      "provinces_mean24_ge_300": 30,
+      "provinces_mean24_below_300": [
+        "西藏"
+      ]
+    }
+  },
+  "blockers": [],
+  "notices": [
+    "剔除非数据行 1 行（标记：['合计']），未参与任何校验",
+    "是否增程式有空值 21487 行（按动力/进口国产见 md）",
+    "燃料电池 0 行、合计 0 辆，按口径排除"
+  ],
+  "passed": true
+}

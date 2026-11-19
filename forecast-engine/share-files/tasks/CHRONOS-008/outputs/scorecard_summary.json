@@ -1,0 +1,201 @@
+{
+  "data_source": "forecast-engine\\data\\province_monthly_real.csv",
+  "caliber": "分省明细 2024-01 起；2023-12 及以前为旧口径，未使用",
+  "window": [
+    "2024-01",
+    "2026-10"
+  ],
+  "months": 34,
+  "cells": 124,
+  "criteria": {
+    "min_sample": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "min_monthly": 300,
+    "wape_limit": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "totals": {
+    "usable_short": 82,
+    "usable_year": 78,
+    "usable_h1": 94,
+    "usable_h3": 83,
+    "usable_h6": 101,
+    "usable_h12": 92
+  },
+  "by_powertrain": {
+    "传统燃料": {
+      "cells": 31,
+      "usable_short": 1,
+      "usable_year": 1,
+      "usable_h1": 9,
+      "usable_h3": 2,
+      "usable_h6": 15,
+      "usable_h12": 11,
+      "mean_wape": {
+        "h1": 33.01,
+        "h3": 35.56,
+        "h6": 41.9,
+        "h12": 53.83
+      },
+      "mean_wape_naive": {
+        "h1": 33.64,
+        "h3": 35.7,
+        "h6": 41.69,
+        "h12": 55.07
+      }
+    },
+    "纯电": {
+      "cells": 31,
+      "usable_short": 30,
+      "usable_year": 30,
+      "usable_h1": 30,
+      "usable_h3": 30,
+      "usable_h6": 30,
+      "usable_h12": 30,
+      "mean_wape": {
+        "h1": 20.23,
+        "h3": 19.55,
+        "h6": 19.16,
+        "h12": 19.17
+      },
+      "mean_wape_naive": {
+        "h1": 23.75,
+        "h3": 22.07,
+        "h6": 20.52,
+        "h12": 17.65
+      }
+    },
+    "插混": {
+      "cells": 31,
+      "usable_short": 23,
+      "usable_year": 19,
+      "usable_h1": 26,
+      "usable_h3": 23,
+      "usable_h6": 27,
+      "usable_h12": 22,
+      "mean_wape": {
+        "h1": 25.02,
+        "h3": 25.79,
+        "h6": 27.23,
+        "h12": 37.5
+      },
+      "mean_wape_naive": {
+        "h1": 27.17,
+        "h3": 27.53,
+        "h6": 28.5,
+        "h12": 37.21
+      }
+    },
+    "常规混动": {
+      "cells": 31,
+      "usable_short": 28,
+      "usable_year": 28,
+      "usable_h1": 29,
+      "usable_h3": 28,
+      "usable_h6": 29,
+      "usable_h12": 29,
+      "mean_wape": {
+        "h1": 19.28,
+        "h3": 19.39,
+        "h6": 22.38,
+        "h12": 18.67
+      },
+      "mean_wape_naive": {
+        "h1": 21.3,
+        "h3": 20.97,
+        "h6": 22.87,
+        "h12": 17.83
+      }
+    }
+  },
+  "attribution": {
+    "传统燃料": {
+      "all_sample_short": 0,
+      "model_fit_when_sample_ok": 20,
+      "usable": 11
+    },
+    "纯电": {
+      "all_sample_short": 1,
+      "model_fit_when_sample_ok": 0,
+      "usable": 30
+    },
+    "插混": {
+      "all_sample_short": 0,
+      "model_fit_when_sample_ok": 9,
+      "usable": 22
+    },
+    "常规混动": {
+      "all_sample_short": 2,
+      "model_fit_when_sample_ok": 0,
+      "usable": 29
+    }
+  },
+  "model_vs_sn": {
+    "传统燃料": {
+      "share_better_cells": 13,
+      "cells": 31
+    },
+    "纯电": {
+      "share_better_cells": 15,
+      "cells": 31
+    },
+    "插混": {
+      "share_better_cells": 17,
+      "cells": 31
+    },
+    "常规混动": {
+      "share_better_cells": 16,
+      "cells": 31
+    }
+  },
+  "limits": {
+    "corr_log_volume_vs_wape12": 0.2286,
+    "corr_nonzero_months_vs_wape12": null,
+    "quartiles": [
+      {
+        "quartile": "Q1",
+        "volume_range": [
+          137,
+          2869
+        ],
+        "mean_wape12": 24.19,
+        "mean_wape12_naive": 20.93
+      },
+      {
+        "quartile": "Q2",
+        "volume_range": [
+          3231,
+          9967
+        ],
+        "mean_wape12": 32.55,
+        "mean_wape12_naive": 32.79
+      },
+      {
+        "quartile": "Q3",
+        "volume_range": [
+          10372,
+          19307
+        ],
+        "mean_wape12": 34.44,
+        "mean_wape12_naive": 36.63
+      },
+      {
+        "quartile": "Q4",
+        "volume_range": [
+          19318,
+          73072
+        ],
+        "mean_wape12": 37.98,
+        "mean_wape12_naive": 37.41
+      }
+    ]
+  }
+}
