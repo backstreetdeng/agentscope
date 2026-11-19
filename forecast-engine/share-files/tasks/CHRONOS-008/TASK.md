@@ -41,7 +41,7 @@
 | T007 | 2026-11-19 | `tools/province_powertrain_share_break.py`、`outputs/share_break.{md,csv}`、`share_break_breakpoints.csv`、`share_break_summary.json` | 份额化把 h=1 可用 86→136（插混 0→28、增程 1→26），但 h12 过冲 +7.5pp；断点仅插混 31/31、增程 30/31 省一致且集中 2025-01，作通用组件不划算 | b66a241 |
 | T008 | 2026-11-19 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.{csv,md}`、`hybrid_summary.json` | 统一混搭（h≤3 份额、h≥6 绝对）短期 121/151、全年 115/151（单用绝对 82/82、单用份额 121/90）；分动力路由 传统燃料 全份额、纯电 全绝对、插混 h≤6 份额、常规混动 全绝对、增程 h≤3 份额，合计短期 124/151、h1 139；插混/增程「h=1 吃份额、h=12 不吃过冲」成立 | b66093b |
 | T009 | 2026-11-19 | `tools/break_targeted.py`、`outputs/break_targeted.{csv,md}`、`break_targeted_summary.json` | 定向断点（插混/增程 + 与全国断点 ±3 月）：h6 负收益（可用 53→46、WAPE 35.05→36.48），h12 仅插混转正（14→23、50.83→45.08）、增程仍 0/30；斜率上限 0.02~0.16 不改变结论 | 03b1014 |
-| T010 | 2026-11-19 | `tools/window_compare_v2.py`、`outputs/window_compare_v2.{md,csv}`、`window_compare_v2_summary.json` | 58 个月补上 36 月窗口与 h=12（24 月 vs 36 月 vs 全明细）：分省 h1/h3 全明细最优、h12 传统燃料 24 月 48.37% vs 全明细 56.96% 但插混 52.69% vs 46.81% 反向；全国层与 34 个月版逐格一致 | 待提交 |
+| T010 | 2026-11-19 | `tools/window_compare_v2.py`、`outputs/window_compare_v2.{md,csv}`、`window_compare_v2_summary.json` | 58 个月补上 36 月窗口与 h=12（24 月 vs 36 月 vs 全明细）：分省 h1/h3 全明细最优、h12 传统燃料 24 月 48.37% vs 全明细 56.96% 但插混 52.69% vs 46.81% 反向；全国层与 34 个月版逐格一致 | 50646d5 |
 
 ## 判据（事前设定，不因结果调整）
 
