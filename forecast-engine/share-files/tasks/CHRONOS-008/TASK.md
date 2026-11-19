@@ -20,7 +20,7 @@
 | T002 | T001 | 训练窗口对照：分省层 24 月 vs 全明细（36/60/全历史 N/A）；全国层 24/36/60/全历史；回答短窗口是否胜出、推荐窗口 | `tools/window_compare.py`、`outputs/window_compare_province.csv`、`window_compare_national.csv`、`window_compare.md` | 已完成 |
 | T003 | 2021-01 起五年分省×动力明细接入并通过验收脚本 | 用同一脚本重跑记分卡与四窗口对照，新旧两版并存对比 | 更新上述 outputs + 记录 | 待数据 |
 | T004 | 新明细文件 `月度零售销量数据_2022-01至2026-10.xlsx` 到位 | 只读验收：月份/省份/枚举/增程列/重复行/全国对账/空值负值/燃料电池；并评估增程按省单独建模可行性 | `tools/validate_monthly_detail.py`、`outputs/acceptance_v2.{json,md}` | 已完成（2026-11-19，验收通过） |
-| T005 | T004 通过 | 在 3.146 建专用明细表（唯一键 + 幂等 upsert + 指纹/版本记录），提供一条命令的增量维护脚本 | `tools/maintain_monthly_detail.py`、DDL/GRANT、维护说明 | 待开工 |
+| T005 | T004 通过 | 在 3.146 建专用明细表（唯一键 + 幂等 upsert + 指纹/版本记录），提供一条命令的增量维护脚本 | `tools/maintain_monthly_detail.py`、DDL/GRANT、维护说明 | 已完成（2026-11-19，69,126 行入库） |
 | T006 | T005 入库完成 | 用 58 个月重跑分省 × 动力记分卡（含增程单独一类），新旧两版并存 | `outputs/scorecard_v2.*` | 待开工 |
 
 ## 判据（事前设定，不因结果调整）
@@ -60,3 +60,16 @@
   - **分省加总 = 全国四类合计，58/58 月差异为 0**，2022-2023 与 2024-2026 全部对齐。
   - 提示：`是否增程式` 空 21,487 行，**全部为进口行**（国产行 100% 标注是/否）；增程行 3,321 行、100% 落在插电式混合动力；进口插混 60,879 辆（占插混 0.39%），增程拆分只影响国产。
   - 增程按省：31 省均有；29 省 58 个月全非零（新疆 57、西藏 56）；近 24 月月均 ≥300 辆的 30 省，仅西藏（月均 79.8）不满足。→ 30 省可单独建模，西藏不具备。
+
+## T005 入库与维护（3.146 vectordb）
+
+- 表：`public.forecast_province_powertrain_monthly`，69,126 行，覆盖 2022-01~2026-10，31 省。
+- 字段：`ym date`、`province`、`powertrain`（源枚举）、`powertrain_code`（ice/bev/phev/hev）、`origin`（进口国产）、`series_origin`（车型系别）、`is_erev`（是/否/空=源未标注）、`quantity`、`source_file`、`source_sha256`、`loaded_at`。
+- 唯一键：`(ym, province, powertrain, origin, series_origin, is_erev)`；空值用空串而非 NULL，保证唯一键能去重。
+- 版本表：`public.forecast_province_powertrain_load`（主键 `source_sha256`），记录来源文件、数据起止月、文件行数、入库时间、模式备注。
+- 权限事实：`user_insight_loader` 对 `public`/`user_insight`/`bci`/`miit` 有 CREATE，但对 database **无 CREATE**，建不了专用 schema；本次新表建在 `public`（新对象，未改动任何既有对象）。
+- 若要迁到专用 `forecast` schema，需 DBA 执行：见 `tools/maintain_monthly_detail.py --ddl` 的 GRANT 段（CREATE SCHEMA + GRANT + ALTER SET SCHEMA）。
+- 一句话维护：下月文件到手后执行
+  `python tasks/CHRONOS-008/tools/maintain_monthly_detail.py --file <新xlsx>`，
+  校验不通过不写库；默认只补「最后已入库月及之后」，历史月份被修正时加 `--full`。
+- 已实测：重复执行同一文件为增量模式（只写 2026-10 的 1,217 行），表行数不变，幂等通过；入库后按 月×动力 加总与 `retail_monthly.csv` 逐行差异为 0。

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """CHRONOS-008 T004 第一步：新分省明细工作簿验收（只读）。
 
 输入：share-files/月度零售销量数据_2022-01至2026-10.xlsx
@@ -40,9 +40,9 @@ def sha256(path):
     return h.hexdigest()
 
 
-def main():
+def run(xlsx=XLSX, out_prefix="acceptance_v2"):
     OUT.mkdir(parents=True, exist_ok=True)
-    df = pd.read_excel(XLSX)
+    df = pd.read_excel(xlsx)
     df["ym"] = pd.to_datetime(df["年月"], errors="coerce").dt.strftime("%Y-%m")
     df["数量"] = pd.to_numeric(df["数量"], errors="coerce")
 
@@ -51,7 +51,7 @@ def main():
     non_data_marker = [str(v) for v in non_data["年月"].unique()]
     df = df[df["ym"].notna()].copy()
 
-    result = {"file": XLSX.name, "sha256": sha256(XLSX), "rows": int(len(df)),
+    result = {"file": xlsx.name, "sha256": sha256(xlsx), "rows": int(len(df)),
               "non_data_rows": dict(rows=int(len(non_data)), markers=non_data_marker),
               "checks": {}}
     blockers, notices = [], []
@@ -184,10 +184,10 @@ def main():
     result["blockers"] = blockers
     result["notices"] = notices
     result["passed"] = not blockers
-    (OUT / "acceptance_v2.json").write_text(
+    (OUT / (out_prefix + ".json")).write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    lines = [f"# 新分省明细验收（{XLSX.name}）", "",
+    lines = [f"# 新分省明细验收（{xlsx.name}）", "",
              f"- 行数：{len(df)}；sha256：`{result['sha256']}`",
              f"- 月份：{months[0]} ~ {months[-1]}，共 {len(months)} 个月",
              f"- 结论：**{'通过' if not blockers else '不通过'}**", ""]
@@ -224,7 +224,7 @@ def main():
     for r in per_prov:
         lines.append(f"| {r['province']} | {r['mean']} | {r['mean24']} | {r['min']:.0f} | "
                      f"{r['nonzero']}/58 |")
-    (OUT / "acceptance_v2.md").write_text("\n".join(lines), encoding="utf-8")
+    (OUT / (out_prefix + ".md")).write_text("\n".join(lines), encoding="utf-8")
 
     print(json.dumps({k: v for k, v in result.items() if k != "checks"}, ensure_ascii=False))
     print(json.dumps(result["checks"]["months"], ensure_ascii=False))
@@ -241,4 +241,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run(Path(sys.argv[1]) if len(sys.argv) > 1 else XLSX))
