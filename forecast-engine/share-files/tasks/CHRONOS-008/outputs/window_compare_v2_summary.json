@@ -1,0 +1,2025 @@
+{
+  "data": {
+    "province": "public.forecast_province_powertrain_monthly（3.146 vectordb）",
+    "national": "forecast-engine\\data\\retail_monthly.csv",
+    "province_span": [
+      "2022-01",
+      "2026-10"
+    ],
+    "province_months": 58
+  },
+  "criteria": {
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "level_len": 6,
+    "province_windows": {
+      "24": "24月",
+      "36": "36月",
+      "全明细": "全明细(2022-01起)"
+    },
+    "province_unavailable": [
+      "60"
+    ],
+    "province_common_origins_start": "2024-12",
+    "national_windows": [
+      "24",
+      "36",
+      "60",
+      "全历史"
+    ],
+    "note": "同一 h 下三档窗口共用起点 i≥35；分省层 h=12 可用起点 2024-12~2025-10；60 月窗口在 58 个月上仍 N/A，不做插补"
+  },
+  "province_h12_available": true,
+  "province_m1": {
+    "by_powertrain": {
+      "传统燃料": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 38.88,
+            "mean_other": 46.29,
+            "delta": -7.41,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 38.88,
+            "mean_other": 48.72,
+            "delta": -9.84,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 46.29,
+            "mean_other": 48.72,
+            "delta": -2.43,
+            "wins_base": 26,
+            "wins_other": 5,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 41.18,
+            "mean_other": 47.83,
+            "delta": -6.65,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 41.18,
+            "mean_other": 50.56,
+            "delta": -9.38,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 47.83,
+            "mean_other": 50.56,
+            "delta": -2.73,
+            "wins_base": 26,
+            "wins_other": 5,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 45.95,
+            "mean_other": 54.18,
+            "delta": -8.22,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 45.95,
+            "mean_other": 57.47,
+            "delta": -11.51,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 54.18,
+            "mean_other": 57.47,
+            "delta": -3.29,
+            "wins_base": 26,
+            "wins_other": 5,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 59.97,
+            "mean_other": 72.18,
+            "delta": -12.21,
+            "wins_base": 31,
+            "wins_other": 0,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 59.97,
+            "mean_other": 78.01,
+            "delta": -18.04,
+            "wins_base": 31,
+            "wins_other": 0,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 72.18,
+            "mean_other": 78.01,
+            "delta": -5.83,
+            "wins_base": 26,
+            "wins_other": 5,
+            "both": 31
+          }
+        }
+      },
+      "纯电": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 27.13,
+            "mean_other": 33.23,
+            "delta": -6.1,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 27.13,
+            "mean_other": 36.16,
+            "delta": -9.03,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 33.23,
+            "mean_other": 36.16,
+            "delta": -2.93,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 26.34,
+            "mean_other": 32.54,
+            "delta": -6.19,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 26.34,
+            "mean_other": 35.63,
+            "delta": -9.29,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 32.54,
+            "mean_other": 35.63,
+            "delta": -3.09,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 24.84,
+            "mean_other": 30.77,
+            "delta": -5.93,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 24.84,
+            "mean_other": 34.35,
+            "delta": -9.51,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 30.77,
+            "mean_other": 34.35,
+            "delta": -3.58,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 19.41,
+            "mean_other": 24.88,
+            "delta": -5.47,
+            "wins_base": 25,
+            "wins_other": 6,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 19.41,
+            "mean_other": 30.74,
+            "delta": -11.33,
+            "wins_base": 29,
+            "wins_other": 2,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 24.88,
+            "mean_other": 30.74,
+            "delta": -5.86,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          }
+        }
+      },
+      "插混(含增程)": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 31.07,
+            "mean_other": 35.79,
+            "delta": -4.72,
+            "wins_base": 27,
+            "wins_other": 4,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 31.07,
+            "mean_other": 35.75,
+            "delta": -4.68,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 35.79,
+            "mean_other": 35.75,
+            "delta": 0.04,
+            "wins_base": 14,
+            "wins_other": 17,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 30.37,
+            "mean_other": 34.46,
+            "delta": -4.09,
+            "wins_base": 24,
+            "wins_other": 7,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 30.37,
+            "mean_other": 34.36,
+            "delta": -3.99,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 34.46,
+            "mean_other": 34.36,
+            "delta": 0.1,
+            "wins_base": 14,
+            "wins_other": 17,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 29.2,
+            "mean_other": 31.4,
+            "delta": -2.2,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 29.2,
+            "mean_other": 31.23,
+            "delta": -2.03,
+            "wins_base": 13,
+            "wins_other": 18,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 31.4,
+            "mean_other": 31.23,
+            "delta": 0.17,
+            "wins_base": 14,
+            "wins_other": 17,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 31.65,
+            "mean_other": 23.72,
+            "delta": 7.93,
+            "wins_base": 7,
+            "wins_other": 24,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 31.65,
+            "mean_other": 23.12,
+            "delta": 8.53,
+            "wins_base": 11,
+            "wins_other": 20,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 23.72,
+            "mean_other": 23.12,
+            "delta": 0.6,
+            "wins_base": 14,
+            "wins_other": 17,
+            "both": 31
+          }
+        }
+      },
+      "常规混动": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 18.61,
+            "mean_other": 18.31,
+            "delta": 0.3,
+            "wins_base": 13,
+            "wins_other": 18,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 18.61,
+            "mean_other": 19.11,
+            "delta": -0.49,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 18.31,
+            "mean_other": 19.11,
+            "delta": -0.8,
+            "wins_base": 21,
+            "wins_other": 9,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 18.88,
+            "mean_other": 18.49,
+            "delta": 0.39,
+            "wins_base": 12,
+            "wins_other": 19,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 18.88,
+            "mean_other": 19.34,
+            "delta": -0.46,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 18.49,
+            "mean_other": 19.34,
+            "delta": -0.85,
+            "wins_base": 21,
+            "wins_other": 9,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 19.16,
+            "mean_other": 18.35,
+            "delta": 0.81,
+            "wins_base": 12,
+            "wins_other": 19,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 19.16,
+            "mean_other": 19.34,
+            "delta": -0.18,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 18.35,
+            "mean_other": 19.34,
+            "delta": -1.0,
+            "wins_base": 21,
+            "wins_other": 10,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 18.3,
+            "mean_other": 18.88,
+            "delta": -0.58,
+            "wins_base": 17,
+            "wins_other": 14,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 18.3,
+            "mean_other": 20.34,
+            "delta": -2.04,
+            "wins_base": 19,
+            "wins_other": 12,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 18.88,
+            "mean_other": 20.34,
+            "delta": -1.47,
+            "wins_base": 21,
+            "wins_other": 10,
+            "both": 31
+          }
+        }
+      }
+    },
+    "by_tier": {
+      "大省(>=5%)": {
+        "provinces": 6,
+        "h1": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 24.7,
+            "mean_other": 28.97,
+            "delta": -4.26,
+            "wins_base": 20,
+            "wins_other": 4,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 24.7,
+            "mean_other": 30.17,
+            "delta": -5.47,
+            "wins_base": 17,
+            "wins_other": 7,
+            "both": 24
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 24.95,
+            "mean_other": 28.77,
+            "delta": -3.82,
+            "wins_base": 19,
+            "wins_other": 5,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 24.95,
+            "mean_other": 30.07,
+            "delta": -5.13,
+            "wins_base": 17,
+            "wins_other": 7,
+            "both": 24
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 25.11,
+            "mean_other": 28.65,
+            "delta": -3.53,
+            "wins_base": 16,
+            "wins_other": 8,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 25.11,
+            "mean_other": 30.19,
+            "delta": -5.08,
+            "wins_base": 16,
+            "wins_other": 8,
+            "both": 24
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 28.61,
+            "mean_other": 29.12,
+            "delta": -0.52,
+            "wins_base": 14,
+            "wins_other": 10,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 28.61,
+            "mean_other": 31.78,
+            "delta": -3.17,
+            "wins_base": 15,
+            "wins_other": 9,
+            "both": 24
+          }
+        }
+      },
+      "中部(2-5%)": {
+        "provinces": 15,
+        "h1": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 29.26,
+            "mean_other": 33.31,
+            "delta": -4.05,
+            "wins_base": 49,
+            "wins_other": 11,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 29.26,
+            "mean_other": 34.43,
+            "delta": -5.17,
+            "wins_base": 40,
+            "wins_other": 20,
+            "both": 60
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 29.75,
+            "mean_other": 33.43,
+            "delta": -3.67,
+            "wins_base": 45,
+            "wins_other": 15,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 29.75,
+            "mean_other": 34.65,
+            "delta": -4.9,
+            "wins_base": 40,
+            "wins_other": 20,
+            "both": 60
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 30.54,
+            "mean_other": 34.07,
+            "delta": -3.53,
+            "wins_base": 40,
+            "wins_other": 20,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 30.54,
+            "mean_other": 35.51,
+            "delta": -4.97,
+            "wins_base": 38,
+            "wins_other": 22,
+            "both": 60
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 34.16,
+            "mean_other": 35.16,
+            "delta": -1.0,
+            "wins_base": 36,
+            "wins_other": 24,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 34.16,
+            "mean_other": 37.49,
+            "delta": -3.34,
+            "wins_base": 40,
+            "wins_other": 20,
+            "both": 60
+          }
+        }
+      },
+      "小省(<2%)": {
+        "provinces": 10,
+        "h1": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 30.95,
+            "mean_other": 36.21,
+            "delta": -5.26,
+            "wins_base": 29,
+            "wins_other": 11,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 30.95,
+            "mean_other": 38.55,
+            "delta": -7.59,
+            "wins_base": 32,
+            "wins_other": 8,
+            "both": 40
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 30.9,
+            "mean_other": 35.92,
+            "delta": -5.02,
+            "wins_base": 29,
+            "wins_other": 11,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 30.9,
+            "mean_other": 38.39,
+            "delta": -7.49,
+            "wins_base": 32,
+            "wins_other": 8,
+            "both": 40
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 31.47,
+            "mean_other": 36.1,
+            "delta": -4.63,
+            "wins_base": 28,
+            "wins_other": 12,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 31.47,
+            "mean_other": 38.98,
+            "delta": -7.51,
+            "wins_base": 30,
+            "wins_other": 10,
+            "both": 40
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 31.83,
+            "mean_other": 38.02,
+            "delta": -6.19,
+            "wins_base": 30,
+            "wins_other": 10,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 31.83,
+            "mean_other": 42.66,
+            "delta": -10.83,
+            "wins_base": 35,
+            "wins_other": 5,
+            "both": 40
+          }
+        }
+      }
+    }
+  },
+  "province_m2": {
+    "by_powertrain": {
+      "传统燃料": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 21.88,
+            "mean_other": 21.67,
+            "delta": 0.2,
+            "wins_base": 11,
+            "wins_other": 20,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 21.88,
+            "mean_other": 20.11,
+            "delta": 1.77,
+            "wins_base": 5,
+            "wins_other": 26,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 21.67,
+            "mean_other": 20.11,
+            "delta": 1.57,
+            "wins_base": 0,
+            "wins_other": 31,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 26.25,
+            "mean_other": 25.87,
+            "delta": 0.38,
+            "wins_base": 9,
+            "wins_other": 22,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 26.25,
+            "mean_other": 24.78,
+            "delta": 1.47,
+            "wins_base": 7,
+            "wins_other": 24,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 25.87,
+            "mean_other": 24.78,
+            "delta": 1.09,
+            "wins_base": 3,
+            "wins_other": 28,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 33.86,
+            "mean_other": 35.11,
+            "delta": -1.25,
+            "wins_base": 23,
+            "wins_other": 8,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 33.86,
+            "mean_other": 34.54,
+            "delta": -0.68,
+            "wins_base": 22,
+            "wins_other": 9,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 35.11,
+            "mean_other": 34.54,
+            "delta": 0.57,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 48.37,
+            "mean_other": 53.77,
+            "delta": -5.4,
+            "wins_base": 28,
+            "wins_other": 3,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 48.37,
+            "mean_other": 56.96,
+            "delta": -8.59,
+            "wins_base": 31,
+            "wins_other": 0,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 53.77,
+            "mean_other": 56.96,
+            "delta": -3.18,
+            "wins_base": 26,
+            "wins_other": 5,
+            "both": 31
+          }
+        }
+      },
+      "纯电": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 22.01,
+            "mean_other": 21.75,
+            "delta": 0.26,
+            "wins_base": 12,
+            "wins_other": 19,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 22.01,
+            "mean_other": 19.86,
+            "delta": 2.15,
+            "wins_base": 4,
+            "wins_other": 27,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 21.75,
+            "mean_other": 19.86,
+            "delta": 1.89,
+            "wins_base": 2,
+            "wins_other": 29,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 21.71,
+            "mean_other": 21.68,
+            "delta": 0.03,
+            "wins_base": 11,
+            "wins_other": 20,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 21.71,
+            "mean_other": 20.07,
+            "delta": 1.63,
+            "wins_base": 5,
+            "wins_other": 26,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 21.68,
+            "mean_other": 20.07,
+            "delta": 1.6,
+            "wins_base": 4,
+            "wins_other": 27,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 17.94,
+            "mean_other": 18.14,
+            "delta": -0.2,
+            "wins_base": 17,
+            "wins_other": 14,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 17.94,
+            "mean_other": 17.65,
+            "delta": 0.29,
+            "wins_base": 13,
+            "wins_other": 18,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 18.14,
+            "mean_other": 17.65,
+            "delta": 0.49,
+            "wins_base": 12,
+            "wins_other": 19,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 22.14,
+            "mean_other": 21.21,
+            "delta": 0.94,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 22.14,
+            "mean_other": 20.11,
+            "delta": 2.03,
+            "wins_base": 5,
+            "wins_other": 26,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 21.21,
+            "mean_other": 20.11,
+            "delta": 1.09,
+            "wins_base": 13,
+            "wins_other": 18,
+            "both": 31
+          }
+        }
+      },
+      "插混(含增程)": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 19.75,
+            "mean_other": 20.69,
+            "delta": -0.94,
+            "wins_base": 22,
+            "wins_other": 9,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 19.75,
+            "mean_other": 18.25,
+            "delta": 1.5,
+            "wins_base": 4,
+            "wins_other": 27,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 20.69,
+            "mean_other": 18.25,
+            "delta": 2.44,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 19.89,
+            "mean_other": 20.47,
+            "delta": -0.58,
+            "wins_base": 19,
+            "wins_other": 12,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 19.89,
+            "mean_other": 18.58,
+            "delta": 1.31,
+            "wins_base": 6,
+            "wins_other": 25,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 20.47,
+            "mean_other": 18.58,
+            "delta": 1.89,
+            "wins_base": 7,
+            "wins_other": 24,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 26.4,
+            "mean_other": 25.69,
+            "delta": 0.71,
+            "wins_base": 4,
+            "wins_other": 27,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 26.4,
+            "mean_other": 25.54,
+            "delta": 0.86,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 25.69,
+            "mean_other": 25.54,
+            "delta": 0.15,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 52.69,
+            "mean_other": 58.63,
+            "delta": -5.93,
+            "wins_base": 30,
+            "wins_other": 1,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 52.69,
+            "mean_other": 46.81,
+            "delta": 5.88,
+            "wins_base": 1,
+            "wins_other": 30,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 58.63,
+            "mean_other": 46.81,
+            "delta": 11.81,
+            "wins_base": 1,
+            "wins_other": 30,
+            "both": 31
+          }
+        }
+      },
+      "常规混动": {
+        "h1": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 15.9,
+            "mean_other": 15.04,
+            "delta": 0.86,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 15.9,
+            "mean_other": 15.11,
+            "delta": 0.79,
+            "wins_base": 8,
+            "wins_other": 23,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 15.04,
+            "mean_other": 15.11,
+            "delta": -0.07,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 16.26,
+            "mean_other": 15.51,
+            "delta": 0.75,
+            "wins_base": 11,
+            "wins_other": 20,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 16.26,
+            "mean_other": 15.63,
+            "delta": 0.63,
+            "wins_base": 9,
+            "wins_other": 22,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 15.51,
+            "mean_other": 15.63,
+            "delta": -0.12,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 19.57,
+            "mean_other": 19.32,
+            "delta": 0.25,
+            "wins_base": 15,
+            "wins_other": 16,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 19.57,
+            "mean_other": 19.62,
+            "delta": -0.05,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 19.32,
+            "mean_other": 19.62,
+            "delta": -0.3,
+            "wins_base": 17,
+            "wins_other": 14,
+            "both": 31
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 31,
+            "mean_base": 20.94,
+            "mean_other": 20.9,
+            "delta": 0.03,
+            "wins_base": 11,
+            "wins_other": 20,
+            "both": 31
+          },
+          "24_vs_full": {
+            "cells": 31,
+            "mean_base": 20.94,
+            "mean_other": 20.98,
+            "delta": -0.05,
+            "wins_base": 12,
+            "wins_other": 19,
+            "both": 31
+          },
+          "36_vs_full": {
+            "cells": 31,
+            "mean_base": 20.9,
+            "mean_other": 20.98,
+            "delta": -0.08,
+            "wins_base": 16,
+            "wins_other": 15,
+            "both": 31
+          }
+        }
+      }
+    },
+    "by_tier": {
+      "大省(>=5%)": {
+        "provinces": 6,
+        "h1": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 17.19,
+            "mean_other": 17.0,
+            "delta": 0.19,
+            "wins_base": 12,
+            "wins_other": 12,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 17.19,
+            "mean_other": 15.47,
+            "delta": 1.72,
+            "wins_base": 2,
+            "wins_other": 22,
+            "both": 24
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 18.05,
+            "mean_other": 17.89,
+            "delta": 0.16,
+            "wins_base": 12,
+            "wins_other": 12,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 18.05,
+            "mean_other": 16.93,
+            "delta": 1.12,
+            "wins_base": 7,
+            "wins_other": 17,
+            "both": 24
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 21.58,
+            "mean_other": 22.4,
+            "delta": -0.82,
+            "wins_base": 15,
+            "wins_other": 9,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 21.58,
+            "mean_other": 22.46,
+            "delta": -0.88,
+            "wins_base": 16,
+            "wins_other": 8,
+            "both": 24
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 24,
+            "mean_base": 32.98,
+            "mean_other": 34.87,
+            "delta": -1.89,
+            "wins_base": 14,
+            "wins_other": 10,
+            "both": 24
+          },
+          "24_vs_full": {
+            "cells": 24,
+            "mean_base": 32.98,
+            "mean_other": 32.93,
+            "delta": 0.05,
+            "wins_base": 7,
+            "wins_other": 17,
+            "both": 24
+          }
+        }
+      },
+      "中部(2-5%)": {
+        "provinces": 15,
+        "h1": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 19.27,
+            "mean_other": 18.95,
+            "delta": 0.32,
+            "wins_base": 22,
+            "wins_other": 38,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 19.27,
+            "mean_other": 17.5,
+            "delta": 1.77,
+            "wins_base": 8,
+            "wins_other": 52,
+            "both": 60
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 20.97,
+            "mean_other": 20.62,
+            "delta": 0.36,
+            "wins_base": 19,
+            "wins_other": 41,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 20.97,
+            "mean_other": 19.52,
+            "delta": 1.45,
+            "wins_base": 9,
+            "wins_other": 51,
+            "both": 60
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 24.9,
+            "mean_other": 25.04,
+            "delta": -0.14,
+            "wins_base": 29,
+            "wins_other": 31,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 24.9,
+            "mean_other": 24.77,
+            "delta": 0.13,
+            "wins_base": 27,
+            "wins_other": 33,
+            "both": 60
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 60,
+            "mean_base": 38.23,
+            "mean_other": 40.34,
+            "delta": -2.1,
+            "wins_base": 36,
+            "wins_other": 24,
+            "both": 60
+          },
+          "24_vs_full": {
+            "cells": 60,
+            "mean_base": 38.23,
+            "mean_other": 38.1,
+            "delta": 0.13,
+            "wins_base": 24,
+            "wins_other": 36,
+            "both": 60
+          }
+        }
+      },
+      "小省(<2%)": {
+        "provinces": 10,
+        "h1": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 22.42,
+            "mean_other": 22.72,
+            "delta": -0.3,
+            "wins_base": 19,
+            "wins_other": 21,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 22.42,
+            "mean_other": 21.29,
+            "delta": 1.13,
+            "wins_base": 11,
+            "wins_other": 29,
+            "both": 40
+          }
+        },
+        "h3": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 22.9,
+            "mean_other": 23.08,
+            "delta": -0.19,
+            "wins_base": 19,
+            "wins_other": 21,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 22.9,
+            "mean_other": 21.84,
+            "delta": 1.06,
+            "wins_base": 11,
+            "wins_other": 29,
+            "both": 40
+          }
+        },
+        "h6": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 25.48,
+            "mean_other": 25.16,
+            "delta": 0.32,
+            "wins_base": 15,
+            "wins_other": 25,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 25.48,
+            "mean_other": 24.82,
+            "delta": 0.66,
+            "wins_base": 16,
+            "wins_other": 24,
+            "both": 40
+          }
+        },
+        "h12": {
+          "24_vs_36": {
+            "cells": 40,
+            "mean_base": 34.57,
+            "mean_other": 38.32,
+            "delta": -3.75,
+            "wins_base": 27,
+            "wins_other": 13,
+            "both": 40
+          },
+          "24_vs_full": {
+            "cells": 40,
+            "mean_base": 34.57,
+            "mean_other": 35.36,
+            "delta": -0.79,
+            "wins_base": 18,
+            "wins_other": 22,
+            "both": 40
+          }
+        }
+      }
+    }
+  },
+  "national": {
+    "m1": {
+      "by_powertrain": {
+        "总量": {
+          "h1": {
+            "24": 14.01,
+            "36": 13.21,
+            "60": 13.32,
+            "全历史": 12.82
+          },
+          "h3": {
+            "24": 13.87,
+            "36": 13.16,
+            "60": 13.46,
+            "全历史": 12.95
+          },
+          "h6": {
+            "24": 14.01,
+            "36": 13.25,
+            "60": 13.35,
+            "全历史": 12.83
+          },
+          "h12": {
+            "24": 14.11,
+            "36": 13.0,
+            "60": 12.6,
+            "全历史": 12.05
+          }
+        },
+        "传统燃料": {
+          "h1": {
+            "24": 20.0,
+            "36": 22.22,
+            "60": 27.83,
+            "全历史": 31.07
+          },
+          "h3": {
+            "24": 19.92,
+            "36": 22.32,
+            "60": 28.31,
+            "全历史": 31.62
+          },
+          "h6": {
+            "24": 20.35,
+            "36": 22.79,
+            "60": 28.71,
+            "全历史": 32.14
+          },
+          "h12": {
+            "24": 21.17,
+            "36": 23.46,
+            "60": 29.22,
+            "全历史": 32.95
+          }
+        },
+        "纯电": {
+          "h1": {
+            "24": 34.64,
+            "36": 42.72,
+            "60": 57.29,
+            "全历史": 79.79
+          },
+          "h3": {
+            "24": 34.64,
+            "36": 42.73,
+            "60": 57.29,
+            "全历史": 79.8
+          },
+          "h6": {
+            "24": 34.6,
+            "36": 42.69,
+            "60": 57.26,
+            "全历史": 79.8
+          },
+          "h12": {
+            "24": 34.46,
+            "36": 42.52,
+            "60": 57.1,
+            "全历史": 79.79
+          }
+        },
+        "插混(含增程)": {
+          "h1": {
+            "24": 46.19,
+            "36": 51.3,
+            "60": 64.42,
+            "全历史": 84.19
+          },
+          "h3": {
+            "24": 46.19,
+            "36": 51.31,
+            "60": 64.43,
+            "全历史": 84.2
+          },
+          "h6": {
+            "24": 46.21,
+            "36": 51.34,
+            "60": 64.44,
+            "全历史": 84.23
+          },
+          "h12": {
+            "24": 46.22,
+            "36": 51.32,
+            "60": 64.4,
+            "全历史": 84.27
+          }
+        },
+        "常规混动": {
+          "h1": {
+            "24": 24.83,
+            "36": 29.87,
+            "60": 41.44,
+            "全历史": 68.15
+          },
+          "h3": {
+            "24": 24.74,
+            "36": 29.76,
+            "60": 41.35,
+            "全历史": 68.14
+          },
+          "h6": {
+            "24": 24.53,
+            "36": 29.54,
+            "60": 41.16,
+            "全历史": 68.11
+          },
+          "h12": {
+            "24": 23.9,
+            "36": 28.89,
+            "60": 40.59,
+            "全历史": 67.97
+          }
+        }
+      },
+      "recent_2024": {
+        "总量": {
+          "h1": {
+            "24": 13.28,
+            "36": 13.38,
+            "60": 13.41,
+            "全历史": 12.99
+          },
+          "h3": {
+            "24": 13.64,
+            "36": 13.65,
+            "60": 13.71,
+            "全历史": 13.42
+          },
+          "h6": {
+            "24": 13.82,
+            "36": 14.32,
+            "60": 14.43,
+            "全历史": 14.05
+          },
+          "h12": {
+            "24": 14.16,
+            "36": 13.94,
+            "60": 14.1,
+            "全历史": 13.39
+          }
+        },
+        "传统燃料": {
+          "h1": {
+            "24": 31.37,
+            "36": 39.94,
+            "60": 58.17,
+            "全历史": 89.29
+          },
+          "h3": {
+            "24": 31.89,
+            "36": 39.85,
+            "60": 59.81,
+            "全历史": 91.15
+          },
+          "h6": {
+            "24": 32.43,
+            "36": 39.58,
+            "60": 59.77,
+            "全历史": 93.7
+          },
+          "h12": {
+            "24": 36.71,
+            "36": 44.94,
+            "60": 66.19,
+            "全历史": 105.77
+          }
+        },
+        "纯电": {
+          "h1": {
+            "24": 22.76,
+            "36": 30.98,
+            "60": 48.51,
+            "全历史": 78.04
+          },
+          "h3": {
+            "24": 23.15,
+            "36": 31.22,
+            "60": 48.48,
+            "全历史": 78.04
+          },
+          "h6": {
+            "24": 22.84,
+            "36": 30.52,
+            "60": 47.74,
+            "全历史": 77.82
+          },
+          "h12": {
+            "24": 20.08,
+            "36": 27.33,
+            "60": 44.2,
+            "全历史": 76.99
+          }
+        },
+        "插混(含增程)": {
+          "h1": {
+            "24": 39.5,
+            "36": 44.05,
+            "60": 59.28,
+            "全历史": 83.4
+          },
+          "h3": {
+            "24": 38.99,
+            "36": 43.21,
+            "60": 58.55,
+            "全历史": 83.14
+          },
+          "h6": {
+            "24": 37.34,
+            "36": 41.0,
+            "60": 56.79,
+            "全历史": 82.53
+          },
+          "h12": {
+            "24": 28.68,
+            "36": 30.32,
+            "60": 48.06,
+            "全历史": 79.45
+          }
+        },
+        "常规混动": {
+          "h1": {
+            "24": 12.5,
+            "36": 12.58,
+            "60": 20.48,
+            "全历史": 61.02
+          },
+          "h3": {
+            "24": 11.81,
+            "36": 12.49,
+            "60": 20.57,
+            "全历史": 61.11
+          },
+          "h6": {
+            "24": 12.11,
+            "36": 12.45,
+            "60": 19.8,
+            "全历史": 60.76
+          },
+          "h12": {
+            "24": 9.57,
+            "36": 8.43,
+            "60": 14.41,
+            "全历史": 58.36
+          }
+        }
+      }
+    },
+    "m2": {
+      "by_powertrain": {
+        "总量": {
+          "h1": {
+            "24": 13.4,
+            "36": 13.07,
+            "60": 12.9,
+            "全历史": 13.29
+          },
+          "h3": {
+            "24": 13.87,
+            "36": 13.13,
+            "60": 13.41,
+            "全历史": 13.33
+          },
+          "h6": {
+            "24": 15.37,
+            "36": 14.55,
+            "60": 13.84,
+            "全历史": 13.22
+          },
+          "h12": {
+            "24": 17.21,
+            "36": 16.84,
+            "60": 17.34,
+            "全历史": 17.14
+          }
+        },
+        "传统燃料": {
+          "h1": {
+            "24": 15.47,
+            "36": 15.13,
+            "60": 14.56,
+            "全历史": 13.9
+          },
+          "h3": {
+            "24": 16.78,
+            "36": 15.59,
+            "60": 15.5,
+            "全历史": 14.9
+          },
+          "h6": {
+            "24": 18.4,
+            "36": 17.62,
+            "60": 16.77,
+            "全历史": 16.17
+          },
+          "h12": {
+            "24": 20.37,
+            "36": 19.07,
+            "60": 20.0,
+            "全历史": 20.89
+          }
+        },
+        "纯电": {
+          "h1": {
+            "24": 24.91,
+            "36": 25.13,
+            "60": 27.4,
+            "全历史": 27.9
+          },
+          "h3": {
+            "24": 25.43,
+            "36": 25.3,
+            "60": 26.82,
+            "全历史": 27.28
+          },
+          "h6": {
+            "24": 23.6,
+            "36": 23.53,
+            "60": 24.0,
+            "全历史": 24.29
+          },
+          "h12": {
+            "24": 25.59,
+            "36": 24.6,
+            "60": 26.06,
+            "全历史": 28.65
+          }
+        },
+        "插混(含增程)": {
+          "h1": {
+            "24": 28.78,
+            "36": 29.14,
+            "60": 29.19,
+            "全历史": 25.99
+          },
+          "h3": {
+            "24": 29.05,
+            "36": 29.15,
+            "60": 28.91,
+            "全历史": 26.77
+          },
+          "h6": {
+            "24": 31.3,
+            "36": 30.8,
+            "60": 30.52,
+            "全历史": 29.8
+          },
+          "h12": {
+            "24": 36.08,
+            "36": 37.08,
+            "60": 38.85,
+            "全历史": 38.62
+          }
+        },
+        "常规混动": {
+          "h1": {
+            "24": 18.4,
+            "36": 18.6,
+            "60": 18.66,
+            "全历史": 17.14
+          },
+          "h3": {
+            "24": 18.36,
+            "36": 18.65,
+            "60": 18.15,
+            "全历史": 17.28
+          },
+          "h6": {
+            "24": 18.37,
+            "36": 18.07,
+            "60": 17.51,
+            "全历史": 17.16
+          },
+          "h12": {
+            "24": 16.55,
+            "36": 15.61,
+            "60": 15.38,
+            "全历史": 16.46
+          }
+        }
+      },
+      "recent_2024": {
+        "总量": {
+          "h1": {
+            "24": 11.28,
+            "36": 10.81,
+            "60": 10.75,
+            "全历史": 12.85
+          },
+          "h3": {
+            "24": 10.76,
+            "36": 10.79,
+            "60": 12.36,
+            "全历史": 12.55
+          },
+          "h6": {
+            "24": 13.99,
+            "36": 13.85,
+            "60": 13.12,
+            "全历史": 12.02
+          },
+          "h12": {
+            "24": 18.8,
+            "36": 19.76,
+            "60": 20.64,
+            "全历史": 21.25
+          }
+        },
+        "传统燃料": {
+          "h1": {
+            "24": 17.28,
+            "36": 17.66,
+            "60": 15.73,
+            "全历史": 14.19
+          },
+          "h3": {
+            "24": 21.62,
+            "36": 21.55,
+            "60": 21.27,
+            "全历史": 18.33
+          },
+          "h6": {
+            "24": 24.61,
+            "36": 23.97,
+            "60": 23.41,
+            "全历史": 21.77
+          },
+          "h12": {
+            "24": 26.81,
+            "36": 26.2,
+            "60": 26.74,
+            "全历史": 32.72
+          }
+        },
+        "纯电": {
+          "h1": {
+            "24": 17.47,
+            "36": 18.33,
+            "60": 21.33,
+            "全历史": 21.7
+          },
+          "h3": {
+            "24": 17.94,
+            "36": 18.68,
+            "60": 21.14,
+            "全历史": 21.3
+          },
+          "h6": {
+            "24": 14.49,
+            "36": 14.88,
+            "60": 15.82,
+            "全历史": 15.83
+          },
+          "h12": {
+            "24": 17.97,
+            "36": 16.96,
+            "60": 17.99,
+            "全历史": 19.96
+          }
+        },
+        "插混(含增程)": {
+          "h1": {
+            "24": 23.08,
+            "36": 24.12,
+            "60": 25.09,
+            "全历史": 21.79
+          },
+          "h3": {
+            "24": 23.18,
+            "36": 23.61,
+            "60": 23.85,
+            "全历史": 21.42
+          },
+          "h6": {
+            "24": 25.48,
+            "36": 24.72,
+            "60": 24.54,
+            "全历史": 23.58
+          },
+          "h12": {
+            "24": 30.63,
+            "36": 32.68,
+            "60": 34.67,
+            "全历史": 32.31
+          }
+        },
+        "常规混动": {
+          "h1": {
+            "24": 12.78,
+            "36": 12.55,
+            "60": 12.1,
+            "全历史": 12.34
+          },
+          "h3": {
+            "24": 11.87,
+            "36": 12.25,
+            "60": 11.53,
+            "全历史": 11.96
+          },
+          "h6": {
+            "24": 14.17,
+            "36": 13.69,
+            "60": 13.3,
+            "全历史": 13.33
+          },
+          "h12": {
+            "24": 14.16,
+            "36": 12.91,
+            "60": 15.16,
+            "全历史": 15.06
+          }
+        }
+      }
+    }
+  }
+}
