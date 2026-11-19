@@ -45,7 +45,7 @@
 | T009 | 2026-11-19 | `tools/break_targeted.py`、`outputs/break_targeted.{csv,md}`、`break_targeted_summary.json` | 定向断点（插混/增程 + 与全国断点 ±3 月）：h6 负收益（可用 53→46、WAPE 35.05→36.48），h12 仅插混转正（14→23、50.83→45.08）、增程仍 0/30；斜率上限 0.02~0.16 不改变结论 | 03b1014 |
 | T010 | 2026-11-19 | `tools/window_compare_v2.py`、`outputs/window_compare_v2.{md,csv}`、`window_compare_v2_summary.json` | 58 个月补上 36 月窗口与 h=12（24 月 vs 36 月 vs 全明细）：分省 h1/h3 全明细最优、h12 传统燃料 24 月 48.37% vs 全明细 56.96% 但插混 52.69% vs 46.81% 反向；全国层与 34 个月版逐格一致 | 50646d5 |
 | T011 | 2026-11-19 | `province/routing.py`、`run_province.py`、README、`outputs/province_forecast_{scenario}.meta.json` | 开关 `FORECAST_PROVINCE_ROUTING`（默认 0，亦可 `--routing`）；开启后按 T008 路由 + T010 窗口（默认 58 月，燃油@h12/小省@h12 24 月），逐省逐月归位到省总量并满足两层恒等；关闭时三情景 CSV SHA256 与改动前逐字节一致（`9DD0E8A4…5813`）且不残留 meta；54 项单测全过。**观察**：58 月窗口下路由结构与全国 M2 分动力口径分歧明显（12 月合计 插混 +35.8%、燃油 −27.2%），归位缩放 0.777~1.522，待第二步年度误差定量判定 | 1611f6e |
-| T012 | 2026-11-19 | `tools/annual_routing.py`、`outputs/annual_routing.{csv,md}`、`annual_routing_summary.json` | 34 个滚动起点、155 格；年度可用 150/151（唯一不达标：纯电黑龙江 53.28%），逐月 h=12 可用 147/151；平均 WAPE 年度 21.48% vs 逐月 30.57%（Δ −9.09pp），103 格改善 >5pp、仅 2 格恶化 >5pp（纯电黑龙江 +5.63、纯电新疆 +5.19）；分动力年度 WAPE 传统燃料 9.14%、常规混动 14.62%、纯电 20.03%、插混 31.26%、增程 32.18% | 待填 |
+| T012 | 2026-11-19 | `tools/annual_routing.py`、`outputs/annual_routing.{csv,md}`、`annual_routing_summary.json` | 34 个滚动起点、155 格；年度可用 150/151（唯一不达标：纯电黑龙江 53.28%），逐月 h=12 可用 147/151；平均 WAPE 年度 21.48% vs 逐月 30.57%（Δ −9.09pp），103 格改善 >5pp、仅 2 格恶化 >5pp（纯电黑龙江 +5.63、纯电新疆 +5.19）；分动力年度 WAPE 传统燃料 9.14%、常规混动 14.62%、纯电 20.03%、插混 31.26%、增程 32.18% | 6848050 |
 
 
 ## 判据（事前设定，不因结果调整）
