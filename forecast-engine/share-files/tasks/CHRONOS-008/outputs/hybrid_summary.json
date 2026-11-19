@@ -1,0 +1,709 @@
+{
+  "data_source": "public.forecast_province_powertrain_monthly（3.146 vectordb）",
+  "window": [
+    "2022-01",
+    "2026-10"
+  ],
+  "months": 58,
+  "cells": 155,
+  "cells_main": 151,
+  "sample_short_cells": [
+    {
+      "powertrain": "纯电",
+      "province": "西藏",
+      "avg_monthly_24m": 153.7
+    },
+    {
+      "powertrain": "常规混动",
+      "province": "西藏",
+      "avg_monthly_24m": 136.7
+    },
+    {
+      "powertrain": "常规混动",
+      "province": "青海",
+      "avg_monthly_24m": 256.1
+    },
+    {
+      "powertrain": "增程(插混子集)",
+      "province": "西藏",
+      "avg_monthly_24m": 128.3
+    }
+  ],
+  "criteria": {
+    "min_sample": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "min_monthly": 300,
+    "wape_limit": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "default_rule": "h<=3 份额化，h>=6 绝对量（cut=3）",
+  "totals": {
+    "abs": {
+      "cells": 151,
+      "usable_short": 82,
+      "usable_year": 82,
+      "usable_h1": 86,
+      "usable_h3": 82,
+      "usable_h6": 137,
+      "usable_h12": 148,
+      "mean_wape": {
+        "h1": 28.21,
+        "h3": 28.75,
+        "h6": 29.12,
+        "h12": 30.19
+      }
+    },
+    "share": {
+      "cells": 151,
+      "usable_short": 121,
+      "usable_year": 90,
+      "usable_h1": 136,
+      "usable_h3": 121,
+      "usable_h6": 141,
+      "usable_h12": 103,
+      "mean_wape": {
+        "h1": 23.03,
+        "h3": 25.15,
+        "h6": 28.32,
+        "h12": 37.66
+      }
+    },
+    "hy": {
+      "cells": 151,
+      "usable_short": 121,
+      "usable_year": 115,
+      "usable_h1": 136,
+      "usable_h3": 121,
+      "usable_h6": 137,
+      "usable_h12": 148,
+      "mean_wape": {
+        "h1": 23.03,
+        "h3": 25.15,
+        "h6": 29.12,
+        "h12": 30.19
+      }
+    }
+  },
+  "by_powertrain": {
+    "传统燃料": {
+      "abs": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_year": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 25.85,
+          "h3": 26.71,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      },
+      "share": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_year": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 23.22,
+          "h12": 19.8
+        }
+      },
+      "hy": {
+        "cells": 31,
+        "usable_short": 27,
+        "usable_year": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      }
+    },
+    "纯电": {
+      "abs": {
+        "cells": 30,
+        "usable_short": 25,
+        "usable_year": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.21,
+          "h3": 24.23,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      },
+      "share": {
+        "cells": 30,
+        "usable_short": 23,
+        "usable_year": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 28,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 26.62,
+          "h12": 26.74
+        }
+      },
+      "hy": {
+        "cells": 30,
+        "usable_short": 23,
+        "usable_year": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      }
+    },
+    "插混(含增程)": {
+      "abs": {
+        "cells": 31,
+        "usable_short": 0,
+        "usable_year": 0,
+        "usable_h1": 0,
+        "usable_h3": 0,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 36.42,
+          "h3": 36.75,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      },
+      "share": {
+        "cells": 31,
+        "usable_short": 25,
+        "usable_year": 12,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 14,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 33.18,
+          "h12": 50.83
+        }
+      },
+      "hy": {
+        "cells": 31,
+        "usable_short": 25,
+        "usable_year": 20,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      }
+    },
+    "常规混动": {
+      "abs": {
+        "cells": 29,
+        "usable_short": 29,
+        "usable_year": 29,
+        "usable_h1": 29,
+        "usable_h3": 29,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 18.32,
+          "h3": 18.81,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      },
+      "share": {
+        "cells": 29,
+        "usable_short": 28,
+        "usable_year": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 21.36,
+          "h12": 23.65
+        }
+      },
+      "hy": {
+        "cells": 29,
+        "usable_short": 28,
+        "usable_year": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      }
+    },
+    "增程(插混子集)": {
+      "abs": {
+        "cells": 30,
+        "usable_short": 1,
+        "usable_year": 1,
+        "usable_h1": 1,
+        "usable_h3": 1,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 36.72,
+          "h3": 36.73,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      },
+      "share": {
+        "cells": 30,
+        "usable_short": 18,
+        "usable_year": 0,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 0,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.99,
+          "h12": 66.96
+        }
+      },
+      "hy": {
+        "cells": 30,
+        "usable_short": 18,
+        "usable_year": 17,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      }
+    }
+  },
+  "routing": {
+    "传统燃料": {
+      "all_abs": {
+        "cut": 0,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 25.85,
+          "h3": 26.71,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      },
+      "cut1": {
+        "cut": 1,
+        "usable_short": 26,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 26.71,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      },
+      "cut3": {
+        "cut": 3,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 27.52,
+          "h12": 31.39
+        }
+      },
+      "cut6": {
+        "cut": 6,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 23.22,
+          "h12": 31.39
+        }
+      },
+      "all_share": {
+        "cut": 99,
+        "usable_short": 27,
+        "usable_h1": 28,
+        "usable_h3": 27,
+        "usable_h6": 31,
+        "usable_h12": 31,
+        "mean_wape": {
+          "h1": 23.28,
+          "h3": 24.34,
+          "h6": 23.22,
+          "h12": 19.8
+        }
+      }
+    },
+    "纯电": {
+      "all_abs": {
+        "cut": 0,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.21,
+          "h3": 24.24,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      },
+      "cut1": {
+        "cut": 1,
+        "usable_short": 25,
+        "usable_h1": 26,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 24.24,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      },
+      "cut3": {
+        "cut": 3,
+        "usable_short": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 24.86,
+          "h12": 26.69
+        }
+      },
+      "cut6": {
+        "cut": 6,
+        "usable_short": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 28,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 26.62,
+          "h12": 26.69
+        }
+      },
+      "all_share": {
+        "cut": 99,
+        "usable_short": 23,
+        "usable_h1": 26,
+        "usable_h3": 23,
+        "usable_h6": 28,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.43,
+          "h3": 25.18,
+          "h6": 26.62,
+          "h12": 26.74
+        }
+      }
+    },
+    "插混(含增程)": {
+      "all_abs": {
+        "cut": 0,
+        "usable_short": 0,
+        "usable_h1": 0,
+        "usable_h3": 0,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 36.42,
+          "h3": 36.75,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      },
+      "cut1": {
+        "cut": 1,
+        "usable_short": 0,
+        "usable_h1": 28,
+        "usable_h3": 0,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 36.75,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      },
+      "cut3": {
+        "cut": 3,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 24,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 36.83,
+          "h12": 37.3
+        }
+      },
+      "cut6": {
+        "cut": 6,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 33.18,
+          "h12": 37.3
+        }
+      },
+      "all_share": {
+        "cut": 99,
+        "usable_short": 25,
+        "usable_h1": 28,
+        "usable_h3": 25,
+        "usable_h6": 29,
+        "usable_h12": 14,
+        "mean_wape": {
+          "h1": 23.03,
+          "h3": 26.15,
+          "h6": 33.18,
+          "h12": 50.83
+        }
+      }
+    },
+    "常规混动": {
+      "all_abs": {
+        "cut": 0,
+        "usable_short": 29,
+        "usable_h1": 29,
+        "usable_h3": 29,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 18.32,
+          "h3": 18.81,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      },
+      "cut1": {
+        "cut": 1,
+        "usable_short": 28,
+        "usable_h1": 28,
+        "usable_h3": 29,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 18.81,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      },
+      "cut3": {
+        "cut": 3,
+        "usable_short": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 19.68,
+          "h12": 21.65
+        }
+      },
+      "cut6": {
+        "cut": 6,
+        "usable_short": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 21.36,
+          "h12": 21.65
+        }
+      },
+      "all_share": {
+        "cut": 99,
+        "usable_short": 28,
+        "usable_h1": 28,
+        "usable_h3": 28,
+        "usable_h6": 29,
+        "usable_h12": 29,
+        "mean_wape": {
+          "h1": 19.45,
+          "h3": 20.82,
+          "h6": 21.36,
+          "h12": 23.65
+        }
+      }
+    },
+    "增程(插混子集)": {
+      "all_abs": {
+        "cut": 0,
+        "usable_short": 1,
+        "usable_h1": 1,
+        "usable_h3": 1,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 36.72,
+          "h3": 36.73,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      },
+      "cut1": {
+        "cut": 1,
+        "usable_short": 1,
+        "usable_h1": 26,
+        "usable_h3": 1,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 36.73,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      },
+      "cut3": {
+        "cut": 3,
+        "usable_short": 18,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.18,
+          "h12": 33.34
+        }
+      },
+      "cut6": {
+        "cut": 6,
+        "usable_short": 18,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 30,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.99,
+          "h12": 33.34
+        }
+      },
+      "all_share": {
+        "cut": 99,
+        "usable_short": 18,
+        "usable_h1": 26,
+        "usable_h3": 18,
+        "usable_h6": 24,
+        "usable_h12": 0,
+        "mean_wape": {
+          "h1": 25.84,
+          "h3": 29.12,
+          "h6": 36.99,
+          "h12": 66.96
+        }
+      }
+    }
+  },
+  "recommended_route": {
+    "传统燃料": "all_share",
+    "纯电": "all_abs",
+    "插混(含增程)": "cut6",
+    "常规混动": "all_abs",
+    "增程(插混子集)": "cut3"
+  },
+  "recommended_total": {
+    "usable_short": 124,
+    "usable_h1": 139,
+    "usable_h3": 124,
+    "usable_h6": 142,
+    "usable_h12": 148
+  },
+  "annual_note": "年度（12 个月加总）需要先定年度口径（CHRONOS-006），本表只覆盖 h=1..12"
+}

@@ -24,7 +24,7 @@
 | T005 | T004 通过 | 在 3.146 建专用明细表（唯一键 + 幂等 upsert + 指纹/版本记录），提供一条命令的增量维护脚本 | `tools/maintain_monthly_detail.py`、`public.forecast_province_powertrain_monthly`、`..._load` | 已完成（2026-11-19，69,126 行入库） |
 | T006 | T005 入库完成 | 用 58 个月重跑分省 × 动力记分卡（含增程单独一类），新旧两版并存 | `outputs/scorecard_v2.*` | 已完成（2026-11-19） |
 | T007 | T006 | 份额化（S 曲线）+ 结构性断点，四组对照（原始/只份额/只断点/份额+断点），同一判据同一滚动起点 | `tools/province_powertrain_share_break.py`、`outputs/share_break.*` | 已完成（2026-11-19） |
-| T008 | T007 | 分周期组合记分卡：h=1~3 用份额化、h≥6 用绝对量（SH），实测混搭总可用格数能否超过单用任一种 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.*`（待产出） | 待办（未开工） |
+| T008 | T007 | 分周期组合记分卡：h=1~3 用份额化、h≥6 用绝对量（SH），实测混搭总可用格数能否超过单用任一种 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.{csv,md}`、`hybrid_summary.json` | 已完成（2026-11-19） |
 | T009 | T007 | 断点定向验证：只在插混/增程、且断点与全国同向时启用断点重置，检验 h=6/12 是否为正收益 | `tools/break_targeted.py`、`outputs/break_targeted.*`（待产出） | 待办（未开工） |
 | T010 | T006 | 四窗口对照 58 个月重跑（分省层 36 月可用、60 月 N/A），与 34 个月版并存 | `tools/window_compare.py` 重跑、`outputs/window_compare_v2.*`（待产出） | 待办（未开工） |
 
@@ -39,6 +39,7 @@
 | T005 | 2026-11-19 | `tools/maintain_monthly_detail.py`、`public.forecast_province_powertrain_monthly`（69,126 行）、`public.forecast_province_powertrain_load`（版本表） | 唯一键 `(ym, province, powertrain, origin, series_origin, is_erev)` 幂等 upsert；一条命令完成校验+增量入库+版本记录；重复执行只写最后已入库月 | 42fd5f9 |
 | T006 | 2026-11-19 | `outputs/scorecard_v2.{csv,md}`、`scorecard_v2_summary.json` | 58 个月 155 格；短期可用 82/155；h1/3/6/12 可用 86/82/137/148；插混 h=1 0/31；结论：限制在模型不在数据长度 | 3ebcbd0 |
 | T007 | 2026-11-19 | `tools/province_powertrain_share_break.py`、`outputs/share_break.{md,csv}`、`share_break_breakpoints.csv`、`share_break_summary.json` | 份额化把 h=1 可用 86→136（插混 0→28、增程 1→26），但 h12 过冲 +7.5pp；断点仅插混 31/31、增程 30/31 省一致且集中 2025-01，作通用组件不划算 | b66a241 |
+| T008 | 2026-11-19 | `tools/hybrid_scorecard.py`、`outputs/hybrid_scorecard.{csv,md}`、`hybrid_summary.json` | 统一混搭（h≤3 份额、h≥6 绝对）短期 121/151、全年 115/151（单用绝对 82/82、单用份额 121/90）；分动力路由 传统燃料 全份额、纯电 全绝对、插混 h≤6 份额、常规混动 全绝对、增程 h≤3 份额，合计短期 124/151、h1 139；插混/增程「h=1 吃份额、h=12 不吃过冲」成立 | 待提交 |
 
 ## 判据（事前设定，不因结果调整）
 
@@ -118,3 +119,18 @@
 - 断点一致性：插混 31/31 检出、21 省集中 2025-01（全国同为 2025-01）；增程 30/31、12 省 2025-01；纯电 11/31、常规混动 7/31（全国均未检出）；传统燃料 21/31 但众数仅 6 省，月份 2023-01~2025-11 分散。
 - 结论：**h=1 是份额化救回来的（86→136，插混 0→28、增程 1→26），不是断点（86→96）**；份额化代价是 h12 过冲（WAPE12 +7.5pp，插混 50.83%、增程 66.96%，燃油反而 31.39%→19.80%）；断点只在插混/增程上各地一致，作为全动力通用组件不划算（份额+断点相对只份额 h1 136→130、h3 121→93）。断点后水平外推斜率上限未做敏感性扫描，为已知局限。
 - 产物：`outputs/share_break_scorecard.csv`、`share_break_breakpoints.csv`、`share_break_summary.json`、`share_break.md`；v1/v2 产物未改动。
+
+## T008 分周期组合记分卡（2026-11-19）
+
+- 协议：与 T007 同数据、同滚动起点、同判据；只把两组预测按视界拼接。默认组合 cut=3（h=1/3 份额化，h≥6 绝对量）。
+- 总量（151 格）：统一混搭 短期可用 **121/151**、全年可用 **115/151**；单用绝对量 82/82、单用份额 121/90。h1/h3 保持 136/121（份额不变），h6 137、h12 148（回到绝对量），平均 WAPE12 37.66%→30.19%。
+- 分动力路由（按 短期可用 → h12 可用 → h6 可用 → 平均 WAPE 排序，非人工指定）：
+  - 传统燃料：**全部份额**（短期 27/31，WAPE12 19.80% vs 绝对 31.39%）
+  - 纯电：**全部绝对量**（短期 25/30，h12 29/30，WAPE12 26.69%；份额反降 h1 28→26）
+  - 插混：**h≤6 份额**（短期 25/31，h6 可用 29；h12 必须切绝对量，份额 h12 仅 14/31、WAPE 50.83%）
+  - 常规混动：**全部绝对量**（短期 29/29，全部指标优于份额）
+  - 增程：**h≤3 份额**（短期 18/30；h6 两种都 24，h12 绝对 30/30 vs 份额 0/30）
+- 分动力路由合计：短期可用 124/151、h1 139、h3 124、h6 142、h12 148，比统一 cut=3 多 3 格（+h1 3 格）。
+- 必答：「插混/增程在 h=1 拿份额好处、h=12 不吃过冲」**成立**：插混 h1 0→28、h12 份额 14/31 而绝对 29/31；增程 h1 1→26、h12 份额 0/30 而绝对 30/30。
+- 年度：12 个月加总尚未评估，需先定 CHRONOS-006 年度口径；本表只覆盖 h=1..12。
+- 产物：`outputs/hybrid_scorecard.csv`、`hybrid_scorecard.md`、`hybrid_summary.json`；T007/T006 产物未改动。
