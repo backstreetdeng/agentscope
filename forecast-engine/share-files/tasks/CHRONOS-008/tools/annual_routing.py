@@ -5,11 +5,11 @@
 - 数据 3.146 `public.forecast_province_powertrain_monthly`（58 个月，31 省 × 5 类）。
 - 滚动起点与 T008/T010 一致：i=12..n-13（能凑满 12 个月实际值的 34 个起点）。
 - 路由与生产接线一致：ice 全份额；bev/hev 全绝对；phev h<=6 份额、h=12 绝对；
-  erev h<=3 份额、h>=6 绝对。窗口默认 58 个月，ice@h12 与小省@h12 用 24 个月
+  erev h<=6 份额、h=12 绝对。窗口默认 58 个月，ice@h12 与小省@h12 用 24 个月
   （小省 = 起点近 12 月四类合计占全国 < 2%）。
 - 回测锚（与生产不同之处，仅此一处）：生产用全国 M2 预测；回测无逐起点全国预测，
   沿用 T008 的全国/省总量季节 naive（nat[j-12]、T[j-12]）。
-- 逐省逐月按四类归位到省总量 T[j-12]；增程含在插混内，不参与四类归一化（同 T007/T008）。
+- 逐省逐月按五类归位到省总量 T[j-12]；五类互斥（插混不含增程、增程独立，口径 five_class_v1）。
 - 判据沿用既有门槛：年度按 h=12 一档（有效样本 >=6、近 24 月月均 >=300、WAPE <=50%）。
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def route_of(pt, h):
     if pt == "phev":
         return "share" if h <= 6 else "abs"
     if pt == "erev":
-        return "share" if h <= 3 else "abs"
+        return "share" if h <= 6 else "abs"
     raise ValueError(pt)
 
 
@@ -167,13 +167,15 @@ def main():
         )
 
     summary = dict(
+        caliber="five_class_v1",
+        caliber_note="插混不含增程、增程独立；五类互斥；拆分前后不可直接比较",
         data_source="public.forecast_province_powertrain_monthly（3.146 vectordb）",
         window=[months[0], months[-1]], months=n, cells=len(cells),
         cells_main=len(main_cells),
         origins=[months[origins[0]], months[origins[-1]]], origin_count=len(origins),
         route={
             "ice": "share 全部", "bev": "abs 全部", "hev": "abs 全部",
-            "phev": "share h<=6 / abs h=12", "erev": "share h<=3 / abs h>=6",
+            "phev": "share h<=6 / abs h=12", "erev": "share h<=6 / abs h=12",
         },
         window_rule={"default": HISTORY_MONTHS, "short": SHORT_WINDOW,
                      "short_applies": "ice@h12 与小省@h12",
@@ -193,24 +195,25 @@ def main():
                                  avg_monthly_24m=c["avg_monthly_24m"])
                             for c in cells if c["sample_short"]],
     )
-    (OUT / "annual_routing_summary.json").write_text(
+    (OUT / "annual_routing_five_class_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
     columns = ["powertrain", "pt", "province", "avg_monthly_24m", "sample_short",
                "n_eff", "wape_annual", "wape_month_h12", "delta_pp",
                "usable_annual", "usable_month_h12"]
-    with (OUT / "annual_routing.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+    with (OUT / "annual_routing_five_class.csv").open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(cells)
 
     t = summary["totals"]
-    L = ["# 年度加总评估（CHRONOS-008 T012，同一路由）", "",
+    L = ["# 年度加总评估（CHRONOS-008 T012，同一路由，五类口径 five_class_v1）", "",
          f"数据 {months[0]}~{months[-1]}（{n} 个月），{len(provinces)} 省 × 5 类 = "
          f"{len(cells)} 格；滚动起点 {summary['origins'][0]}~{summary['origins'][-1]}"
          f"（{len(origins)} 个，能凑满 12 个月实际值）。", "",
          "年度 = 12 个月预测加总 vs 12 个月实际加总；逐月对照 = 同一路由的 h=12 单月 WAPE。",
-         "判据沿用既有门槛：年度按 h=12 一档（有效样本 >=6、近 24 月月均 >=300、WAPE <=50%）。", "",
+         "判据沿用既有门槛：年度按 h=12 一档（有效样本 >=6、近 24 月月均 >=300、WAPE <=50%）。",
+         "插混不含增程、增程独立；拆分前后数字不可直接比较。", "",
          "## 总体（非样本不足格）", "",
          "| 指标 | 年度加总 | 逐月 h=12 |", "|---|---:|---:|",
          f"| 可用格数 | {t['usable_annual']}/{t['cells']} | {t['usable_month_h12']}/{t['cells']} |",
@@ -233,10 +236,10 @@ def main():
         L.append("- 无")
     L += ["", "## 说明", "",
           "- 回测锚与生产不同：回测无逐起点全国 M2 预测，沿用 T008 的 nat[j-12] / T[j-12] 季节 naive；",
-          "- 增程含在插混内，不参与四类归一化，沿用 T007/T008 口径；",
+          "- 五类互斥：插混不含增程、增程独立，均参与五类归一化（five_class_v1）；",
           "- 路由与窗口同生产：ice 全份额、bev/hev 全绝对、phev h<=6 份额 h=12 绝对、",
-          "  erev h<=3 份额 h>=6 绝对；窗口默认 58 个月，ice@h12 与小省@h12 用 24 个月。", ""]
-    (OUT / "annual_routing.md").write_text("\n".join(L), encoding="utf-8")
+          "  erev h<=6 份额 h=12 绝对；窗口默认 58 个月，ice@h12 与小省@h12 用 24 个月。", ""]
+    (OUT / "annual_routing_five_class.md").write_text("\n".join(L), encoding="utf-8")
 
     print(json.dumps({"totals": t, "by_powertrain": summary["by_powertrain"]},
                      ensure_ascii=False, indent=1))

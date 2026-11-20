@@ -1,0 +1,6 @@
+﻿province,cells,usable_short_chr,usable_short_lgb,usable_chr_h1,usable_lgb_h1,mawape_chr_h1,mawape_lgb_h1,chr_wins_h1,usable_chr_h3,usable_lgb_h3,mawape_chr_h3,mawape_lgb_h3,chr_wins_h3,usable_chr_h6,usable_lgb_h6,mawape_chr_h6,mawape_lgb_h6,chr_wins_h6,usable_chr_h12,usable_lgb_h12,mawape_chr_h12,mawape_lgb_h12,chr_wins_h12
+上海,5,5,4,5,5,18.54,19.58,2,5,4,20.0,21.42,2,5,4,20.63,25.18,2,5,4,20.89,25.43,3
+宁夏,5,5,4,5,5,15.89,17.35,3,5,4,22.81,23.2,2,4,4,25.99,26.59,2,4,4,36.48,31.43,2
+山东,5,5,4,5,5,16.47,17.61,2,5,4,18.95,21.55,4,5,5,23.44,24.76,2,3,3,37.92,37.39,3
+广东,5,5,4,5,5,15.74,18.3,4,5,4,19.31,22.56,3,4,5,25.03,23.02,3,3,5,35.5,34.61,3
+陕西,5,5,4,5,5,14.94,15.45,2,5,4,20.92,22.09,2,5,4,26.1,26.24,4,2,4,43.9,33.34,1

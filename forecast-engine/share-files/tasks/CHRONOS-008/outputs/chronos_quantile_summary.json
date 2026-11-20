@@ -1,0 +1,23 @@
+{
+  "series": 30,
+  "origins": 23,
+  "levels": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "target_coverage": 0.8,
+  "coverage_h1": 0.83,
+  "n_h1": 660,
+  "mean_width_rel_h1": 0.682,
+  "coverage_h3": 0.838,
+  "n_h3": 600,
+  "mean_width_rel_h3": 0.878,
+  "coverage_h6": 0.818,
+  "n_h6": 510,
+  "mean_width_rel_h6": 1.073,
+  "coverage_h12": 0.836,
+  "n_h12": 330,
+  "mean_width_rel_h12": 1.49,
+  "coverage_overall": 0.83
+}

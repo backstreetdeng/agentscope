@@ -1,0 +1,1495 @@
+{
+  "protocol": {
+    "targets": [
+      "全国",
+      "广东",
+      "山东",
+      "上海",
+      "陕西",
+      "宁夏"
+    ],
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "origins": [
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "schemes": [
+      "A_back",
+      "B_corrected"
+    ],
+    "classes": [
+      "ice",
+      "bev",
+      "phev",
+      "hev"
+    ],
+    "note": "phev 含增程；仅四类口径",
+    "features": [
+      "rep_share",
+      "rep_share_roll3",
+      "rep_share_roll12"
+    ],
+    "leakage_rule": "目标月 j 用 j-2 占比；多步冻结在起点 t-1",
+    "criteria": {
+      "total": "delta_wape<=-1 且三窗口同向",
+      "share": "delta_share<=-3pp"
+    },
+    "first_buy_share": "1 - rep_share（严格互补，未单列特征）"
+  },
+  "coverage": {
+    "numerator": "后车新车二手车=新车 的 数量 求和（按后车使用省份归集；全国=全表新车行）",
+    "denominator": "省级：forecast_province_powertrain_monthly 四类合计；全国：retail_monthly.csv total",
+    "cov_new_2022_mean": 31.2,
+    "cov_new_2026_mean": 55.6,
+    "A_start": "2025-01",
+    "A_first_usable_origin": "2025-02",
+    "B_correction": "校正因子 = 全国新车覆盖率的 12 个月滚动均值（截至特征月），避免当月相除退化为常数"
+  },
+  "overall": {
+    "cells": 48,
+    "pass_total": 3,
+    "pass_share": 0,
+    "mean_delta_wape": -0.25,
+    "improved_cells": 24
+  },
+  "by_scheme": {
+    "A_back": {
+      "cells": 24,
+      "pass_total": 0,
+      "pass_share": 0,
+      "mean_delta_wape": -0.13,
+      "median_delta_wape": 0.04,
+      "improved_cells": 9,
+      "mean_delta_share": 0.01
+    },
+    "B_corrected": {
+      "cells": 24,
+      "pass_total": 3,
+      "pass_share": 0,
+      "mean_delta_wape": -0.36,
+      "median_delta_wape": -0.36,
+      "improved_cells": 15,
+      "mean_delta_share": 0.12
+    }
+  },
+  "cells": [
+    {
+      "target": "全国",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 11.41,
+      "share_mae_base": 3.166,
+      "win_wape_base": [
+        8.55,
+        15.76,
+        10.04
+      ],
+      "wape_share": 11.43,
+      "share_mae_share": 3.118,
+      "win_wape_share": [
+        8.55,
+        15.8,
+        10.07
+      ],
+      "delta_wape": 0.02,
+      "delta_share": -0.048,
+      "win_delta": [
+        0.0,
+        0.04,
+        0.03
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 15.46,
+      "share_mae_base": 4.095,
+      "win_wape_base": [
+        6.83,
+        19.32,
+        22.59
+      ],
+      "wape_share": 15.52,
+      "share_mae_share": 4.014,
+      "win_wape_share": [
+        6.83,
+        20.56,
+        21.51
+      ],
+      "delta_wape": 0.06,
+      "delta_share": -0.081,
+      "win_delta": [
+        0.0,
+        1.24,
+        -1.08
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 20.52,
+      "share_mae_base": 4.896,
+      "win_wape_base": [
+        6.06,
+        34.79,
+        27.34
+      ],
+      "wape_share": 21.45,
+      "share_mae_share": 4.831,
+      "win_wape_share": [
+        6.06,
+        35.28,
+        29.91
+      ],
+      "delta_wape": 0.93,
+      "delta_share": -0.065,
+      "win_delta": [
+        0.0,
+        0.49,
+        2.57
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 36.17,
+      "share_mae_base": 5.61,
+      "win_wape_base": [
+        39.47,
+        34.14,
+        35.41
+      ],
+      "wape_share": 36.36,
+      "share_mae_share": 5.599,
+      "win_wape_share": [
+        39.47,
+        34.14,
+        35.93
+      ],
+      "delta_wape": 0.19,
+      "delta_share": -0.011,
+      "win_delta": [
+        0.0,
+        0.0,
+        0.52
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 12.3,
+      "share_mae_base": 3.248,
+      "win_wape_base": [
+        12.42,
+        12.7,
+        11.67
+      ],
+      "wape_share": 13.54,
+      "share_mae_share": 3.367,
+      "win_wape_share": [
+        12.59,
+        13.31,
+        15.11
+      ],
+      "delta_wape": 1.24,
+      "delta_share": 0.119,
+      "win_delta": [
+        0.17,
+        0.61,
+        3.44
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 14.43,
+      "share_mae_base": 4.128,
+      "win_wape_base": [
+        6.19,
+        17.42,
+        22.59
+      ],
+      "wape_share": 14.01,
+      "share_mae_share": 4.257,
+      "win_wape_share": [
+        6.92,
+        17.95,
+        19.29
+      ],
+      "delta_wape": -0.42,
+      "delta_share": 0.129,
+      "win_delta": [
+        0.73,
+        0.53,
+        -3.3
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 18.15,
+      "share_mae_base": 4.715,
+      "win_wape_base": [
+        5.96,
+        26.48,
+        27.34
+      ],
+      "wape_share": 17.28,
+      "share_mae_share": 4.988,
+      "win_wape_share": [
+        5.79,
+        25.36,
+        25.69
+      ],
+      "delta_wape": -0.87,
+      "delta_share": 0.273,
+      "win_delta": [
+        -0.17,
+        -1.12,
+        -1.65
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 29.67,
+      "share_mae_base": 5.392,
+      "win_wape_base": [
+        20.85,
+        34.58,
+        35.41
+      ],
+      "wape_share": 31.14,
+      "share_mae_share": 5.318,
+      "win_wape_share": [
+        24.1,
+        35.62,
+        35.03
+      ],
+      "delta_wape": 1.47,
+      "delta_share": -0.074,
+      "win_delta": [
+        3.25,
+        1.04,
+        -0.38
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 13.07,
+      "share_mae_base": 3.337,
+      "win_wape_base": [
+        5.49,
+        19.38,
+        15.14
+      ],
+      "wape_share": 13.2,
+      "share_mae_share": 3.182,
+      "win_wape_share": [
+        5.49,
+        19.88,
+        14.94
+      ],
+      "delta_wape": 0.13,
+      "delta_share": -0.155,
+      "win_delta": [
+        0.0,
+        0.5,
+        -0.2
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 16.93,
+      "share_mae_base": 4.188,
+      "win_wape_base": [
+        6.93,
+        24.47,
+        20.89
+      ],
+      "wape_share": 16.95,
+      "share_mae_share": 4.131,
+      "win_wape_share": [
+        6.93,
+        24.62,
+        20.8
+      ],
+      "delta_wape": 0.02,
+      "delta_share": -0.057,
+      "win_delta": [
+        0.0,
+        0.15,
+        -0.09
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 19.72,
+      "share_mae_base": 4.181,
+      "win_wape_base": [
+        8.32,
+        30.01,
+        27.02
+      ],
+      "wape_share": 19.6,
+      "share_mae_share": 4.198,
+      "win_wape_share": [
+        8.32,
+        30.93,
+        25.81
+      ],
+      "delta_wape": -0.12,
+      "delta_share": 0.017,
+      "win_delta": [
+        0.0,
+        0.92,
+        -1.21
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 34.28,
+      "share_mae_base": 5.212,
+      "win_wape_base": [
+        48.78,
+        26.68,
+        31.08
+      ],
+      "wape_share": 34.42,
+      "share_mae_share": 5.21,
+      "win_wape_share": [
+        48.78,
+        26.68,
+        31.48
+      ],
+      "delta_wape": 0.14,
+      "delta_share": -0.002,
+      "win_delta": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 14.15,
+      "share_mae_base": 3.39,
+      "win_wape_base": [
+        10.85,
+        15.76,
+        16.4
+      ],
+      "wape_share": 14.74,
+      "share_mae_share": 3.254,
+      "win_wape_share": [
+        11.12,
+        16.81,
+        16.8
+      ],
+      "delta_wape": 0.59,
+      "delta_share": -0.136,
+      "win_delta": [
+        0.27,
+        1.05,
+        0.4
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 15.87,
+      "share_mae_base": 4.218,
+      "win_wape_base": [
+        7.14,
+        21.17,
+        20.89
+      ],
+      "wape_share": 15.93,
+      "share_mae_share": 4.187,
+      "win_wape_share": [
+        6.21,
+        22.53,
+        20.6
+      ],
+      "delta_wape": 0.06,
+      "delta_share": -0.031,
+      "win_delta": [
+        -0.93,
+        1.36,
+        -0.29
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 18.27,
+      "share_mae_base": 3.93,
+      "win_wape_base": [
+        4.52,
+        28.25,
+        27.02
+      ],
+      "wape_share": 18.13,
+      "share_mae_share": 4.123,
+      "win_wape_share": [
+        5.22,
+        28.57,
+        25.01
+      ],
+      "delta_wape": -0.14,
+      "delta_share": 0.193,
+      "win_delta": [
+        0.7,
+        0.32,
+        -2.01
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 29.07,
+      "share_mae_base": 5.205,
+      "win_wape_base": [
+        28.87,
+        27.73,
+        31.08
+      ],
+      "wape_share": 29.27,
+      "share_mae_share": 5.34,
+      "win_wape_share": [
+        30.41,
+        26.89,
+        30.59
+      ],
+      "delta_wape": 0.2,
+      "delta_share": 0.135,
+      "win_delta": [
+        1.54,
+        -0.84,
+        -0.49
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 12.79,
+      "share_mae_base": 3.284,
+      "win_wape_base": [
+        10.93,
+        20.44,
+        6.5
+      ],
+      "wape_share": 12.32,
+      "share_mae_share": 3.48,
+      "win_wape_share": [
+        10.93,
+        18.83,
+        6.68
+      ],
+      "delta_wape": -0.47,
+      "delta_share": 0.196,
+      "win_delta": [
+        0.0,
+        -1.61,
+        0.18
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 22.39,
+      "share_mae_base": 4.287,
+      "win_wape_base": [
+        15.64,
+        25.81,
+        27.96
+      ],
+      "wape_share": 21.25,
+      "share_mae_share": 4.322,
+      "win_wape_share": [
+        15.64,
+        24.97,
+        25.0
+      ],
+      "delta_wape": -1.14,
+      "delta_share": 0.035,
+      "win_delta": [
+        0.0,
+        -0.84,
+        -2.96
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 25.15,
+      "share_mae_base": 5.125,
+      "win_wape_base": [
+        14.3,
+        34.32,
+        31.65
+      ],
+      "wape_share": 25.36,
+      "share_mae_share": 5.06,
+      "win_wape_share": [
+        14.3,
+        32.91,
+        33.52
+      ],
+      "delta_wape": 0.21,
+      "delta_share": -0.065,
+      "win_delta": [
+        0.0,
+        -1.41,
+        1.87
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 44.61,
+      "share_mae_base": 5.383,
+      "win_wape_base": [
+        41.5,
+        46.4,
+        45.49
+      ],
+      "wape_share": 44.9,
+      "share_mae_share": 5.377,
+      "win_wape_share": [
+        41.5,
+        46.4,
+        46.28
+      ],
+      "delta_wape": 0.29,
+      "delta_share": -0.006,
+      "win_delta": [
+        0.0,
+        0.0,
+        0.79
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 14.11,
+      "share_mae_base": 3.38,
+      "win_wape_base": [
+        14.57,
+        18.25,
+        8.73
+      ],
+      "wape_share": 14.23,
+      "share_mae_share": 3.597,
+      "win_wape_share": [
+        15.17,
+        17.62,
+        9.09
+      ],
+      "delta_wape": 0.12,
+      "delta_share": 0.217,
+      "win_delta": [
+        0.6,
+        -0.63,
+        0.36
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 20.92,
+      "share_mae_base": 4.368,
+      "win_wape_base": [
+        11.4,
+        27.11,
+        27.96
+      ],
+      "wape_share": 19.91,
+      "share_mae_share": 4.505,
+      "win_wape_share": [
+        12.17,
+        27.78,
+        22.27
+      ],
+      "delta_wape": -1.01,
+      "delta_share": 0.137,
+      "win_delta": [
+        0.77,
+        0.67,
+        -5.69
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 22.74,
+      "share_mae_base": 4.959,
+      "win_wape_base": [
+        13.03,
+        28.43,
+        31.65
+      ],
+      "wape_share": 23.5,
+      "share_mae_share": 5.216,
+      "win_wape_share": [
+        13.55,
+        28.99,
+        33.01
+      ],
+      "delta_wape": 0.76,
+      "delta_share": 0.257,
+      "win_delta": [
+        0.52,
+        0.56,
+        1.36
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "山东",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 39.61,
+      "share_mae_base": 5.516,
+      "win_wape_base": [
+        29.17,
+        45.46,
+        45.49
+      ],
+      "wape_share": 40.91,
+      "share_mae_share": 5.547,
+      "win_wape_share": [
+        31.13,
+        46.84,
+        45.85
+      ],
+      "delta_wape": 1.3,
+      "delta_share": 0.031,
+      "win_delta": [
+        1.96,
+        1.38,
+        0.36
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 12.86,
+      "share_mae_base": 3.678,
+      "win_wape_base": [
+        6.97,
+        12.24,
+        21.09
+      ],
+      "wape_share": 13.24,
+      "share_mae_share": 3.743,
+      "win_wape_share": [
+        6.97,
+        12.24,
+        22.46
+      ],
+      "delta_wape": 0.38,
+      "delta_share": 0.065,
+      "win_delta": [
+        0.0,
+        0.0,
+        1.37
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 15.26,
+      "share_mae_base": 4.456,
+      "win_wape_base": [
+        9.12,
+        17.45,
+        20.07
+      ],
+      "wape_share": 14.36,
+      "share_mae_share": 4.527,
+      "win_wape_share": [
+        9.12,
+        14.62,
+        20.18
+      ],
+      "delta_wape": -0.9,
+      "delta_share": 0.071,
+      "win_delta": [
+        0.0,
+        -2.83,
+        0.11
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 20.14,
+      "share_mae_base": 5.156,
+      "win_wape_base": [
+        13.4,
+        31.61,
+        18.84
+      ],
+      "wape_share": 20.42,
+      "share_mae_share": 5.131,
+      "win_wape_share": [
+        13.4,
+        29.93,
+        21.14
+      ],
+      "delta_wape": 0.28,
+      "delta_share": -0.025,
+      "win_delta": [
+        0.0,
+        -1.68,
+        2.3
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 21.46,
+      "share_mae_base": 6.012,
+      "win_wape_base": [
+        20.06,
+        16.3,
+        28.22
+      ],
+      "wape_share": 20.1,
+      "share_mae_share": 6.127,
+      "win_wape_share": [
+        20.06,
+        16.3,
+        24.2
+      ],
+      "delta_wape": -1.36,
+      "delta_share": 0.115,
+      "win_delta": [
+        0.0,
+        0.0,
+        -4.02
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 14.08,
+      "share_mae_base": 3.89,
+      "win_wape_base": [
+        12.5,
+        10.42,
+        20.11
+      ],
+      "wape_share": 13.8,
+      "share_mae_share": 3.859,
+      "win_wape_share": [
+        11.16,
+        10.18,
+        21.02
+      ],
+      "delta_wape": -0.28,
+      "delta_share": -0.031,
+      "win_delta": [
+        -1.34,
+        -0.24,
+        0.91
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 16.03,
+      "share_mae_base": 4.469,
+      "win_wape_base": [
+        13.52,
+        15.36,
+        20.07
+      ],
+      "wape_share": 13.84,
+      "share_mae_share": 4.437,
+      "win_wape_share": [
+        9.53,
+        13.62,
+        19.56
+      ],
+      "delta_wape": -2.19,
+      "delta_share": -0.032,
+      "win_delta": [
+        -3.99,
+        -1.74,
+        -0.51
+      ],
+      "pass_total": true,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 18.16,
+      "share_mae_base": 4.879,
+      "win_wape_base": [
+        10.16,
+        27.21,
+        18.84
+      ],
+      "wape_share": 17.72,
+      "share_mae_share": 4.563,
+      "win_wape_share": [
+        9.14,
+        22.4,
+        24.26
+      ],
+      "delta_wape": -0.44,
+      "delta_share": -0.316,
+      "win_delta": [
+        -1.02,
+        -4.81,
+        5.42
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 19.04,
+      "share_mae_base": 5.913,
+      "win_wape_base": [
+        18.91,
+        12.57,
+        28.22
+      ],
+      "wape_share": 19.06,
+      "share_mae_share": 5.742,
+      "win_wape_share": [
+        16.48,
+        16.94,
+        25.73
+      ],
+      "delta_wape": 0.02,
+      "delta_share": -0.171,
+      "win_delta": [
+        -2.43,
+        4.37,
+        -2.49
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 14.33,
+      "share_mae_base": 3.283,
+      "win_wape_base": [
+        9.57,
+        18.6,
+        15.8
+      ],
+      "wape_share": 13.79,
+      "share_mae_share": 3.389,
+      "win_wape_share": [
+        9.57,
+        18.09,
+        14.43
+      ],
+      "delta_wape": -0.54,
+      "delta_share": 0.106,
+      "win_delta": [
+        0.0,
+        -0.51,
+        -1.37
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 18.15,
+      "share_mae_base": 4.369,
+      "win_wape_base": [
+        8.18,
+        25.74,
+        22.96
+      ],
+      "wape_share": 17.84,
+      "share_mae_share": 4.404,
+      "win_wape_share": [
+        8.18,
+        25.56,
+        22.11
+      ],
+      "delta_wape": -0.31,
+      "delta_share": 0.035,
+      "win_delta": [
+        0.0,
+        -0.18,
+        -0.85
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 19.71,
+      "share_mae_base": 4.938,
+      "win_wape_base": [
+        5.85,
+        35.29,
+        24.65
+      ],
+      "wape_share": 19.79,
+      "share_mae_share": 5.094,
+      "win_wape_share": [
+        5.85,
+        34.53,
+        25.57
+      ],
+      "delta_wape": 0.08,
+      "delta_share": 0.156,
+      "win_delta": [
+        0.0,
+        -0.76,
+        0.92
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 34.53,
+      "share_mae_base": 5.64,
+      "win_wape_base": [
+        41.08,
+        37.41,
+        26.64
+      ],
+      "wape_share": 34.6,
+      "share_mae_share": 5.637,
+      "win_wape_share": [
+        41.08,
+        37.41,
+        26.82
+      ],
+      "delta_wape": 0.07,
+      "delta_share": -0.003,
+      "win_delta": [
+        0.0,
+        0.0,
+        0.18
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 14.33,
+      "share_mae_base": 3.406,
+      "win_wape_base": [
+        11.32,
+        15.18,
+        17.57
+      ],
+      "wape_share": 12.61,
+      "share_mae_share": 3.535,
+      "win_wape_share": [
+        11.47,
+        14.75,
+        11.65
+      ],
+      "delta_wape": -1.72,
+      "delta_share": 0.129,
+      "win_delta": [
+        0.15,
+        -0.43,
+        -5.92
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 16.65,
+      "share_mae_base": 4.784,
+      "win_wape_base": [
+        7.2,
+        22.5,
+        22.96
+      ],
+      "wape_share": 14.69,
+      "share_mae_share": 5.144,
+      "win_wape_share": [
+        8.4,
+        21.41,
+        15.24
+      ],
+      "delta_wape": -1.96,
+      "delta_share": 0.36,
+      "win_delta": [
+        1.2,
+        -1.09,
+        -7.72
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 18.79,
+      "share_mae_base": 5.129,
+      "win_wape_base": [
+        8.02,
+        27.8,
+        24.65
+      ],
+      "wape_share": 17.7,
+      "share_mae_share": 5.635,
+      "win_wape_share": [
+        7.69,
+        27.25,
+        21.75
+      ],
+      "delta_wape": -1.09,
+      "delta_share": 0.506,
+      "win_delta": [
+        -0.33,
+        -0.55,
+        -2.9
+      ],
+      "pass_total": true,
+      "pass_share": false
+    },
+    {
+      "target": "陕西",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 30.49,
+      "share_mae_base": 5.314,
+      "win_wape_base": [
+        27.64,
+        36.91,
+        26.64
+      ],
+      "wape_share": 28.94,
+      "share_mae_share": 6.383,
+      "win_wape_share": [
+        25.49,
+        34.36,
+        27.09
+      ],
+      "delta_wape": -1.55,
+      "delta_share": 1.069,
+      "win_delta": [
+        -2.15,
+        -2.55,
+        0.45
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 1,
+      "scheme": "A_back",
+      "n_origins": 20,
+      "wape_base": 13.53,
+      "share_mae_base": 4.058,
+      "win_wape_base": [
+        11.0,
+        15.81,
+        14.28
+      ],
+      "wape_share": 12.66,
+      "share_mae_share": 4.197,
+      "win_wape_share": [
+        11.0,
+        14.61,
+        12.62
+      ],
+      "delta_wape": -0.87,
+      "delta_share": 0.139,
+      "win_delta": [
+        0.0,
+        -1.2,
+        -1.66
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 3,
+      "scheme": "A_back",
+      "n_origins": 18,
+      "wape_base": 19.51,
+      "share_mae_base": 5.797,
+      "win_wape_base": [
+        10.07,
+        31.75,
+        19.06
+      ],
+      "wape_share": 19.06,
+      "share_mae_share": 5.742,
+      "win_wape_share": [
+        10.07,
+        30.24,
+        19.1
+      ],
+      "delta_wape": -0.45,
+      "delta_share": -0.055,
+      "win_delta": [
+        0.0,
+        -1.51,
+        0.04
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 6,
+      "scheme": "A_back",
+      "n_origins": 15,
+      "wape_base": 24.9,
+      "share_mae_base": 6.759,
+      "win_wape_base": [
+        8.82,
+        48.04,
+        25.78
+      ],
+      "wape_share": 24.92,
+      "share_mae_share": 6.453,
+      "win_wape_share": [
+        8.82,
+        47.53,
+        26.29
+      ],
+      "delta_wape": 0.02,
+      "delta_share": -0.306,
+      "win_delta": [
+        0.0,
+        -0.51,
+        0.51
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 12,
+      "scheme": "A_back",
+      "n_origins": 9,
+      "wape_base": 32.38,
+      "share_mae_base": 7.519,
+      "win_wape_base": [
+        39.53,
+        40.6,
+        19.82
+      ],
+      "wape_share": 32.65,
+      "share_mae_share": 7.705,
+      "win_wape_share": [
+        39.53,
+        40.6,
+        20.53
+      ],
+      "delta_wape": 0.27,
+      "delta_share": 0.186,
+      "win_delta": [
+        0.0,
+        0.0,
+        0.71
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 1,
+      "scheme": "B_corrected",
+      "n_origins": 22,
+      "wape_base": 13.05,
+      "share_mae_base": 3.948,
+      "win_wape_base": [
+        10.33,
+        15.21,
+        14.38
+      ],
+      "wape_share": 11.94,
+      "share_mae_share": 3.945,
+      "win_wape_share": [
+        9.78,
+        14.97,
+        11.51
+      ],
+      "delta_wape": -1.11,
+      "delta_share": -0.003,
+      "win_delta": [
+        -0.55,
+        -0.24,
+        -2.87
+      ],
+      "pass_total": true,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 3,
+      "scheme": "B_corrected",
+      "n_origins": 20,
+      "wape_base": 18.32,
+      "share_mae_base": 5.592,
+      "win_wape_base": [
+        10.51,
+        26.7,
+        19.06
+      ],
+      "wape_share": 17.76,
+      "share_mae_share": 5.757,
+      "win_wape_share": [
+        10.03,
+        26.78,
+        17.58
+      ],
+      "delta_wape": -0.56,
+      "delta_share": 0.165,
+      "win_delta": [
+        -0.48,
+        0.08,
+        -1.48
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 6,
+      "scheme": "B_corrected",
+      "n_origins": 17,
+      "wape_base": 23.31,
+      "share_mae_base": 6.391,
+      "win_wape_base": [
+        11.06,
+        36.97,
+        25.78
+      ],
+      "wape_share": 22.46,
+      "share_mae_share": 6.451,
+      "win_wape_share": [
+        10.18,
+        35.68,
+        25.48
+      ],
+      "delta_wape": -0.85,
+      "delta_share": 0.06,
+      "win_delta": [
+        -0.88,
+        -1.29,
+        -0.3
+      ],
+      "pass_total": false,
+      "pass_share": false
+    },
+    {
+      "target": "宁夏",
+      "h": 12,
+      "scheme": "B_corrected",
+      "n_origins": 11,
+      "wape_base": 28.68,
+      "share_mae_base": 7.195,
+      "win_wape_base": [
+        26.27,
+        39.04,
+        19.82
+      ],
+      "wape_share": 28.37,
+      "share_mae_share": 7.09,
+      "win_wape_share": [
+        26.22,
+        39.03,
+        18.86
+      ],
+      "delta_wape": -0.31,
+      "delta_share": -0.105,
+      "win_delta": [
+        -0.05,
+        -0.01,
+        -0.96
+      ],
+      "pass_total": false,
+      "pass_share": false
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "caliber": "five_class_v1",
+  "caliber_note": "插混不含增程、增程独立；五类互斥；拆分前后不可直接比较",
+  "data_source": "public.forecast_province_powertrain_monthly（3.146 vectordb）",
+  "window": [
+    "2022-01",
+    "2026-10"
+  ],
+  "months": 58,
+  "cells": 155,
+  "cells_main": 151,
+  "origins": [
+    "2023-01",
+    "2025-10"
+  ],
+  "origin_count": 34,
+  "route": {
+    "ice": "share 全部",
+    "bev": "abs 全部",
+    "hev": "abs 全部",
+    "phev": "share h<=6 / abs h=12",
+    "erev": "share h<=6 / abs h=12"
+  },
+  "window_rule": {
+    "default": 58,
+    "short": 24,
+    "short_applies": "ice@h12 与小省@h12",
+    "small_province_threshold": 0.02,
+    "small_province_rule": "起点近 12 月四类合计占全国 <2%；此处列过半起点为小省的省",
+    "small_provinces": [
+      "内蒙古",
+      "吉林",
+      "天津",
+      "宁夏",
+      "新疆",
+      "海南",
+      "甘肃",
+      "西藏",
+      "重庆",
+      "青海",
+      "黑龙江"
+    ]
+  },
+  "anchor": "回测沿用 T008 季节 naive（nat[j-12]、T[j-12]）；生产用全国 M2 预测",
+  "criteria": {
+    "source": "沿用 h=12 一档",
+    "min_sample": 6,
+    "min_monthly": 300,
+    "wape_limit": 50.0
+  },
+  "totals": {
+    "cells": 151,
+    "usable_annual": 149,
+    "usable_month_h12": 144,
+    "mean_wape_annual": 22.43,
+    "mean_wape_month_h12": 31.9,
+    "mean_delta_pp": -9.47,
+    "worsened_gt5pp": 4,
+    "improved_gt5pp": 106
+  },
+  "by_powertrain": {
+    "传统燃料": {
+      "cells": 31,
+      "usable_annual": 31,
+      "usable_month_h12": 31,
+      "mean_wape_annual": 9.19,
+      "mean_wape_month_h12": 23.77,
+      "mean_delta_pp": -14.59,
+      "worsened_gt5pp": 0,
+      "improved_gt5pp": 31
+    },
+    "纯电": {
+      "cells": 30,
+      "usable_annual": 29,
+      "usable_month_h12": 29,
+      "mean_wape_annual": 19.96,
+      "mean_wape_month_h12": 24.96,
+      "mean_delta_pp": -5.01,
+      "worsened_gt5pp": 2,
+      "improved_gt5pp": 13
+    },
+    "插混(不含增程)": {
+      "cells": 31,
+      "usable_annual": 30,
+      "usable_month_h12": 25,
+      "mean_wape_annual": 32.02,
+      "mean_wape_month_h12": 47.0,
+      "mean_delta_pp": -14.97,
+      "worsened_gt5pp": 0,
+      "improved_gt5pp": 29
+    },
+    "油电混动": {
+      "cells": 29,
+      "usable_annual": 29,
+      "usable_month_h12": 29,
+      "mean_wape_annual": 14.73,
+      "mean_wape_month_h12": 27.0,
+      "mean_delta_pp": -12.27,
+      "worsened_gt5pp": 0,
+      "improved_gt5pp": 28
+    },
+    "增程": {
+      "cells": 30,
+      "usable_annual": 30,
+      "usable_month_h12": 30,
+      "mean_wape_annual": 36.1,
+      "mean_wape_month_h12": 36.35,
+      "mean_delta_pp": -0.25,
+      "worsened_gt5pp": 2,
+      "improved_gt5pp": 5
+    }
+  },
+  "sample_short_cells": [
+    {
+      "powertrain": "纯电",
+      "province": "西藏",
+      "avg_monthly_24m": 153.7
+    },
+    {
+      "powertrain": "油电混动",
+      "province": "西藏",
+      "avg_monthly_24m": 136.7
+    },
+    {
+      "powertrain": "油电混动",
+      "province": "青海",
+      "avg_monthly_24m": 256.1
+    },
+    {
+      "powertrain": "增程",
+      "province": "西藏",
+      "avg_monthly_24m": 128.3
+    }
+  ]
+}

@@ -27,8 +27,8 @@ OUT = TASK_DIR / "outputs"
 TABLE = "public.forecast_province_powertrain_monthly"
 
 CATS = ["ice", "bev", "phev", "hev", "erev"]
-LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(含增程)",
-         "hev": "常规混动", "erev": "增程(插混子集)"}
+LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(不含增程)",
+         "hev": "油电混动", "erev": "增程"}
 HORIZONS = [1, 3, 6, 12]
 MIN_SAMPLE = {1: 12, 3: 12, 6: 8, 12: 6}
 MIN_MONTHLY = 300
@@ -73,7 +73,14 @@ def load_frame(conn):
     erev = df[df["is_erev"] == "是"].copy()
     erev["pt"] = "erev"
     allrows = pd.concat([base, erev], ignore_index=True)
-    return allrows.groupby(["ym", "province", "pt"], as_index=False)["qty"].sum()
+    out = allrows.groupby(["ym", "province", "pt"], as_index=False)["qty"].sum()
+    # 五类互斥：插混扣除增程
+    erev_qty = (out[out["pt"] == "erev"][["ym", "province", "qty"]]
+                .rename(columns={"qty": "erev_qty"}))
+    out = out.merge(erev_qty, on=["ym", "province"], how="left")
+    mask = out["pt"] == "phev"
+    out.loc[mask, "qty"] = out.loc[mask, "qty"] - out.loc[mask, "erev_qty"].fillna(0)
+    return out.drop(columns=["erev_qty"])
 
 
 def main():
@@ -139,14 +146,14 @@ def main():
                + [f"wape_sn_h{h}" for h in HORIZONS]
                + [f"usable_h{h}" for h in HORIZONS]
                + ["usable_short", "usable_year", "reason"])
-    with (OUT / "scorecard_v2.csv").open("w", encoding="utf-8-sig", newline="") as handle:
+    with (OUT / "scorecard_v2_five_class.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
     summary = dict(
         data_source="%s（3.146 vectordb）" % TABLE,
-        caliber="分省明细 2022-01~2026-10，58 个月；2022-2023 已与新文件对齐全国序列（差异 0）",
+        caliber="five_class_v1：插混不含增程、增程独立；五类互斥，合计=省总量；拆分前后不可直接比较",
         window=[months[0], months[-1]], months=len(months),
         cells=len(rows),
         criteria=dict(min_sample=MIN_SAMPLE, min_monthly=MIN_MONTHLY, wape_limit=WAPE_LIMIT),
@@ -218,33 +225,56 @@ def main():
     old_path = OUT / "scorecard_summary.json"
     old = json.loads(old_path.read_text(encoding="utf-8")) if old_path.exists() else None
     if old:
+        name_map = {"传统燃料": "传统燃料", "纯电": "纯电",
+                    "插混": "插混(不含增程)", "常规混动": "油电混动"}
         cmp = {}
-        for name in ["传统燃料", "纯电", "插混", "常规混动"]:
-            cmp[name] = dict(
+        for name, new_name in name_map.items():
+            cmp[new_name] = dict(
                 old_months=old["months"], new_months=len(months),
                 old_usable_short=old["by_powertrain"][name]["usable_short"],
-                new_usable_short=summary["by_powertrain"][
-                    {"插混": "插混(含增程)"}[name] if name == "插混" else name]["usable_short"],
+                new_usable_short=summary["by_powertrain"][new_name]["usable_short"],
                 old_wape12=old["by_powertrain"][name]["mean_wape"]["h12"],
-                new_wape12=summary["by_powertrain"][
-                    {"插混": "插混(含增程)"}[name] if name == "插混" else name]["mean_wape"]["h12"],
+                new_wape12=summary["by_powertrain"][new_name]["mean_wape"]["h12"],
                 old_wape1=old["by_powertrain"][name]["mean_wape"]["h1"],
-                new_wape1=summary["by_powertrain"][
-                    {"插混": "插混(含增程)"}[name] if name == "插混" else name]["mean_wape"]["h1"],
+                new_wape1=summary["by_powertrain"][new_name]["mean_wape"]["h1"],
             )
         summary["vs_old"] = cmp
-    summary["note_double_count"] = "「插混(含增程)」与「增程(插混子集)」有重叠，不能相加"
 
-    (OUT / "scorecard_v2_summary.json").write_text(
+    # 与拆分前的 58 个月四类记分卡对比（口径差异，不可直接比较）
+    prev_path = OUT / "scorecard_v2_summary.json"
+    if prev_path.exists():
+        prev = json.loads(prev_path.read_text(encoding="utf-8"))
+        prev_pt = prev.get("by_powertrain", {})
+        diff = {}
+        for old_name, new_name in (("插混(含增程)", "插混(不含增程)"),
+                                   ("增程(插混子集)", "增程")):
+            if old_name in prev_pt and new_name in summary["by_powertrain"]:
+                a, b = prev_pt[old_name], summary["by_powertrain"][new_name]
+                diff[new_name] = {
+                    "prev": old_name,
+                    "usable_short": [a["usable_short"], b["usable_short"]],
+                    "usable_year": [a["usable_year"], b["usable_year"]],
+                    "mean_wape": {h: [a["mean_wape"][h], b["mean_wape"][h]]
+                                  for h in a["mean_wape"]},
+                }
+        summary["vs_four_class_58m"] = {
+            "note": "上一版插混含增程、增程为子集且重叠；本版五类互斥。差异是口径变化，不可直接比较。",
+            "compare": diff,
+        }
+    summary["caliber_boundary"] = ("增程只覆盖源标注为『是』的国产行；进口未标注（空串 21,487 行）"
+                                   "按非增程处理，留在插混。")
+
+    (OUT / "scorecard_v2_five_class_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def pct(v):
         return "—" if v is None else f"{v:.1f}%"
 
-    lines = ["# 分省 × 动力实测记分卡 v2（58 个月，CHRONOS-008 T006）", "",
+    lines = ["# 分省 × 动力实测记分卡 v2（58 个月，五类口径 five_class_v1）", "",
              f"明细 {months[0]}~{months[-1]}（{len(months)} 个月），{len(provinces)} 省 × 5 类"
-             "（增程为插混子集，与插混有重叠，不可相加）。数据源：3.146 入库表。",
-             "误差为份额法 WAPE，只统计真实值>0 的点。判据与 v1 完全一致，未因结果调整。", ""]
+             "（插混不含增程、增程独立；五类合计=省总量）。数据源：3.146 入库表。",
+             "误差为份额法 WAPE，只统计真实值>0 的点。判据与 v1 完全一致，未因结果调整。",
+             "拆分前后口径不同，数字不可直接比较；不含燃料电池乘用车。", ""]
     for pt in CATS:
         cells = [c for c in rows if c["powertrain"] == pt]
         lines += [f"## {LABEL[pt]}（{pt}）", "",
@@ -298,19 +328,19 @@ def main():
             f"{old['传统燃料']['old_wape12']}% → {old['传统燃料']['new_wape12']}%。"
             "但改善主要来自样本结构：34 个月时 2026 年目标占 10/21（近一半），"
             "58 个月摊薄到 10/45（约两成）；不是模型本身变准了。h=1 仍有 3 格超阈值，属模型不适配。",
-            f"2. **插混 h=12 没有改善**：平均 WAPE12 "
-            f"{old['插混']['old_wape12']}% → {old['插混']['new_wape12']}%（差 "
-            f"{round(old['插混']['new_wape12'] - old['插混']['old_wape12'], 2)}pp）；"
-            f"h=1 从 {old['插混']['old_wape1']}% 升到 {old['插混']['new_wape1']}%，"
-            f"短期可用 {old['插混']['old_usable_short']}/31 → 0/31。"
+            f"2. **插混（不含增程）h=12**：平均 WAPE12 "
+            f"{old['插混(不含增程)']['old_wape12']}% → {old['插混(不含增程)']['new_wape12']}%（差 "
+            f"{round(old['插混(不含增程)']['new_wape12'] - old['插混(不含增程)']['old_wape12'], 2)}pp）；"
+            f"h=1 从 {old['插混(不含增程)']['old_wape1']}% 升到 {old['插混(不含增程)']['new_wape1']}%，"
+            f"短期可用 {old['插混(不含增程)']['old_usable_short']}/31 → "
+            f"{old['插混(不含增程)']['new_usable_short']}/31。"
             "原因是 2022-2024 插混高增长期进入评估窗口，"
-            "季节 naive × 份额法系统性低估增速，31 格全部模型不适配（样本不足 0 格）。",
-            f"3. **增程单独一类**：平均 WAPE h1 {bp['增程(插混子集)']['mean_wape']['h1']}%、"
-            f"h12 {bp['增程(插混子集)']['mean_wape']['h12']}%；短期可用 "
-            f"{bp['增程(插混子集)']['usable_short']}/31，h=12 可用 "
-            f"{bp['增程(插混子集)']['usable_h12']}/31。"
-            "h=12 计数高是因为 50% 阈值更宽，不代表更准；h=1 的 30 格失败里 29 格是模型不适配。"
-            "规模不是问题（广东月均 14,102 辆、浙江 8,015 辆），误差来自增程的高增速，与插混同源。",
+            "季节 naive × 份额法系统性低估增速，多数格模型不适配。",
+            f"3. **增程单独一类（互斥）**：平均 WAPE h1 {bp['增程']['mean_wape']['h1']}%、"
+            f"h12 {bp['增程']['mean_wape']['h12']}%；短期可用 "
+            f"{bp['增程']['usable_short']}/31，h=12 可用 "
+            f"{bp['增程']['usable_h12']}/31。"
+            "h=12 计数高是因为 50% 阈值更宽，不代表更准。",
         ]
     lines += [f"4. **数据长度 vs 模型选择**：58 个月下有效样本 h1=45、h12=34，所有格子的有效样本都高于门槛；"
               f"h=1 未达标的 {sum(a['h1']['fail'] for a in summary['attribution_by_h'].values())} 格中，"
@@ -321,7 +351,7 @@ def main():
               "**限制仍在模型，不在数据长度**：加长历史把高增长期一起带进评估，反而暴露了"
               "季节 naive/份额法对结构变化的适应不足。",
               "- 增程为插混子集，判定只对其自身序列有效，不能与插混合并解释。", ""]
-    (OUT / "scorecard_v2.md").write_text("\n".join(lines), encoding="utf-8")
+    (OUT / "scorecard_v2_five_class.md").write_text("\n".join(lines), encoding="utf-8")
 
     print(json.dumps(summary["totals"], ensure_ascii=False))
     print(json.dumps(summary["by_powertrain"], ensure_ascii=False, indent=1))

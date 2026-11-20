@@ -36,9 +36,11 @@ OUT = TASK_DIR / "outputs"
 TABLE = "public.forecast_province_powertrain_monthly"
 
 CATS = ["ice", "bev", "phev", "hev", "erev"]
-OVERLAP = ["ice", "bev", "phev", "hev"]  # 与「四类合计」口径一致，份额和为 1
-LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(含增程)",
-         "hev": "常规混动", "erev": "增程(插混子集)"}
+# 五类互斥（phev 不含增程），合计 = 省总量，份额和为 1。
+# 口径 five_class_v1；拆分前后数字不可直接比较。
+OVERLAP = CATS
+LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(不含增程)",
+         "hev": "油电混动", "erev": "增程"}
 HORIZONS = [1, 3, 6, 12]
 MIN_SAMPLE = {1: 12, 3: 12, 6: 8, 12: 6}
 MIN_MONTHLY = 300
@@ -70,6 +72,7 @@ def connect():
 
 
 def load_frame(conn):
+    """五类互斥取数（five_class_v1）：phev = 原 phev 总量 − is_erev='是' 的增程。"""
     sql = """
       select to_char(ym,'YYYY-MM') as ym, province,
              powertrain_code as pt, is_erev, sum(quantity)::bigint as qty
@@ -80,7 +83,14 @@ def load_frame(conn):
     erev = df[df["is_erev"] == "是"].copy()
     erev["pt"] = "erev"
     allrows = pd.concat([base, erev], ignore_index=True)
-    return allrows.groupby(["ym", "province", "pt"], as_index=False)["qty"].sum()
+    out = allrows.groupby(["ym", "province", "pt"], as_index=False)["qty"].sum()
+    # 从插混中扣除增程，五类互斥
+    erev_qty = (out[out["pt"] == "erev"][["ym", "province", "qty"]]
+                .rename(columns={"qty": "erev_qty"}))
+    out = out.merge(erev_qty, on=["ym", "province"], how="left")
+    mask = out["pt"] == "phev"
+    out.loc[mask, "qty"] = out.loc[mask, "qty"] - out.loc[mask, "erev_qty"].fillna(0)
+    return out.drop(columns=["erev_qty"])
 
 
 # ---------- 两段线性断点检测（累计和 O(1) 求段内 SSE） ----------

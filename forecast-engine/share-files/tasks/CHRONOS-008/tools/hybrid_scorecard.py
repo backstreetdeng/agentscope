@@ -69,7 +69,6 @@ def main():
                 if den <= 0:
                     continue
                 norm = {p: raws[p] / den for p in OVERLAP}
-                norm["erev"] = raws["erev"]
                 for pt in CATS:
                     actual = wide[pt][prov][j]
                     if actual <= 0:
@@ -175,12 +174,14 @@ def main():
                + [f"usable_{k}_h{h}" for k in ("abs", "share", "hy") for h in HORIZONS]
                + [f"usable_short_{k}" for k in ("abs", "share", "hy")]
                + [f"usable_year_{k}" for k in ("abs", "share", "hy")])
-    with (OUT / "hybrid_scorecard.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+    with (OUT / "hybrid_scorecard_five_class.csv").open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(cells)
 
     summary = dict(
+        caliber="five_class_v1",
+        caliber_note="插混不含增程、增程独立；五类合计=省总量；拆分前后不可直接比较",
         data_source="public.forecast_province_powertrain_monthly（3.146 vectordb）",
         window=[months[0], months[-1]], months=n, cells=len(cells),
         cells_main=len(main_cells),
@@ -193,13 +194,14 @@ def main():
         recommended_total=rec_total,
         annual_note="年度（12 个月加总）需要先定年度口径（CHRONOS-006），本表只覆盖 h=1..12",
     )
-    (OUT / "hybrid_summary.json").write_text(
+    (OUT / "hybrid_summary_five_class.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    L = ["# 分周期组合记分卡（CHRONOS-008 T008）", "",
-         f"数据 {months[0]}~{months[-1]}（{n} 个月），{len(provinces)} 省 × 5 类；"
-         "协议、滚动起点、判据与 T007 完全一致；近 24 月月均 <300 的格单列。", "",
-         "## 三种口径总体（151 格）", "",
+    L = ["# 分周期组合记分卡（CHRONOS-008 T008，五类口径 five_class_v1）", "",
+         f"数据 {months[0]}~{months[-1]}（{n} 个月），{len(provinces)} 省 × 5 类（插混不含增程、增程独立）。"
+         "协议、滚动起点、判据与 T007 完全一致；近 24 月月均 <300 的格单列。"
+         "拆分前后数字不可直接比较。", "",
+         f"## 三种口径总体（{len(main_cells)} 格）", "",
          "| 口径 | 短期可用 | 全年可用 | h1 | h3 | h6 | h12 | 平均 WAPE h1 | h3 | h6 | h12 |",
          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     name_map = {"abs": "绝对量(M0)", "share": "份额化(M1)", "hy": "组合(h≤3 份额 + h≥6 绝对)"}
@@ -236,11 +238,11 @@ def main():
                  f"h6 可用 {r['usable_h6']}，h12 可用 {r['usable_h12']}，"
                  f"平均 WAPE h1 {r['mean_wape']['h1']}% / h12 {r['mean_wape']['h12']}%。")
     L += ["", "## 结论", "",
-          f"- 统一混搭（h≤3 份额、h≥6 绝对）：短期可用 **{totals['hy']['usable_short']}/151**、"
-          f"全年可用 **{totals['hy']['usable_year']}/151**；对比单用绝对量 "
+          f"- 统一混搭（h≤3 份额、h≥6 绝对）：短期可用 **{totals['hy']['usable_short']}/{len(main_cells)}**、"
+          f"全年可用 **{totals['hy']['usable_year']}/{len(main_cells)}**；对比单用绝对量 "
           f"{totals['abs']['usable_short']}/{totals['abs']['usable_year']}、单用份额 "
           f"{totals['share']['usable_short']}/{totals['share']['usable_year']}。"
-          "混搭没有牺牲任何短视界可用性，却把长视界从份额的 103 拉回 148。",
+          "五类口径下插混与增程各自独立，不再有重叠相加。",
           f"- 按动力分别路由（上表）合计：短期可用 {rec_total['usable_short']}、"
           f"h1 {rec_total['usable_h1']}、h3 {rec_total['usable_h3']}、h6 {rec_total['usable_h6']}、"
           f"h12 {rec_total['usable_h12']}。",
@@ -249,7 +251,7 @@ def main():
           f"（绝对量 {totals['abs']['usable_h12']}），WAPE12 "
           f"{totals['share']['mean_wape']['h12']}% → {totals['hy']['mean_wape']['h12']}%。",
           "- 年度口径不在本表：需要先定 CHRONOS-006 的年度定义再评估。", ""]
-    (OUT / "hybrid_scorecard.md").write_text("\n".join(L), encoding="utf-8")
+    (OUT / "hybrid_scorecard_five_class.md").write_text("\n".join(L), encoding="utf-8")
 
     print(json.dumps({"totals": totals, "recommended": recommended}, ensure_ascii=False, indent=1))
 

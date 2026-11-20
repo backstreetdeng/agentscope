@@ -1,0 +1,759 @@
+{
+  "cells": 93,
+  "origins": 23,
+  "usable_chr_h1": 84,
+  "usable_lgb_h1": 79,
+  "both_h1": 79,
+  "wins_chr_h1": 38,
+  "mean_wape_chr_h1": 22.24,
+  "mean_wape_lgb_h1": 23.42,
+  "usable_chr_h3": 84,
+  "usable_lgb_h3": 67,
+  "both_h3": 67,
+  "wins_chr_h3": 34,
+  "mean_wape_chr_h3": 22.66,
+  "mean_wape_lgb_h3": 24.9,
+  "usable_chr_h6": 87,
+  "usable_lgb_h6": 83,
+  "both_h6": 82,
+  "wins_chr_h6": 57,
+  "mean_wape_chr_h6": 24.06,
+  "mean_wape_lgb_h6": 27.54,
+  "usable_chr_h12": 82,
+  "usable_lgb_h12": 68,
+  "both_h12": 67,
+  "wins_chr_h12": 44,
+  "mean_wape_chr_h12": 27.37,
+  "mean_wape_lgb_h12": 32.51,
+  "flips": 104,
+  "flip_cells": [
+    {
+      "province": "上海",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "上海",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "上海",
+      "powertrain": "bev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "上海",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "云南",
+      "powertrain": "ice",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "云南",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "内蒙古",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "内蒙古",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "内蒙古",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "北京",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "北京",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "ice",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "ice",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "吉林",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "四川",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "四川",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "四川",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "天津",
+      "powertrain": "ice",
+      "h": 1,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "天津",
+      "powertrain": "ice",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "天津",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "天津",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "天津",
+      "powertrain": "bev",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "天津",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "宁夏",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "安徽",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "安徽",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "安徽",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "安徽",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山东",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山东",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山西",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山西",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山西",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山西",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "山西",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "广东",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广东",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "广西",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "新疆",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "新疆",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "新疆",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "江苏",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江苏",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江苏",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江苏",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江西",
+      "powertrain": "ice",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "江西",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江西",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江西",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "江西",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "河北",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "河北",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "河北",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "河北",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "河南",
+      "powertrain": "ice",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "河南",
+      "powertrain": "ice",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "河南",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "河南",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "浙江",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "浙江",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "浙江",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "海南",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "海南",
+      "powertrain": "bev",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "海南",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "海南",
+      "powertrain": "hev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖北",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖北",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖北",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖北",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "湖南",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖南",
+      "powertrain": "bev",
+      "h": 6,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "湖南",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "甘肃",
+      "powertrain": "ice",
+      "h": 6,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "甘肃",
+      "powertrain": "ice",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "甘肃",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "甘肃",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "甘肃",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "福建",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "福建",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "西藏",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "西藏",
+      "powertrain": "bev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "西藏",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "贵州",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "贵州",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "贵州",
+      "powertrain": "hev",
+      "h": 1,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "贵州",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "辽宁",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "辽宁",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "重庆",
+      "powertrain": "bev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "重庆",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "陕西",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "陕西",
+      "powertrain": "bev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "陕西",
+      "powertrain": "hev",
+      "h": 3,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "青海",
+      "powertrain": "ice",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    },
+    {
+      "province": "黑龙江",
+      "powertrain": "bev",
+      "h": 1,
+      "from": "chronos",
+      "to": "lightgbm"
+    },
+    {
+      "province": "黑龙江",
+      "powertrain": "hev",
+      "h": 12,
+      "from": "lightgbm",
+      "to": "chronos"
+    }
+  ]
+}

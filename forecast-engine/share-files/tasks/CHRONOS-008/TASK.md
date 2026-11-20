@@ -209,3 +209,32 @@
 - 验证（显式 0）：三情景 CSV 的 SHA256 与改动前关闭态基线逐字节一致（`base=9DD0E8A4…5813`），且不生成 meta；默认开启时 base 为 `3B15046E…F917`，确认两版确实不同。
 - 影响：默认开启后月度批处理的分省动力结构会变为路由版（T012 口径下 12 个月合计插混/燃油量级变化），但总量与省总量恒等不变；需要旧数字时显式设 0 重跑。
 - 未做（等用户单独确认）：增程独立序列接线、h=12 不达标格的界面标注。
+
+
+## T015 分省层抽样对照：Chronos-2 vs LightGBM(M2)（2026-11-19，只出数字）
+
+- 目的：分省层到底该用 Chronos-2 还是 LightGBM。不接生产、不改路由、不写库。
+- 选省（事前规则）：近 24 月四类合计取大/中/小，五类近 24 月月均均 >=300 辆，且必须含上海（T012 插混 h12 97.59% 那格）。最终：广东 4.81M、山东 3.48M（大）；上海 1.18M、陕西 1.23M（中）；宁夏 0.26M（小）。
+- 协议（两模型一致）：58 个月（2022-01~2026-10），起点 i=35..56（>=36 个月上下文），h=1/3/6/12；WAPE=Σ|err|/Σact（仅 actual>0）；判据沿用 T007：样本 12/12/8/6、月均 300、WAPE 30/30/40/50%。
+- Chronos-2：零样本；每个（省,动力）一条序列独立预测，cross_learning=False、无协变量、无跨序列/跨省共享；上下文=起点前全部可用（36~57 点），不截断不补零；绝对量。
+- LightGBM：分省层生产实际是份额/绝对量路由、没有 LightGBM，本次按 M2 结构重建（每省 6 列面板 total/ice/bev/phev/hev/erev，滞后 1/2/3/6/12+roll3/roll12+日历，alpha=0.5、250 树，起点前全部可用 <=58 月，递归 12 步）；省内部跨动力共享滞后特征。两者都用绝对量，不可与份额法混比。
+- 结果（25 格）：h1/h3/h6 Chronos 均 13/25 胜，平均 WAPE 16.3/20.4/24.2 vs LGB 17.7/22.2/25.2；h12 12/25 胜、34.9% vs 32.4% 反输。短期可用格 25/25 vs 20/25（LGB 差的 5 格全是传统燃料 h3）；h12 可用 17 vs 20。
+- 分动力：传统燃料 Chronos 全视界 5/5 全胜（h1 16.1 vs 23.2、h3 20.4 vs 32.4、h6 30.0 vs 41.0、h12 43.4 vs 59.5）；纯电 h1~h6 微优（低 0.7~1.3pp）、h12 反输（22.0 vs 19.0）；插混只在 h1 胜 3/5，h6/h12 0/5（34.1 vs 24.9、59.5 vs 38.6）；增程 h3 起 1/5、h6/h12 基本输；常规混动 h6 5/5 胜、h12 仍优。
+- 分省：短期五省 Chronos 均 5/5 可用、LGB 4/5；h12 只有上海 Chronos 更低（20.9 vs 25.4），其余四省 LGB 更低。规模不改变结论方向。
+- 已知代价：四类独立预测，加总 != 省总量；平均偏差 Chronos h1/h3/h6/h12 = 13.5/15.6/21.1/33.1%，LGB = 15.8/18.8/22.8/31.3%。
+- 口径说明：插混按库内现状=含增程（拆分任务未执行），增程为其子集，两者不可相加。
+- 结论：局部赢。Chronos 在传统燃料全视界、纯电短视界、常规混动 h6+ 更好；插混/增程 h>=3 系统性输给 M2 LightGBM。若要混合，最直接的分工是按动力路由（燃油→Chronos，插混/增程→LGB），而不是按省。
+- 产物：	ools/province_chronos_vs_lgbm.py、outputs/chronos_vs_lgbm.md、chronos_vs_lgbm_cells.csv、chronos_vs_lgbm_by_powertrain.csv、chronos_vs_lgbm_by_province.csv、chronos_vs_lgbm_summary.json。T001~T014 产物未改动。
+
+## T016 五类拆分落地与五类口径重跑（2026-11-19）
+
+- 口径：五大类互斥——ice / bev / phev(不含增程) / hev / erev。增程=`is_erev='是'`；插混=原 phev 总量−增程；`is_erev='否'` 与空串留在插混（空串 21,487 行全为进口，按「未标注增程」处理）。五类合计=省总量；不含燃料电池乘用车（本数据集 0 行）。
+- 拆分落库（不建表、不改 schema）：新模块 `province/five_class.py` 作为唯一取数入口；生产读本地物化序列 `data/province_monthly_five_class.csv`（由源工作簿生成，31 省×58 月×5 类=1798 行），评估读库内明细的 `is_erev`。物化恒等式：五类合计 vs 省总量 `max|diff|=0`（1798 格全等）；插混+增程 vs 原插混 `max|diff|=0`；本地序列与库内五类逐格最大差=0。
+- 西藏增程：58 个月均值 79.8、近 24 月 128.3，均低于 300 判据 → 标样本不足/参考值，独立输出、不合并回插混。
+- 路由接线：`routing-v2-five-class`。ice 全份额、bev/hev 全绝对、phev h≤6 份额 h=12 绝对、**erev h≤6 份额 h=12 绝对**（五类口径重跑后由原 h≤3 改为 h≤6）。默认开关仍开启；显式 `0/false/off/no` 回退旧四类路径（回退代码未改）。旧 `routing-v1` 产物归档到 `outputs/archive/routing-v1/`，不覆盖。
+- 五类重跑：记分卡 `scorecard_v2_five_class`（155 格）；路由切换点 `hybrid_scorecard_five_class`（插混 cut6：短期 21/31、h6 25、h12 29；增程 cut6：短期 19/30、h6 26、h12 30）；年度 `annual_routing_five_class`：**149/151**（燃油 31、纯电 29、插混 30、油电混动 29、增程 30），年度 WAPE 22.43% vs 逐月 h12 31.90%。
+- 插混变化（对旧四类 58 月）：均值 WAPE h1 36.42%→37.24%、h12 37.30%→40.14%；年度可用 31→30。插混+增程两段合计与旧插混仍逐格相等。
+- 五省 Chronos-2 vs LightGBM（五类，h=1/3/6/12、同省同格、绝对量）：ice Chronos 5/5 全胜；bev h1/h3/h6 微优、h12 反输；phev(不含增程) h1/h3 2/5、h6/h12 0/5；hev h1 0/5 但 h3/h6/h12 为 4/5、5/5、3/5；erev 2/1/1/2（各视界均值均略输 LGB，h12 可用 3/5 vs 5/5）。短期可用 23/25 vs 21/25；h12 可用 17/25 vs 19/25。
+- 新旧口径差异（插混，20 格）：多数 WAPE 上升，最大 +10.4pp（山东 h12 70.7%→81.1%）；胜负翻转 2 格，均在宁夏（h1 chronos→lightgbm、h3 lightgbm→chronos）。增程序列新旧数值相同（旧口径为插混子集）。
+- 结论：五类下路由结论未变；分省层仍是 Chronos 局部赢（燃油全胜、纯电短视界），插混/增程 h≥6 仍输给 LightGBM。**拆分前后数字不可直接比较**。
+- 产物：`province/five_class.py`、`data/province_monthly_five_class.csv`、`province/routing.py`、`run_province.py`；`outputs/scorecard_v2_five_class.*`、`hybrid_scorecard_five_class.*`、`annual_routing_five_class.*`、`chronos_vs_lgbm_five_class.*`（含 `_vs_old.csv`）。T001~T015 产物全部保留。

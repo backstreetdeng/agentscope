@@ -1,0 +1,6 @@
+﻿powertrain,cells,usable_chr_h1,usable_lgb_h1,wins_chr_h1,mean_wape_chr_h1,mean_wape_lgb_h1,usable_chr_h3,usable_lgb_h3,wins_chr_h3,mean_wape_chr_h3,mean_wape_lgb_h3,usable_chr_h6,usable_lgb_h6,wins_chr_h6,mean_wape_chr_h6,mean_wape_lgb_h6,usable_chr_h12,usable_lgb_h12,wins_chr_h12,mean_wape_chr_h12,mean_wape_lgb_h12,usable_short_chr,usable_short_lgb
+bev,31,30,30,24,17.28,19.01,29,28,20,20.23,22.04,29,30,21,21.63,23.92,30,30,17,20.86,21.19,29,28
+erev,31,29,30,7,21.61,19.53,20,25,8,28.5,24.77,29,29,6,30.99,26.09,16,25,8,46.6,36.74,20,25
+hev,31,29,29,14,15.67,15.77,29,29,26,15.13,17.2,29,29,24,17.45,19.64,29,28,17,18.19,18.97,29,29
+ice,31,30,28,30,17.39,23.52,27,14,31,21.67,30.19,26,22,28,30.65,38.4,15,10,26,47.66,57.59,27,14
+phev,31,28,29,13,21.97,20.8,15,24,6,30.87,26.35,12,26,4,42.94,31.44,9,18,1,70.08,45.76,15,24
