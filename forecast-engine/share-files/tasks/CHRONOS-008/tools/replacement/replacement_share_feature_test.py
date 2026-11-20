@@ -23,6 +23,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -33,12 +34,13 @@ import psycopg2
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-TASK_DIR = Path(__file__).resolve().parents[1]
+TASK_DIR = Path(__file__).resolve().parents[2]
 ROOT = TASK_DIR.parents[3]
-OUT = TASK_DIR / "outputs"
+OUT = TASK_DIR / "outputs" / "replacement"
 TABLE = "public.forecast_province_powertrain_monthly"
-FLOW_CSV = (r"C:\Users\legio\WorkBuddy\2026-11-19-11-07-28\catarc-sales"
-            r"\增换购_5年全量_2022-01至2026-10.csv")
+FLOW_CSV = os.environ.get("REPLACEMENT_CSV") or (
+    r"C:\Users\legio\WorkBuddy\2026-11-19-11-07-28\catarc-sales"
+    r"\增换购_5年全量_2022-01至2026-10.csv")
 
 PROVINCES = ["广东", "山东", "上海", "陕西", "宁夏"]
 CATS = ["ice", "bev", "phev", "hev"]  # phev 含增程
@@ -98,8 +100,21 @@ def build_panels(raw, months, provinces):
     return panels
 
 
-def load_shares(months, retail_by_prov, nat_retail):
-    fl = pd.read_csv(FLOW_CSV, encoding="utf-8-sig", dtype=str)
+def load_offline(path):
+    """无库复现：从 province_monthly_five_class.csv 还原 (ym, province, pt, qty) 长表。"""
+    d = pd.read_csv(path)
+    d["ym"] = d["ym"].astype(str)
+    parts = []
+    for pt, col in (("ice", "ice"), ("bev", "bev"),
+                    ("phev", "phev_incl_erev"), ("hev", "hev")):
+        t = d[["ym", "province"]].copy()
+        t["pt"], t["qty"] = pt, d[col].astype(float)
+        parts.append(t)
+    return pd.concat(parts, ignore_index=True)
+
+
+def load_shares(months, retail_by_prov, nat_retail, path=None):
+    fl = pd.read_csv(path or FLOW_CSV, encoding="utf-8-sig", dtype=str)
     fl = fl[fl["增换购年月"].astype(str).str.match(r"^\d{4}-\d{2}$")].copy()
     fl["数量"] = pd.to_numeric(fl["数量"])
     new = fl[fl["后车新车二手车"] == "新车"].copy()
@@ -224,10 +239,22 @@ def wape(pred, act):
 
 
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    conn = connect()
-    raw = load_retail(conn)
-    conn.close()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--flow-csv", default=FLOW_CSV, help="增换购 D 档全量 CSV")
+    ap.add_argument("--out-dir", default=str(OUT))
+    ap.add_argument("--offline-csv", default=None,
+                    help="用本地分省五类 CSV 代替数据库（断网复现）")
+    ap.add_argument("--targets", default="", help="逗号分隔目标，如 全国,陕西；空=全部")
+    args = ap.parse_args()
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    if args.offline_csv:
+        raw = load_offline(args.offline_csv)
+    else:
+        conn = connect()
+        raw = load_retail(conn)
+        conn.close()
 
     months = sorted(raw["ym"].unique())
     n = len(months)
@@ -245,10 +272,13 @@ def main():
     nat_panel["phev"] = nat["phev"].astype(float)
     nat_panel["hev"] = nat["hev"].astype(float)
     panels = {"全国": nat_panel[COLS], **panels}
+    if args.targets:
+        want = [t.strip() for t in args.targets.split(",") if t.strip()]
+        panels = {k: v for k, v in panels.items() if k in want}
 
     nat_retail = nat["total"].astype(float).to_dict()
     retail_lookup = {(m, p): float(v) for (m, p), v in prov_retail.items()}
-    feat_a, feat_b, meta = load_shares(months, retail_lookup, nat_retail)
+    feat_a, feat_b, meta = load_shares(months, retail_lookup, nat_retail, args.flow_csv)
     feats = {"A_back": feat_a, "B_corrected": feat_b}
 
     origins = list(range(ORIGIN_START, n))
@@ -310,7 +340,7 @@ def main():
                          rec["share_mae_share"], rec["delta_share"]), flush=True)
 
     df = pd.DataFrame(cells)
-    df.to_csv(OUT / "replacement_share_feature_cells.csv", index=False,
+    df.to_csv(out / "replacement_share_feature_cells.csv", index=False,
               encoding="utf-8-sig")
     summary = {
         "protocol": {
@@ -345,7 +375,7 @@ def main():
         "improved_cells": int((df["delta_wape"] < 0).sum()),
     }
     summary["cells"] = cells
-    (OUT / "replacement_share_feature_summary.json").write_text(
+    (out / "replacement_share_feature_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary["overall"], ensure_ascii=False))
     print(json.dumps(summary["by_scheme"], ensure_ascii=False))

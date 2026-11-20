@@ -13,9 +13,17 @@
   - 流出总量（前省=p）
 
 判据：总量 WAPE 改善 >=1pp 且三个窗口同向；或分动力份额误差改善 >=3pp。
+
+用法（参数均可配置，不再依赖固定绝对路径）：
+    set REPLACEMENT_CSV=D:\path\to\增换购_5年全量.csv
+    python replacement_flow_feature_test.py                     # 读库 + 默认数据文件
+    python replacement_flow_feature_test.py --flow-csv X.csv --out-dir out
+    python replacement_flow_feature_test.py --offline-csv province_monthly_five_class.csv \
+        --targets 全国,陕西                                     # 无库离线复现（抽样）
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -26,12 +34,14 @@ import psycopg2
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-TASK_DIR = Path(__file__).resolve().parents[1]
+TASK_DIR = Path(__file__).resolve().parents[2]
 ROOT = TASK_DIR.parents[3]
-OUT = TASK_DIR / "outputs"
+OUT = TASK_DIR / "outputs" / "replacement"
 TABLE = "public.forecast_province_powertrain_monthly"
-FLOW_CSV = (r"C:\Users\legio\WorkBuddy\2026-11-19-11-07-28\catarc-sales"
-            r"\增换购_5年全量_2022-01至2026-10.csv")
+FLOW_CSV = os.environ.get("REPLACEMENT_CSV") or (
+    r"C:\Users\legio\WorkBuddy\2026-11-19-11-07-28\catarc-sales"
+    r"\增换购_5年全量_2022-01至2026-10.csv")
+PANEL_CSV = ROOT / "forecast-engine" / "data" / "province_monthly_five_class.csv"
 
 PROVINCES = ["广东", "山东", "上海", "陕西", "宁夏"]
 CATS = ["ice", "bev", "phev", "hev"]  # phev 含增程（四类口径）
@@ -74,6 +84,22 @@ def load_retail(conn):
     return out
 
 
+def load_offline(path):
+    """无库复现：从 province_monthly_five_class.csv 还原 (ym, province, pt, qty) 长表。
+
+    phev 列即「插混含增程」，与库表四类口径一致（erev 不单列）。
+    """
+    d = pd.read_csv(path)
+    d["ym"] = d["ym"].astype(str)
+    parts = []
+    for pt, col in (("ice", "ice"), ("bev", "bev"),
+                    ("phev", "phev_incl_erev"), ("hev", "hev")):
+        t = d[["ym", "province"]].copy()
+        t["pt"], t["qty"] = pt, d[col].astype(float)
+        parts.append(t)
+    return pd.concat(parts, ignore_index=True)
+
+
 def build_panels(raw, months, provinces):
     panels = {}
     for prov in provinces:
@@ -92,8 +118,8 @@ def build_panels(raw, months, provinces):
     return panels
 
 
-def load_flow(months):
-    fl = pd.read_csv(FLOW_CSV, encoding="utf-8-sig")
+def load_flow(months, path=None):
+    fl = pd.read_csv(path or FLOW_CSV, encoding="utf-8-sig")
     fl = fl[fl["增换购年月"].astype(str).str.match(r"^\d{4}-\d{2}$")].copy()
     raw_rows = len(fl)
     fl = fl[fl["前车新能源类型"].isin(PT_MAP) & fl["后车新能源类型"].isin(PT_MAP)].copy()
@@ -215,17 +241,29 @@ def wape(pred, act):
 
 
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    conn = connect()
-    raw = load_retail(conn)
-    conn.close()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--flow-csv", default=FLOW_CSV, help="增换购 D 档全量 CSV")
+    ap.add_argument("--out-dir", default=str(OUT))
+    ap.add_argument("--offline-csv", default=None,
+                    help="用本地分省五类 CSV 代替数据库（断网复现）")
+    ap.add_argument("--targets", default="", help="逗号分隔目标，如 全国,陕西；空=全部")
+    args = ap.parse_args()
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    if args.offline_csv:
+        raw = load_offline(args.offline_csv)
+    else:
+        conn = connect()
+        raw = load_retail(conn)
+        conn.close()
 
     months = sorted(raw["ym"].unique())
     n = len(months)
     assert months[0] == "2022-01" and months[-1] == "2026-10", months
 
     panels = build_panels(raw, months, PROVINCES)
-    flow, flow_meta = load_flow(months)
+    flow, flow_meta = load_flow(months, args.flow_csv)
 
     # 全国：用 retail_monthly.csv 的 total
     nat = pd.read_csv(ROOT / "forecast-engine" / "data" / "retail_monthly.csv")
@@ -238,6 +276,9 @@ def main():
     nat_panel["phev"] = nat["phev"].astype(float)
     nat_panel["hev"] = nat["hev"].astype(float)
     panels = {"全国": nat_panel[COLS], **panels}
+    if args.targets:
+        want = [t.strip() for t in args.targets.split(",") if t.strip()]
+        panels = {k: v for k, v in panels.items() if k in want}
 
     # 起点与窗口
     origins = list(range(ORIGIN_START, n))
@@ -297,7 +338,7 @@ def main():
                   flush=True)
 
     df = pd.DataFrame(cells)
-    df.to_csv(OUT / "replacement_flow_feature_cells.csv", index=False,
+    df.to_csv(out / "replacement_flow_feature_cells.csv", index=False,
               encoding="utf-8-sig")
     summary = {
         "protocol": {
@@ -319,7 +360,7 @@ def main():
             "improved_cells": int((df["delta_wape"] < 0).sum()),
             "total_cells": len(df)},
     }
-    (OUT / "replacement_flow_feature_summary.json").write_text(
+    (out / "replacement_flow_feature_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary["overall"], ensure_ascii=False))
 
