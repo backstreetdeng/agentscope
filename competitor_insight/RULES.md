@@ -165,6 +165,7 @@ TASK.md 第一个代码块必须是状态块，字段如下（`check_board.py` �
 - 检查器统一输出 `status: success|partial|failed` 与「应查 / 实查 / 命中」计数；`partial` 必须单列未覆盖原因，不得把"未覆盖"显示成 0 条。
 - 需要冻结文件时先运行 `../Scripts/python.exe -B competitor_insight/check_board.py --freeze BCI-NNN`；基线写在 `tasks/BCI-NNN/frozen.sha256`。
 - 文件落点、备份与清理继续按根 AGENTS.md 与 [docs/directory-hygiene.md](../docs/directory-hygiene.md)；`competitor_insight` 已在 [docs/root-files.json](../docs/root-files.json) 登记为正式根目录。
+- **没试过不许说不行、没检索不许说没有、缺权限先要授权**：模型/方案在目标维度未实际跑过前只标「未验证」或先跑最小验证；缺数据先检索、采集、回溯再谈缺口；权限不足出授权语句找用户要，不得降级到有权限的 schema 建表。细则见根 [AGENTS.md](../AGENTS.md) 「硬性守则」。
 
 ## 13. 浏览器自动化（2026-11-09 用户要求）
 
