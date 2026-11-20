@@ -1,0 +1,129 @@
+{
+  "version": "2026-11-19",
+  "note": "政策采集来源白名单。enabled=false 的条目必须写 reason，采集端不得静默忽略。",
+  "gov_search_pool": {
+    "endpoint": "https://sousuo.www.gov.cn/search-gov/data",
+    "channel": "zhengcelibrary_bm",
+    "searchfield": "title",
+    "sort": "pubtime",
+    "page_size": 100,
+    "max_pages": 10,
+    "keywords": ["汽车", "乘用车", "新能源汽车", "购置税", "车船税", "以旧换新", "双积分", "充电", "限购", "排放标准"]
+  },
+  "issuer_whitelist": [
+    {"id": "l1_miit", "name": "工业和信息化部", "match": ["工业和信息化部", "工信部"]},
+    {"id": "l1_mof", "name": "财政部", "match": ["财政部"]},
+    {"id": "l1_tax", "name": "税务总局", "match": ["税务总局"]},
+    {"id": "l1_ndrc", "name": "国家发展改革委", "match": ["发展改革委", "发改委"]},
+    {"id": "l1_mofcom", "name": "商务部", "match": ["商务部"]},
+    {"id": "l1_nea", "name": "国家能源局", "match": ["能源局"]},
+    {"id": "l1_statecouncil", "name": "国务院及办公厅", "match": ["国务院"]}
+  ],
+  "sources": [
+    {
+      "id": "l1_gov_bm",
+      "tier": "L1",
+      "name": "国家部委政策文件（中国政府网部门文件检索）",
+      "type": "gov_search",
+      "enabled": true,
+      "geo_level": "national"
+    },
+    {
+      "id": "l2_beijing",
+      "tier": "L2",
+      "name": "北京市政务公开·政策法规",
+      "type": "html_list",
+      "enabled": true,
+      "geo_level": "province",
+      "geo_codes": ["110000"],
+      "issuer": "北京市人民政府及市属部门",
+      "list_url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/"
+    },
+    {
+      "id": "l2_shanghai",
+      "tier": "L2",
+      "name": "上海市政务公开·政府文件",
+      "type": "html_list",
+      "enabled": true,
+      "geo_level": "province",
+      "geo_codes": ["310000"],
+      "issuer": "上海市人民政府及市属部门",
+      "list_url": "https://www.shanghai.gov.cn/nw12344/"
+    },
+    {
+      "id": "l2_guangdong",
+      "tier": "L2",
+      "name": "广东省政务公开·省政府文件",
+      "type": "html_list",
+      "enabled": true,
+      "geo_level": "province",
+      "geo_codes": ["440000"],
+      "issuer": "广东省人民政府及省属部门",
+      "list_url": "https://www.gd.gov.cn/zwgk/wjk/qbwj/"
+    },
+    {
+      "id": "l1_gov_gw",
+      "tier": "L1",
+      "name": "国务院文件检索",
+      "type": "gov_search",
+      "enabled": false,
+      "reason": "实测 2026-11-19：searchfield=title 与 timezd 组合对该频道无效（返回 0 或正文匹配噪声），无法按标题+日期稳定回溯；国务院涉车文件多由部门转发，暂由 l1_gov_bm 覆盖。"
+    },
+    {
+      "id": "l2_zhejiang",
+      "tier": "L2",
+      "name": "浙江省政务公开",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "实测 2026-11-19：列表页为 JS 渲染，静态 HTML 仅 1.7KB，无可解析条目，需浏览器渲染后再接。"
+    },
+    {
+      "id": "l2_jiangsu",
+      "tier": "L2",
+      "name": "江苏省政务公开",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "实测 2026-11-19：列表页返回 HTTP 403，当前网络与 UA 不可达。"
+    },
+    {
+      "id": "l2_sichuan",
+      "tier": "L2",
+      "name": "四川省政务公开",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "实测 2026-11-19：配置的规范性文件列表页返回 HTTP 404，栏目路径已变更。"
+    },
+    {
+      "id": "l3_caam",
+      "tier": "L3",
+      "name": "中国汽车工业协会",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "实测 2026-11-19：首页无发布日期字段，可解析日期仅出现在标题（成品油调价），栏目最新条目停在 2023-09，不能支撑周度增量。"
+    },
+    {
+      "id": "l3_cpca",
+      "tier": "L3",
+      "name": "乘用车市场信息联席会",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "实测 2026-11-19：站点返回 HTTP 403。"
+    },
+    {
+      "id": "l3_xinhua",
+      "tier": "L3",
+      "name": "新华社与主流财经媒体",
+      "type": "html_list",
+      "enabled": false,
+      "reason": "无稳定的政策原文栏目，多为转载与解读；按采集边界第 4 条（无官方原文的转述不采）暂不接入，留人工核验。"
+    },
+    {
+      "id": "l4_oem",
+      "tier": "L4",
+      "name": "车企官方渠道公告",
+      "type": "manual",
+      "enabled": false,
+      "reason": "各车企官网/App 无统一稳定列表，降价与权益公告多为图片或 JS 渲染；按人工台账登记，不自动抓取。"
+    }
+  ]
+}

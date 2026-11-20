@@ -4,12 +4,17 @@
 
 ## 1. 为什么换库
 
-- `external_data.policy_event`：账号 `user_insight_loader` 实测 `has_schema_privilege('external_data','USAGE'|'CREATE') = false`，既读不到也建不了；字段也不足以支撑评审。
+- 旧 `external_data.policy_event`（anysearch 来源，12 列、104 行）字段不足以支撑评审。
 - `policycrawlerdb` 非用户维护，弃用。
-- 新表落在我们自己的 `public` 下（该账号有 CREATE），三件产物：
-  - `public.policy_event`（事件主表）
-  - `public.policy_event_coefficient`（情景系数，一个事件 × base/bull/bear）
-  - `public.policy_event_feed`（视图，列名与 `forecast-engine/data/events.csv` 对齐）
+- **2026-11-19 用户定口径：外因相关对象统一放 `external_data`，不再新开 schema。** 原 `forecast` 方案作废。
+- 现状：三件对象仍在 `public`，等待迁移到 `external_data`：
+  - `policy_event`（事件主表）
+  - `policy_event_coefficient`（情景系数，一个事件 × base/bull/bear）
+  - `policy_event_feed`（视图，列名与 `forecast-engine/data/events.csv` 对齐）
+- 迁移阻塞点：`external_data.policy_event` 已被旧 anysearch 表占用（104 行，owner=postgres），
+  `user_insight_loader` 无 owner 权限改名/删除。需超级用户先执行
+  `ALTER TABLE external_data.policy_event RENAME TO policy_event_legacy_anysearch;`
+  后重跑 `collect/sql/010_migrate_public_to_external_data.sql`（事务内核对，失败整体回滚）。
 
 DDL 可重复执行，已建表并载入 3 条样例（3 事件 / 9 系数）；`feed` 当前 0 行——样例全部未评审、未纳入预测，这是预期结果。
 
@@ -91,12 +96,31 @@ DDL 可重复执行，已建表并载入 3 条样例（3 事件 / 9 系数）；
 
 ## 7. 权限与执行
 
-- `user_insight_loader`：`public` CREATE/USAGE = true；`external_data` 两者皆 false（因此没有硬试，也不需要 DDL 交办）。
-- 已执行：`python load_policy_event.py`（建表 + upsert 样例，可重复执行）。
-- 其他账号手工建表：`psql -f 001_policy_event_ddl.sql`。
+- **守则（长期适用）**：缺少 DDL 权限时，先出授权语句交用户执行，不得自行降级到有权限的 schema 绕开。
+- 2026-11-19 用户已授予 `external_data` 的 USAGE/CREATE 及表读写；迁移仍受旧 anysearch 表 owner 限制（见第 1 节）。
+- 授权脚本：`collect/sql/000_authorize_external_data.sql`；迁移：`collect/sql/010_migrate_public_to_external_data.sql`；
+  采集表：`collect/sql/020_policy_collect.sql`（均只碰 `external_data`）。
+- 迁移前 `user_insight_loader` 可继续以 CSV 模式跑采集（`--database off`），不阻塞数据产出。
 
 ## 8. 下一步（等用户点头再做）
 
-1. 评审 3 条样例（补 `reviewed_by/at`、按需 `included_in_forecast=true`），确认 `feed` 出现 3 行；
-2. 用 feed 跑一次有/无外因对照（沿用 CHRONOS-007 T009 的严格模式），再决定是否进 base；
-3. 采集端另立任务，严格按第 4 节边界，不先写爬虫。
+1. 用户在库侧处理旧 anysearch 表后执行 010/020，`external_data` 成为唯一对象位置；
+2. 评审导入事件（补 `reviewed_by/at`、按需 `included_in_forecast=true`），确认 `feed` 出现行；
+3. 用 feed 跑一次有/无外因对照（沿用 CHRONOS-007 T009 的严格模式），再决定是否进 base。
+
+## 9. 采集流水线与实测（T011，2026-11-19）
+
+- 一条命令：`python policy/collect/policy_collect.py --since 7d`（周度增量）；
+  `--backfill 2022-01-01`（历史回溯）；`--database auto|off`。产物在 `policy/outputs/weekly/<run_id>/`。
+- 白名单 12 条：启用 4 条（中国政府网部门文件检索 + 京/沪/粤政务公开），禁用 8 条均写明原因（JS 渲染、403/404、无发布日期、无稳定栏目）。
+- 实测（2026-11-19）：
+  - 最近 7 天：抓取 27 条候选，通过过滤 **0 条**；
+  - 最近 1 个月：通过过滤 **0 条**；
+  - 2022-01-01~2026-11-19 全回溯：抓取 1,206 条，通过过滤 **39 条**（ready 20 / pending 19），
+    折合 **0.67 条/月、8.1 条/年**，58 个月中 **29 个月 0 条**。
+  - 结论：**「每周个位数到十几条」在本白名单下不成立**。原因不是过滤太松，而是来源覆盖不足：
+    8/12 来源不可用；L2 只能看到当前列表、无历史归档；L1 仅按标题检索，正文提及未计入。
+- 去重：`url_key = sha1(规范化 URL)` 唯一；有文号时 `doc_key = sha1(规范化文号)` 二次去重，
+  同文号不同标题只标记待人工、不合并。文号/链接查不到留空并标 `pending`，不编造。
+- 失败台账：`state/failures.csv`（来源/阶段/错误）与每次运行 `summary.json`，不静默丢弃。
+- 评估：`python policy/collect/evaluate_density.py`，结论见 `policy/outputs/evaluation/EVALUATION.md`。

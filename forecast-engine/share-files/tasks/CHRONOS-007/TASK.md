@@ -80,3 +80,35 @@
 - 接预测的口径：沿用 `events/adjust.py` 现状——系数只乘 `bev/phev/hev/ice` 分量，`total` 由分量加总重算；新能源结构类用 `scope=nev`，总量类用 `scope=all`（四类同乘，等价总量变动且不破坏恒等式）；不设 `total` 层。生效月含当月，结束月含当月、次月失效；无结束月输出 `9999-12`。
 - 采集范围已写死在 `policy/policy-event-spec.md` 第 4 节（5 类采、5 类不采，每周个位数到十几条），本轮不写爬虫。
 - 产物：`policy/001_policy_event_ddl.sql`、`policy/policy_event_sample.csv`、`policy/policy_event_coefficient_sample.csv`、`policy/load_policy_event.py`、`policy/policy-event-spec.md`。
+
+## T011 周度增量采集 + 历史回溯 + 政策评估（2026-11-19）
+
+- 口径变更：**外因相关对象统一放 `external_data`，不再新开 schema**（原 `forecast` 方案作废）。
+  授权脚本改为 `policy/collect/sql/000_authorize_external_data.sql`；迁移 `010_migrate_public_to_external_data.sql`；
+  采集表 `020_policy_collect.sql`。T010 里「落 public」是当时 `external_data` 无权限下的临时落点，已被本条取代。
+- 长期守则：**缺少 DDL 权限时，先出授权语句交用户执行，不得自行降级到有权限的 schema 绕开。** 每次建表适用。
+- 迁移阻塞（未解决）：`external_data.policy_event` 是旧 anysearch 表（12 列 / 104 行 / owner=postgres），
+  `user_insight_loader` 无 owner 权限改名。010 在该冲突点抛错并整体回滚，核对 public 三表仍在、external_data 未变，
+  证明失败不留半套。需超级用户先执行
+  `ALTER TABLE external_data.policy_event RENAME TO policy_event_legacy_anysearch;` 后重跑 010 + 020。
+  到账前采集以 CSV 模式（`--database off`）产出，不阻塞。
+- 白名单 12 条：启用 4（中国政府网部门文件标题检索 + 京/沪/粤政务公开），禁用 8 均写明原因
+  （JS 渲染、403/404、无发布日期、无稳定栏目）。L3 协会/官媒、L4 车企公告本轮未能接入稳定来源。
+- 一条命令：`python policy/collect/policy_collect.py --since 7d`；回溯 `--backfill 2022-01-01`；`--database auto|off`。
+  产物 `policy/outputs/weekly/<run_id>/{candidates.csv,review_queue.csv,summary.json,REVIEW.md}`。
+- 实测：最近 7 天 27 候选、通过 0；最近 1 个月通过 0；2022-01-01~2026-11-19 抓取 1,206 条、通过 39 条
+  （ready 20 / pending 19），**0.67 条/月、8.1 条/年，58 个月中 29 个月为 0**。
+  → 「每周个位数到十几条」在本白名单下**不成立**；原因是来源覆盖不足（8/12 不可用、L2 无历史归档、L1 只搜标题），
+  不是过滤太松。收紧过滤后接受数 58→40→39，每条被拒原因都在 `candidates.csv` 的 reason 列。
+- 去重：`url_key=sha1(规范化URL)` 唯一；有文号再算 `doc_key=sha1(规范化文号)` 二次去重（非唯一索引）；
+  同文号不同标题只标 pending 交人工，不合并。文号/链接查不到留空并标注，不编造。
+- 失败台账：`policy/collect/state/failures.csv` + 每次 `summary.json`；采集/解析/来源不可达均计入，不静默丢弃。
+- 评估（`python policy/collect/evaluate_density.py` → `policy/outputs/evaluation/EVALUATION.md`）：
+  - 密度：0.67 条/月、8.1 条/年，29/58 个月 0 条（未达「一年十几条」）。
+  - 覆盖：58 个月均有政策生效（受国六/充电等 open-ended 影响）；**新开始生效**只有 13 个月
+    （原文直述 15、自发布 6、派生 5、原文未写 19，后两类不进无前视回测）。
+  - 可量化：连续数值 12 条（补贴万元 5、税率 4、积分比例 1、指标 1 等）/ 0-1 21 条 / 无法量化 6 条。
+  - 结论：**当情景系数**，不当训练特征。候选为购置税、以旧换新、国六、汽车下乡、双积分五组。
+  - 历史政策一律以**真实发布日期**切分；派生窗口（5 条）与发布日期不可考（19 条）单独标出，不参与回测。
+- 产物：`policy/collect/{policy_collect.py,evaluate_density.py,sources.json,sql/*}`、
+  `policy/outputs/weekly/20261119T170233/`、`policy/outputs/evaluation/`、`policy/policy-event-spec.md` 第 1/7/8/9 节。

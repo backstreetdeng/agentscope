@@ -1,0 +1,39 @@
+{
+  "run_dir": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-007\\policy\\outputs\\weekly\\20261119T170233",
+  "policies": 39,
+  "excluded_no_publish_date": 0,
+  "density": {
+    "per_month": 0.672,
+    "per_year": 8.1,
+    "zero_months": 29,
+    "aligned_months": 58
+  },
+  "coverage": {
+    "months_with_active": 58,
+    "months_with_new_start": 13,
+    "start_explicit": 15,
+    "start_from_publish": 6,
+    "start_derived": 5,
+    "start_unknown": 19,
+    "months_new_start_explicit": 14
+  },
+  "quantifiability": {
+    "continuous": 12,
+    "0/1": 21,
+    "unquantifiable": 6
+  },
+  "clusters": {
+    "其他": 11,
+    "以旧换新": 6,
+    "双积分/油耗": 1,
+    "充电基础设施": 2,
+    "购置税": 5,
+    "智能网联/试点": 8,
+    "排放/标准": 1,
+    "新能源汽车下乡": 5
+  },
+  "top_cluster_share": 0.282,
+  "verdict": "作为情景系数",
+  "why": "密度 0.67 条/月、可对齐起始月仅 13 个、连续型 12 条，未达特征门槛；但存在成组的大事件（购置税/以旧换新/国六/下乡），适合做少量情景系数。",
+  "thresholds": "特征门槛：≥0.5 条/月、≥24 个生效起始月、≥12 条连续型（事前固定）"
+}

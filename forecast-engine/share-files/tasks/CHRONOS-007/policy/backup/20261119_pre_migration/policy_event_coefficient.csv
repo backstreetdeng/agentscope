@@ -1,0 +1,10 @@
+event_id,scenario,layer,multiplier,strength_status,basis,updated_at
+nev_tax_half_2026_27,base,powertrain,0.99,assumed,相对 2024-25 免税期单车成本上升（上限 1.5 万元），按新能源乘用车均价折算约 1%,2026-11-19 16:08:47.04838+08
+nev_tax_half_2026_27,bull,powertrain,1.0,assumed,同上；需求对购置税的弹性取低值,2026-11-19 16:08:47.04838+08
+nev_tax_half_2026_27,bear,powertrain,0.97,assumed,同上；弹性取高值,2026-11-19 16:08:47.04838+08
+tax_last_train_2027h2,base,powertrain,1.04,assumed,参照 2025-12 免税末班车冲量,2026-11-19 16:08:47.04838+08
+tax_last_train_2027h2,bull,powertrain,1.06,assumed,同上，前置幅度取高值,2026-11-19 16:08:47.04838+08
+tax_last_train_2027h2,bear,powertrain,1.03,assumed,同上，前置幅度取低值,2026-11-19 16:08:47.04838+08
+tradein_2027,base,powertrain,1.015,assumed,按 2026 年细则力度持平或略降,2026-11-19 16:08:47.04838+08
+tradein_2027,bull,powertrain,1.02,assumed,力度持平,2026-11-19 16:08:47.04838+08
+tradein_2027,bear,powertrain,1.005,assumed,力度略降,2026-11-19 16:08:47.04838+08
