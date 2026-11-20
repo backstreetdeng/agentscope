@@ -1,0 +1,613 @@
+﻿series_id,obs_date,item,change_yuan_per_ton,price_yuan_per_ton,prev_obs_date,source_url,status,note
+ndrc_oil_retail_adjust,2013-03-27,diesel,-300,7710.0,,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-03-27,gasoline,-310,8520.0,,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-04-25,diesel,-400,7310.0,2013-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-04-25,gasoline,-395,8125.0,2013-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-05-10,diesel,95,7405.0,2013-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-05-10,gasoline,95,8220.0,2013-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-06-07,diesel,-90,7315.0,2013-05-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-06-07,gasoline,-95,8125.0,2013-05-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-06-22,diesel,95,7410.0,2013-06-07,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-06-22,gasoline,100,8225.0,2013-06-07,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-07-06,diesel,-75,7335.0,2013-06-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-07-06,gasoline,-80,8145.0,2013-06-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-07-20,diesel,310,7645.0,2013-07-06,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-07-20,gasoline,325,8470.0,2013-07-06,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-08-31,diesel,225,7870.0,2013-07-20,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-08-31,gasoline,235,8705.0,2013-07-20,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-09-14,diesel,85,7955.0,2013-08-31,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-09-14,gasoline,90,8795.0,2013-08-31,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-09-30,diesel,-235,7720.0,2013-09-14,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-09-30,gasoline,-245,8550.0,2013-09-14,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-01,diesel,-75,7645.0,2013-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-01,gasoline,-75,8475.0,2013-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-15,diesel,-155,7490.0,2013-11-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-15,gasoline,-160,8315.0,2013-11-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-29,diesel,155,7645.0,2013-11-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-11-29,gasoline,160,8475.0,2013-11-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-12-13,diesel,60,7705.0,2013-11-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2013-12-13,gasoline,60,8535.0,2013-11-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-01-11,diesel,-120,7585.0,2013-12-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-01-11,gasoline,165,8700.0,2013-12-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-01-25,diesel,-125,7460.0,2014-01-11,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-01-25,gasoline,-130,8570.0,2014-01-11,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-02-27,diesel,200,7660.0,2014-01-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-02-27,gasoline,205,8775.0,2014-01-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-03-27,diesel,-130,7530.0,2014-02-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-03-27,gasoline,-135,8640.0,2014-02-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-04-25,diesel,145,7675.0,2014-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-04-25,gasoline,155,8795.0,2014-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-05-10,diesel,-50,7625.0,2014-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-05-10,gasoline,-50,8745.0,2014-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-05-24,diesel,70,7695.0,2014-05-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-05-24,gasoline,70,8815.0,2014-05-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-06-24,diesel,160,7855.0,2014-05-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-06-24,gasoline,165,8980.0,2014-05-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-07-22,diesel,-235,7620.0,2014-06-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-07-22,gasoline,-245,8735.0,2014-06-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-08-19,diesel,-185,7435.0,2014-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-08-19,gasoline,-190,8545.0,2014-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-02,diesel,-100,7335.0,2014-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-02,gasoline,-105,8440.0,2014-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-17,diesel,-135,7200.0,2014-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-17,gasoline,-140,8300.0,2014-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-30,diesel,-95,7105.0,2014-09-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-09-30,gasoline,-100,8200.0,2014-09-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-10-18,diesel,-290,6815.0,2014-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-10-18,gasoline,-300,7900.0,2014-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-11-01,diesel,-235,6580.0,2014-10-18,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-11-01,gasoline,-245,7655.0,2014-10-18,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-11-15,diesel,-180,6400.0,2014-11-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-11-15,gasoline,-190,7465.0,2014-11-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-12-13,diesel,-400,6000.0,2014-11-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-12-13,gasoline,-170,7295.0,2014-11-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-12-27,diesel,-500,5500.0,2014-12-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2014-12-27,gasoline,-520,6775.0,2014-12-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-01-13,diesel,140,5640.0,2014-12-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-01-13,gasoline,-180,6595.0,2014-12-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-01-27,diesel,-350,5290.0,2015-01-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-01-27,gasoline,-365,6230.0,2015-01-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-02-10,diesel,280,5570.0,2015-01-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-02-10,gasoline,290,6520.0,2015-01-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-02-28,diesel,375,5945.0,2015-02-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-02-28,gasoline,390,6910.0,2015-02-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-03-27,diesel,-230,5715.0,2015-02-28,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-03-27,gasoline,-240,6670.0,2015-02-28,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-04-11,diesel,115,5830.0,2015-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-04-11,gasoline,120,6790.0,2015-03-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-04-25,diesel,285,6115.0,2015-04-11,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-04-25,gasoline,300,7090.0,2015-04-11,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-05-12,diesel,245,6360.0,2015-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-05-12,gasoline,255,7345.0,2015-04-25,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-06-09,diesel,-105,6255.0,2015-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-06-09,gasoline,-110,7235.0,2015-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-07-08,diesel,-90,6165.0,2015-06-09,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-07-08,gasoline,-95,7140.0,2015-06-09,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-07-22,diesel,-265,5900.0,2015-07-08,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-07-22,gasoline,-265,6875.0,2015-07-08,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-08-05,diesel,-215,5685.0,2015-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-08-05,gasoline,-220,6655.0,2015-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-08-19,diesel,-205,5480.0,2015-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-08-19,gasoline,-210,6445.0,2015-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-09-02,diesel,-120,5360.0,2015-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-09-02,gasoline,-125,6320.0,2015-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-09-17,diesel,90,5450.0,2015-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-09-17,gasoline,90,6410.0,2015-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-10-21,diesel,50,5500.0,2015-09-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-10-21,gasoline,50,6460.0,2015-09-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-11-04,diesel,-125,5375.0,2015-10-21,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-11-04,gasoline,-125,6335.0,2015-10-21,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-11-18,diesel,-80,5295.0,2015-11-04,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-11-18,gasoline,-85,6250.0,2015-11-04,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-12-02,diesel,-140,5155.0,2015-11-18,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2015-12-02,gasoline,-145,6105.0,2015-11-18,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-01-14,diesel,-135,5020.0,2015-12-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-01-14,gasoline,-140,5965.0,2015-12-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-04-27,diesel,160,5180.0,2016-01-14,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-04-27,gasoline,165,6130.0,2016-01-14,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-05-12,diesel,115,5295.0,2016-04-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-05-12,gasoline,120,6250.0,2016-04-27,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-05-26,diesel,200,5495.0,2016-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-05-26,gasoline,210,6460.0,2016-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-06-09,diesel,110,5605.0,2016-05-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-06-09,gasoline,110,6570.0,2016-05-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-07-22,diesel,-150,5455.0,2016-06-09,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-07-22,gasoline,-155,6415.0,2016-06-09,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-08-05,diesel,-215,5240.0,2016-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-08-05,gasoline,-220,6195.0,2016-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-08-19,diesel,170,5410.0,2016-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-08-19,gasoline,175,6370.0,2016-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-09-02,diesel,200,5610.0,2016-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-09-02,gasoline,205,6575.0,2016-08-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-09-19,diesel,-150,5460.0,2016-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-09-19,gasoline,-155,6420.0,2016-09-02,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-10-20,diesel,340,5800.0,2016-09-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-10-20,gasoline,355,6775.0,2016-09-19,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-11-17,diesel,-355,5445.0,2016-10-20,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-11-17,gasoline,-365,6410.0,2016-10-20,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-01,diesel,170,5615.0,2016-11-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-01,gasoline,175,6585.0,2016-11-17,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-15,diesel,420,6035.0,2016-12-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-15,gasoline,435,7020.0,2016-12-01,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-29,diesel,95,6130.0,2016-12-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2016-12-29,gasoline,100,7120.0,2016-12-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-01-13,diesel,500,6630.0,2016-12-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-01-13,gasoline,240,7360.0,2016-12-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-01-26,diesel,-340,6290.0,2017-01-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-01-26,gasoline,-70,7290.0,2017-01-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-02-15,diesel,50,6340.0,2017-01-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-02-15,gasoline,50,7340.0,2017-01-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-03-15,diesel,-85,6255.0,2017-02-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-03-15,gasoline,-85,7255.0,2017-02-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-03-29,diesel,-220,6035.0,2017-03-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-03-29,gasoline,-230,7025.0,2017-03-15,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-04-13,diesel,190,6225.0,2017-03-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-04-13,gasoline,200,7225.0,2017-03-29,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-05-12,diesel,-235,5990.0,2017-04-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-05-12,gasoline,-250,6975.0,2017-04-13,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-05-26,diesel,135,6125.0,2017-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-05-26,gasoline,140,7115.0,2017-05-12,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-06-10,diesel,-175,5950.0,2017-05-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-06-10,gasoline,-180,6935.0,2017-05-26,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-06-24,diesel,-240,5710.0,2017-06-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-06-24,gasoline,-250,6685.0,2017-06-10,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-07-22,diesel,75,5785.0,2017-06-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-07-22,gasoline,75,6760.0,2017-06-24,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-08-05,diesel,165,5950.0,2017-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-08-05,gasoline,175,6935.0,2017-07-22,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-09-16,diesel,95,6045.0,2017-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-09-16,gasoline,95,7030.0,2017-08-05,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-09-30,diesel,195,6240.0,2017-09-16,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-09-30,gasoline,210,7240.0,2017-09-16,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-11-03,diesel,150,6390.0,2017-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-11-03,gasoline,150,7390.0,2017-09-30,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-11-17,diesel,250,6640.0,2017-11-03,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-11-17,gasoline,265,7655.0,2017-11-03,https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_YJ_BD&columns=ALL&pageNumber=1&pageSize=50&sortColumns=DIM_DATE&sortTypes=-1&source=WEB&client=WEB,cross_checked,一手公告未抓到，取东方财富二手数据（价格与涨跌同源）
+ndrc_oil_retail_adjust,2017-12-29,diesel,70,6710.0,2017-11-17,https://www.ndrc.gov.cn/xwdt/xwfb/201712/t20171228_954765.html,verified_official,
+ndrc_oil_retail_adjust,2017-12-29,gasoline,70,7725.0,2017-11-17,https://www.ndrc.gov.cn/xwdt/xwfb/201712/t20171228_954765.html,verified_official,
+ndrc_oil_retail_adjust,2018-01-13,diesel,175,6885.0,2017-12-29,https://www.ndrc.gov.cn/xwdt/xwfb/201801/t20180112_954774.html,verified_official,
+ndrc_oil_retail_adjust,2018-01-13,gasoline,180,7905.0,2017-12-29,https://www.ndrc.gov.cn/xwdt/xwfb/201801/t20180112_954774.html,verified_official,
+ndrc_oil_retail_adjust,2018-01-27,diesel,60,6945.0,2018-01-13,https://www.ndrc.gov.cn/xwdt/xwfb/201801/t20180126_954777.html,verified_official,
+ndrc_oil_retail_adjust,2018-01-27,gasoline,65,7970.0,2018-01-13,https://www.ndrc.gov.cn/xwdt/xwfb/201801/t20180126_954777.html,verified_official,
+ndrc_oil_retail_adjust,2018-02-10,diesel,-160,6785.0,2018-01-27,https://www.ndrc.gov.cn/xwdt/xwfb/201802/t20180209_954781.html,verified_official,
+ndrc_oil_retail_adjust,2018-02-10,gasoline,-170,7800.0,2018-01-27,https://www.ndrc.gov.cn/xwdt/xwfb/201802/t20180209_954781.html,verified_official,
+ndrc_oil_retail_adjust,2018-03-01,diesel,-185,6600.0,2018-02-10,https://www.ndrc.gov.cn/xwdt/xwfb/201802/t20180228_954218.html,verified_official,
+ndrc_oil_retail_adjust,2018-03-01,gasoline,-190,7610.0,2018-02-10,https://www.ndrc.gov.cn/xwdt/xwfb/201802/t20180228_954218.html,verified_official,
+ndrc_oil_retail_adjust,2018-03-15,diesel,0,6600.0,2018-03-01,https://www.ndrc.gov.cn/xwdt/xwfb/201803/t20180314_954225.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2018-03-15,gasoline,0,7610.0,2018-03-01,https://www.ndrc.gov.cn/xwdt/xwfb/201803/t20180314_954225.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2018-03-29,diesel,165,6765.0,2018-03-15,https://www.ndrc.gov.cn/xwdt/xwfb/201803/t20180328_954228.html,verified_official,
+ndrc_oil_retail_adjust,2018-03-29,gasoline,170,7780.0,2018-03-15,https://www.ndrc.gov.cn/xwdt/xwfb/201803/t20180328_954228.html,verified_official,
+ndrc_oil_retail_adjust,2018-04-13,diesel,50,6815.0,2018-03-29,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180412_954238.html,verified_official,
+ndrc_oil_retail_adjust,2018-04-13,gasoline,55,7835.0,2018-03-29,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180412_954238.html,verified_official,
+ndrc_oil_retail_adjust,2018-04-27,diesel,245,7060.0,2018-04-13,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180426_954252.html,verified_official,
+ndrc_oil_retail_adjust,2018-04-27,gasoline,255,8090.0,2018-04-13,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180426_954252.html,verified_official,
+ndrc_oil_retail_adjust,2018-05-01,diesel,-65,6995.0,2018-04-27,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180429_954254.html,cross_checked,二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2018-05-01,gasoline,-75,8015.0,2018-04-27,https://www.ndrc.gov.cn/xwdt/xwfb/201804/t20180429_954254.html,cross_checked,二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2018-05-12,diesel,165,7165.0,2018-05-01,https://www.ndrc.gov.cn/xwdt/xwfb/201805/t20180511_954259.html,uncertain,一手 170/165 与二手 100/105 不一致
+ndrc_oil_retail_adjust,2018-05-12,gasoline,170,8190.0,2018-05-01,https://www.ndrc.gov.cn/xwdt/xwfb/201805/t20180511_954259.html,uncertain,一手 170/165 与二手 100/105 不一致
+ndrc_oil_retail_adjust,2018-05-26,diesel,250,7415.0,2018-05-12,https://www.ndrc.gov.cn/xwdt/xwfb/201805/t20180525_954266.html,verified_official,
+ndrc_oil_retail_adjust,2018-05-26,gasoline,260,8450.0,2018-05-12,https://www.ndrc.gov.cn/xwdt/xwfb/201805/t20180525_954266.html,verified_official,
+ndrc_oil_retail_adjust,2018-06-09,diesel,-125,7290.0,2018-05-26,https://www.ndrc.gov.cn/xwdt/xwfb/201806/t20180608_954269.html,verified_official,
+ndrc_oil_retail_adjust,2018-06-09,gasoline,-130,8320.0,2018-05-26,https://www.ndrc.gov.cn/xwdt/xwfb/201806/t20180608_954269.html,verified_official,
+ndrc_oil_retail_adjust,2018-06-26,diesel,-55,7235.0,2018-06-09,https://www.ndrc.gov.cn/xwdt/xwfb/201806/t20180625_954277.html,verified_official,
+ndrc_oil_retail_adjust,2018-06-26,gasoline,-55,8265.0,2018-06-09,https://www.ndrc.gov.cn/xwdt/xwfb/201806/t20180625_954277.html,verified_official,
+ndrc_oil_retail_adjust,2018-07-10,diesel,260,7495.0,2018-06-26,https://www.ndrc.gov.cn/xwdt/xwfb/201807/t20180709_954293.html,verified_official,
+ndrc_oil_retail_adjust,2018-07-10,gasoline,270,8535.0,2018-06-26,https://www.ndrc.gov.cn/xwdt/xwfb/201807/t20180709_954293.html,verified_official,
+ndrc_oil_retail_adjust,2018-07-24,diesel,-120,7375.0,2018-07-10,https://www.ndrc.gov.cn/xwdt/xwfb/201807/t20180723_954302.html,verified_official,
+ndrc_oil_retail_adjust,2018-07-24,gasoline,-125,8410.0,2018-07-10,https://www.ndrc.gov.cn/xwdt/xwfb/201807/t20180723_954302.html,verified_official,
+ndrc_oil_retail_adjust,2018-08-07,diesel,70,7445.0,2018-07-24,https://www.ndrc.gov.cn/xwdt/xwfb/201808/t20180806_954307.html,verified_official,
+ndrc_oil_retail_adjust,2018-08-07,gasoline,70,8480.0,2018-07-24,https://www.ndrc.gov.cn/xwdt/xwfb/201808/t20180806_954307.html,verified_official,
+ndrc_oil_retail_adjust,2018-08-21,diesel,-50,7395.0,2018-08-07,https://www.ndrc.gov.cn/xwdt/xwfb/201808/t20180820_954309.html,verified_official,
+ndrc_oil_retail_adjust,2018-08-21,gasoline,-50,8430.0,2018-08-07,https://www.ndrc.gov.cn/xwdt/xwfb/201808/t20180820_954309.html,verified_official,
+ndrc_oil_retail_adjust,2018-09-04,diesel,170,7565.0,2018-08-21,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180903_954316.html,verified_official,
+ndrc_oil_retail_adjust,2018-09-04,gasoline,180,8610.0,2018-08-21,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180903_954316.html,verified_official,
+ndrc_oil_retail_adjust,2018-09-18,diesel,145,7710.0,2018-09-04,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180917_954323.html,verified_official,
+ndrc_oil_retail_adjust,2018-09-18,gasoline,145,8755.0,2018-09-04,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180917_954323.html,verified_official,
+ndrc_oil_retail_adjust,2018-10-01,diesel,230,7940.0,2018-09-18,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180930_954329.html,verified_official,
+ndrc_oil_retail_adjust,2018-10-01,gasoline,240,8995.0,2018-09-18,https://www.ndrc.gov.cn/xwdt/xwfb/201809/t20180930_954329.html,verified_official,
+ndrc_oil_retail_adjust,2018-10-20,diesel,160,8100.0,2018-10-01,https://www.ndrc.gov.cn/xwdt/xwfb/201810/t20181019_954334.html,verified_official,
+ndrc_oil_retail_adjust,2018-10-20,gasoline,165,9160.0,2018-10-01,https://www.ndrc.gov.cn/xwdt/xwfb/201810/t20181019_954334.html,verified_official,
+ndrc_oil_retail_adjust,2018-11-03,diesel,-365,7735.0,2018-10-20,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181102_954341.html,verified_official,
+ndrc_oil_retail_adjust,2018-11-03,gasoline,-375,8785.0,2018-10-20,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181102_954341.html,verified_official,
+ndrc_oil_retail_adjust,2018-11-17,diesel,-490,7245.0,2018-11-03,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181116_954348.html,verified_official,
+ndrc_oil_retail_adjust,2018-11-17,gasoline,-510,8275.0,2018-11-03,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181116_954348.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-01,diesel,-520,6725.0,2018-11-17,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181130_954350.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-01,gasoline,-540,7735.0,2018-11-17,https://www.ndrc.gov.cn/xwdt/xwfb/201811/t20181130_954350.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-15,diesel,-120,6605.0,2018-12-01,https://www.ndrc.gov.cn/xwdt/xwfb/201812/t20181214_954358.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-15,gasoline,-125,7610.0,2018-12-01,https://www.ndrc.gov.cn/xwdt/xwfb/201812/t20181214_954358.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-29,diesel,-355,6250.0,2018-12-15,https://www.ndrc.gov.cn/xwdt/xwfb/201812/t20181228_954365.html,verified_official,
+ndrc_oil_retail_adjust,2018-12-29,gasoline,-370,7240.0,2018-12-15,https://www.ndrc.gov.cn/xwdt/xwfb/201812/t20181228_954365.html,verified_official,
+ndrc_oil_retail_adjust,2019-01-15,diesel,105,6355.0,2018-12-29,https://www.ndrc.gov.cn/xwdt/xwfb/201901/t20190114_954371.html,verified_official,
+ndrc_oil_retail_adjust,2019-01-15,gasoline,105,7345.0,2018-12-29,https://www.ndrc.gov.cn/xwdt/xwfb/201901/t20190114_954371.html,verified_official,
+ndrc_oil_retail_adjust,2019-01-29,diesel,230,6585.0,2019-01-15,https://www.ndrc.gov.cn/xwdt/xwfb/201901/t20190128_954377.html,verified_official,
+ndrc_oil_retail_adjust,2019-01-29,gasoline,245,7590.0,2019-01-15,https://www.ndrc.gov.cn/xwdt/xwfb/201901/t20190128_954377.html,verified_official,
+ndrc_oil_retail_adjust,2019-02-15,diesel,50,6635.0,2019-01-29,https://www.ndrc.gov.cn/xwdt/xwfb/201902/t20190214_954384.html,verified_official,
+ndrc_oil_retail_adjust,2019-02-15,gasoline,50,7640.0,2019-01-29,https://www.ndrc.gov.cn/xwdt/xwfb/201902/t20190214_954384.html,verified_official,
+ndrc_oil_retail_adjust,2019-03-01,diesel,260,6895.0,2019-02-15,https://www.ndrc.gov.cn/xwdt/xwfb/201902/t20190228_954390.html,verified_official,
+ndrc_oil_retail_adjust,2019-03-01,gasoline,270,7910.0,2019-02-15,https://www.ndrc.gov.cn/xwdt/xwfb/201902/t20190228_954390.html,verified_official,
+ndrc_oil_retail_adjust,2019-03-15,diesel,0,6895.0,2019-03-01,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190314_954396.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-03-15,gasoline,0,7910.0,2019-03-01,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190314_954396.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-03-29,diesel,80,6975.0,2019-03-15,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190328_954400.html,verified_official,
+ndrc_oil_retail_adjust,2019-03-29,gasoline,80,7990.0,2019-03-15,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190328_954400.html,verified_official,
+ndrc_oil_retail_adjust,2019-04-01,diesel,-200,6775.0,2019-03-29,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190329_954401.html,cross_checked,二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-04-01,gasoline,-225,7765.0,2019-03-29,https://www.ndrc.gov.cn/xwdt/xwfb/201903/t20190329_954401.html,cross_checked,二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-04-13,diesel,150,6945.0,2019-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/201904/t20190412_954406.html,uncertain,一手 155/150 与二手 -50/-30 不一致
+ndrc_oil_retail_adjust,2019-04-13,gasoline,155,7940.0,2019-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/201904/t20190412_954406.html,uncertain,一手 155/150 与二手 -50/-30 不一致
+ndrc_oil_retail_adjust,2019-04-27,diesel,185,7130.0,2019-04-13,https://www.ndrc.gov.cn/xwdt/xwfb/201904/t20190426_954413.html,verified_official,
+ndrc_oil_retail_adjust,2019-04-27,gasoline,195,8135.0,2019-04-13,https://www.ndrc.gov.cn/xwdt/xwfb/201904/t20190426_954413.html,verified_official,
+ndrc_oil_retail_adjust,2019-05-14,diesel,-75,7055.0,2019-04-27,https://www.ndrc.gov.cn/xwdt/xwfb/201905/t20190513_954418.html,verified_official,
+ndrc_oil_retail_adjust,2019-05-14,gasoline,-75,8060.0,2019-04-27,https://www.ndrc.gov.cn/xwdt/xwfb/201905/t20190513_954418.html,verified_official,
+ndrc_oil_retail_adjust,2019-05-28,diesel,50,7105.0,2019-05-14,https://www.ndrc.gov.cn/xwdt/xwfb/201905/t20190527_954424.html,verified_official,
+ndrc_oil_retail_adjust,2019-05-28,gasoline,50,8110.0,2019-05-14,https://www.ndrc.gov.cn/xwdt/xwfb/201905/t20190527_954424.html,verified_official,
+ndrc_oil_retail_adjust,2019-06-12,diesel,-445,6660.0,2019-05-28,https://www.ndrc.gov.cn/xwdt/xwfb/201906/t20190611_954433.html,verified_official,
+ndrc_oil_retail_adjust,2019-06-12,gasoline,-465,7645.0,2019-05-28,https://www.ndrc.gov.cn/xwdt/xwfb/201906/t20190611_954433.html,verified_official,
+ndrc_oil_retail_adjust,2019-06-26,diesel,-115,6545.0,2019-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/201906/t20190625_954440.html,verified_official,
+ndrc_oil_retail_adjust,2019-06-26,gasoline,-120,7525.0,2019-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/201906/t20190625_954440.html,verified_official,
+ndrc_oil_retail_adjust,2019-07-10,diesel,140,6685.0,2019-06-26,https://www.ndrc.gov.cn/xwdt/xwfb/201907/t20190709_954448.html,verified_official,
+ndrc_oil_retail_adjust,2019-07-10,gasoline,150,7675.0,2019-06-26,https://www.ndrc.gov.cn/xwdt/xwfb/201907/t20190709_954448.html,verified_official,
+ndrc_oil_retail_adjust,2019-07-24,diesel,0,6685.0,2019-07-10,https://www.ndrc.gov.cn/xwdt/xwfb/201907/t20190723_954453.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-07-24,gasoline,0,7675.0,2019-07-10,https://www.ndrc.gov.cn/xwdt/xwfb/201907/t20190723_954453.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-08-07,diesel,-70,6615.0,2019-07-24,https://www.ndrc.gov.cn/xwdt/xwfb/201908/t20190806_954456.html,verified_official,
+ndrc_oil_retail_adjust,2019-08-07,gasoline,-80,7595.0,2019-07-24,https://www.ndrc.gov.cn/xwdt/xwfb/201908/t20190806_954456.html,verified_official,
+ndrc_oil_retail_adjust,2019-08-21,diesel,-205,6410.0,2019-08-07,https://www.ndrc.gov.cn/xwdt/xwfb/201908/t20190820_954463.html,verified_official,
+ndrc_oil_retail_adjust,2019-08-21,gasoline,-210,7385.0,2019-08-07,https://www.ndrc.gov.cn/xwdt/xwfb/201908/t20190820_954463.html,verified_official,
+ndrc_oil_retail_adjust,2019-09-04,diesel,105,6515.0,2019-08-21,https://www.ndrc.gov.cn/xwdt/xwfb/201909/t20190903_954465.html,verified_official,
+ndrc_oil_retail_adjust,2019-09-04,gasoline,115,7500.0,2019-08-21,https://www.ndrc.gov.cn/xwdt/xwfb/201909/t20190903_954465.html,verified_official,
+ndrc_oil_retail_adjust,2019-09-19,diesel,125,6640.0,2019-09-04,https://www.ndrc.gov.cn/xwdt/xwfb/201909/t20190918_1181536.html,verified_official,
+ndrc_oil_retail_adjust,2019-09-19,gasoline,125,7625.0,2019-09-04,https://www.ndrc.gov.cn/xwdt/xwfb/201909/t20190918_1181536.html,verified_official,
+ndrc_oil_retail_adjust,2019-10-09,diesel,0,6640.0,2019-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/201910/t20191008_1181541.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-10-09,gasoline,0,7625.0,2019-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/201910/t20191008_1181541.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-10-22,diesel,-145,6495.0,2019-10-09,https://www.ndrc.gov.cn/xwdt/xwfb/201910/t20191021_1181545.html,verified_official,
+ndrc_oil_retail_adjust,2019-10-22,gasoline,-150,7475.0,2019-10-09,https://www.ndrc.gov.cn/xwdt/xwfb/201910/t20191021_1181545.html,verified_official,
+ndrc_oil_retail_adjust,2019-11-05,diesel,105,6600.0,2019-10-22,https://www.ndrc.gov.cn/xwdt/xwfb/201911/t20191104_1196472.html,verified_official,
+ndrc_oil_retail_adjust,2019-11-05,gasoline,105,7580.0,2019-10-22,https://www.ndrc.gov.cn/xwdt/xwfb/201911/t20191104_1196472.html,verified_official,
+ndrc_oil_retail_adjust,2019-11-19,diesel,65,6665.0,2019-11-05,https://www.ndrc.gov.cn/xwdt/xwfb/201911/t20191118_1203770.html,verified_official,
+ndrc_oil_retail_adjust,2019-11-19,gasoline,70,7650.0,2019-11-05,https://www.ndrc.gov.cn/xwdt/xwfb/201911/t20191118_1203770.html,verified_official,
+ndrc_oil_retail_adjust,2019-12-03,diesel,50,6715.0,2019-11-19,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191202_1207337.html,verified_official,
+ndrc_oil_retail_adjust,2019-12-03,gasoline,55,7705.0,2019-11-19,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191202_1207337.html,verified_official,
+ndrc_oil_retail_adjust,2019-12-17,diesel,0,6715.0,2019-12-03,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191216_1213561.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-12-17,gasoline,0,7705.0,2019-12-03,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191216_1213561.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2019-12-31,diesel,230,6945.0,2019-12-17,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191230_1217246.html,verified_official,
+ndrc_oil_retail_adjust,2019-12-31,gasoline,235,7940.0,2019-12-17,https://www.ndrc.gov.cn/xwdt/xwfb/201912/t20191230_1217246.html,verified_official,
+ndrc_oil_retail_adjust,2020-01-15,diesel,0,6945.0,2019-12-31,https://www.ndrc.gov.cn/xwdt/xwfb/202001/t20200114_1218959.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-01-15,gasoline,0,7940.0,2019-12-31,https://www.ndrc.gov.cn/xwdt/xwfb/202001/t20200114_1218959.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-02-05,diesel,-405,6540.0,2020-01-15,https://www.ndrc.gov.cn/xwdt/xwfb/202002/t20200204_1219938.html,verified_official,
+ndrc_oil_retail_adjust,2020-02-05,gasoline,-420,7520.0,2020-01-15,https://www.ndrc.gov.cn/xwdt/xwfb/202002/t20200204_1219938.html,verified_official,
+ndrc_oil_retail_adjust,2020-02-19,diesel,-400,6140.0,2020-02-05,https://www.ndrc.gov.cn/xwdt/xwfb/202002/t20200218_1220704.html,verified_official,
+ndrc_oil_retail_adjust,2020-02-19,gasoline,-415,7105.0,2020-02-05,https://www.ndrc.gov.cn/xwdt/xwfb/202002/t20200218_1220704.html,verified_official,
+ndrc_oil_retail_adjust,2020-03-04,diesel,0,6140.0,2020-02-19,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200303_1222200.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-03-04,gasoline,0,7105.0,2020-02-19,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200303_1222200.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-03-18,diesel,-975,5165.0,2020-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200317_1223479.html,verified_official,
+ndrc_oil_retail_adjust,2020-03-18,gasoline,-1015,6090.0,2020-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200317_1223479.html,verified_official,
+ndrc_oil_retail_adjust,2020-04-01,diesel,0,5165.0,2020-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200331_1224779.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-04-01,gasoline,0,6090.0,2020-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202003/t20200331_1224779.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-04-16,diesel,0,5165.0,2020-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202004/t20200415_1225747.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-04-16,gasoline,0,6090.0,2020-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202004/t20200415_1225747.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-04-29,diesel,0,5165.0,2020-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202004/t20200428_1227013.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-04-29,gasoline,0,6090.0,2020-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202004/t20200428_1227013.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-05-15,diesel,0,5165.0,2020-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202005/t20200514_1228114.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-05-15,gasoline,0,6090.0,2020-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202005/t20200514_1228114.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-05-29,diesel,0,5165.0,2020-05-15,https://www.ndrc.gov.cn/xwdt/xwfb/202005/t20200528_1229134.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-05-29,gasoline,0,6090.0,2020-05-15,https://www.ndrc.gov.cn/xwdt/xwfb/202005/t20200528_1229134.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-06-12,diesel,0,5165.0,2020-05-29,https://www.ndrc.gov.cn/xwdt/xwfb/202006/t20200611_1231135.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-06-12,gasoline,0,6090.0,2020-05-29,https://www.ndrc.gov.cn/xwdt/xwfb/202006/t20200611_1231135.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-06-29,diesel,110,5275.0,2020-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/202006/t20200628_1232198.html,verified_official,
+ndrc_oil_retail_adjust,2020-06-29,gasoline,120,6210.0,2020-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/202006/t20200628_1232198.html,verified_official,
+ndrc_oil_retail_adjust,2020-07-11,diesel,100,5375.0,2020-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202007/t20200710_1233559.html,verified_official,
+ndrc_oil_retail_adjust,2020-07-11,gasoline,100,6310.0,2020-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202007/t20200710_1233559.html,verified_official,
+ndrc_oil_retail_adjust,2020-07-25,diesel,0,5375.0,2020-07-11,https://www.ndrc.gov.cn/xwdt/xwfb/202007/t20200724_1234483.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-07-25,gasoline,0,6310.0,2020-07-11,https://www.ndrc.gov.cn/xwdt/xwfb/202007/t20200724_1234483.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-08-08,diesel,0,5375.0,2020-07-25,https://www.ndrc.gov.cn/xwdt/xwfb/202008/t20200807_1235734.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-08-08,gasoline,0,6310.0,2020-07-25,https://www.ndrc.gov.cn/xwdt/xwfb/202008/t20200807_1235734.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-08-22,diesel,80,5455.0,2020-08-08,https://www.ndrc.gov.cn/xwdt/xwfb/202008/t20200821_1236550.html,verified_official,
+ndrc_oil_retail_adjust,2020-08-22,gasoline,85,6395.0,2020-08-08,https://www.ndrc.gov.cn/xwdt/xwfb/202008/t20200821_1236550.html,verified_official,
+ndrc_oil_retail_adjust,2020-09-05,diesel,0,5455.0,2020-08-22,https://www.ndrc.gov.cn/xwdt/xwfb/202009/t20200904_1237641.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-09-05,gasoline,0,6395.0,2020-08-22,https://www.ndrc.gov.cn/xwdt/xwfb/202009/t20200904_1237641.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-09-19,diesel,-300,5155.0,2020-09-05,https://www.ndrc.gov.cn/xwdt/xwfb/202009/t20200918_1239130.html,verified_official,
+ndrc_oil_retail_adjust,2020-09-19,gasoline,-315,6080.0,2020-09-05,https://www.ndrc.gov.cn/xwdt/xwfb/202009/t20200918_1239130.html,verified_official,
+ndrc_oil_retail_adjust,2020-10-10,diesel,0,5155.0,2020-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/202010/t20201009_1243917.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-10-10,gasoline,0,6080.0,2020-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/202010/t20201009_1243917.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2020-10-23,diesel,70,5225.0,2020-10-10,https://www.ndrc.gov.cn/xwdt/xwfb/202010/t20201022_1248735.html,verified_official,
+ndrc_oil_retail_adjust,2020-10-23,gasoline,80,6160.0,2020-10-10,https://www.ndrc.gov.cn/xwdt/xwfb/202010/t20201022_1248735.html,verified_official,
+ndrc_oil_retail_adjust,2020-11-06,diesel,-150,5075.0,2020-10-23,https://www.ndrc.gov.cn/xwdt/xwfb/202011/t20201105_1249930.html,verified_official,
+ndrc_oil_retail_adjust,2020-11-06,gasoline,-160,6000.0,2020-10-23,https://www.ndrc.gov.cn/xwdt/xwfb/202011/t20201105_1249930.html,verified_official,
+ndrc_oil_retail_adjust,2020-11-20,diesel,145,5220.0,2020-11-06,https://www.ndrc.gov.cn/xwdt/xwfb/202011/t20201119_1250817.html,verified_official,
+ndrc_oil_retail_adjust,2020-11-20,gasoline,150,6150.0,2020-11-06,https://www.ndrc.gov.cn/xwdt/xwfb/202011/t20201119_1250817.html,verified_official,
+ndrc_oil_retail_adjust,2020-12-04,diesel,240,5460.0,2020-11-20,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201203_1252210.html,verified_official,
+ndrc_oil_retail_adjust,2020-12-04,gasoline,250,6400.0,2020-11-20,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201203_1252210.html,verified_official,
+ndrc_oil_retail_adjust,2020-12-18,diesel,150,5610.0,2020-12-04,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201217_1253030.html,verified_official,
+ndrc_oil_retail_adjust,2020-12-18,gasoline,155,6555.0,2020-12-04,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201217_1253030.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-01,diesel,85,5695.0,2020-12-18,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201231_1261478.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-01,gasoline,90,6645.0,2020-12-18,https://www.ndrc.gov.cn/xwdt/xwfb/202012/t20201231_1261478.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-16,diesel,180,5875.0,2021-01-01,https://www.ndrc.gov.cn/xwdt/xwfb/202101/t20210115_1264991.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-16,gasoline,185,6830.0,2021-01-01,https://www.ndrc.gov.cn/xwdt/xwfb/202101/t20210115_1264991.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-30,diesel,70,5945.0,2021-01-16,https://www.ndrc.gov.cn/xwdt/xwfb/202101/t20210129_1266271.html,verified_official,
+ndrc_oil_retail_adjust,2021-01-30,gasoline,75,6905.0,2021-01-16,https://www.ndrc.gov.cn/xwdt/xwfb/202101/t20210129_1266271.html,verified_official,
+ndrc_oil_retail_adjust,2021-02-19,diesel,265,6210.0,2021-01-30,https://www.ndrc.gov.cn/xwdt/xwfb/202102/t20210218_1267341.html,verified_official,
+ndrc_oil_retail_adjust,2021-02-19,gasoline,275,7180.0,2021-01-30,https://www.ndrc.gov.cn/xwdt/xwfb/202102/t20210218_1267341.html,verified_official,
+ndrc_oil_retail_adjust,2021-03-04,diesel,250,6460.0,2021-02-19,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210303_1268915.html,verified_official,
+ndrc_oil_retail_adjust,2021-03-04,gasoline,260,7440.0,2021-02-19,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210303_1268915.html,verified_official,
+ndrc_oil_retail_adjust,2021-03-18,diesel,230,6690.0,2021-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210317_1269729.html,verified_official,
+ndrc_oil_retail_adjust,2021-03-18,gasoline,235,7675.0,2021-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210317_1269729.html,verified_official,
+ndrc_oil_retail_adjust,2021-04-01,diesel,-220,6470.0,2021-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210331_1271435.html,verified_official,
+ndrc_oil_retail_adjust,2021-04-01,gasoline,-225,7450.0,2021-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202103/t20210331_1271435.html,verified_official,
+ndrc_oil_retail_adjust,2021-04-16,diesel,0,6470.0,2021-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202104/t20210415_1272336.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-04-16,gasoline,0,7450.0,2021-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202104/t20210415_1272336.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-04-29,diesel,95,6565.0,2021-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202104/t20210428_1277826.html,verified_official,
+ndrc_oil_retail_adjust,2021-04-29,gasoline,100,7550.0,2021-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202104/t20210428_1277826.html,verified_official,
+ndrc_oil_retail_adjust,2021-05-15,diesel,100,6665.0,2021-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202105/t20210514_1279851.html,verified_official,
+ndrc_oil_retail_adjust,2021-05-15,gasoline,100,7650.0,2021-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202105/t20210514_1279851.html,verified_official,
+ndrc_oil_retail_adjust,2021-05-29,diesel,0,6665.0,2021-05-15,https://www.ndrc.gov.cn/xwdt/xwfb/202105/t20210528_1281546.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-05-29,gasoline,0,7650.0,2021-05-15,https://www.ndrc.gov.cn/xwdt/xwfb/202105/t20210528_1281546.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-06-12,diesel,170,6835.0,2021-05-29,https://www.ndrc.gov.cn/xwdt/xwfb/202106/t20210611_1283173.html,verified_official,
+ndrc_oil_retail_adjust,2021-06-12,gasoline,175,7825.0,2021-05-29,https://www.ndrc.gov.cn/xwdt/xwfb/202106/t20210611_1283173.html,verified_official,
+ndrc_oil_retail_adjust,2021-06-29,diesel,215,7050.0,2021-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/202106/t20210628_1284365.html,verified_official,
+ndrc_oil_retail_adjust,2021-06-29,gasoline,225,8050.0,2021-06-12,https://www.ndrc.gov.cn/xwdt/xwfb/202106/t20210628_1284365.html,verified_official,
+ndrc_oil_retail_adjust,2021-07-13,diesel,65,7115.0,2021-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202107/t20210712_1290249.html,verified_official,
+ndrc_oil_retail_adjust,2021-07-13,gasoline,70,8120.0,2021-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202107/t20210712_1290249.html,verified_official,
+ndrc_oil_retail_adjust,2021-07-27,diesel,-95,7020.0,2021-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202107/t20210726_1291473.html,verified_official,
+ndrc_oil_retail_adjust,2021-07-27,gasoline,-100,8020.0,2021-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202107/t20210726_1291473.html,verified_official,
+ndrc_oil_retail_adjust,2021-08-10,diesel,0,7020.0,2021-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202108/t20210809_1293367.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-08-10,gasoline,0,8020.0,2021-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202108/t20210809_1293367.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-08-24,diesel,-245,6775.0,2021-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202108/t20210823_1294327.html,verified_official,
+ndrc_oil_retail_adjust,2021-08-24,gasoline,-250,7770.0,2021-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202108/t20210823_1294327.html,verified_official,
+ndrc_oil_retail_adjust,2021-09-07,diesel,140,6915.0,2021-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202109/t20210906_1296093.html,verified_official,
+ndrc_oil_retail_adjust,2021-09-07,gasoline,140,7910.0,2021-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202109/t20210906_1296093.html,verified_official,
+ndrc_oil_retail_adjust,2021-09-19,diesel,85,7000.0,2021-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202109/t20210918_1297118.html,verified_official,
+ndrc_oil_retail_adjust,2021-09-19,gasoline,90,8000.0,2021-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202109/t20210918_1297118.html,verified_official,
+ndrc_oil_retail_adjust,2021-10-10,diesel,330,7330.0,2021-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/202110/t20211009_1298890.html,verified_official,
+ndrc_oil_retail_adjust,2021-10-10,gasoline,345,8345.0,2021-09-19,https://www.ndrc.gov.cn/xwdt/xwfb/202110/t20211009_1298890.html,verified_official,
+ndrc_oil_retail_adjust,2021-10-23,diesel,290,7620.0,2021-10-10,https://www.ndrc.gov.cn/xwdt/xwfb/202110/t20211022_1300684.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2021-10-23,gasoline,300,8645.0,2021-10-10,https://www.ndrc.gov.cn/xwdt/xwfb/202110/t20211022_1300684.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2021-11-06,diesel,0,7620.0,2021-10-23,https://www.ndrc.gov.cn/xwdt/xwfb/202111/t20211105_1303113.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-11-06,gasoline,0,8645.0,2021-10-23,https://www.ndrc.gov.cn/xwdt/xwfb/202111/t20211105_1303113.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2021-11-20,diesel,-90,7530.0,2021-11-06,https://www.ndrc.gov.cn/xwdt/xwfb/202111/t20211119_1304421.html,verified_official,
+ndrc_oil_retail_adjust,2021-11-20,gasoline,-95,8550.0,2021-11-06,https://www.ndrc.gov.cn/xwdt/xwfb/202111/t20211119_1304421.html,verified_official,
+ndrc_oil_retail_adjust,2021-12-04,diesel,-415,7115.0,2021-11-20,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211203_1306843.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2021-12-04,gasoline,-430,8120.0,2021-11-20,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211203_1306843.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2021-12-18,diesel,-125,6990.0,2021-12-04,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211217_1308356.html,verified_official,
+ndrc_oil_retail_adjust,2021-12-18,gasoline,-130,7990.0,2021-12-04,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211217_1308356.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-01,diesel,135,7125.0,2021-12-18,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211231_1311298.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-01,gasoline,140,8130.0,2021-12-18,https://www.ndrc.gov.cn/xwdt/xwfb/202112/t20211231_1311298.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-18,diesel,330,7455.0,2022-01-01,https://www.ndrc.gov.cn/xwdt/xwfb/202201/t20220117_1312120.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-18,gasoline,345,8475.0,2022-01-01,https://www.ndrc.gov.cn/xwdt/xwfb/202201/t20220117_1312120.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-30,diesel,300,7755.0,2022-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202201/t20220129_1313943.html,verified_official,
+ndrc_oil_retail_adjust,2022-01-30,gasoline,310,8785.0,2022-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202201/t20220129_1313943.html,verified_official,
+ndrc_oil_retail_adjust,2022-02-18,diesel,200,7955.0,2022-01-30,https://www.ndrc.gov.cn/xwdt/xwfb/202202/t20220217_1315772.html,verified_official,
+ndrc_oil_retail_adjust,2022-02-18,gasoline,210,8995.0,2022-01-30,https://www.ndrc.gov.cn/xwdt/xwfb/202202/t20220217_1315772.html,verified_official,
+ndrc_oil_retail_adjust,2022-03-04,diesel,255,8210.0,2022-02-18,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220303_1318078.html,verified_official,
+ndrc_oil_retail_adjust,2022-03-04,gasoline,260,9255.0,2022-02-18,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220303_1318078.html,verified_official,
+ndrc_oil_retail_adjust,2022-03-18,diesel,720,8930.0,2022-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220317_1319438.html,verified_official,
+ndrc_oil_retail_adjust,2022-03-18,gasoline,750,10005.0,2022-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220317_1319438.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-01,diesel,110,9040.0,2022-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220331_1321429.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-01,gasoline,110,10115.0,2022-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202203/t20220331_1321429.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-16,diesel,-530,8510.0,2022-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202204/t20220415_1322196.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-16,gasoline,-545,9570.0,2022-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202204/t20220415_1322196.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-29,diesel,200,8710.0,2022-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202204/t20220428_1323651.html,verified_official,
+ndrc_oil_retail_adjust,2022-04-29,gasoline,205,9775.0,2022-04-16,https://www.ndrc.gov.cn/xwdt/xwfb/202204/t20220428_1323651.html,verified_official,
+ndrc_oil_retail_adjust,2022-05-17,diesel,270,8980.0,2022-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202205/t20220516_1324609.html,verified_official,
+ndrc_oil_retail_adjust,2022-05-17,gasoline,285,10060.0,2022-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202205/t20220516_1324609.html,verified_official,
+ndrc_oil_retail_adjust,2022-05-31,diesel,390,9370.0,2022-05-17,https://www.ndrc.gov.cn/xwdt/xwfb/202205/t20220530_1326109.html,verified_official,
+ndrc_oil_retail_adjust,2022-05-31,gasoline,400,10460.0,2022-05-17,https://www.ndrc.gov.cn/xwdt/xwfb/202205/t20220530_1326109.html,verified_official,
+ndrc_oil_retail_adjust,2022-06-15,diesel,375,9745.0,2022-05-31,https://www.ndrc.gov.cn/xwdt/xwfb/202206/t20220614_1327247.html,verified_official,
+ndrc_oil_retail_adjust,2022-06-15,gasoline,390,10850.0,2022-05-31,https://www.ndrc.gov.cn/xwdt/xwfb/202206/t20220614_1327247.html,verified_official,
+ndrc_oil_retail_adjust,2022-06-29,diesel,-310,9435.0,2022-06-15,https://www.ndrc.gov.cn/xwdt/xwfb/202206/t20220628_1328991.html,verified_official,
+ndrc_oil_retail_adjust,2022-06-29,gasoline,-320,10530.0,2022-06-15,https://www.ndrc.gov.cn/xwdt/xwfb/202206/t20220628_1328991.html,verified_official,
+ndrc_oil_retail_adjust,2022-07-13,diesel,-345,9090.0,2022-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202207/t20220712_1330413.html,verified_official,
+ndrc_oil_retail_adjust,2022-07-13,gasoline,-360,10170.0,2022-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202207/t20220712_1330413.html,verified_official,
+ndrc_oil_retail_adjust,2022-07-27,diesel,-290,8800.0,2022-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202207/t20220726_1331402.html,verified_official,
+ndrc_oil_retail_adjust,2022-07-27,gasoline,-300,9870.0,2022-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202207/t20220726_1331402.html,verified_official,
+ndrc_oil_retail_adjust,2022-08-10,diesel,-125,8675.0,2022-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202208/t20220809_1332823.html,verified_official,
+ndrc_oil_retail_adjust,2022-08-10,gasoline,-130,9740.0,2022-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202208/t20220809_1332823.html,verified_official,
+ndrc_oil_retail_adjust,2022-08-24,diesel,-200,8475.0,2022-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202208/t20220823_1333590.html,verified_official,
+ndrc_oil_retail_adjust,2022-08-24,gasoline,-205,9535.0,2022-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202208/t20220823_1333590.html,verified_official,
+ndrc_oil_retail_adjust,2022-09-07,diesel,185,8660.0,2022-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202209/t20220906_1335202.html,verified_official,
+ndrc_oil_retail_adjust,2022-09-07,gasoline,190,9725.0,2022-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202209/t20220906_1335202.html,verified_official,
+ndrc_oil_retail_adjust,2022-09-22,diesel,-280,8380.0,2022-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202209/t20220921_1335893.html,verified_official,
+ndrc_oil_retail_adjust,2022-09-22,gasoline,-290,9435.0,2022-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202209/t20220921_1335893.html,verified_official,
+ndrc_oil_retail_adjust,2022-10-11,diesel,0,8380.0,2022-09-22,https://www.ndrc.gov.cn/xwdt/xwfb/202210/t20221010_1338431.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2022-10-11,gasoline,0,9435.0,2022-09-22,https://www.ndrc.gov.cn/xwdt/xwfb/202210/t20221010_1338431.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2022-10-25,diesel,175,8555.0,2022-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202210/t20221024_1338989.html,verified_official,
+ndrc_oil_retail_adjust,2022-10-25,gasoline,185,9620.0,2022-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202210/t20221024_1338989.html,verified_official,
+ndrc_oil_retail_adjust,2022-11-08,diesel,150,8705.0,2022-10-25,https://www.ndrc.gov.cn/xwdt/xwfb/202211/t20221107_1340921.html,verified_official,
+ndrc_oil_retail_adjust,2022-11-08,gasoline,155,9775.0,2022-10-25,https://www.ndrc.gov.cn/xwdt/xwfb/202211/t20221107_1340921.html,verified_official,
+ndrc_oil_retail_adjust,2022-11-22,diesel,-165,8540.0,2022-11-08,https://www.ndrc.gov.cn/xwdt/xwfb/202211/t20221121_1341667.html,verified_official,
+ndrc_oil_retail_adjust,2022-11-22,gasoline,-175,9600.0,2022-11-08,https://www.ndrc.gov.cn/xwdt/xwfb/202211/t20221121_1341667.html,verified_official,
+ndrc_oil_retail_adjust,2022-12-06,diesel,-425,8115.0,2022-11-22,https://www.ndrc.gov.cn/xwdt/xwfb/202212/t20221205_1343287.html,verified_official,
+ndrc_oil_retail_adjust,2022-12-06,gasoline,-440,9160.0,2022-11-22,https://www.ndrc.gov.cn/xwdt/xwfb/202212/t20221205_1343287.html,verified_official,
+ndrc_oil_retail_adjust,2022-12-20,diesel,-460,7655.0,2022-12-06,https://www.ndrc.gov.cn/xwdt/xwfb/202212/t20221219_1343672.html,verified_official,
+ndrc_oil_retail_adjust,2022-12-20,gasoline,-480,8680.0,2022-12-06,https://www.ndrc.gov.cn/xwdt/xwfb/202212/t20221219_1343672.html,verified_official,
+ndrc_oil_retail_adjust,2023-01-04,diesel,240,7895.0,2022-12-20,https://www.ndrc.gov.cn/xwdt/xwfb/202301/t20230103_1345637.html,verified_official,
+ndrc_oil_retail_adjust,2023-01-04,gasoline,250,8930.0,2022-12-20,https://www.ndrc.gov.cn/xwdt/xwfb/202301/t20230103_1345637.html,verified_official,
+ndrc_oil_retail_adjust,2023-01-18,diesel,-195,7700.0,2023-01-04,https://www.ndrc.gov.cn/xwdt/xwfb/202301/t20230117_1346762.html,verified_official,
+ndrc_oil_retail_adjust,2023-01-18,gasoline,-205,8725.0,2023-01-04,https://www.ndrc.gov.cn/xwdt/xwfb/202301/t20230117_1346762.html,verified_official,
+ndrc_oil_retail_adjust,2023-02-04,diesel,200,7900.0,2023-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202302/t20230203_1348327.html,verified_official,
+ndrc_oil_retail_adjust,2023-02-04,gasoline,210,8935.0,2023-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202302/t20230203_1348327.html,verified_official,
+ndrc_oil_retail_adjust,2023-02-18,diesel,0,7900.0,2023-02-04,https://www.ndrc.gov.cn/xwdt/xwfb/202302/t20230217_1348864.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-02-18,gasoline,0,8935.0,2023-02-04,https://www.ndrc.gov.cn/xwdt/xwfb/202302/t20230217_1348864.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-03-04,diesel,0,7900.0,2023-02-18,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230303_1350622.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-03-04,gasoline,0,8935.0,2023-02-18,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230303_1350622.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-03-18,diesel,-95,7805.0,2023-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230317_1351325.html,verified_official,
+ndrc_oil_retail_adjust,2023-03-18,gasoline,-100,8835.0,2023-03-04,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230317_1351325.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-01,diesel,-320,7485.0,2023-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230331_1353081.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-01,gasoline,-335,8500.0,2023-03-18,https://www.ndrc.gov.cn/xwdt/xwfb/202303/t20230331_1353081.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-18,diesel,525,8010.0,2023-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202304/t20230417_1353648.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-18,gasoline,550,9050.0,2023-04-01,https://www.ndrc.gov.cn/xwdt/xwfb/202304/t20230417_1353648.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-29,diesel,-155,7855.0,2023-04-18,https://www.ndrc.gov.cn/xwdt/xwfb/202304/t20230428_1355157.html,verified_official,
+ndrc_oil_retail_adjust,2023-04-29,gasoline,-160,8890.0,2023-04-18,https://www.ndrc.gov.cn/xwdt/xwfb/202304/t20230428_1355157.html,verified_official,
+ndrc_oil_retail_adjust,2023-05-17,diesel,-365,7490.0,2023-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202305/t20230516_1355789.html,verified_official,
+ndrc_oil_retail_adjust,2023-05-17,gasoline,-380,8510.0,2023-04-29,https://www.ndrc.gov.cn/xwdt/xwfb/202305/t20230516_1355789.html,verified_official,
+ndrc_oil_retail_adjust,2023-05-31,diesel,95,7585.0,2023-05-17,https://www.ndrc.gov.cn/xwdt/xwfb/202305/t20230530_1356745.html,verified_official,
+ndrc_oil_retail_adjust,2023-05-31,gasoline,100,8610.0,2023-05-17,https://www.ndrc.gov.cn/xwdt/xwfb/202305/t20230530_1356745.html,verified_official,
+ndrc_oil_retail_adjust,2023-06-14,diesel,-50,7535.0,2023-05-31,https://www.ndrc.gov.cn/xwdt/xwfb/202306/t20230613_1357539.html,verified_official,
+ndrc_oil_retail_adjust,2023-06-14,gasoline,-55,8555.0,2023-05-31,https://www.ndrc.gov.cn/xwdt/xwfb/202306/t20230613_1357539.html,verified_official,
+ndrc_oil_retail_adjust,2023-06-29,diesel,70,7605.0,2023-06-14,https://www.ndrc.gov.cn/xwdt/xwfb/202306/t20230628_1357927.html,verified_official,
+ndrc_oil_retail_adjust,2023-06-29,gasoline,70,8625.0,2023-06-14,https://www.ndrc.gov.cn/xwdt/xwfb/202306/t20230628_1357927.html,verified_official,
+ndrc_oil_retail_adjust,2023-07-13,diesel,150,7755.0,2023-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202307/t20230712_1358334.html,verified_official,
+ndrc_oil_retail_adjust,2023-07-13,gasoline,155,8780.0,2023-06-29,https://www.ndrc.gov.cn/xwdt/xwfb/202307/t20230712_1358334.html,verified_official,
+ndrc_oil_retail_adjust,2023-07-27,diesel,260,8015.0,2023-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202307/t20230726_1358699.html,verified_official,
+ndrc_oil_retail_adjust,2023-07-27,gasoline,275,9055.0,2023-07-13,https://www.ndrc.gov.cn/xwdt/xwfb/202307/t20230726_1358699.html,verified_official,
+ndrc_oil_retail_adjust,2023-08-10,diesel,230,8245.0,2023-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202308/t20230809_1359258.html,verified_official,
+ndrc_oil_retail_adjust,2023-08-10,gasoline,240,9295.0,2023-07-27,https://www.ndrc.gov.cn/xwdt/xwfb/202308/t20230809_1359258.html,verified_official,
+ndrc_oil_retail_adjust,2023-08-24,diesel,55,8300.0,2023-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202308/t20230823_1360025.html,verified_official,
+ndrc_oil_retail_adjust,2023-08-24,gasoline,55,9350.0,2023-08-10,https://www.ndrc.gov.cn/xwdt/xwfb/202308/t20230823_1360025.html,verified_official,
+ndrc_oil_retail_adjust,2023-09-07,diesel,0,8300.0,2023-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202309/t20230906_1360397.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-09-07,gasoline,0,9350.0,2023-08-24,https://www.ndrc.gov.cn/xwdt/xwfb/202309/t20230906_1360397.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2023-09-21,diesel,370,8670.0,2023-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202309/t20230920_1360717.html,verified_official,
+ndrc_oil_retail_adjust,2023-09-21,gasoline,385,9735.0,2023-09-07,https://www.ndrc.gov.cn/xwdt/xwfb/202309/t20230920_1360717.html,verified_official,
+ndrc_oil_retail_adjust,2023-10-11,diesel,-80,8590.0,2023-09-21,https://www.ndrc.gov.cn/xwdt/xwfb/202310/t20231010_1361121.html,verified_official,
+ndrc_oil_retail_adjust,2023-10-11,gasoline,-85,9650.0,2023-09-21,https://www.ndrc.gov.cn/xwdt/xwfb/202310/t20231010_1361121.html,verified_official,
+ndrc_oil_retail_adjust,2023-10-25,diesel,-70,8520.0,2023-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202310/t20231024_1361478.html,verified_official,
+ndrc_oil_retail_adjust,2023-10-25,gasoline,-70,9580.0,2023-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202310/t20231024_1361478.html,verified_official,
+ndrc_oil_retail_adjust,2023-11-08,diesel,-135,8385.0,2023-10-25,https://www.ndrc.gov.cn/xwdt/xwfb/202311/t20231107_1361829.html,verified_official,
+ndrc_oil_retail_adjust,2023-11-08,gasoline,-140,9440.0,2023-10-25,https://www.ndrc.gov.cn/xwdt/xwfb/202311/t20231107_1361829.html,verified_official,
+ndrc_oil_retail_adjust,2023-11-22,diesel,-330,8055.0,2023-11-08,https://www.ndrc.gov.cn/xwdt/xwfb/202311/t20231121_1362158.html,verified_official,
+ndrc_oil_retail_adjust,2023-11-22,gasoline,-340,9100.0,2023-11-08,https://www.ndrc.gov.cn/xwdt/xwfb/202311/t20231121_1362158.html,verified_official,
+ndrc_oil_retail_adjust,2023-12-06,diesel,-50,8005.0,2023-11-22,https://www.ndrc.gov.cn/xwdt/xwfb/202312/t20231205_1362437.html,verified_official,
+ndrc_oil_retail_adjust,2023-12-06,gasoline,-55,9045.0,2023-11-22,https://www.ndrc.gov.cn/xwdt/xwfb/202312/t20231205_1362437.html,verified_official,
+ndrc_oil_retail_adjust,2023-12-20,diesel,-400,7605.0,2023-12-06,https://www.ndrc.gov.cn/xwdt/xwfb/202312/t20231219_1362767.html,verified_official,
+ndrc_oil_retail_adjust,2023-12-20,gasoline,-415,8630.0,2023-12-06,https://www.ndrc.gov.cn/xwdt/xwfb/202312/t20231219_1362767.html,verified_official,
+ndrc_oil_retail_adjust,2024-01-04,diesel,190,7795.0,2023-12-20,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240103_1363079.html,verified_official,
+ndrc_oil_retail_adjust,2024-01-04,gasoline,200,8830.0,2023-12-20,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240103_1363079.html,verified_official,
+ndrc_oil_retail_adjust,2024-01-18,diesel,-50,7745.0,2024-01-04,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240117_1363439.html,verified_official,
+ndrc_oil_retail_adjust,2024-01-18,gasoline,-50,8780.0,2024-01-04,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240117_1363439.html,verified_official,
+ndrc_oil_retail_adjust,2024-02-01,diesel,200,7945.0,2024-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240131_1363834.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-02-01,gasoline,200,8980.0,2024-01-18,https://www.ndrc.gov.cn/xwdt/xwfb/202401/t20240131_1363834.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-02-20,diesel,0,7945.0,2024-02-01,https://www.ndrc.gov.cn/xwdt/xwfb/202402/t20240219_1364095.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-02-20,gasoline,0,8980.0,2024-02-01,https://www.ndrc.gov.cn/xwdt/xwfb/202402/t20240219_1364095.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-03-05,diesel,120,8065.0,2024-02-20,https://www.ndrc.gov.cn/xwdt/xwfb/202403/t20240304_1364393.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-03-05,gasoline,125,9105.0,2024-02-20,https://www.ndrc.gov.cn/xwdt/xwfb/202403/t20240304_1364393.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-03-19,diesel,0,8065.0,2024-03-05,https://www.ndrc.gov.cn/xwdt/xwfb/202403/t20240318_1365046.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-03-19,gasoline,0,9105.0,2024-03-05,https://www.ndrc.gov.cn/xwdt/xwfb/202403/t20240318_1365046.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-04-02,diesel,190,8255.0,2024-03-19,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240401_1365388.html,verified_official,
+ndrc_oil_retail_adjust,2024-04-02,gasoline,200,9305.0,2024-03-19,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240401_1365388.html,verified_official,
+ndrc_oil_retail_adjust,2024-04-17,diesel,195,8450.0,2024-04-02,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240416_1365703.html,verified_official,
+ndrc_oil_retail_adjust,2024-04-17,gasoline,200,9505.0,2024-04-02,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240416_1365703.html,verified_official,
+ndrc_oil_retail_adjust,2024-04-30,diesel,-70,8380.0,2024-04-17,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240429_1366287.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-04-30,gasoline,-70,9435.0,2024-04-17,https://www.ndrc.gov.cn/xwdt/xwfb/202404/t20240429_1366287.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2024-05-16,diesel,-225,8155.0,2024-04-30,https://www.ndrc.gov.cn/xwdt/xwfb/202405/t20240515_1386222.html,verified_official,
+ndrc_oil_retail_adjust,2024-05-16,gasoline,-235,9200.0,2024-04-30,https://www.ndrc.gov.cn/xwdt/xwfb/202405/t20240515_1386222.html,verified_official,
+ndrc_oil_retail_adjust,2024-05-30,diesel,0,8155.0,2024-05-16,https://www.ndrc.gov.cn/xwdt/xwfb/202405/t20240529_1386532.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-05-30,gasoline,0,9200.0,2024-05-16,https://www.ndrc.gov.cn/xwdt/xwfb/202405/t20240529_1386532.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-06-14,diesel,-180,7975.0,2024-05-30,https://www.ndrc.gov.cn/xwdt/xwfb/202406/t20240613_1386864.html,verified_official,
+ndrc_oil_retail_adjust,2024-06-14,gasoline,-190,9010.0,2024-05-30,https://www.ndrc.gov.cn/xwdt/xwfb/202406/t20240613_1386864.html,verified_official,
+ndrc_oil_retail_adjust,2024-06-28,diesel,200,8175.0,2024-06-14,https://www.ndrc.gov.cn/xwdt/xwfb/202406/t20240627_1391342.html,verified_official,
+ndrc_oil_retail_adjust,2024-06-28,gasoline,210,9220.0,2024-06-14,https://www.ndrc.gov.cn/xwdt/xwfb/202406/t20240627_1391342.html,verified_official,
+ndrc_oil_retail_adjust,2024-07-12,diesel,105,8280.0,2024-06-28,https://www.ndrc.gov.cn/xwdt/xwfb/202407/t20240711_1391617.html,verified_official,
+ndrc_oil_retail_adjust,2024-07-12,gasoline,110,9330.0,2024-06-28,https://www.ndrc.gov.cn/xwdt/xwfb/202407/t20240711_1391617.html,verified_official,
+ndrc_oil_retail_adjust,2024-07-26,diesel,-140,8140.0,2024-07-12,https://www.ndrc.gov.cn/xwdt/xwfb/202407/t20240725_1391947.html,verified_official,
+ndrc_oil_retail_adjust,2024-07-26,gasoline,-145,9185.0,2024-07-12,https://www.ndrc.gov.cn/xwdt/xwfb/202407/t20240725_1391947.html,verified_official,
+ndrc_oil_retail_adjust,2024-08-09,diesel,-290,7850.0,2024-07-26,https://www.ndrc.gov.cn/xwdt/xwfb/202408/t20240808_1392318.html,verified_official,
+ndrc_oil_retail_adjust,2024-08-09,gasoline,-305,8880.0,2024-07-26,https://www.ndrc.gov.cn/xwdt/xwfb/202408/t20240808_1392318.html,verified_official,
+ndrc_oil_retail_adjust,2024-08-23,diesel,0,7850.0,2024-08-09,https://www.ndrc.gov.cn/xwdt/xwfb/202408/t20240822_1392530.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-08-23,gasoline,0,8880.0,2024-08-09,https://www.ndrc.gov.cn/xwdt/xwfb/202408/t20240822_1392530.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-09-06,diesel,-100,7750.0,2024-08-23,https://www.ndrc.gov.cn/xwdt/xwfb/202409/t20240905_1392834.html,verified_official,
+ndrc_oil_retail_adjust,2024-09-06,gasoline,-100,8780.0,2024-08-23,https://www.ndrc.gov.cn/xwdt/xwfb/202409/t20240905_1392834.html,verified_official,
+ndrc_oil_retail_adjust,2024-09-21,diesel,-350,7400.0,2024-09-06,https://www.ndrc.gov.cn/xwdt/xwfb/202409/t20240920_1393111.html,verified_official,
+ndrc_oil_retail_adjust,2024-09-21,gasoline,-365,8415.0,2024-09-06,https://www.ndrc.gov.cn/xwdt/xwfb/202409/t20240920_1393111.html,verified_official,
+ndrc_oil_retail_adjust,2024-10-11,diesel,135,7535.0,2024-09-21,https://www.ndrc.gov.cn/xwdt/xwfb/202410/t20241010_1393553.html,verified_official,
+ndrc_oil_retail_adjust,2024-10-11,gasoline,140,8555.0,2024-09-21,https://www.ndrc.gov.cn/xwdt/xwfb/202410/t20241010_1393553.html,verified_official,
+ndrc_oil_retail_adjust,2024-10-24,diesel,85,7620.0,2024-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202410/t20241023_1393865.html,verified_official,
+ndrc_oil_retail_adjust,2024-10-24,gasoline,90,8645.0,2024-10-11,https://www.ndrc.gov.cn/xwdt/xwfb/202410/t20241023_1393865.html,verified_official,
+ndrc_oil_retail_adjust,2024-11-07,diesel,-140,7480.0,2024-10-24,https://www.ndrc.gov.cn/xwdt/xwfb/202411/t20241106_1394298.html,verified_official,
+ndrc_oil_retail_adjust,2024-11-07,gasoline,-145,8500.0,2024-10-24,https://www.ndrc.gov.cn/xwdt/xwfb/202411/t20241106_1394298.html,verified_official,
+ndrc_oil_retail_adjust,2024-11-21,diesel,0,7480.0,2024-11-07,https://www.ndrc.gov.cn/xwdt/xwfb/202411/t20241120_1394603.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-11-21,gasoline,0,8500.0,2024-11-07,https://www.ndrc.gov.cn/xwdt/xwfb/202411/t20241120_1394603.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-12-05,diesel,0,7480.0,2024-11-21,https://www.ndrc.gov.cn/xwdt/xwfb/202412/t20241204_1394837.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-12-05,gasoline,0,8500.0,2024-11-21,https://www.ndrc.gov.cn/xwdt/xwfb/202412/t20241204_1394837.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-12-19,diesel,0,7480.0,2024-12-05,https://www.ndrc.gov.cn/xwdt/xwfb/202412/t20241218_1395064.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2024-12-19,gasoline,0,8500.0,2024-12-05,https://www.ndrc.gov.cn/xwdt/xwfb/202412/t20241218_1395064.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-01-03,diesel,70,7550.0,2024-12-19,https://www.ndrc.gov.cn/xwdt/xwfb/202501/t20250102_1395423.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-01-03,gasoline,70,8570.0,2024-12-19,https://www.ndrc.gov.cn/xwdt/xwfb/202501/t20250102_1395423.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-01-17,diesel,325,7875.0,2025-01-03,https://www.ndrc.gov.cn/xwdt/xwfb/202501/t20250116_1395727.html,verified_official,
+ndrc_oil_retail_adjust,2025-01-17,gasoline,340,8910.0,2025-01-03,https://www.ndrc.gov.cn/xwdt/xwfb/202501/t20250116_1395727.html,verified_official,
+ndrc_oil_retail_adjust,2025-02-07,diesel,0,7875.0,2025-01-17,https://www.ndrc.gov.cn/xwdt/xwfb/202502/t20250206_1396007.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-02-07,gasoline,0,8910.0,2025-01-17,https://www.ndrc.gov.cn/xwdt/xwfb/202502/t20250206_1396007.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-02-20,diesel,-160,7715.0,2025-02-07,https://www.ndrc.gov.cn/xwdt/xwfb/202502/t20250219_1396225.html,verified_official,
+ndrc_oil_retail_adjust,2025-02-20,gasoline,-170,8740.0,2025-02-07,https://www.ndrc.gov.cn/xwdt/xwfb/202502/t20250219_1396225.html,verified_official,
+ndrc_oil_retail_adjust,2025-03-06,diesel,-130,7585.0,2025-02-20,https://www.ndrc.gov.cn/xwdt/xwfb/202503/t20250305_1396430.html,verified_official,
+ndrc_oil_retail_adjust,2025-03-06,gasoline,-135,8605.0,2025-02-20,https://www.ndrc.gov.cn/xwdt/xwfb/202503/t20250305_1396430.html,verified_official,
+ndrc_oil_retail_adjust,2025-03-20,diesel,-270,7315.0,2025-03-06,https://www.ndrc.gov.cn/xwdt/xwfb/202503/t20250319_1396715.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-03-20,gasoline,-280,8325.0,2025-03-06,https://www.ndrc.gov.cn/xwdt/xwfb/202503/t20250319_1396715.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-04-03,diesel,220,7535.0,2025-03-20,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250402_1396996.html,verified_official,
+ndrc_oil_retail_adjust,2025-04-03,gasoline,230,8555.0,2025-03-20,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250402_1396996.html,verified_official,
+ndrc_oil_retail_adjust,2025-04-18,diesel,-465,7070.0,2025-04-03,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250417_1397240.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-04-18,gasoline,-480,8075.0,2025-04-03,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250417_1397240.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-05-01,diesel,0,7070.0,2025-04-18,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250430_1397516.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-05-01,gasoline,0,8075.0,2025-04-18,https://www.ndrc.gov.cn/xwdt/xwfb/202504/t20250430_1397516.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-05-20,diesel,-220,6850.0,2025-05-01,https://www.ndrc.gov.cn/xwdt/xwfb/202505/t20250519_1397793.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-05-20,gasoline,-230,7845.0,2025-05-01,https://www.ndrc.gov.cn/xwdt/xwfb/202505/t20250519_1397793.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-06-04,diesel,60,6910.0,2025-05-20,https://www.ndrc.gov.cn/xwdt/xwfb/202506/t20250603_1398198.html,verified_official,
+ndrc_oil_retail_adjust,2025-06-04,gasoline,65,7910.0,2025-05-20,https://www.ndrc.gov.cn/xwdt/xwfb/202506/t20250603_1398198.html,verified_official,
+ndrc_oil_retail_adjust,2025-06-18,diesel,255,7165.0,2025-06-04,https://www.ndrc.gov.cn/xwdt/xwfb/202506/t20250617_1398486.html,verified_official,
+ndrc_oil_retail_adjust,2025-06-18,gasoline,260,8170.0,2025-06-04,https://www.ndrc.gov.cn/xwdt/xwfb/202506/t20250617_1398486.html,verified_official,
+ndrc_oil_retail_adjust,2025-07-02,diesel,225,7390.0,2025-06-18,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250701_1398919.html,verified_official,
+ndrc_oil_retail_adjust,2025-07-02,gasoline,235,8405.0,2025-06-18,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250701_1398919.html,verified_official,
+ndrc_oil_retail_adjust,2025-07-16,diesel,-125,7265.0,2025-07-02,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250715_1399195.html,verified_official,
+ndrc_oil_retail_adjust,2025-07-16,gasoline,-130,8275.0,2025-07-02,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250715_1399195.html,verified_official,
+ndrc_oil_retail_adjust,2025-07-30,diesel,0,7265.0,2025-07-16,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250729_1399467.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-07-30,gasoline,0,8275.0,2025-07-16,https://www.ndrc.gov.cn/xwdt/xwfb/202507/t20250729_1399467.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-08-13,diesel,0,7265.0,2025-07-30,https://www.ndrc.gov.cn/xwdt/xwfb/202508/t20250812_1399754.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-08-13,gasoline,0,8275.0,2025-07-30,https://www.ndrc.gov.cn/xwdt/xwfb/202508/t20250812_1399754.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-08-27,diesel,-175,7090.0,2025-08-13,https://www.ndrc.gov.cn/xwdt/xwfb/202508/t20250826_1400056.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-08-27,gasoline,-180,8095.0,2025-08-13,https://www.ndrc.gov.cn/xwdt/xwfb/202508/t20250826_1400056.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-09-10,diesel,0,7090.0,2025-08-27,https://www.ndrc.gov.cn/xwdt/xwfb/202509/t20250909_1400343.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-09-10,gasoline,0,8095.0,2025-08-27,https://www.ndrc.gov.cn/xwdt/xwfb/202509/t20250909_1400343.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-09-24,diesel,0,7090.0,2025-09-10,https://www.ndrc.gov.cn/xwdt/xwfb/202509/t20250923_1400624.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-09-24,gasoline,0,8095.0,2025-09-10,https://www.ndrc.gov.cn/xwdt/xwfb/202509/t20250923_1400624.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2025-10-14,diesel,-70,7020.0,2025-09-24,https://www.ndrc.gov.cn/xwdt/xwfb/202510/t20251013_1400937.html,verified_official,
+ndrc_oil_retail_adjust,2025-10-14,gasoline,-75,8020.0,2025-09-24,https://www.ndrc.gov.cn/xwdt/xwfb/202510/t20251013_1400937.html,verified_official,
+ndrc_oil_retail_adjust,2025-10-28,diesel,-255,6765.0,2025-10-14,https://www.ndrc.gov.cn/xwdt/xwfb/202510/t20251027_1401193.html,verified_official,
+ndrc_oil_retail_adjust,2025-10-28,gasoline,-265,7755.0,2025-10-14,https://www.ndrc.gov.cn/xwdt/xwfb/202510/t20251027_1401193.html,verified_official,
+ndrc_oil_retail_adjust,2025-11-11,diesel,120,6885.0,2025-10-28,https://www.ndrc.gov.cn/xwdt/xwfb/202511/t20251110_1401464.html,verified_official,
+ndrc_oil_retail_adjust,2025-11-11,gasoline,125,7880.0,2025-10-28,https://www.ndrc.gov.cn/xwdt/xwfb/202511/t20251110_1401464.html,verified_official,
+ndrc_oil_retail_adjust,2025-11-25,diesel,-65,6820.0,2025-11-11,https://www.ndrc.gov.cn/xwdt/xwfb/202511/t20251124_1401864.html,verified_official,
+ndrc_oil_retail_adjust,2025-11-25,gasoline,-70,7810.0,2025-11-11,https://www.ndrc.gov.cn/xwdt/xwfb/202511/t20251124_1401864.html,verified_official,
+ndrc_oil_retail_adjust,2025-12-09,diesel,-55,6765.0,2025-11-25,https://www.ndrc.gov.cn/xwdt/xwfb/202512/t20251208_1402287.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-12-09,gasoline,-55,7755.0,2025-11-25,https://www.ndrc.gov.cn/xwdt/xwfb/202512/t20251208_1402287.html,cross_checked,一手金额不可得，取二手涨跌
+ndrc_oil_retail_adjust,2025-12-23,diesel,-165,6600.0,2025-12-09,https://www.ndrc.gov.cn/xwdt/xwfb/202512/t20251222_1402523.html,verified_official,
+ndrc_oil_retail_adjust,2025-12-23,gasoline,-170,7585.0,2025-12-09,https://www.ndrc.gov.cn/xwdt/xwfb/202512/t20251222_1402523.html,verified_official,
+ndrc_oil_retail_adjust,2026-01-07,diesel,0,6600.0,2025-12-23,https://www.ndrc.gov.cn/xwdt/xwfb/202601/t20260106_1403050.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2026-01-07,gasoline,0,7585.0,2025-12-23,https://www.ndrc.gov.cn/xwdt/xwfb/202601/t20260106_1403050.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2026-01-21,diesel,85,6685.0,2026-01-07,https://www.ndrc.gov.cn/xwdt/xwfb/202601/t20260120_1403319.html,verified_official,
+ndrc_oil_retail_adjust,2026-01-21,gasoline,85,7670.0,2026-01-07,https://www.ndrc.gov.cn/xwdt/xwfb/202601/t20260120_1403319.html,verified_official,
+ndrc_oil_retail_adjust,2026-02-04,diesel,195,6880.0,2026-01-21,https://www.ndrc.gov.cn/xwdt/xwfb/202602/t20260203_1403566.html,verified_official,
+ndrc_oil_retail_adjust,2026-02-04,gasoline,205,7875.0,2026-01-21,https://www.ndrc.gov.cn/xwdt/xwfb/202602/t20260203_1403566.html,verified_official,
+ndrc_oil_retail_adjust,2026-02-25,diesel,170,7050.0,2026-02-04,https://www.ndrc.gov.cn/xwdt/xwfb/202602/t20260224_1403852.html,verified_official,
+ndrc_oil_retail_adjust,2026-02-25,gasoline,175,8050.0,2026-02-04,https://www.ndrc.gov.cn/xwdt/xwfb/202602/t20260224_1403852.html,verified_official,
+ndrc_oil_retail_adjust,2026-03-10,diesel,670,7720.0,2026-02-25,https://www.ndrc.gov.cn/xwdt/xwfb/202603/t20260309_1404075.html,verified_official,
+ndrc_oil_retail_adjust,2026-03-10,gasoline,695,8745.0,2026-02-25,https://www.ndrc.gov.cn/xwdt/xwfb/202603/t20260309_1404075.html,verified_official,
+ndrc_oil_retail_adjust,2026-03-24,diesel,1115,8835.0,2026-03-10,https://www.ndrc.gov.cn/xwdt/xwfb/202603/t20260323_1404296.html,verified_official,临时调控：应调 汽油2205/柴油2120，实调 汽油1160/柴油1115
+ndrc_oil_retail_adjust,2026-03-24,gasoline,1160,9905.0,2026-03-10,https://www.ndrc.gov.cn/xwdt/xwfb/202603/t20260323_1404296.html,verified_official,临时调控：应调 汽油2205/柴油2120，实调 汽油1160/柴油1115
+ndrc_oil_retail_adjust,2026-04-08,diesel,400,9235.0,2026-03-24,https://www.ndrc.gov.cn/xwdt/xwfb/202604/t20260407_1404528.html,verified_official,临时调控：应调 汽油None/柴油None，实调 汽油420/柴油400
+ndrc_oil_retail_adjust,2026-04-08,gasoline,420,10325.0,2026-03-24,https://www.ndrc.gov.cn/xwdt/xwfb/202604/t20260407_1404528.html,verified_official,临时调控：应调 汽油None/柴油None，实调 汽油420/柴油400
+ndrc_oil_retail_adjust,2026-04-22,diesel,-530,8705.0,2026-04-08,https://www.ndrc.gov.cn/xwdt/xwfb/202604/t20260421_1404789.html,verified_official,
+ndrc_oil_retail_adjust,2026-04-22,gasoline,-555,9770.0,2026-04-08,https://www.ndrc.gov.cn/xwdt/xwfb/202604/t20260421_1404789.html,verified_official,
+ndrc_oil_retail_adjust,2026-05-09,diesel,310,9015.0,2026-04-22,https://www.ndrc.gov.cn/xwdt/xwfb/202605/t20260508_1405100.html,verified_official,
+ndrc_oil_retail_adjust,2026-05-09,gasoline,320,10090.0,2026-04-22,https://www.ndrc.gov.cn/xwdt/xwfb/202605/t20260508_1405100.html,verified_official,
+ndrc_oil_retail_adjust,2026-05-22,diesel,70,9085.0,2026-05-09,https://www.ndrc.gov.cn/xwdt/xwfb/202605/t20260521_1405346.html,verified_official,
+ndrc_oil_retail_adjust,2026-05-22,gasoline,75,10165.0,2026-05-09,https://www.ndrc.gov.cn/xwdt/xwfb/202605/t20260521_1405346.html,verified_official,
+ndrc_oil_retail_adjust,2026-06-05,diesel,-505,8580.0,2026-05-22,https://www.ndrc.gov.cn/xwdt/xwfb/202606/t20260604_1405695.html,verified_official,
+ndrc_oil_retail_adjust,2026-06-05,gasoline,-525,9640.0,2026-05-22,https://www.ndrc.gov.cn/xwdt/xwfb/202606/t20260604_1405695.html,verified_official,
+ndrc_oil_retail_adjust,2026-06-19,diesel,-495,8085.0,2026-06-05,https://www.ndrc.gov.cn/xwdt/xwfb/202606/t20260618_1405957.html,verified_official,
+ndrc_oil_retail_adjust,2026-06-19,gasoline,-515,9125.0,2026-06-05,https://www.ndrc.gov.cn/xwdt/xwfb/202606/t20260618_1405957.html,verified_official,
+ndrc_oil_retail_adjust,2026-07-04,diesel,-915,7170.0,2026-06-19,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260703_1406245.html,verified_official,
+ndrc_oil_retail_adjust,2026-07-04,gasoline,-950,8175.0,2026-06-19,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260703_1406245.html,verified_official,
+ndrc_oil_retail_adjust,2026-07-18,diesel,290,7460.0,2026-07-04,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260717_1406559.html,verified_official,
+ndrc_oil_retail_adjust,2026-07-18,gasoline,300,8475.0,2026-07-04,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260717_1406559.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-01,diesel,655,8115.0,2026-07-18,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260731_1406853.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-01,gasoline,685,9160.0,2026-07-18,https://www.ndrc.gov.cn/xwdt/xwfb/202607/t20260731_1406853.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-15,diesel,-220,7895.0,2026-08-01,https://www.ndrc.gov.cn/xwdt/xwfb/202608/t20260814_1406999.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-15,gasoline,-230,8930.0,2026-08-01,https://www.ndrc.gov.cn/xwdt/xwfb/202608/t20260814_1406999.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-29,diesel,360,8255.0,2026-08-15,https://www.ndrc.gov.cn/xwdt/xwfb/202608/t20260828_1407254.html,verified_official,
+ndrc_oil_retail_adjust,2026-08-29,gasoline,375,9305.0,2026-08-15,https://www.ndrc.gov.cn/xwdt/xwfb/202608/t20260828_1407254.html,verified_official,
+ndrc_oil_retail_adjust,2026-09-12,diesel,250,8505.0,2026-08-29,https://www.ndrc.gov.cn/xwdt/xwfb/202609/t20260911_1407564.html,verified_official,临时调控：应调 汽油435/柴油420，实调 汽油260/柴油250
+ndrc_oil_retail_adjust,2026-09-12,gasoline,260,9565.0,2026-08-29,https://www.ndrc.gov.cn/xwdt/xwfb/202609/t20260911_1407564.html,verified_official,临时调控：应调 汽油435/柴油420，实调 汽油260/柴油250
+ndrc_oil_retail_adjust,2026-09-25,diesel,385,8890.0,2026-09-12,https://www.ndrc.gov.cn/xwdt/xwfb/202609/t20260924_1407824.html,verified_official,临时调控：应调 汽油830/柴油800，实调 汽油395/柴油385
+ndrc_oil_retail_adjust,2026-09-25,gasoline,395,9960.0,2026-09-12,https://www.ndrc.gov.cn/xwdt/xwfb/202609/t20260924_1407824.html,verified_official,临时调控：应调 汽油830/柴油800，实调 汽油395/柴油385
+ndrc_oil_retail_adjust,2026-10-16,diesel,0,8890.0,2026-09-25,https://www.ndrc.gov.cn/xwdt/xwfb/202610/t20261015_1408170.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2026-10-16,gasoline,0,9960.0,2026-09-25,https://www.ndrc.gov.cn/xwdt/xwfb/202610/t20261015_1408170.html,cross_checked,搁浅：本次不作调整（幅度记 0）；二手表无对应行（新增窗口或口径差异），以一手公告为准；价格按上次价格+本次调价推算
+ndrc_oil_retail_adjust,2026-10-30,diesel,335,9225.0,2026-10-16,https://www.ndrc.gov.cn/xwdt/xwfb/202610/t20261029_1408449.html,verified_official,临时调控：应调 汽油440/柴油420，实调 汽油345/柴油335
+ndrc_oil_retail_adjust,2026-10-30,gasoline,345,10305.0,2026-10-16,https://www.ndrc.gov.cn/xwdt/xwfb/202610/t20261029_1408449.html,verified_official,临时调控：应调 汽油440/柴油420，实调 汽油345/柴油335
+ndrc_oil_retail_adjust,2026-11-13,diesel,-625,8600.0,2026-10-30,https://www.ndrc.gov.cn/xwdt/xwfb/202611/t20261112_1408795.html,verified_official,
+ndrc_oil_retail_adjust,2026-11-13,gasoline,-645,9660.0,2026-10-30,https://www.ndrc.gov.cn/xwdt/xwfb/202611/t20261112_1408795.html,verified_official,

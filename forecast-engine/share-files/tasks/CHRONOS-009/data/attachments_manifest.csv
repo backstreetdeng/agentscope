@@ -1,0 +1,48 @@
+﻿measure_id,file,url,bytes,status,method,text_len,note
+cn_purchase_tax_ice_half_2009,,https://guangdong.chinatax.gov.cn/gdsw/zjfg/2011-02/23/content_81963829999741f1ac9db3d267c8d08e.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_ice_75_2010,,https://www.mof.gov.cn/gkml/caizhengwengao/2010nianwengao/2010niandierqi/201004/t20100426_289108.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_nev_exempt_2014,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2014\01_P020140806373948676032.docx,https://www.mof.gov.cn/gp/xxgkml/szs/201408/P020140806373948676032.docx,15757,ok,python-docx,495,
+cn_purchase_tax_nev_exempt_2014,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2014\02_P020140806486223866546.docx,https://www.mof.gov.cn/gp/xxgkml/szs/201408/P020140806486223866546.docx,33892,ok,python-docx,7620,
+cn_purchase_tax_nev_exempt_2014,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2014\03_P020140806373948784063.docx,https://www.mof.gov.cn/gp/xxgkml/szs/201408/P020140806373948784063.docx,20797,ok,python-docx,1681,
+cn_purchase_tax_nev_exempt_2018,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2018\01_P020171227513449899259.docx,http://m.mof.gov.cn/zcfb/201712/P020171227513449899259.docx,16565,ok,python-docx,1157,
+cn_purchase_tax_nev_exempt_2018,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2018\02_P020171227513450136659.docx,http://m.mof.gov.cn/zcfb/201712/P020171227513450136659.docx,29264,ok,python-docx,3102,
+cn_purchase_tax_nev_exempt_2018,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2018\03_P020171227513450661607.docx,http://m.mof.gov.cn/zcfb/201712/P020171227513450661607.docx,14434,ok,python-docx,680,
+cn_purchase_tax_nev_exempt_2018,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_purchase_tax_nev_exempt_2018\04_P020171227513450893670.docx,http://m.mof.gov.cn/zcfb/201712/P020171227513450893670.docx,28805,ok,python-docx,8526,
+cn_purchase_tax_nev_exempt_2021,,https://www.gov.cn/zhengce/zhengceku/2020-04/22/content_5505188.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_nev_exempt_2023,,https://www.gov.cn/zhengce/zhengceku/2022-09/26/content_5712586.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_nev_exempt_2024,,https://www.gov.cn/zhengce/zhengceku/202306/content_6887734.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_nev_half_2026,,https://www.gov.cn/zhengce/zhengceku/202306/content_6887734.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_purchase_tax_ice_half_2022,,https://www.gov.cn/zhengce/zhengceku/2022-05/31/content_5693233.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_nev_subsidy_pilot_2010,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_pilot_2010\01_3559808.doc,https://www.miit.gov.cn/cms_files/filemanager/oldfile/miit/n1146285/n1146352/n3054355/n3057585/n3057592/c3559807/part/3559808.doc,62976,ok,olefile-word97,3231,
+cn_nev_subsidy_2013_2015,,https://www.gov.cn/zwgk/2013-09/17/content_2490108.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_nev_subsidy_2016_2020,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_2016_2020\01_P020150429364524245537.doc,https://www.mof.gov.cn/gp/xxgkml/jjjss/201504/P020150429364524245537.doc,60928,ok,olefile-word97,1589,
+cn_nev_subsidy_2016_2020,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_2016_2020\02_P020150429364524367960.doc,https://www.mof.gov.cn/gp/xxgkml/jjjss/201504/P020150429364524367960.doc,46080,ok,olefile-word97,768,
+cn_nev_subsidy_2016_2020,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_2016_2020\03_P020150429364524479204.doc,https://www.mof.gov.cn/gp/xxgkml/jjjss/201504/P020150429364524479204.doc,33280,ok,olefile-word97,623,
+cn_nev_subsidy_adjust_2017,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_adjust_2017\01_P020161229614208994813.doc,http://www.mof.gov.cn/gp/xxgkml/jjjss/201612/P020161229614208994813.doc,72704,ok,olefile-word97,2817,
+cn_nev_subsidy_adjust_2018,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_adjust_2018\01_P020180213613278030305.docx,https://jjs.mof.gov.cn/zhengcefagui/201802/P020180213613278030305.docx,25029,ok,python-docx,4033,
+cn_nev_subsidy_adjust_2019,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_adjust_2019\01_894a3d2a248b46a6ac8e1e9c49aefe66.docx,https://www.gov.cn/zhengce/zhengceku/2019-10/14/5439547/files/894a3d2a248b46a6ac8e1e9c49aefe66.docx,24409,ok,python-docx,3981,
+cn_nev_subsidy_2020_2022,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_2020_2022\01_f5fc2592b25e4ff3a5ba01770dd5842e.pdf,https://www.gov.cn/zhengce/zhengceku/2020-04/23/5505502/files/f5fc2592b25e4ff3a5ba01770dd5842e.pdf,199790,ok,pymupdf,1529,
+cn_nev_subsidy_final_2022,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_nev_subsidy_final_2022\01_P020211231603735442451.docx,https://jjs.mof.gov.cn/zhengcefagui/202112/P020211231603735442451.docx,28609,ok,python-docx,4944,
+cn_tradein_scrappage_2024,,https://www.gov.cn/zhengce/zhengceku/202404/content_6947864.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_tradein_scrappage_boost_2024,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\cn_tradein_scrappage_boost_2024\01_P020240725631501347093.pdf,https://www.gov.cn/zhengce/zhengceku/202407/P020240725631501347093.pdf,288966,ok,pymupdf,3772,
+cn_tradein_impl_2024_aug,,https://www.gov.cn/zhengce/zhengceku/202408/content_6968810.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_tradein_scrappage_2025,,https://www.gov.cn/zhengce/zhengceku/202501/content_6999564.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_tradein_replace_2025,,https://www.gov.cn/zhengce/zhengceku/202501/content_6999564.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cn_tradein_2026,,https://www.gov.cn/zhengce/zhengceku/202512/content_7053324.htm,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+gd_tradein_replace_2025,,https://www.shantou.gov.cn/stsswbj/gkmlpt/content/2/2413/mpost_2413571.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+js_tradein_replace_2025,,http://www.jiangsu.gov.cn/art/2025/1/21/art_88758_11476174.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+js_tradein_scrappage_quota_202509,,http://auto.cnr.cn/2015xc/20250928/t20250928_527378825.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+zj_tradein_replace_2025,,https://zcom.zj.gov.cn/art/2025/1/26/art_1229268091_2543843.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+sd_tradein_replace_2025,,http://commerce.shandong.gov.cn/art/2025/1/23/art_16257_10349235.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+sc_tradein_replace_2025,,https://swt.sc.gov.cn/sccom/tzgg/2025/2/16/6a19286f4f8542b08145e839f96bc65a.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+hn_tradein_replace_2025,,https://hnsswt.henan.gov.cn/2025/04-17/3148886.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+hb_tradein_replace_2025,,https://swt.hubei.gov.cn/zfxxgk/zc/qtzdgkwj/202502/t20250219_5546742.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+ah_tradein_replace_2025,,https://commerce.ah.gov.cn/public/21711/122694441.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+sh_tradein_replace_2025,,https://sww.sh.gov.cn/zwgkgfqtzcwj/20250214/ee34beab96564fbe8b46f5f458ad9a35.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+bj_tradein_replace_2025,,https://sw.beijing.gov.cn/phone/zwxx/2024zcwjphone/202501/t20250124_3998890.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cq_tradein_replace_2025,,https://sww.cq.gov.cn/zwgk_247/zfxxgkml/qtfdxx/tzgg/202501/t20250126_14226226.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+fj_tradein_replace_2025,E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\CHRONOS-009\data\attachments\fj_tradein_replace_2025\01_P020250205602620973100.pdf,https://swt.fujian.gov.cn/xxgk/zfxxgkzl/zfxxgkml/gfxwjql/202502/P020250205602620973100.pdf,185171,ok,pymupdf,5280,
+hb_tradein_replace_adjust_202509,,https://swt.hubei.gov.cn/zfxxgk/zc/qtzdgkwj/202509/t20250904_5763393.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+cq_tradein_replace_adjust_202508,,https://sww.cq.gov.cn/zwgk_247/zfxxgkml/qtfdxx/tzgg/202508/t20250815_14906630.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+hb_tradein_scrappage_suspend_202511,,https://swt.hubei.gov.cn/zfxxgk/zc/qtzdgkwj/202511/t20251111_5809859.shtml,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
+bj_tradein_scrappage_suspend_202511,,https://sw.beijing.gov.cn/phone/zwxx/2024zcwjphone/202511/t20251112_4278694.html,0,no_attachment,,0,页面无 pdf/doc/xls 附件链接
