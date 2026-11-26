@@ -1,0 +1,24 @@
+{
+  "scenarios": [
+    "base",
+    "bull",
+    "bear"
+  ],
+  "coverage_last_month": {
+    "ice": 0.959,
+    "hev": 0.941,
+    "phev": 0.999,
+    "erev": 1.0,
+    "bev": 1.0
+  },
+  "identity_max_abs_err": {
+    "base": 7.275957614183426e-12,
+    "bull": 7.275957614183426e-12,
+    "bear": 7.275957614183426e-12
+  },
+  "mix_holdout_wmae_pp": 2.5,
+  "mix_holdout_points": 18249,
+  "class_level_620_before": "F_C 444",
+  "class_level_620_after": "F_C 444（构成层不改五类锚，逐格不变）",
+  "note": "分排量是构成层：覆盖 92%~100%，缺排量的车型不参与份额分母；不做水平锚，避免覆盖率偏差。"
+}

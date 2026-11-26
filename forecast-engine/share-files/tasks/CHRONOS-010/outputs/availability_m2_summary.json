@@ -1,0 +1,15 @@
+{
+  "cells_total": 620,
+  "usable_total": 419,
+  "by_h": {
+    "1": 116,
+    "3": 92,
+    "6": 102,
+    "12": 109
+  },
+  "flips": 72,
+  "naive_ok_m2_no": 47,
+  "naive_no_m2_ok": 25,
+  "n_eff_diff_cells": 0,
+  "anchor": "M2 P50 (prod)"
+}

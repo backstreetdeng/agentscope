@@ -1,0 +1,198 @@
+{
+  "model_version": "routing-v3-floor-fc",
+  "usable_total": 444,
+  "by_h": {
+    "1": 116,
+    "3": 92,
+    "6": 102,
+    "12": 134
+  },
+  "m2_total": 419,
+  "added": 27,
+  "lost": 2,
+  "displaced_gt_1pp": 13,
+  "lost_cells": [
+    {
+      "powertrain": "phev",
+      "province": "安徽",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 49.8,
+      "usable_m2": true,
+      "wape_fc": 50.73,
+      "usable_fc": false,
+      "delta_pp": 0.93,
+      "note": "掉格→参考值"
+    },
+    {
+      "powertrain": "phev",
+      "province": "江苏",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 44.42,
+      "usable_m2": true,
+      "wape_fc": 50.18,
+      "usable_fc": false,
+      "delta_pp": 5.76,
+      "note": "掉格→参考值"
+    }
+  ],
+  "displaced_cells": [
+    {
+      "powertrain": "bev",
+      "province": "四川",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 15.3,
+      "usable_m2": true,
+      "wape_fc": 16.45,
+      "usable_fc": true,
+      "delta_pp": 1.15,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "宁夏",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 27.25,
+      "usable_m2": true,
+      "wape_fc": 28.66,
+      "usable_fc": true,
+      "delta_pp": 1.41,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "安徽",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 18.23,
+      "usable_m2": true,
+      "wape_fc": 19.33,
+      "usable_fc": true,
+      "delta_pp": 1.1,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "山西",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 29.08,
+      "usable_m2": true,
+      "wape_fc": 30.18,
+      "usable_fc": true,
+      "delta_pp": 1.1,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "广东",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 12.54,
+      "usable_m2": true,
+      "wape_fc": 13.94,
+      "usable_fc": true,
+      "delta_pp": 1.4,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "河北",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 26.97,
+      "usable_m2": true,
+      "wape_fc": 28.31,
+      "usable_fc": true,
+      "delta_pp": 1.34,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "河南",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 25.3,
+      "usable_m2": true,
+      "wape_fc": 26.56,
+      "usable_fc": true,
+      "delta_pp": 1.26,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "浙江",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 15.81,
+      "usable_m2": true,
+      "wape_fc": 16.84,
+      "usable_fc": true,
+      "delta_pp": 1.03,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "湖北",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 19.6,
+      "usable_m2": true,
+      "wape_fc": 21.13,
+      "usable_fc": true,
+      "delta_pp": 1.53,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "湖南",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 15.34,
+      "usable_m2": true,
+      "wape_fc": 16.39,
+      "usable_fc": true,
+      "delta_pp": 1.05,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "福建",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 16.06,
+      "usable_m2": true,
+      "wape_fc": 17.22,
+      "usable_fc": true,
+      "delta_pp": 1.16,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "bev",
+      "province": "重庆",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 15.81,
+      "usable_m2": true,
+      "wape_fc": 17.07,
+      "usable_fc": true,
+      "delta_pp": 1.26,
+      "note": "位移>1pp(归一化)"
+    },
+    {
+      "powertrain": "phev",
+      "province": "重庆",
+      "horizon": 12,
+      "n_eff": 34,
+      "wape_m2": 38.52,
+      "usable_m2": true,
+      "wape_fc": 41.71,
+      "usable_fc": true,
+      "delta_pp": 3.19,
+      "note": "位移>1pp(归一化)"
+    }
+  ]
+}

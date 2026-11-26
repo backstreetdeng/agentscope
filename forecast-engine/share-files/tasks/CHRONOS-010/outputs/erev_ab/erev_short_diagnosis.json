@@ -1,0 +1,1057 @@
+{
+  "origins": 34,
+  "by_mode": {
+    "prod": {
+      "erev": {
+        "h1": 6,
+        "h3": 1,
+        "h6": 2,
+        "sum": 9
+      },
+      "all": {
+        "h1": 116,
+        "h3": 92,
+        "h6": 102,
+        "sum": 310
+      },
+      "L1_count": false,
+      "L2_guard": 0,
+      "L2_pass": true,
+      "gained_cells": [],
+      "L3_margin_min": null,
+      "L3_pass": false,
+      "liftable": false
+    },
+    "W24": {
+      "erev": {
+        "h1": 26,
+        "h3": 15,
+        "h6": 18,
+        "sum": 59
+      },
+      "all": {
+        "h1": 135,
+        "h3": 104,
+        "h6": 116,
+        "sum": 355
+      },
+      "L1_count": true,
+      "L2_guard": 24,
+      "L2_pass": false,
+      "gained_cells": [
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 1,
+          "wape_b": 33.03,
+          "wape_x": 22.13
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 3,
+          "wape_b": 42.86,
+          "wape_x": 29.44
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 6,
+          "wape_b": 53.67,
+          "wape_x": 38.78
+        },
+        {
+          "powertrain": "erev",
+          "province": "内蒙古",
+          "horizon": 1,
+          "wape_b": 38.08,
+          "wape_x": 26.34
+        },
+        {
+          "powertrain": "erev",
+          "province": "北京",
+          "horizon": 1,
+          "wape_b": 33.5,
+          "wape_x": 26.54
+        },
+        {
+          "powertrain": "erev",
+          "province": "北京",
+          "horizon": 3,
+          "wape_b": 38.64,
+          "wape_x": 29.84
+        },
+        {
+          "powertrain": "erev",
+          "province": "北京",
+          "horizon": 6,
+          "wape_b": 48.11,
+          "wape_x": 31.37
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 1,
+          "wape_b": 31.76,
+          "wape_x": 20.45
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 3,
+          "wape_b": 42.11,
+          "wape_x": 26.71
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 6,
+          "wape_b": 54.37,
+          "wape_x": 35.65
+        },
+        {
+          "powertrain": "erev",
+          "province": "天津",
+          "horizon": 6,
+          "wape_b": 51.76,
+          "wape_x": 36.02
+        },
+        {
+          "powertrain": "erev",
+          "province": "宁夏",
+          "horizon": 1,
+          "wape_b": 35.36,
+          "wape_x": 25.25
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 1,
+          "wape_b": 31.66,
+          "wape_x": 25.06
+        },
+        {
+          "powertrain": "erev",
+          "province": "山东",
+          "horizon": 1,
+          "wape_b": 40.73,
+          "wape_x": 27.66
+        },
+        {
+          "powertrain": "erev",
+          "province": "山西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 22.98
+        },
+        {
+          "powertrain": "erev",
+          "province": "山西",
+          "horizon": 3,
+          "wape_b": 49.58,
+          "wape_x": 29.96
+        },
+        {
+          "powertrain": "erev",
+          "province": "山西",
+          "horizon": 6,
+          "wape_b": 62.95,
+          "wape_x": 39.68
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 3,
+          "wape_b": 37.43,
+          "wape_x": 26.75
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 6,
+          "wape_b": 51.37,
+          "wape_x": 38.7
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 3,
+          "wape_b": 39.87,
+          "wape_x": 23.16
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 6,
+          "wape_b": 49.96,
+          "wape_x": 30.68
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 1,
+          "wape_b": 35.42,
+          "wape_x": 24.4
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 3,
+          "wape_b": 44.83,
+          "wape_x": 29.21
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 6,
+          "wape_b": 56.73,
+          "wape_x": 38.67
+        },
+        {
+          "powertrain": "erev",
+          "province": "江西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 27.37
+        },
+        {
+          "powertrain": "erev",
+          "province": "河北",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 23.05
+        },
+        {
+          "powertrain": "erev",
+          "province": "河南",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 22.44
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 1,
+          "wape_b": 30.93,
+          "wape_x": 21.19
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 3,
+          "wape_b": 43.06,
+          "wape_x": 27.8
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 6,
+          "wape_b": 57.82,
+          "wape_x": 38.56
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 1,
+          "wape_b": 30.49,
+          "wape_x": 20.89
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 3,
+          "wape_b": 38.59,
+          "wape_x": 25.32
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 6,
+          "wape_b": 52.31,
+          "wape_x": 35.45
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖北",
+          "horizon": 6,
+          "wape_b": 52.43,
+          "wape_x": 38.69
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 1,
+          "wape_b": 32.56,
+          "wape_x": 25.7
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 6,
+          "wape_b": 53.71,
+          "wape_x": 39.27
+        },
+        {
+          "powertrain": "erev",
+          "province": "甘肃",
+          "horizon": 3,
+          "wape_b": 30.66,
+          "wape_x": 28.88
+        },
+        {
+          "powertrain": "erev",
+          "province": "福建",
+          "horizon": 1,
+          "wape_b": 31.11,
+          "wape_x": 21.54
+        },
+        {
+          "powertrain": "erev",
+          "province": "福建",
+          "horizon": 3,
+          "wape_b": 43.18,
+          "wape_x": 27.82
+        },
+        {
+          "powertrain": "erev",
+          "province": "福建",
+          "horizon": 6,
+          "wape_b": 57.2,
+          "wape_x": 38.97
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 3,
+          "wape_b": 32.51,
+          "wape_x": 23.41
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 6,
+          "wape_b": 45.68,
+          "wape_x": 33.51
+        },
+        {
+          "powertrain": "erev",
+          "province": "辽宁",
+          "horizon": 1,
+          "wape_b": 36.61,
+          "wape_x": 28.87
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 1,
+          "wape_b": 30.19,
+          "wape_x": 22.83
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 3,
+          "wape_b": 39.85,
+          "wape_x": 26.65
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 6,
+          "wape_b": 51.65,
+          "wape_x": 34.94
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 1,
+          "wape_b": 33.68,
+          "wape_x": 24.53
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 3,
+          "wape_b": 41.48,
+          "wape_x": 28.1
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 6,
+          "wape_b": 51.64,
+          "wape_x": 36.51
+        },
+        {
+          "powertrain": "erev",
+          "province": "黑龙江",
+          "horizon": 1,
+          "wape_b": 35.85,
+          "wape_x": 24.83
+        }
+      ],
+      "L3_margin_min": 0.04,
+      "L3_pass": false,
+      "liftable": false
+    },
+    "S": {
+      "erev": {
+        "h1": 20,
+        "h3": 8,
+        "h6": 13,
+        "sum": 41
+      },
+      "all": {
+        "h1": 129,
+        "h3": 95,
+        "h6": 109,
+        "sum": 333
+      },
+      "L1_count": true,
+      "L2_guard": 37,
+      "L2_pass": false,
+      "gained_cells": [
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 1,
+          "wape_b": 33.03,
+          "wape_x": 22.22
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 3,
+          "wape_b": 42.86,
+          "wape_x": 29.8
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 6,
+          "wape_b": 53.67,
+          "wape_x": 39.0
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 1,
+          "wape_b": 31.76,
+          "wape_x": 21.45
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 3,
+          "wape_b": 42.11,
+          "wape_x": 27.96
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 6,
+          "wape_b": 54.37,
+          "wape_x": 35.98
+        },
+        {
+          "powertrain": "erev",
+          "province": "天津",
+          "horizon": 6,
+          "wape_b": 51.76,
+          "wape_x": 35.31
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 1,
+          "wape_b": 31.66,
+          "wape_x": 20.94
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 3,
+          "wape_b": 40.04,
+          "wape_x": 27.29
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 6,
+          "wape_b": 49.04,
+          "wape_x": 35.47
+        },
+        {
+          "powertrain": "erev",
+          "province": "山东",
+          "horizon": 1,
+          "wape_b": 40.73,
+          "wape_x": 29.56
+        },
+        {
+          "powertrain": "erev",
+          "province": "山西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 26.62
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 3,
+          "wape_b": 37.43,
+          "wape_x": 28.8
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 6,
+          "wape_b": 51.37,
+          "wape_x": 35.16
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 3,
+          "wape_b": 39.87,
+          "wape_x": 28.76
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 6,
+          "wape_b": 49.96,
+          "wape_x": 37.14
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 1,
+          "wape_b": 35.42,
+          "wape_x": 25.02
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 6,
+          "wape_b": 56.73,
+          "wape_x": 39.06
+        },
+        {
+          "powertrain": "erev",
+          "province": "江西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 26.12
+        },
+        {
+          "powertrain": "erev",
+          "province": "河北",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 27.0
+        },
+        {
+          "powertrain": "erev",
+          "province": "河南",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 24.56
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 1,
+          "wape_b": 30.93,
+          "wape_x": 25.11
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 1,
+          "wape_b": 30.49,
+          "wape_x": 27.58
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖北",
+          "horizon": 6,
+          "wape_b": 52.43,
+          "wape_x": 38.69
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 1,
+          "wape_b": 32.56,
+          "wape_x": 24.93
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 6,
+          "wape_b": 53.71,
+          "wape_x": 38.36
+        },
+        {
+          "powertrain": "erev",
+          "province": "甘肃",
+          "horizon": 3,
+          "wape_b": 30.66,
+          "wape_x": 28.19
+        },
+        {
+          "powertrain": "erev",
+          "province": "福建",
+          "horizon": 1,
+          "wape_b": 31.11,
+          "wape_x": 25.64
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 3,
+          "wape_b": 32.51,
+          "wape_x": 27.02
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 6,
+          "wape_b": 45.68,
+          "wape_x": 38.37
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 1,
+          "wape_b": 30.19,
+          "wape_x": 25.68
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 6,
+          "wape_b": 51.65,
+          "wape_x": 37.99
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 1,
+          "wape_b": 33.68,
+          "wape_x": 22.03
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 3,
+          "wape_b": 41.48,
+          "wape_x": 26.34
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 6,
+          "wape_b": 51.64,
+          "wape_x": 31.93
+        }
+      ],
+      "L3_margin_min": 0.2,
+      "L3_pass": false,
+      "liftable": false
+    },
+    "W24_S": {
+      "erev": {
+        "h1": 21,
+        "h3": 13,
+        "h6": 16,
+        "sum": 50
+      },
+      "all": {
+        "h1": 131,
+        "h3": 102,
+        "h6": 113,
+        "sum": 346
+      },
+      "L1_count": true,
+      "L2_guard": 35,
+      "L2_pass": false,
+      "gained_cells": [
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 1,
+          "wape_b": 33.03,
+          "wape_x": 20.18
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 3,
+          "wape_b": 42.86,
+          "wape_x": 27.38
+        },
+        {
+          "powertrain": "erev",
+          "province": "云南",
+          "horizon": 6,
+          "wape_b": 53.67,
+          "wape_x": 36.19
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 1,
+          "wape_b": 31.76,
+          "wape_x": 19.1
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 3,
+          "wape_b": 42.11,
+          "wape_x": 24.49
+        },
+        {
+          "powertrain": "erev",
+          "province": "四川",
+          "horizon": 6,
+          "wape_b": 54.37,
+          "wape_x": 31.32
+        },
+        {
+          "powertrain": "erev",
+          "province": "天津",
+          "horizon": 6,
+          "wape_b": 51.76,
+          "wape_x": 33.57
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 1,
+          "wape_b": 31.66,
+          "wape_x": 19.94
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 3,
+          "wape_b": 40.04,
+          "wape_x": 25.98
+        },
+        {
+          "powertrain": "erev",
+          "province": "安徽",
+          "horizon": 6,
+          "wape_b": 49.04,
+          "wape_x": 34.38
+        },
+        {
+          "powertrain": "erev",
+          "province": "山东",
+          "horizon": 1,
+          "wape_b": 40.73,
+          "wape_x": 27.41
+        },
+        {
+          "powertrain": "erev",
+          "province": "山西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 24.13
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 3,
+          "wape_b": 37.43,
+          "wape_x": 26.66
+        },
+        {
+          "powertrain": "erev",
+          "province": "广东",
+          "horizon": 6,
+          "wape_b": 51.37,
+          "wape_x": 32.29
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 3,
+          "wape_b": 39.87,
+          "wape_x": 26.05
+        },
+        {
+          "powertrain": "erev",
+          "province": "广西",
+          "horizon": 6,
+          "wape_b": 49.96,
+          "wape_x": 34.11
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 1,
+          "wape_b": 35.42,
+          "wape_x": 22.14
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 3,
+          "wape_b": 44.83,
+          "wape_x": 27.54
+        },
+        {
+          "powertrain": "erev",
+          "province": "江苏",
+          "horizon": 6,
+          "wape_b": 56.73,
+          "wape_x": 33.97
+        },
+        {
+          "powertrain": "erev",
+          "province": "江西",
+          "horizon": 1,
+          "wape_b": 34.83,
+          "wape_x": 24.68
+        },
+        {
+          "powertrain": "erev",
+          "province": "河北",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 25.42
+        },
+        {
+          "powertrain": "erev",
+          "province": "河南",
+          "horizon": 1,
+          "wape_b": 34.63,
+          "wape_x": 22.82
+        },
+        {
+          "powertrain": "erev",
+          "province": "河南",
+          "horizon": 6,
+          "wape_b": 61.95,
+          "wape_x": 39.09
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 1,
+          "wape_b": 30.93,
+          "wape_x": 22.67
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 3,
+          "wape_b": 43.06,
+          "wape_x": 29.61
+        },
+        {
+          "powertrain": "erev",
+          "province": "浙江",
+          "horizon": 6,
+          "wape_b": 57.82,
+          "wape_x": 35.92
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 1,
+          "wape_b": 30.49,
+          "wape_x": 25.55
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 3,
+          "wape_b": 38.59,
+          "wape_x": 29.62
+        },
+        {
+          "powertrain": "erev",
+          "province": "海南",
+          "horizon": 6,
+          "wape_b": 52.31,
+          "wape_x": 37.36
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖北",
+          "horizon": 3,
+          "wape_b": 41.28,
+          "wape_x": 29.78
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖北",
+          "horizon": 6,
+          "wape_b": 52.43,
+          "wape_x": 35.86
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 1,
+          "wape_b": 32.56,
+          "wape_x": 23.79
+        },
+        {
+          "powertrain": "erev",
+          "province": "湖南",
+          "horizon": 6,
+          "wape_b": 53.71,
+          "wape_x": 35.65
+        },
+        {
+          "powertrain": "erev",
+          "province": "甘肃",
+          "horizon": 3,
+          "wape_b": 30.66,
+          "wape_x": 28.07
+        },
+        {
+          "powertrain": "erev",
+          "province": "福建",
+          "horizon": 1,
+          "wape_b": 31.11,
+          "wape_x": 23.08
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 3,
+          "wape_b": 32.51,
+          "wape_x": 25.27
+        },
+        {
+          "powertrain": "erev",
+          "province": "贵州",
+          "horizon": 6,
+          "wape_b": 45.68,
+          "wape_x": 35.8
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 1,
+          "wape_b": 30.19,
+          "wape_x": 24.09
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 3,
+          "wape_b": 39.85,
+          "wape_x": 28.01
+        },
+        {
+          "powertrain": "erev",
+          "province": "重庆",
+          "horizon": 6,
+          "wape_b": 51.65,
+          "wape_x": 32.87
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 1,
+          "wape_b": 33.68,
+          "wape_x": 20.99
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 3,
+          "wape_b": 41.48,
+          "wape_x": 24.48
+        },
+        {
+          "powertrain": "erev",
+          "province": "陕西",
+          "horizon": 6,
+          "wape_b": 51.64,
+          "wape_x": 29.51
+        },
+        {
+          "powertrain": "erev",
+          "province": "黑龙江",
+          "horizon": 1,
+          "wape_b": 35.85,
+          "wape_x": 29.37
+        }
+      ],
+      "L3_margin_min": 0.22,
+      "L3_pass": false,
+      "liftable": false
+    }
+  },
+  "decomposition": {
+    "h1": {
+      "n_cells": 1054,
+      "median_abs_log_family": 0.1844,
+      "median_abs_log_split": 0.1477,
+      "share_split_larger": 0.433
+    },
+    "h3": {
+      "n_cells": 1054,
+      "median_abs_log_family": 0.2232,
+      "median_abs_log_split": 0.1627,
+      "share_split_larger": 0.412
+    },
+    "h6": {
+      "n_cells": 1054,
+      "median_abs_log_family": 0.2781,
+      "median_abs_log_split": 0.1672,
+      "share_split_larger": 0.375
+    },
+    "overall": {
+      "median_abs_log_family": 0.2231,
+      "median_abs_log_split": 0.1599,
+      "share_split_larger": 0.406
+    }
+  },
+  "oracle": {
+    "O_split": {
+      "h1": 26,
+      "h3": 8,
+      "h6": 11,
+      "sum": 45
+    },
+    "O_family": {
+      "h1": 29,
+      "h3": 29,
+      "h6": 29,
+      "sum": 87
+    }
+  },
+  "gate_attribution": {
+    "h1": {
+      "total": 31,
+      "fail_volume": 1,
+      "fail_n_eff": 0,
+      "fail_wape": 24,
+      "median_wape": 33.5
+    },
+    "h3": {
+      "total": 31,
+      "fail_volume": 1,
+      "fail_n_eff": 0,
+      "fail_wape": 29,
+      "median_wape": 43.11
+    },
+    "h6": {
+      "total": 31,
+      "fail_volume": 1,
+      "fail_n_eff": 0,
+      "fail_wape": 28,
+      "median_wape": 53.79
+    }
+  }
+}

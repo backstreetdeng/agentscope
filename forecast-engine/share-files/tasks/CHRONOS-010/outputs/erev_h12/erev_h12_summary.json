@@ -1,0 +1,19 @@
+{
+  "origins": 34,
+  "anchor_mape": {
+    "naive": 30.09,
+    "m2_split": 54.09,
+    "m2_oracle_split": 45.51,
+    "phev_total": 45.51
+  },
+  "anchor_bias_pct": {
+    "naive": -8.76,
+    "m2_split": 16.63,
+    "m2_oracle_split": -10.4
+  },
+  "lost_cells": 27,
+  "lost_wape_naive_mean": 37.38,
+  "lost_wape_m2_mean": 61.52,
+  "lost_share_cv_median": 0.177,
+  "lost_erev_share_median": 4.78
+}

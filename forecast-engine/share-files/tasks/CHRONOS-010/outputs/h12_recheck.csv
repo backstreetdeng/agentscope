@@ -1,0 +1,5 @@
+﻿powertrain,powertrain_label,province,avg_monthly_24m,sample_ok,n_eff_h12,old_four_pct,new_five_pct,delta_pp,limit_pct,rebuild_five_pct,rebuild_matches,annual_usable,wape_annual,h12_usable,mark,note
+bev,纯电,吉林,4790.2,True,34,63.68,64.4,0.72,50.0,64.4,True,True,45.52,False,参考值,纯电不受增程拆分影响，与四类基本同值（差异来自插混/增程拆开后逐省归位系数的变化）；小省纯电波动大，24 月窗口在高视界仍不足。
+phev,插混(不含增程),上海,3169.0,True,34,97.59,142.99,45.4,50.0,142.99,True,False,65.4,False,参考值,四类口径的 97.59% 把增程计入插混；五类拆分后插混被削薄，58 月窗口绝对量外推对上海插混的结构性下滑明显滞后，WAPE 反而恶化。
+phev,插混(不含增程),江西,4892.4,True,34,54.85,59.37,4.52,50.0,59.37,True,True,40.15,False,参考值,剔除增程后本省插混序列更薄，长窗口绝对量外推高估。
+phev,插混(不含增程),海南,1571.5,True,34,51.26,54.13,2.87,50.0,54.13,True,True,33.69,False,参考值,同上，且海南插混基数小、年度内月度波动大。

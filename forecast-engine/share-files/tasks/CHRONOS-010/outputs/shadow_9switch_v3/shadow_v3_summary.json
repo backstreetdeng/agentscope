@@ -1,0 +1,38 @@
+{
+  "origins": 34,
+  "month_range": [
+    "2022-01",
+    "2026-10"
+  ],
+  "usable_prod": 419,
+  "usable_v3": 446,
+  "target_530": 530,
+  "gap_vs_530": -84,
+  "added": 27,
+  "lost": 0,
+  "violations_final": 0,
+  "exceptions": 334,
+  "escalated_groups": 63,
+  "rounds": [
+    {
+      "round": 0,
+      "exceptions": 0,
+      "violations": 116,
+      "usable": 530
+    },
+    {
+      "round": 1,
+      "exceptions": 116,
+      "violations": 90,
+      "usable": 531
+    },
+    {
+      "round": 2,
+      "exceptions": 334,
+      "violations": 0,
+      "usable": 446
+    }
+  ],
+  "gate_1_zero_violation": true,
+  "gate_2_usable": false
+}

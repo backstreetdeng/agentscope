@@ -1,0 +1,181 @@
+{
+  "by_powertrain": {
+    "ice": {
+      "label": "传统燃料",
+      "cells": 31,
+      "sample_insufficient": 0,
+      "h1": 30,
+      "h3": 30,
+      "h6": 31,
+      "h12": 31,
+      "short": 30,
+      "year": 30,
+      "annual": 31
+    },
+    "bev": {
+      "label": "纯电",
+      "cells": 31,
+      "sample_insufficient": 1,
+      "h1": 20,
+      "h3": 20,
+      "h6": 24,
+      "h12": 29,
+      "short": 20,
+      "year": 20,
+      "annual": 29
+    },
+    "phev": {
+      "label": "插混(不含增程)",
+      "cells": 31,
+      "sample_insufficient": 0,
+      "h1": 25,
+      "h3": 11,
+      "h6": 13,
+      "h12": 25,
+      "short": 11,
+      "year": 11,
+      "annual": 30
+    },
+    "hev": {
+      "label": "油电混动",
+      "cells": 31,
+      "sample_insufficient": 2,
+      "h1": 29,
+      "h3": 28,
+      "h6": 29,
+      "h12": 29,
+      "short": 28,
+      "year": 28,
+      "annual": 29
+    },
+    "erev": {
+      "label": "增程",
+      "cells": 31,
+      "sample_insufficient": 1,
+      "h1": 6,
+      "h3": 0,
+      "h6": 1,
+      "h12": 30,
+      "short": 0,
+      "year": 0,
+      "annual": 30
+    }
+  },
+  "total": {
+    "cells": 155,
+    "eligible": 151,
+    "sample_insufficient": 4,
+    "h1": 110,
+    "h3": 89,
+    "h6": 98,
+    "h12": 144,
+    "short": 89,
+    "year": 89,
+    "annual": 149
+  },
+  "hybrid_reference": {
+    "h1": 139,
+    "h3": 121,
+    "h6": 140,
+    "h12": 148,
+    "short": 121,
+    "year": 120
+  },
+  "criteria": {
+    "min_sample": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "min_monthly": 300,
+    "wape_limit": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "route": {
+    "ice": {
+      "1": "share",
+      "2": "share",
+      "3": "share",
+      "4": "share",
+      "5": "share",
+      "6": "share",
+      "7": "share",
+      "8": "share",
+      "9": "share",
+      "10": "share",
+      "11": "share",
+      "12": "share"
+    },
+    "bev": {
+      "1": "abs",
+      "2": "abs",
+      "3": "abs",
+      "4": "abs",
+      "5": "abs",
+      "6": "abs",
+      "7": "abs",
+      "8": "abs",
+      "9": "abs",
+      "10": "abs",
+      "11": "abs",
+      "12": "abs"
+    },
+    "phev": {
+      "1": "share",
+      "2": "share",
+      "3": "share",
+      "4": "share",
+      "5": "share",
+      "6": "share",
+      "7": "abs",
+      "8": "abs",
+      "9": "abs",
+      "10": "abs",
+      "11": "abs",
+      "12": "abs"
+    },
+    "hev": {
+      "1": "abs",
+      "2": "abs",
+      "3": "abs",
+      "4": "abs",
+      "5": "abs",
+      "6": "abs",
+      "7": "abs",
+      "8": "abs",
+      "9": "abs",
+      "10": "abs",
+      "11": "abs",
+      "12": "abs"
+    },
+    "erev": {
+      "1": "share",
+      "2": "share",
+      "3": "share",
+      "4": "share",
+      "5": "share",
+      "6": "share",
+      "7": "abs",
+      "8": "abs",
+      "9": "abs",
+      "10": "abs",
+      "11": "abs",
+      "12": "abs"
+    }
+  },
+  "window": {
+    "default": 58,
+    "short": 24,
+    "short_applies": "h=12 且 (ice 或小省<2%)"
+  },
+  "origins": {
+    "start": "2023-01",
+    "end": "2025-10",
+    "count": 34
+  }
+}

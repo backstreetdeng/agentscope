@@ -1,0 +1,245 @@
+{
+  "task": "CHRONOS-013 排量段份额预测（正式版）",
+  "frozen_protocol": "outputs/formal_protocol.md",
+  "origin_ym": "2026-10",
+  "bins": [
+    "1.0-1.6L",
+    "1.6-2.0L",
+    "2.0-2.5L"
+  ],
+  "excluded_bins": [
+    "<=1.0L",
+    "2.5-3.0L",
+    "3.0-4.0L",
+    ">=4.0L"
+  ],
+  "baseline_by_h": {
+    "1": "naive",
+    "3": "seasonal",
+    "6": "seasonal",
+    "12": "seasonal"
+  },
+  "horizon_cap": {
+    "recent28": "h1/h3/h6（h12 起点约4<6，不可用，不输出）",
+    "full58": "h1/h3/h6/h12（h12 仅作参考，非当前结构窗）"
+  },
+  "gates": {
+    "MIN_SAMPLE": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "MIN_MONTHLY": 300,
+    "WAPE_LIMIT": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "certification": {
+    "recent28": {
+      "1": 87,
+      "3": 87,
+      "6": 87,
+      "12": 0
+    },
+    "full58": {
+      "1": 87,
+      "3": 86,
+      "6": 87,
+      "12": 87
+    },
+    "expected": {
+      "recent28": {
+        "1": 87,
+        "3": 87,
+        "6": 87,
+        "12": 0
+      },
+      "full58": {
+        "1": 87,
+        "3": 86,
+        "6": 87,
+        "12": 87
+      }
+    },
+    "match_feasibility": true
+  },
+  "forward_by_bin_h": {
+    "1.0-1.6L": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 65.3026
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 57.4981
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 61.6964
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 65.3026
+      }
+    },
+    "1.6-2.0L": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 32.4947
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 39.1891
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 35.1798
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 32.4947
+      }
+    },
+    "2.0-2.5L": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 25,
+        "n_fallback": 6,
+        "n_backtest_usable": 25,
+        "national_share": 1.9876
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 25,
+        "n_fallback": 6,
+        "n_backtest_usable": 25,
+        "national_share": 2.9575
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 25,
+        "n_fallback": 6,
+        "n_backtest_usable": 25,
+        "national_share": 2.8243
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 25,
+        "n_fallback": 6,
+        "n_backtest_usable": 25,
+        "national_share": 1.9876
+      }
+    }
+  },
+  "coherence_projection": {
+    "n_groups_adjusted": 11,
+    "n_groups_total_non_national": 128,
+    "detail": [
+      {
+        "province": "宁夏",
+        "h": 1,
+        "raw_sum3": 100.3856,
+        "factor": 0.996159
+      },
+      {
+        "province": "宁夏",
+        "h": 6,
+        "raw_sum3": 100.6859,
+        "factor": 0.993188
+      },
+      {
+        "province": "宁夏",
+        "h": 12,
+        "raw_sum3": 100.3856,
+        "factor": 0.996159
+      },
+      {
+        "province": "贵州",
+        "h": 1,
+        "raw_sum3": 101.0965,
+        "factor": 0.989154
+      },
+      {
+        "province": "贵州",
+        "h": 3,
+        "raw_sum3": 102.1017,
+        "factor": 0.979416
+      },
+      {
+        "province": "贵州",
+        "h": 6,
+        "raw_sum3": 101.4479,
+        "factor": 0.985728
+      },
+      {
+        "province": "贵州",
+        "h": 12,
+        "raw_sum3": 101.0965,
+        "factor": 0.989154
+      },
+      {
+        "province": "重庆",
+        "h": 1,
+        "raw_sum3": 100.6229,
+        "factor": 0.99381
+      },
+      {
+        "province": "重庆",
+        "h": 3,
+        "raw_sum3": 101.1029,
+        "factor": 0.989091
+      },
+      {
+        "province": "重庆",
+        "h": 6,
+        "raw_sum3": 101.0725,
+        "factor": 0.989389
+      },
+      {
+        "province": "重庆",
+        "h": 12,
+        "raw_sum3": 100.6229,
+        "factor": 0.99381
+      }
+    ],
+    "note": "逐省逐视界独立外推可能使 3 档和 >100；仅当 >100 时按比例下压到 100（factor<1），保留 share_forecast_raw 与 coherent_adjusted 供审计；未改动任何基线定义。"
+  },
+  "residual_check": {
+    "min": 0.0,
+    "max": 3.166,
+    "n_negative": 0,
+    "note": "残差 = 100 − 三档预测份额和 = 未建模的 4 档合计（投影后恒非负）"
+  },
+  "outputs": [
+    "province_forecast_displacement_share.csv",
+    "forward_share_residual.csv"
+  ]
+}

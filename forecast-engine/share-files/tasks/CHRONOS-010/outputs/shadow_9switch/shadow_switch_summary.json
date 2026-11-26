@@ -1,0 +1,290 @@
+{
+  "origins": 34,
+  "month_range": [
+    "2022-01",
+    "2026-10"
+  ],
+  "cells_total": 620,
+  "usable_prod": 419,
+  "usable_shadow": 530,
+  "added": 0,
+  "lost": 0,
+  "violate_gt_1pp_before_rollback": 31,
+  "rollback_combos": [
+    "bev_h1",
+    "bev_h3",
+    "bev_h6",
+    "erev_h1",
+    "erev_h3",
+    "erev_h6",
+    "phev_h1",
+    "phev_h3",
+    "phev_h6"
+  ],
+  "violations": [
+    {
+      "powertrain_label": "纯电",
+      "province": "上海",
+      "horizon": 1,
+      "wape_prod": 22.18,
+      "wape_shadow": 24.08,
+      "delta_pp": 1.89
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "广东",
+      "horizon": 1,
+      "wape_prod": 9.39,
+      "wape_shadow": 11.17,
+      "delta_pp": 1.79
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "广西",
+      "horizon": 1,
+      "wape_prod": 14.62,
+      "wape_shadow": 15.92,
+      "delta_pp": 1.31
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "浙江",
+      "horizon": 1,
+      "wape_prod": 11.76,
+      "wape_shadow": 12.77,
+      "delta_pp": 1.01
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "海南",
+      "horizon": 1,
+      "wape_prod": 14.8,
+      "wape_shadow": 16.66,
+      "delta_pp": 1.86
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "上海",
+      "horizon": 3,
+      "wape_prod": 23.37,
+      "wape_shadow": 25.17,
+      "delta_pp": 1.8
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "广东",
+      "horizon": 3,
+      "wape_prod": 9.57,
+      "wape_shadow": 11.92,
+      "delta_pp": 2.34
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "浙江",
+      "horizon": 3,
+      "wape_prod": 11.11,
+      "wape_shadow": 12.37,
+      "delta_pp": 1.27
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "海南",
+      "horizon": 3,
+      "wape_prod": 17.34,
+      "wape_shadow": 20.7,
+      "delta_pp": 3.36
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "上海",
+      "horizon": 6,
+      "wape_prod": 25.52,
+      "wape_shadow": 27.0,
+      "delta_pp": 1.48
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "云南",
+      "horizon": 6,
+      "wape_prod": 23.4,
+      "wape_shadow": 25.29,
+      "delta_pp": 1.89
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "北京",
+      "horizon": 6,
+      "wape_prod": 20.93,
+      "wape_shadow": 22.33,
+      "delta_pp": 1.4
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "天津",
+      "horizon": 6,
+      "wape_prod": 22.38,
+      "wape_shadow": 24.83,
+      "delta_pp": 2.45
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "广东",
+      "horizon": 6,
+      "wape_prod": 12.19,
+      "wape_shadow": 14.6,
+      "delta_pp": 2.4
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "广西",
+      "horizon": 6,
+      "wape_prod": 21.79,
+      "wape_shadow": 23.95,
+      "delta_pp": 2.16
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "江苏",
+      "horizon": 6,
+      "wape_prod": 17.16,
+      "wape_shadow": 18.7,
+      "delta_pp": 1.54
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "浙江",
+      "horizon": 6,
+      "wape_prod": 13.15,
+      "wape_shadow": 14.57,
+      "delta_pp": 1.42
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "海南",
+      "horizon": 6,
+      "wape_prod": 20.46,
+      "wape_shadow": 24.91,
+      "delta_pp": 4.45
+    },
+    {
+      "powertrain_label": "纯电",
+      "province": "贵州",
+      "horizon": 6,
+      "wape_prod": 25.61,
+      "wape_shadow": 26.8,
+      "delta_pp": 1.19
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "吉林",
+      "horizon": 1,
+      "wape_prod": 25.89,
+      "wape_shadow": 27.77,
+      "delta_pp": 1.88
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "天津",
+      "horizon": 1,
+      "wape_prod": 28.94,
+      "wape_shadow": 30.36,
+      "delta_pp": 1.42
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "广东",
+      "horizon": 3,
+      "wape_prod": 16.1,
+      "wape_shadow": 19.67,
+      "delta_pp": 3.56
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "浙江",
+      "horizon": 3,
+      "wape_prod": 20.97,
+      "wape_shadow": 27.02,
+      "delta_pp": 6.05
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "福建",
+      "horizon": 3,
+      "wape_prod": 20.06,
+      "wape_shadow": 24.44,
+      "delta_pp": 4.38
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "广东",
+      "horizon": 6,
+      "wape_prod": 21.32,
+      "wape_shadow": 24.99,
+      "delta_pp": 3.67
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "浙江",
+      "horizon": 6,
+      "wape_prod": 26.04,
+      "wape_shadow": 38.08,
+      "delta_pp": 12.04
+    },
+    {
+      "powertrain_label": "插混(不含增程)",
+      "province": "福建",
+      "horizon": 6,
+      "wape_prod": 27.2,
+      "wape_shadow": 35.46,
+      "delta_pp": 8.26
+    },
+    {
+      "powertrain_label": "增程",
+      "province": "上海",
+      "horizon": 1,
+      "wape_prod": 22.94,
+      "wape_shadow": 27.05,
+      "delta_pp": 4.11
+    },
+    {
+      "powertrain_label": "增程",
+      "province": "上海",
+      "horizon": 3,
+      "wape_prod": 25.33,
+      "wape_shadow": 35.83,
+      "delta_pp": 10.5
+    },
+    {
+      "powertrain_label": "增程",
+      "province": "上海",
+      "horizon": 6,
+      "wape_prod": 31.5,
+      "wape_shadow": 48.06,
+      "delta_pp": 16.55
+    },
+    {
+      "powertrain_label": "增程",
+      "province": "甘肃",
+      "horizon": 6,
+      "wape_prod": 37.35,
+      "wape_shadow": 38.65,
+      "delta_pp": 1.3
+    }
+  ],
+  "new_cells_wape_dist": {
+    "n": 114,
+    "min": 16.95,
+    "p25": 22.69,
+    "median": 26.71,
+    "p75": 29.37,
+    "p90": 32.06,
+    "max": 38.82,
+    "mean": 26.38
+  },
+  "final_usable": 419,
+  "new_cells": 114,
+  "lost_cells": 3,
+  "net_delta": 111,
+  "violations_gt_1pp": 31,
+  "violations_also_in_isolated": 24
+}

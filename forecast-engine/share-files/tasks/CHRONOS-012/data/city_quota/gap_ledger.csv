@@ -1,0 +1,443 @@
+﻿city,month,field,status,reason,source_url
+上海,,新能源,no_configuration,上海新能源专用牌照为直接配置、无月度配额，不适用指标量口径,
+上海,,单位竞价,missing,单位非营业性客车额度另行公告，本轮未采,
+杭州,2026-07,applications,parse_fail,资格审核公告未匹配,https://hzxkctk.cn/tzgg/2026730/1785407715664_1.html
+杭州,2026-03,applications,parse_fail,资格审核公告未匹配,https://hzxkctk.cn/tzgg/2026323/1774228209596_1.html
+杭州,2026-02,quota,parse_fail,配置数量公告未匹配,https://hzxkctk.cn/tzgg/202623/1770087459555_1.html
+杭州,2026-01,applications,parse_fail,资格审核公告未匹配,https://hzxkctk.cn/tzgg/2026129/1769683124822_1.html
+杭州,2014-06,applications,parse_fail,资格审核公告未匹配,https://hzxkctk.cn/tzgg/2019920/1568961781857_1.html
+杭州,,applications,parse_fail,资格审核公告未匹配,https://hzxkctk.cn/tzgg/2019920/1568961786074_1.html
+杭州,,新能源,no_configuration,杭州新能源指标无额度限制、直接配置，不适用配额口径,
+广州,2026-01,quota,parse_fail,配置数量通告未匹配,https://jtzl.jtj.gz.gov.cn/index/gbl/20260112/1768185199227_1.html
+广州,,新能源/节能,no_configuration,广州新能源与节能车指标无额度限制、直接配置,
+天津,2021-11,ocr,parse_fail,摇号结果表 OCR 行数不足(0),https://xkctk.jtys.tj.gov.cn/xxgb/2021129/1639033693142_1.html
+天津,,auction_price,parse_fail,竞价成交表 OCR 未匹配,https://xkctk.jtys.tj.gov.cn/xxgb/202149/1617951655934_1.html
+天津,2021-03,ocr,parse_fail,摇号结果表 OCR 行数不足(0),https://xkctk.jtys.tj.gov.cn/xxgb/202149/1617951582758_1.html
+天津,2021-02,ocr,parse_fail,摇号结果表 OCR 行数不足(0),https://xkctk.jtys.tj.gov.cn/xxgb/202139/1615275515626_1.html
+天津,,auction_price,parse_fail,竞价成交表 OCR 未匹配,https://xkctk.jtys.tj.gov.cn/xxgb/202079/1594283679901_1.html
+天津,2020-03,ocr,parse_fail,摇号结果表 OCR 行数不足(5),https://xkctk.jtys.tj.gov.cn/xxgb/202049/1586426400384_1.html
+天津,2020-02,auction_price,parse_fail,竞价成交表 OCR 未匹配,https://xkctk.jtys.tj.gov.cn/xxgb/2020225/1582618201955_1.html
+天津,2020-01,auction_price,parse_fail,竞价成交表 OCR 未匹配,https://xkctk.jtys.tj.gov.cn/xxgb/2020131/1580464857166_1.html
+深圳,2026-07,quota,parse_fail,摇号结果表未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20260730/1785377585374_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20260708/1783472606252_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20260708/1783472606252_1.html
+深圳,,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20250310/1741570865182_1.html
+深圳,2024-08,quota,parse_fail,摇号结果表未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20240808/1723098123350_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20230908/1694138986900_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20230825/1692952398306_1.html
+深圳,2023-04,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20230407/1680827879226_1.html
+深圳,2023-03,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20230308/1678259511929_1.html
+深圳,2023-02,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20230208/1675819666124_1.html
+深圳,2023-01,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20230106/1672968913215_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20221226/1672043132549_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20221208/1670463297355_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20221208/1670463297355_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20221125/1669364951486_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20221025/1666669392406_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220926/1664151577942_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220825/1661385678993_1.html
+深圳,2022-08,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220808/1659920986241_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220725/1658720442625_1.html
+深圳,2022-07,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220712/1657586144602_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220708/1657262188392_1.html
+深圳,2022-07,quota,parse_fail,摇号结果表未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220707/1657168493464_1.html
+深圳,2022-06,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220608/1654652931889_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220525/1653466209090_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220425/1650872604200_1.html
+深圳,2022-04,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220407/1649302247253_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220325/1648194310784_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220225/1645779657076_1.html
+深圳,2022-02,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220208/1644282987993_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220125/1643076581916_1.html
+深圳,2022-01,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20220106/1641450990965_1.html
+深圳,2021-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211227/1640569258465_1.html
+深圳,2021-12,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211206/1638777889529_1.html
+深圳,2021-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211125/1637809324950_1.html
+深圳,2021-11,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211105/1636076400128_1.html
+深圳,2021-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211025/1635125006451_1.html
+深圳,2021-10,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20211008/1633660782421_1.html
+深圳,2021-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210926/1632619862790_1.html
+深圳,2021-09,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210903/1630649187480_1.html
+深圳,2021-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210825/1629863244479_1.html
+深圳,2021-08,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210805/1628149795865_1.html
+深圳,2021-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210723/1627010348152_1.html
+深圳,2021-07,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210707/1625642564647_1.html
+深圳,2021-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210625/1624585311275_1.html
+深圳,2021-06,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210607/1623047769595_1.html
+深圳,2021-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210525/1621912709833_1.html
+深圳,2021-05,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210507/1620372546266_1.html
+深圳,2021-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210425/1619319201000_1.html
+深圳,2021-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210325/1616637297959_1.html
+深圳,,month,parse_fail,无法从公告解析月份，整行不入库,https://xqctk.jtys.sz.gov.cn/gbl/20210308/1615167378094_1.html
+深圳,2021-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210223/1614047490246_1.html
+深圳,2021-01,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20210125/1611563651268_1.html
+深圳,2020-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20201225/1608886232620_1.html
+深圳,2020-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20201125/1606268991131_1.html
+深圳,2020-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20201026/1603677400196_1.html
+深圳,2020-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200925/1601001065881_1.html
+深圳,2020-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200825/1598327377381_1.html
+深圳,2020-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200727/1595814597395_1.html
+深圳,2020-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200628/1593308726666_1.html
+深圳,2020-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200525/1590395434849_1.html
+深圳,2020-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200426/1587890198835_1.html
+深圳,2020-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200325/1585125042656_1.html
+深圳,2020-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20200225/1582618844514_1.html
+深圳,2019-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20191225/1577262173838_1.html
+深圳,2019-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20191125/1574670681892_1.html
+深圳,2019-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20191025/1571992155556_1.html
+深圳,2019-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190925/1569399978957_1.html
+深圳,2019-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190826/1566808042196_1.html
+深圳,2019-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190725/1564043089745_1.html
+深圳,2019-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190705/1562315395375_1.html
+深圳,2019-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190527/1558944991974_1.html
+深圳,2019-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190425/1556180921858_1.html
+深圳,2019-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190325/1553502353439_1.html
+深圳,2019-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190225/1551082305449_1.html
+深圳,2019-01,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20190125/1548405531698_1.html
+深圳,2018-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20181225/1545726421471_1.html
+深圳,2018-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20181126/1543221433933_1.html
+深圳,2018-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20181025/1540456587918_1.html
+深圳,2018-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180925/1537863561181_1.html
+深圳,2018-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180827/1535358548188_1.html
+深圳,2018-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180725/1532506636656_1.html
+深圳,2018-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180625/1529913677298_1.html
+深圳,2018-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180525/1527235239915_1.html
+深圳,2018-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180425/1524644557471_1.html
+深圳,2018-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180326/1522053074166_1.html
+深圳,2018-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180226/1519634039024_1.html
+深圳,2018-01,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20180125/1516871152927_1.html
+深圳,2017-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20171127/1511773364226_1.html
+深圳,2017-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20171025/1508923977966_1.html
+深圳,2017-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170925/1506328973498_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170825/1503648410340_1.html
+深圳,2017-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170725/1500973966974_1.html
+深圳,2017-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170626/1498468595448_1.html
+深圳,2017-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170525/1495703993733_1.html
+深圳,2017-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170425/1493111899447_1.html
+深圳,,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170407/1491530738572_1.html
+深圳,2017-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170327/1490603113523_1.html
+深圳,2017-03,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170308/1488940888076_1.html
+深圳,2017-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170227/1488183822133_1.html
+深圳,2017-02,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170208/1486517769441_1.html
+深圳,,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170125/1485337405683_1.html
+深圳,2017-01,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20170106/1483669941431_1.html
+深圳,2016-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161226/1482741033285_1.html
+深圳,,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161206/1480991747122_1.html
+深圳,2016-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161125/1480065075229_1.html
+深圳,2016-11,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161108/1478588302059_1.html
+深圳,2016-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161025/1477387042067_1.html
+深圳,2016-10,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20161008/1475911212764_1.html
+深圳,2016-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160926/1474879050842_1.html
+深圳,2016-09,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160906/1473125591206_1.html
+深圳,2016-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160825/1472114772266_1.html
+深圳,2016-08,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160808/1470622687223_1.html
+深圳,2016-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160725/1469439530738_1.html
+深圳,2016-07,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160708/1467961793907_1.html
+深圳,2016-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160627/1467015742634_1.html
+深圳,2016-06,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160607/1465262722231_1.html
+深圳,2016-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160525/1464166827197_1.html
+深圳,2016-05,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160506/1462498350609_1.html
+深圳,2016-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160425/1461573556060_1.html
+深圳,2016-04,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160407/1459999491728_1.html
+深圳,2016-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160325/1458895069912_1.html
+深圳,2016-03,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160307/1457319264439_1.html
+深圳,2016-02,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160225/1456390495500_1.html
+深圳,2016-02,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160204/1454561377207_1.html
+深圳,2016-01,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160125/1453716057876_1.html
+深圳,2016-01,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20160108/1452220324660_1.html
+深圳,2015-12,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151225/1451031172589_1.html
+深圳,2015-12,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151208/1449537740944_1.html
+深圳,2015-11,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151125/1448444054682_1.html
+深圳,2015-11,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151106/1446774334846_1.html
+深圳,2015-10,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151026/1445850153571_1.html
+深圳,2015-10,quota,parse_fail,摇号结果表未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151013/1444724463990_1.html
+深圳,2015-10,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20151010/1444466649889_1.html
+深圳,2015-09,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150925/1443168709745_1.html
+深圳,2015-09,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150908/1441679490981_1.html
+深圳,2015-08,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150825/1440496164903_1.html
+深圳,2015-08,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150805/1438766832500_1.html
+深圳,2015-07,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150727/1437988552514_1.html
+深圳,2015-07,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150707/1436232098206_1.html
+深圳,2015-06,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150625/1435223078390_1.html
+深圳,2015-06,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150603/1433298406156_1.html
+深圳,2015-05,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150525/1432547570301_1.html
+深圳,2015-05,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150506/1430897088390_1.html
+深圳,2015-04,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150427/1430125237450_1.html
+深圳,2015-04,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/20150402/1427959283471_1.html
+深圳,2015-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/2015325/1427278924471_1.html
+深圳,2015-03,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/2015316/1426471230228_1.html
+深圳,2015-03,auction_price,parse_fail,竞价情况未匹配,https://xqctk.jtys.sz.gov.cn/gbl/2015310/1425979869874_1.html
+深圳,2015-02,quota,parse_fail,配置数量公告未匹配,https://xqctk.jtys.sz.gov.cn/gbl/2015212/1423703493059_1.html
+深圳,,新能源,no_configuration,深圳纯电/混动指标无额度限制、直接配置,
+北京,2026-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2026624/1782285106455_1.html
+北京,2026-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2026522/1779438031235_1.html
+北京,2026-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2026526/1779761051694_1.html
+北京,2026-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2026526/1779759702029_1.html
+北京,2025-12,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/20251225/1766643461748_1.html
+北京,2025-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2025625/1750837547847_1.html
+北京,2025-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2025526/1748221490832_1.html
+北京,2025-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2025526/1748221417822_1.html
+北京,2025-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2025526/1748221116351_1.html
+北京,2025-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2025513/1747137513996_1.html
+北京,2025-01,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2025126/1737874902629_1.html
+北京,2024-12,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/20241226/1735172214190_1.html
+北京,2024-07,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024719/1721379883185_1.html
+北京,2024-07,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024721/1721523823457_1.html
+北京,2024-07,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024716/1721122253449_1.html
+北京,2024-07,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024718/1721295021947_1.html
+北京,2024-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2024626/1719377185904_1.html
+北京,2024-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024526/1716687573682_1.html
+北京,2024-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024526/1716687746637_1.html
+北京,2024-05,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2024526/1716687650610_1.html
+北京,2023-12,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/20231226/1703559141964_1.html
+北京,2023-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2023626/1687749255643_1.html
+北京,2023-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2023626/1687740597418_1.html
+北京,2023-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2023626/1687740619559_1.html
+北京,2022-12,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/20221225/1671977406124_1.html
+北京,2022-06,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/2022626/1656208427781_1.html
+北京,2021-12,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/20211231/1640920334088_1.html
+北京,2021-07,quota,parse_fail,结果页仅有 PDF/有效编码，未见额度数,https://xkczb.jtw.beijing.gov.cn/jggb/202171/1625131560414_1.html
+北京,2020-09,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020930/1601426722520_1.html
+北京,2020-09,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020910/1599732631719_1.html
+北京,2020-09,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020910/1599732764156_1.html
+北京,2020-08,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020831/1598846111733_1.html
+北京,2020-08,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020821/1597944488464_1.html
+北京,2020-07,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/2020731/1596183486727_1.html
+北京,2016-12,quota,parse_fail,新能源通告未匹配额度,https://xkczb.jtw.beijing.gov.cn/jggb/20161226/1482735079702_1.html
+北京,,竞价,no_configuration,北京无牌照竞价，普通车仅摇号,
+海南,,all,missing,门户为 JS 渲染，首页无指向公告的静态链接，本轮未取得期次数据,https://www.hnjdctk.gov.cn/
+广州,2026-11,win_rate,not_applicable,配额(8789)大于申请(505)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20261126/1795662970191.pdf
+广州,2026-10,win_rate,not_applicable,配额(7762)大于申请(306)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20261026/1793001555489.pdf
+广州,2026-09,win_rate,not_applicable,配额(6812)大于申请(383)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260928/1790583514180.pdf
+广州,2026-08,win_rate,not_applicable,配额(5873)大于申请(394)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260826/1787713579835.pdf
+广州,2026-07,win_rate,not_applicable,配额(4940)大于申请(400)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260727/1785140099237.pdf
+广州,2026-06,win_rate,not_applicable,配额(4121)大于申请(514)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260626/1782443591097.pdf
+广州,2026-05,win_rate,not_applicable,配额(3307)大于申请(519)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260526/1779764221023.pdf
+广州,2026-04,win_rate,not_applicable,配额(2573)大于申请(599)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260427/1777277353323.pdf
+广州,2026-03,win_rate,not_applicable,配额(1837)大于申请(598)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260326/1774496290083.pdf
+广州,2026-02,win_rate,not_applicable,配额(1567)大于申请(1064)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260226/1772075402368.pdf
+广州,2026-01,win_rate,not_applicable,配额(1334)大于申请(1101)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20260126/1769415752272.pdf
+广州,2025-12,win_rate,not_applicable,配额(1333)大于申请(1023)，指标过剩，中签率置空，保留原值,https://jtzl.jtj.gz.gov.cn/attachment/20251226/1766719527880.pdf
+天津,2026-10,win_rate,not_applicable,配额(734)大于申请(220)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20261109/1794193368851_1.html
+天津,2026-09,win_rate,not_applicable,配额(734)大于申请(244)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20261009/1791529286719_1.html
+天津,2026-08,win_rate,not_applicable,配额(733)大于申请(259)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260909/1788935122221_1.html
+天津,2026-07,win_rate,not_applicable,配额(733)大于申请(248)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260806/1786002981279_1.html
+天津,2026-06,win_rate,not_applicable,配额(733)大于申请(251)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260709/1783559564372_1.html
+天津,2026-05,win_rate,not_applicable,配额(733)大于申请(227)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260609/1780968921979_1.html
+天津,2026-04,win_rate,not_applicable,配额(733)大于申请(262)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260509/1778301185562_1.html
+天津,2026-03,win_rate,not_applicable,配额(733)大于申请(231)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260409/1775696372514_1.html
+天津,2026-02,win_rate,not_applicable,配额(733)大于申请(213)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260309/1773020807481_1.html
+天津,2026-01,win_rate,not_applicable,配额(733)大于申请(288)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260209/1770599459783_1.html
+天津,2025-12,win_rate,not_applicable,配额(734)大于申请(287)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20260109/1767921587444_1.html
+天津,2025-11,win_rate,not_applicable,配额(734)大于申请(377)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20251208/1765180354609_1.html
+天津,2025-10,win_rate,not_applicable,配额(734)大于申请(347)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20251107/1762481594957_1.html
+天津,2025-09,win_rate,not_applicable,配额(734)大于申请(356)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20251009/1759992436233_1.html
+天津,2025-08,win_rate,not_applicable,配额(733)大于申请(373)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250909/1757380708601_1.html
+天津,2025-07,win_rate,not_applicable,配额(733)大于申请(359)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250808/1754616730766_1.html
+天津,2025-06,win_rate,not_applicable,配额(733)大于申请(421)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250709/1752023357080_1.html
+天津,2025-05,win_rate,not_applicable,配额(733)大于申请(396)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250609/1749434217560_1.html
+天津,2025-04,win_rate,not_applicable,配额(733)大于申请(412)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250509/1746753972611_1.html
+天津,2025-03,win_rate,not_applicable,配额(733)大于申请(482)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250409/1744165570054_1.html
+天津,2025-02,win_rate,not_applicable,配额(733)大于申请(288)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250309/1741485807534_1.html
+天津,2025-01,win_rate,not_applicable,配额(733)大于申请(386)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250209/1739061732391_1.html
+天津,2024-12,win_rate,not_applicable,配额(734)大于申请(392)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20250109/1736385791602_1.html
+天津,2024-11,win_rate,not_applicable,配额(734)大于申请(459)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20241209/1733710055156_1.html
+天津,2024-10,win_rate,not_applicable,配额(734)大于申请(469)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20241108/1731028815905_1.html
+天津,2024-09,win_rate,not_applicable,配额(734)大于申请(494)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20241009/1728456203797_1.html
+天津,2024-08,win_rate,not_applicable,配额(733)大于申请(529)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240909/1725845954684_1.html
+天津,2024-07,win_rate,not_applicable,配额(733)大于申请(511)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240809/1723170464568_1.html
+天津,2024-06,win_rate,not_applicable,配额(733)大于申请(418)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240709/1720492519409_1.html
+天津,2024-05,win_rate,not_applicable,配额(733)大于申请(458)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240609/1717901372214_1.html
+天津,2024-04,win_rate,not_applicable,配额(733)大于申请(503)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240509/1715219822728_1.html
+天津,2024-03,win_rate,not_applicable,配额(733)大于申请(429)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240409/1712644125156_1.html
+天津,2024-02,win_rate,not_applicable,配额(733)大于申请(415)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240309/1709945442785_1.html
+天津,2024-01,win_rate,not_applicable,配额(733)大于申请(530)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240209/1707442713321_1.html
+天津,2023-12,win_rate,not_applicable,配额(734)大于申请(554)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20240109/1704790169002_1.html
+天津,2023-11,win_rate,not_applicable,配额(734)大于申请(588)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20231209/1702084422197_1.html
+天津,2023-10,win_rate,not_applicable,配额(734)大于申请(652)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20231109/1699519687793_1.html
+天津,2023-09,win_rate,not_applicable,配额(734)大于申请(700)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20231009/1696840256537_1.html
+天津,2023-08,win_rate,not_applicable,配额(733)大于申请(572)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20230909/1694224859656_1.html
+天津,2023-07,win_rate,not_applicable,配额(733)大于申请(621)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20230809/1691549533533_1.html
+天津,2023-06,win_rate,not_applicable,配额(733)大于申请(555)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20230707/1688697110148_1.html
+天津,2023-05,win_rate,not_applicable,配额(733)大于申请(533)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/20230609/1686277622571_1.html
+天津,2023-04,win_rate,not_applicable,配额(733)大于申请(644)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/202359/1683613135258_1.html
+天津,2023-03,win_rate,not_applicable,配额(733)大于申请(688)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/202349/1680998537432_1.html
+天津,2023-02,win_rate,not_applicable,配额(733)大于申请(516)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/202339/1678334853114_1.html
+天津,2023-01,win_rate,not_applicable,配额(733)大于申请(432)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/202329/1675931155626_1.html
+天津,2022-12,win_rate,not_applicable,配额(734)大于申请(382)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/202319/1673252973584_1.html
+天津,2022-11,win_rate,not_applicable,配额(734)大于申请(713)，指标过剩，中签率置空，保留原值,https://xkctk.jtys.tj.gov.cn/xxgb/2022129/1670568818688_1.html
+深圳,2026-07,win_rate,not_applicable,配额(2937)大于申请(2598)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20260727/1785139293180_1.html
+深圳,2023-12,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20231226/1703556299001_1.html
+深圳,2023-12,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20231226/1703556299001_1.html
+深圳,2023-11,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20231127/1701072567061_1.html
+深圳,2023-11,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20231127/1701072567061_1.html
+深圳,2023-07,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20230726/1690352264926_1.html
+深圳,2023-07,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20230726/1690352264926_1.html
+深圳,2018-01,win_rate,not_applicable,配额(293)大于申请(4)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20180126/1516947602817_1.html
+深圳,2018-01,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20180126/1516947602817_1.html
+深圳,2017-12,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20171226/1514270249960_1.html
+深圳,2017-12,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20171226/1514270249960_1.html
+深圳,2017-11,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20171127/1511756408294_1.html
+深圳,2017-11,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20171127/1511756408294_1.html
+深圳,2017-10,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20171026/1508985075019_1.html
+深圳,2017-10,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20171026/1508985075019_1.html
+深圳,2016-12,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20161226/1482717940789_1.html
+深圳,2016-12,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20161226/1482717940789_1.html
+深圳,2016-11,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20161128/1480317319594_1.html
+深圳,2016-11,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20161128/1480317319594_1.html
+深圳,2016-10,win_rate,not_applicable,配额(293)大于申请(3)，指标过剩，中签率置空，保留原值,https://xqctk.jtys.sz.gov.cn/gbl/20161026/1477471332777_1.html
+深圳,2016-10,quota,missing,摇号额度解析异常(<1000)，整行剔除,https://xqctk.jtys.sz.gov.cn/gbl/20161026/1477471332777_1.html
+北京,2021-05,valid_applications,missing,新能源-个人 摇号有效申请数不可得（结果表为图片或未公布）,https://xkczb.jtw.beijing.gov.cn/jggb/2021525/1621940106658_1.html
+北京,2021-06,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkczb.jtw.beijing.gov.cn/jggb/2021625/1624585319536_1.html
+北京,2021-12,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkczb.jtw.beijing.gov.cn/jggb/20211225/1640392409476_1.html
+北京,2024-07,valid_applications,missing,新能源-家庭 摇号有效申请数不可得（结果表为图片或未公布）,https://xkczb.jtw.beijing.gov.cn/jggb/2024718/1721295164082_1.html
+天津,2019-06,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/201969/1560043344389_1.html
+天津,2020-03,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/202039/1583742834820_1.html
+天津,2021-02,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/202129/1612851489856_1.html
+天津,2021-03,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/202139/1615278130687_1.html
+天津,2021-11,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/2021119/1636439576834_1.html
+天津,2022-05,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/202259/1652082794771_1.html
+天津,2022-12,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/2022129/1670568961490_1.html
+天津,2022-12,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xkctk.jtys.tj.gov.cn/xxgb/2022129/1670568961490_1.html
+天津,2026-11,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/20261109/1794193979357_1.html
+天津,2026-11,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xkctk.jtys.tj.gov.cn/xxgb/20261109/1794193979357_1.html
+天津,2026-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xkctk.jtys.tj.gov.cn/xxgb/20261109/1794193979357_1.html
+广州,2026-04,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260408/1775615745964_1.html
+广州,2026-04,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260408/1775615745964_1.html
+广州,2026-05,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260511/1778481576116_1.html
+广州,2026-05,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260511/1778481576116_1.html
+广州,2026-06,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260605/1780644841723_1.html
+广州,2026-06,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260605/1780644841723_1.html
+广州,2026-07,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260708/1783476954077_1.html
+广州,2026-07,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260708/1783476954077_1.html
+广州,2026-08,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260807/1786070125444_1.html
+广州,2026-08,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260807/1786070125444_1.html
+广州,2026-09,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20260904/1788514353281_1.html
+广州,2026-09,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20260904/1788514353281_1.html
+广州,2026-10,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20261010/1791615520813_1.html
+广州,2026-10,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20261010/1791615520813_1.html
+广州,2026-11,auction_price,missing,普通车-个人 竞价成交价不可得（结果表为图片或未公布）,https://jtzl.jtj.gz.gov.cn/index/gbl/20261109/1794189883838_1.html
+广州,2026-11,auction_min_price,missing,普通车-个人 竞价最低成交价不可得,https://jtzl.jtj.gz.gov.cn/index/gbl/20261109/1794189883838_1.html
+杭州,2025-12,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/20251223/1766452393355_1.html
+杭州,2026-01,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026122/1769072797982_1.html
+杭州,2026-01,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202614/1767492621260_1.html
+杭州,2026-01,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202614/1767492621260_1.html
+杭州,2026-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/202614/1767492621260_1.html
+杭州,2026-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026225/1772004720815_1.html
+杭州,2026-03,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202634/1772589595841_1.html
+杭州,2026-03,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202634/1772589595841_1.html
+杭州,2026-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/202634/1772589595841_1.html
+杭州,2026-04,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026423/1776924035939_1.html
+杭州,2026-04,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202643/1775181561558_1.html
+杭州,2026-04,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202643/1775181561558_1.html
+杭州,2026-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/202643/1775181561558_1.html
+杭州,2026-05,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026523/1779517582131_1.html
+杭州,2026-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026525/1779694627165_1.html
+杭州,2026-06,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026623/1782177400004_1.html
+杭州,2026-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026625/1782379422402_1.html
+杭州,2026-07,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026723/1784770671472_1.html
+杭州,2026-07,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202673/1783049112475_1.html
+杭州,2026-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026727/1785138631576_1.html
+杭州,2026-08,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026824/1787536540817_1.html
+杭州,2026-08,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/202683/1785746605433_1.html
+杭州,2026-08,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026825/1787647108266_1.html
+杭州,2026-09,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/2026923/1790146771778_1.html
+杭州,2026-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026928/1790583224256_1.html
+杭州,2026-10,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/20261023/1792738639444_1.html
+杭州,2026-10,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/2026109/1791510420446_1.html
+杭州,2026-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/2026109/1791510420446_1.html
+杭州,2026-11,quota,missing,普通车 配置量不可得,https://hzxkctk.cn/tzgg/20261123/1795398672474_1.html
+杭州,2026-11,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://hzxkctk.cn/tzgg/2026113/1793668318797_1.html
+杭州,2026-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://hzxkctk.cn/tzgg/20261125/1795593560768_1.html
+深圳,2017-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20170508/1494207693958_1.html
+深圳,2017-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20170608/1496885763300_1.html
+深圳,2017-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20170707/1499391656384_1.html
+深圳,2017-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20170908/1504850828892_1.html
+深圳,2017-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20171009/1507540930285_1.html
+深圳,2017-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20171109/1510210369035_1.html
+深圳,2017-12,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20171208/1512714613502_1.html
+深圳,2017-12,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20171208/1512714613502_1.html
+深圳,2018-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180108/1515391960170_1.html
+深圳,2018-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180208/1518052712479_1.html
+深圳,2018-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180308/1520474266509_1.html
+深圳,2018-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180408/1523160103855_1.html
+深圳,2018-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180508/1525742645516_1.html
+深圳,2018-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180608/1528423156532_1.html
+深圳,2018-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180709/1531098603565_1.html
+深圳,2018-08,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180806/1533547210445_1.html
+深圳,2018-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20180907/1536288339748_1.html
+深圳,2018-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20181008/1538984931667_1.html
+深圳,2018-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20181108/1541639078366_1.html
+深圳,2018-12,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20181207/1544145524124_1.html
+深圳,2019-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190108/1546910436936_1.html
+深圳,2019-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190202/1549099483263_1.html
+深圳,2019-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190307/1551944076462_1.html
+深圳,2019-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190408/1554704201495_1.html
+深圳,2019-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190508/1557279920044_1.html
+深圳,2019-06,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20190610/1560129905757_1.html
+深圳,2019-06,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20190610/1560129905757_1.html
+深圳,2019-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190610/1560129905757_1.html
+深圳,2019-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190712/1562918120651_1.html
+深圳,2019-08,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190808/1565227789305_1.html
+深圳,2019-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20190909/1567992937435_1.html
+深圳,2019-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20191008/1570504660279_1.html
+深圳,2019-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20191108/1573176041760_1.html
+深圳,2019-12,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20191209/1575855912086_1.html
+深圳,2020-01,valid_applications,missing,普通车 摇号有效申请数不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20200108/1578465696536_1.html
+深圳,2020-01,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20200108/1578465696536_1.html
+深圳,2020-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200108/1578465696536_1.html
+深圳,2020-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200207/1581059041585_1.html
+深圳,2020-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200306/1583481742269_1.html
+深圳,2020-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200407/1586223840475_1.html
+深圳,2020-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200508/1588906061794_1.html
+深圳,2020-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200604/1591258331580_1.html
+深圳,2020-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200708/1594173305081_1.html
+深圳,2020-08,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200805/1596613422099_1.html
+深圳,2020-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20200908/1599531312900_1.html
+深圳,2020-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20201009/1602225728382_1.html
+深圳,2020-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20201106/1604627979185_1.html
+深圳,2020-12,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20201207/1607326517890_1.html
+深圳,2021-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20210107/1610010682517_1.html
+深圳,2021-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20210205/1612511390267_1.html
+深圳,2021-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20210408/1617846214998_1.html
+深圳,2022-03,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20220308/1646714131290_1.html
+深圳,2022-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20220308/1646714131290_1.html
+深圳,2022-05,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20220507/1651911554690_1.html
+深圳,2022-05,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20220507/1651911554690_1.html
+深圳,2022-09,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20220908/1662601246897_1.html
+深圳,2022-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20220908/1662601246897_1.html
+深圳,2022-10,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20221008/1665205008465_1.html
+深圳,2022-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20221008/1665205008465_1.html
+深圳,2022-11,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20221108/1667871625019_1.html
+深圳,2022-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20221108/1667871625019_1.html
+深圳,2023-01,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230129/1674981413282_1.html
+深圳,2023-01,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230129/1674981413282_1.html
+深圳,2023-02,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230227/1677485775542_1.html
+深圳,2023-02,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230227/1677485775542_1.html
+深圳,2023-03,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230327/1679905829463_1.html
+深圳,2023-03,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230327/1679905829463_1.html
+深圳,2023-04,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230425/1682409716485_1.html
+深圳,2023-04,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230425/1682409716485_1.html
+深圳,2023-06,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230608/1686212389561_1.html
+深圳,2023-06,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230608/1686212389561_1.html
+深圳,2023-07,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230707/1688694325337_1.html
+深圳,2023-07,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230707/1688694325337_1.html
+深圳,2023-08,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230808/1691458049559_1.html
+深圳,2023-08,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230808/1691458049559_1.html
+深圳,2023-09,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20230925/1695629615297_1.html
+深圳,2023-09,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20230925/1695629615297_1.html
+深圳,2023-10,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20231008/1696748119981_1.html
+深圳,2023-10,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20231008/1696748119981_1.html
+深圳,2023-11,auction_price,missing,普通车 竞价成交价不可得（结果表为图片或未公布）,https://xqctk.jtys.sz.gov.cn/gbl/20231108/1699408294733_1.html
+深圳,2023-11,auction_min_price,missing,普通车 竞价最低成交价不可得,https://xqctk.jtys.sz.gov.cn/gbl/20231108/1699408294733_1.html
+深圳,2024-05,quota,missing,普通车 配置量不可得,https://xqctk.jtys.sz.gov.cn/gbl/20240527/1716797720110_1.html
+深圳,2026-03,quota,missing,普通车 配置量不可得,https://xqctk.jtys.sz.gov.cn/gbl/20260325/1774426758209_1.html
+深圳,2026-10,quota,missing,普通车 配置量不可得,https://xqctk.jtys.sz.gov.cn/gbl/20261026/1793002736371_1.html
+杭州,,page,missing,列表页中 421 个旧公告链接已失效(404)，对应期次不可得,
+北京,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+上海,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+广州,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+深圳,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+杭州,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+天津,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,
+海南,,city_registrations,missing,城市上牌量为付费数据，公开渠道无连续月度口径，本轮未采,

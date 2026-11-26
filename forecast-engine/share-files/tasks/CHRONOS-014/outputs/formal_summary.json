@@ -1,0 +1,211 @@
+{
+  "task": "CHRONOS-014 系别份额预测（正式版）",
+  "frozen_protocol": "outputs/formal_protocol.md",
+  "origin_ym": "2026-10",
+  "included_series": [
+    "自主",
+    "德系",
+    "日系",
+    "美系"
+  ],
+  "excluded_series": [
+    "韩系",
+    "其他",
+    "合资自主",
+    "英系",
+    "法系"
+  ],
+  "baseline_by_h": {
+    "1": "naive",
+    "3": "seasonal",
+    "6": "seasonal",
+    "12": "seasonal"
+  },
+  "horizon_cap": {
+    "recent28": "h1/h3/h6（h12 起点约4<6，不可用，不输出）",
+    "full58": "h12（仅参考，非当前结构窗）"
+  },
+  "gates": {
+    "MIN_SAMPLE": {
+      "1": 12,
+      "3": 12,
+      "6": 8,
+      "12": 6
+    },
+    "MIN_MONTHLY": 300,
+    "WAPE_LIMIT": {
+      "1": 30.0,
+      "3": 30.0,
+      "6": 40.0,
+      "12": 50.0
+    }
+  },
+  "certification": {
+    "recent28": {
+      "1": 116,
+      "3": 122,
+      "6": 123,
+      "12": 0
+    },
+    "full58": {
+      "12": 123
+    },
+    "expected": {
+      "recent28": {
+        "1": 116,
+        "3": 122,
+        "6": 123,
+        "12": 0
+      },
+      "full58": {
+        "12": 123
+      }
+    },
+    "match_feasibility": true
+  },
+  "reconciliation_with_five_class": {
+    "province_months_matched": 1798,
+    "national_csv_total": 104756346,
+    "national_db_total": 104756346,
+    "max_abs_pct": 0.0,
+    "verdict": "同一总量，偏离 0.000%"
+  },
+  "forward_by_series_h": {
+    "自主": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 72.7076
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 54.728
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 68.0694
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 72.7076
+      }
+    },
+    "德系": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 12.839
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 21.5407
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 13.8173
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 12.839
+      }
+    },
+    "日系": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 10.002
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 30,
+        "national_share": 16.292
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 11.7056
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 31,
+        "n_fallback": 0,
+        "n_backtest_usable": 31,
+        "national_share": 10.002
+      }
+    },
+    "美系": {
+      "h1": {
+        "n_forecast": 31,
+        "n_in_scope": 30,
+        "n_fallback": 1,
+        "n_backtest_usable": 23,
+        "national_share": 2.7343
+      },
+      "h3": {
+        "n_forecast": 31,
+        "n_in_scope": 30,
+        "n_fallback": 1,
+        "n_backtest_usable": 30,
+        "national_share": 5.1293
+      },
+      "h6": {
+        "n_forecast": 31,
+        "n_in_scope": 30,
+        "n_fallback": 1,
+        "n_backtest_usable": 30,
+        "national_share": 4.3461
+      },
+      "h12_full58": {
+        "n_forecast": 31,
+        "n_in_scope": 30,
+        "n_fallback": 1,
+        "n_backtest_usable": 30,
+        "national_share": 2.7343
+      }
+    }
+  },
+  "coherence_projection": {
+    "n_groups_adjusted": 0,
+    "n_groups_total_non_national": 128,
+    "detail": [],
+    "note": "4 系别独立外推和>100 时按比例下压到 100；保留 raw 与 coherent_adjusted。"
+  },
+  "residual_check": {
+    "min": 1.0699,
+    "max": 7.6811,
+    "n_negative": 0,
+    "note": "残差 = 100 − 四系别预测份额和 = 未建模的 5 类合计（投影后恒非负）"
+  },
+  "outputs": [
+    "province_forecast_series_share.csv",
+    "forward_share_residual.csv"
+  ]
+}
