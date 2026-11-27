@@ -254,7 +254,7 @@ from main import (
     strip_thinking,
 )
 from skills.market_analysis_skill import MarketAnalysisSkill
-from agents.benchmark_agent import build_benchmark_agent
+from agents.benchmark_agent import build_benchmark_agent, data_source_wiring_status
 from agents.deep_research_agent import (
     build_research_notes_agent,
     build_research_plan_agent,
@@ -398,6 +398,14 @@ skill_run_script 执行 scripts/validate_matrix.py，args_json 填
 ["outputs/benchmark-matrix.json"]，按返回 failures 修复矩阵；修复后调用
 skill_update_task 记录验收证据。最后调用 skill_validate_run，required_artifacts_json
 填 ["outputs/benchmark-matrix.json"]，只有 passed=true 才能宣告完成。
+
+口碑、访谈、问卷三类数据源都要实际调用；任一工具返回 status=not_connected 时，
+在报告「数据与口径」「数据缺口」中写明未接入及原因，不得静默跳过。
+
+最终答复必须是 Markdown 报告，严格按 references/report-standard.md 的七段结构：
+结论先行 → 目标与竞品池 → 数据与口径 → 分维度判读 → 档位判断 → 证据索引 → 数据缺口。
+每条结论四要素齐全（对象、方向、幅度/机制、有效回执），正文数字必须能在矩阵或
+证据索引中找到出处；空泛、无证据或与矩阵不一致的结论会被自动校验标出。
 """
     elif skill_id == "deep-research":
         instruction += """
@@ -2312,6 +2320,31 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                     self._send_json({"error": type(exc).__name__ + ": " + str(exc)}, status=502)
                     return
                 self._send_json(result)
+                return
+
+            if self.path == "/api/benchmark/stream":
+                question = str(payload.get("question", "")).strip()
+                if not question:
+                    self._send_json({"error": "问题不能为空。"}, status=400)
+                    return
+                self._begin_ndjson()
+
+                def emit_benchmark(event: dict[str, Any]) -> None:
+                    self._write_ndjson(event)
+
+                try:
+                    with AGENT_RUN_LOCK:
+                        AGENT_LOOP_RUNNER.run(
+                            asyncio.wait_for(
+                                stream_benchmark_query(question, emit_benchmark),
+                                timeout=900,
+                            ),
+                        )
+                except Exception as exc:
+                    try:
+                        emit_benchmark({"type": "error", "message": type(exc).__name__ + ": " + str(exc)})
+                    except Exception:
+                        pass
                 return
 
             if self.path == "/api/insight/agent/stream":
@@ -4734,6 +4767,189 @@ async def stream_insight_agent_query(question: str, emit: Any, session_id: str =
     })
 
 
+def benchmark_report_check(context: SkillRunContext, answer: str) -> dict[str, Any]:
+    """报告产出后自动检查：七段结构 / 结论 / 矩阵（MKT-003 P0-4 + 阶段一验收）。"""
+
+    from utils.benchmark_validation import (
+        check_report_conclusions,
+        check_report_sections,
+        validate_matrix,
+    )
+
+    matrix_path = context.outputs_dir / "benchmark-matrix.json"
+    matrix = None
+    matrix_failures: list[str] = []
+    if matrix_path.is_file():
+        try:
+            matrix = json.loads(matrix_path.read_text(encoding="utf-8-sig"))
+            matrix_failures = validate_matrix(matrix)
+        except Exception as exc:  # noqa: BLE001 - 校验失败转为报告标记，不中断交付
+            matrix_failures = [f"矩阵读取失败：{type(exc).__name__}: {exc}"]
+    else:
+        matrix_failures = ["未找到 outputs/benchmark-matrix.json，无法核对结论与矩阵一致性"]
+    sections = check_report_sections(answer)
+    conclusions = check_report_conclusions(answer, matrix)
+    return {
+        "passed": (
+            not matrix_failures
+            and sections["passed"]
+            and conclusions["checked"] > 0
+            and conclusions["passed"] == conclusions["checked"]
+        ),
+        "matrix_failures": matrix_failures,
+        "sections": sections,
+        "conclusions": conclusions,
+    }
+
+
+async def stream_benchmark_query(question: str, emit: Any) -> None:
+    """竞品对标流式执行：任务清单、工具调用与最终报告实时推送（NDJSON 事件）。
+
+    为什么必须流式：一次对标取证通常 2-5 分钟，同步接口期间前端拿不到任何反馈，
+    业务侧只会看到"点了没反应"。这里把 skill 任务图、工具回执状态和思考过程
+    持续推给前端，最终再用 final 事件交付报告与审计记录。
+
+    事件类型：
+    - start / round：运行开始与模型轮次
+    - task_update：Skill 任务清单（含状态与验收结果）
+    - reasoning_start / reasoning_delta / reasoning_end：模型思考过程
+    - tool_start / tool_result：工具调用与回执状态
+    - final：最终报告、工具审计、任务图与验收结果
+    - error：异常
+    """
+    load_dotenv(ENV_PATH, override=True)
+    config = load_json_config()
+    clear_tool_call_events()
+
+    plugin_bundle = await load_market_mcp_plugins(
+        config, agent_key="market_strategy", selected_plugin_ids=["reputation"],
+    )
+    skill_run_context, skill_instruction, skill_runtime_tools = activate_skill_runtime(
+        "competitor-benchmarking",
+    )
+    agent = build_benchmark_agent(
+        config,
+        market_mcp_tools=plugin_bundle.tools,
+        skill_instruction=skill_instruction,
+        skill_runtime_tools=skill_runtime_tools,
+        max_iters_override=32,
+        data_source_status={
+            "reputation": "wired" if plugin_bundle.tools else "not_connected",
+        },
+    )
+    record_tool_call(
+        "skill_runtime_activate",
+        "success",
+        (
+            f"skill=competitor-benchmarking; run_id={skill_run_context.run_id}; "
+            f"resources={len(skill_run_context.package.resources())}"
+        ),
+    )
+    emit({
+        "type": "start",
+        "run_id": skill_run_context.run_id,
+        "skill": "competitor-benchmarking",
+        "workspace": str(skill_run_context.root),
+        "plugins": plugin_bundle.as_dict(),
+        "data_sources": {
+            "reputation": "wired" if plugin_bundle.tools else "not_connected",
+            **data_source_wiring_status(),
+        },
+    })
+
+    blocks: dict[str, str] = {}
+    block_order: list[str] = []
+    rounds = 0
+    plan_signature = ""
+
+    def push_plan() -> None:
+        """任务图或验收状态变化时推送一次，避免重复刷屏。"""
+        nonlocal plan_signature
+        try:
+            state = skill_run_context.load_state()
+        except Exception:
+            return
+        plan = state.get("plan") or []
+        signature = json.dumps(
+            [[item.get("id"), item.get("status")] for item in plan], ensure_ascii=False,
+        )
+        if signature == plan_signature:
+            return
+        plan_signature = signature
+        emit({
+            "type": "task_update",
+            "plan": plan,
+            "run_status": state.get("status", ""),
+            "validation": state.get("validation", {}),
+        })
+
+    try:
+        async for event in agent.reply_stream(UserMsg(name="业务用户", content=question)):
+            kind = str(getattr(event, "type", "")).lower()
+            if kind == "model_call_start":
+                rounds += 1
+                emit({"type": "round", "round": rounds})
+            elif kind == "text_block_start":
+                block_id = str(getattr(event, "block_id", "") or f"b{len(block_order) + 1}")
+                blocks[block_id] = ""
+                block_order.append(block_id)
+                emit({"type": "reasoning_start", "block": block_id})
+            elif kind == "text_block_delta":
+                block_id = str(getattr(event, "block_id", ""))
+                delta = str(getattr(event, "delta", "") or "")
+                blocks[block_id] = blocks.get(block_id, "") + delta
+                emit({"type": "reasoning_delta", "block": block_id, "text": delta})
+            elif kind == "text_block_end":
+                emit({"type": "reasoning_end", "block": str(getattr(event, "block_id", ""))})
+            elif kind == "tool_call_start":
+                emit({
+                    "type": "tool_start",
+                    "id": str(getattr(event, "tool_call_id", "")),
+                    "name": str(getattr(event, "tool_call_name", "")),
+                })
+            elif kind == "tool_result_end":
+                emit({
+                    "type": "tool_result",
+                    "id": str(getattr(event, "tool_call_id", "")),
+                    "name": str(getattr(event, "tool_call_name", "")),
+                    "state": str(getattr(event, "state", "")),
+                })
+                push_plan()
+    except Exception as exc:
+        emit({"type": "error", "message": type(exc).__name__ + ": " + str(exc)})
+        try:
+            push_plan()
+        except Exception:
+            pass
+        return
+
+    push_plan()
+    answer = strip_thinking(blocks.get(block_order[-1], "") if block_order else "")
+    try:
+        state = skill_run_context.load_state()
+    except Exception:
+        state = {}
+    report_check = benchmark_report_check(skill_run_context, answer)
+    if not report_check["passed"]:
+        record_tool_call(
+            "benchmark_so_what_check",
+            "warning",
+            f"matrix_failures={len(report_check['matrix_failures'])}; "
+            f"sections={report_check['sections']['passed']}; "
+            f"conclusions={report_check['conclusions']['passed']}/{report_check['conclusions']['checked']}",
+        )
+    emit({
+        "type": "final",
+        "run_id": skill_run_context.run_id,
+        "workspace": str(skill_run_context.root),
+        "answer": answer,
+        "plan": state.get("plan") or [],
+        "validation": state.get("validation", {}),
+        "report_check": report_check,
+        "tool_events": get_tool_call_events(),
+    })
+
+
 async def run_agent_once(
     agent_key: str,
     question: str,
@@ -4833,6 +5049,9 @@ async def run_agent_once(
             skill_instruction=skill_instruction,
             skill_runtime_tools=skill_runtime_tools,
             max_iters_override=32,
+            data_source_status={
+                "reputation": "wired" if plugin_bundle.tools else "not_connected",
+            },
         )
     elif agent_key == "user_insight_config":
         agent = build_user_insight_agent(config, market_mcp_tools=plugin_bundle.tools)
@@ -5128,6 +5347,11 @@ async def run_agent_once(
         "model_provider": config.get("active_provider", ""),
         "tool_events": tool_events,
         "mcp_plugins": plugin_bundle.as_dict(),
+        "report_check": (
+            benchmark_report_check(skill_run_context, answer)
+            if agent_key == "competitor_benchmark" and skill_run_context
+            else None
+        ),
         "skill": (
             {
                 "active": True,
