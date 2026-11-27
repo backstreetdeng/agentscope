@@ -3,29 +3,55 @@
     <div class="section-head__text">
       <p class="bm-eyebrow">COMPETITOR BENCHMARKING · 竞品对标</p>
       <h2 id="bm-title" class="section-head__title section-head__title--ai">竞品对标</h2>
-      <p class="section-head__desc">自主识别目标车型并建立多维竞品池：款型配置信息（P0）锚定硬参数，融合口碑知识库与联网动态，交叉校验后输出对标矩阵与战略 So What。</p>
+      <p class="section-head__desc">自主识别目标车型并建立多维竞品池：款型配置信息（P0）锚定硬参数，融合口碑、访谈与联网动态，交叉校验后输出对标矩阵、竞争判读与策略建议。</p>
     </div>
   </header>
 
   <article class="bm-card">
     <form class="bm-form" id="bm-form">
-      <label class="bm-label" for="bm-target">目标车型</label>
+      <label class="bm-label" for="bm-target">分析问题</label>
       <div class="bm-form-row">
-        <input type="text" id="bm-target" class="bm-input" placeholder="例如：宋PLUS EV 或 比亚迪宋PLUS EV 2026款" autocomplete="off">
+        <input type="text" id="bm-target" class="bm-input" placeholder="例如：10-15万家用新能源SUV的替代逻辑对标" autocomplete="off">
         <button type="submit" class="bm-primary" id="bm-run">开始对标</button>
       </div>
     </form>
-    <p class="bm-hint">硬参数（纯电续航 / 整备质量 / 能耗 / 电池能量）以款型配置信息为唯一锚；价格阶梯分列（指导价 / 先享价 / 限时价 / 经销商价）；冲突双边呈现；缺失标 na / insufficient。</p>
+    <p class="bm-hint">硬参数以款型配置信息为唯一锚；价格阶梯分列；冲突双边呈现；缺失标 na / insufficient。执行过程会实时展示任务与取证状态。</p>
     <div class="bm-status" id="bm-status" role="status" aria-live="polite">就绪。</div>
   </article>
 
-  <article class="bm-panel" id="bm-answer-panel" hidden>
-    <h3 class="bm-panel__title">对标结果</h3>
-    <div class="bm-panel__body"><pre class="bm-answer" id="bm-answer"></pre></div>
-  </article>
+  <div class="bm-workbench" id="bm-workbench" hidden>
+    <div class="bm-sources" id="bm-sources" hidden></div>
+    <div class="bm-progress">
+      <span class="bm-progress__dot" id="bm-dot"></span>
+      <span class="bm-progress__text" id="bm-progress-text">准备中…</span>
+      <span class="bm-progress__meta" id="bm-progress-meta"></span>
+    </div>
+    <div class="bm-grid">
+      <section class="bm-panel">
+        <h3 class="bm-panel__title">分析任务<span class="bm-panel__count" id="bm-plan-count"></span></h3>
+        <div class="bm-panel__body"><ol class="bm-plan" id="bm-plan"></ol></div>
+      </section>
+      <section class="bm-panel">
+        <h3 class="bm-panel__title">取证与工具<span class="bm-panel__count" id="bm-tool-count"></span></h3>
+        <div class="bm-panel__body"><div class="bm-tools" id="bm-tools"></div></div>
+      </section>
+    </div>
+    <details class="bm-think" id="bm-think">
+      <summary>模型思考过程<span class="bm-think__hint">用于核对推理，不作为证据</span></summary>
+      <pre class="bm-think__body" id="bm-think-body"></pre>
+    </details>
+  </div>
 
-  <article class="bm-panel" id="bm-tools-panel" hidden>
-    <h3 class="bm-panel__title">工具审计</h3>
-    <div class="bm-panel__body"><div class="bm-tools" id="bm-tools"></div></div>
+  <article class="bm-report" id="bm-report" hidden>
+    <header class="bm-report__head">
+      <h3 class="bm-report__title">对标报告</h3>
+      <div class="bm-report__meta" id="bm-report-meta"></div>
+    </header>
+    <div class="bm-report__body" id="bm-report-body"></div>
+    <div class="bm-check" id="bm-check" hidden></div>
+    <details class="bm-audit" id="bm-audit">
+      <summary>工具审计与运行记录</summary>
+      <div class="bm-audit__body" id="bm-audit-body"></div>
+    </details>
   </article>
 </section>

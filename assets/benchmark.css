@@ -1,10 +1,6 @@
-/* 竞品对标工作区（MKT-001）— 复用 home.css 设计变量，主窗口内嵌展示 */
+/* 竞品对标工作区（MKT-003）— 复用 home.css 设计变量，主窗口内嵌展示 */
 
-.bm-root {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
+.bm-root { display: flex; flex-direction: column; gap: 20px; }
 
 .bm-eyebrow {
   margin: 0 0 6px;
@@ -14,6 +10,7 @@
   color: var(--c-ai-blue);
 }
 
+/* ---------- 输入区 ---------- */
 .bm-card {
   background: var(--c-bg-card);
   border: 1px solid var(--c-border);
@@ -22,23 +19,9 @@
   box-shadow: 0 1px 2px rgba(29, 33, 41, .04);
 }
 
-.bm-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.bm-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text-primary);
-}
-
-.bm-form-row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+.bm-form { display: flex; flex-direction: column; gap: 8px; }
+.bm-label { font-size: 13px; font-weight: 600; color: var(--c-text-primary); }
+.bm-form-row { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .bm-input {
   flex: 1 1 320px;
@@ -92,61 +75,302 @@
 
 .bm-status.is-error { color: var(--c-danger); }
 .bm-status.is-running { color: var(--c-ai-blue); }
+.bm-status.is-ok { color: var(--c-success); }
+
+/* ---------- 过程工作台 ---------- */
+.bm-sources { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.bm-source {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  color: var(--c-text-secondary);
+  background: var(--c-bg-card);
+}
+
+.bm-source.is-wired { color: var(--c-success); }
+.bm-source.is-missing { color: var(--c-danger); }
+.bm-workbench { display: flex; flex-direction: column; gap: 14px; }
+
+.bm-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--c-text-secondary);
+  background: var(--c-bg-section);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+}
+
+.bm-progress__dot {
+  width: 8px; height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--c-ai-blue);
+  animation: bm-pulse 1.2s ease-in-out infinite;
+}
+
+.bm-progress.is-done .bm-progress__dot { background: var(--c-success); animation: none; }
+.bm-progress.is-error .bm-progress__dot { background: var(--c-danger); animation: none; }
+.bm-progress__text { font-weight: 600; color: var(--c-text-primary); }
+.bm-progress__meta { margin-left: auto; color: var(--c-text-tertiary); font-variant-numeric: tabular-nums; }
+
+@keyframes bm-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .35; transform: scale(.8); }
+}
+
+.bm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
 
 .bm-panel {
   background: var(--c-bg-card);
   border: 1px solid var(--c-border);
   border-radius: 12px;
   overflow: hidden;
+  min-height: 160px;
 }
 
 .bm-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 14px 20px;
-  font-size: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--c-text-primary);
   background: var(--c-bg-section);
   border-bottom: 1px solid var(--c-border);
 }
 
-.bm-panel__body { padding: 20px; }
-
-.bm-answer {
-  margin: 0;
-  max-height: 560px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font: 12.5px/1.75 ui-monospace, "Cascadia Code", Consolas, "Microsoft YaHei", monospace;
-  color: var(--c-text-primary);
+.bm-panel__count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--c-text-tertiary);
 }
 
-.bm-tools {
-  display: grid;
-  gap: 8px;
+.bm-panel__body { padding: 14px 16px; max-height: 320px; overflow: auto; }
+
+/* 任务清单 */
+.bm-plan { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+
+.bm-plan li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--c-text-secondary);
 }
+
+.bm-plan__icon {
+  flex: 0 0 auto;
+  width: 16px; height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-border-strong);
+  text-align: center;
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.bm-plan li.is-completed { color: var(--c-text-primary); }
+.bm-plan li.is-completed .bm-plan__icon {
+  border-color: var(--c-success);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.bm-plan li.is-running { color: var(--c-ai-blue); font-weight: 600; }
+.bm-plan li.is-running .bm-plan__icon { border-color: var(--c-ai-blue); }
+.bm-plan li.is-failed { color: var(--c-danger); }
+.bm-plan li.is-failed .bm-plan__icon { border-color: var(--c-danger); color: var(--c-danger); }
+.bm-plan__summary { display: block; color: var(--c-text-tertiary); font-weight: 400; font-size: 11.5px; }
+
+/* 工具流水 */
+.bm-tools { display: grid; gap: 6px; }
 
 .bm-tool {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: baseline;
-  padding: 8px 12px;
-  font-size: 12.5px;
+  padding: 6px 10px;
+  font-size: 12px;
   background: var(--c-bg-section);
   border: 1px solid var(--c-border);
   border-radius: 6px;
 }
 
-.bm-tool__status { flex: 0 0 auto; font-weight: 600; }
+.bm-tool__status { flex: 0 0 auto; font-weight: 700; }
 .bm-tool__status.is-success { color: var(--c-success); }
 .bm-tool__status.is-error { color: var(--c-danger); }
 .bm-tool__status.is-warning { color: var(--c-warning); }
-.bm-tool__name { flex: 0 0 auto; font-weight: 600; color: var(--c-ai-blue); }
-.bm-tool__detail { color: var(--c-text-tertiary); }
+.bm-tool__status.is-running { color: var(--c-ai-blue); }
+.bm-tool__name { flex: 0 0 auto; font-weight: 600; color: var(--c-text-primary); }
+.bm-tool__note { color: var(--c-text-tertiary); }
+
+/* 思考过程 */
+.bm-think {
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bm-think summary {
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-secondary);
+  cursor: pointer;
+  background: var(--c-bg-section);
+}
+
+.bm-think__hint {
+  margin-left: 10px;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--c-text-tertiary);
+}
+
+.bm-think__body {
+  margin: 0;
+  padding: 14px 16px;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px/1.7 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--c-text-secondary);
+}
+
+/* ---------- 报告 ---------- */
+.bm-report {
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.bm-report__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 22px;
+  background: var(--c-bg-section);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.bm-report__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--c-text-primary); }
+.bm-report__meta { margin-left: auto; font-size: 11.5px; color: var(--c-text-tertiary); }
+
+.bm-report__body {
+  padding: 22px 26px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--c-text-primary);
+}
+
+.bm-report__body h1,
+.bm-report__body h2,
+.bm-report__body h3,
+.bm-report__body h4 {
+  margin: 26px 0 10px;
+  line-height: 1.45;
+  color: var(--c-text-primary);
+}
+.bm-report__body h1 { font-size: 21px; }
+.bm-report__body h2 { font-size: 17px; padding-left: 10px; border-left: 3px solid var(--c-ai-blue); }
+.bm-report__body h3 { font-size: 15px; }
+.bm-report__body > :first-child { margin-top: 0; }
+.bm-report__body p { margin: 10px 0; }
+.bm-report__body ul, .bm-report__body ol { margin: 10px 0; padding-left: 22px; }
+.bm-report__body li { margin: 4px 0; }
+.bm-report__body strong { font-weight: 700; }
+.bm-report__body code {
+  padding: 1px 5px;
+  font-size: 12.5px;
+  background: var(--c-bg-hover);
+  border-radius: 4px;
+}
+.bm-report__body pre {
+  margin: 12px 0;
+  padding: 14px 16px;
+  overflow: auto;
+  background: #0f1420;
+  color: #e6ebf5;
+  border-radius: 8px;
+  font: 12px/1.7 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.bm-report__body blockquote {
+  margin: 12px 0;
+  padding: 10px 16px;
+  color: var(--c-text-secondary);
+  background: var(--c-bg-section);
+  border-left: 3px solid var(--c-border-strong);
+  border-radius: 0 6px 6px 0;
+}
+.bm-report__body hr { margin: 22px 0; border: 0; border-top: 1px solid var(--c-divider); }
+
+.bm-table-wrap { margin: 14px 0; overflow-x: auto; border: 1px solid var(--c-border); border-radius: 8px; }
+.bm-report__body table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bm-report__body th,
+.bm-report__body td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--c-border);
+  white-space: nowrap;
+}
+.bm-report__body th { background: var(--c-bg-section); font-weight: 600; }
+.bm-report__body tbody tr:last-child td { border-bottom: 0; }
+.bm-report__body tbody tr:hover td { background: var(--c-bg-section); }
+
+/* 报告自动校验（So What） */
+.bm-check {
+  margin: 0 22px 18px;
+  padding: 12px 14px;
+  background: var(--c-bg-section);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+.bm-check__head { margin-bottom: 6px; font-weight: 600; }
+.bm-check__head.is-pass { color: var(--c-success); }
+.bm-check__head.is-fail { color: var(--c-danger); }
+.bm-check__list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.bm-check__list li.is-fail { color: var(--c-danger); }
+.bm-check__issue { display: block; margin-top: 2px; color: var(--c-text-secondary); }
+
+/* 审计 */
+.bm-audit { border-top: 1px solid var(--c-border); }
+.bm-audit summary {
+  padding: 12px 22px;
+  font-size: 12.5px;
+  color: var(--c-text-tertiary);
+  cursor: pointer;
+}
+.bm-audit__body { padding: 0 22px 18px; display: grid; gap: 6px; }
+
+.bm-empty {
+  padding: 10px 0;
+  font-size: 12.5px;
+  color: var(--c-text-tertiary);
+}
+
+@media (max-width: 900px) {
+  .bm-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 760px) {
   .bm-card { padding: 18px; }
   .bm-form-row { flex-direction: column; }
   .bm-primary { width: 100%; }
+  .bm-report__body { padding: 18px; }
 }

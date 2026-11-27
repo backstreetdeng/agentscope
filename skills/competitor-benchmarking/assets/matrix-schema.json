@@ -18,7 +18,7 @@
         "required": ["name", "category", "anchor"],
         "properties": {
           "name": { "type": "string" },
-          "category": { "enum": ["hard_spec", "market", "intelligence", "reputation", "dynamics"] },
+          "category": { "enum": ["hard_spec", "config", "market", "intelligence", "reputation", "dynamics"] },
           "anchor": { "enum": ["P0", "P1", "P2", "P3", "none"] }
         }
       }
@@ -56,6 +56,11 @@
           "receipt_id": { "type": ["string", "array"] },
           "as_of": { "type": "string" },
           "source_tier": { "enum": ["P0", "P1", "P2", "P3"] },
+          "evidence_origin": {
+            "enum": ["miit", "oem_config"],
+            "description": "关键配置/卖点格必填：miit=工信部公告，oem_config=厂商官方配置页；媒体转述不得使用"
+          },
+          "source_url": { "type": "string", "description": "官方配置页 URL 或公告查询地址" },
           "note": { "type": "string", "description": "disputed 格必须含双方值与口径" }
         }
       }
@@ -78,6 +83,20 @@
       "type": "array",
       "items": { "type": "string" },
       "description": "缺口声明：未取证到/单源/口径未消解的维度与原因"
+    },
+    "pending_verification": {
+      "type": "array",
+      "description": "待核卖点：拿不到官方配置页/工信部公告证据的配置与卖点，只能写在此处，结论段不得引用",
+      "items": {
+        "type": "object",
+        "required": ["claim", "model", "reason"],
+        "properties": {
+          "claim": { "type": "string", "description": "卖点短语，如“800V 高压平台”“8295P 芯片”" },
+          "model": { "type": "string" },
+          "reason": { "type": "string", "description": "为何未取得官方证据（无官方页/公告未列/仅媒体转述等）" },
+          "as_of": { "type": "string" }
+        }
+      }
     }
   }
 }

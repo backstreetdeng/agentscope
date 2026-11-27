@@ -50,9 +50,15 @@ description: >
 **工具优先级（严格遵守）：**
 
 1. `miit_*`（P0）：硬参数唯一锚——纯电续航、整备质量、能耗、电池能量
+1.1 关键配置/卖点（800V、快充倍率、座舱芯片、智驾硬件等）：证据只认工信部公告与厂商官方配置页；
+    取不到官方证据的卖点只能进 `pending_verification` 与报告「待核」，结论不得引用（见 [references/evidence-rules.md](references/evidence-rules.md) 第 6 节）
 2. `reputation_*` / 汽车情报知识库（P2）：定性口碑、评测、技术拆解
-3. `web_search_local` → `web_search_exa` → `web_search_tavily`（P1/P2）：上市权益、变动售价、交付周期、OTA 动态；搜索工具依次尝试，全部无效则声明无法获取，不循环重试
-4. 拿到 url 后再精读：`web_reader_local` → `web_reader_firecrawl`（仅前者失败时用）
+3. `interview_evidence_search` / `battle_search`（访谈，P2）：用户动机、战胜战败归因；只作定性线索，注明人数，不做比例外推
+4. `quant_*` / `competitor_compare`（问卷，P2）：关注度、满意度、战胜原因与竞品对比；必须带 n、作答人数与门槛
+5. `web_search_local` → `web_search_exa` → `web_search_tavily`（P1/P2）：上市权益、变动售价、交付周期、OTA 动态；搜索工具依次尝试，全部无效则声明无法获取，不循环重试
+6. 拿到 url 后再精读：`web_reader_local` → `web_reader_firecrawl`（仅前者失败时用）
+
+口碑、访谈、问卷工具返回 `status=not_connected` 时，按“未接入”写入数据缺口，不得静默跳过或用其他来源顶替。
 
 **每轮显式产出**：已验证事实（带 `receipt_id`）+ 缺口清单 + 下轮理由。
 
@@ -66,9 +72,10 @@ description: >
 
 ### 2.4 交付
 
+- 报告结构：七段固定结构（结论先行 → 目标与竞品池 → 数据与口径 → 分维度判读 → 档位判断 → 证据索引 → 数据缺口），见 [references/report-standard.md](references/report-standard.md)。
 - 对标矩阵：模板与验收清单见 [references/benchmark-matrix.md](references/benchmark-matrix.md)，契约见 [assets/matrix-schema.json](assets/matrix-schema.json)。
-- 战略 So What：规则见 [references/so-what.md](references/so-what.md)。
-- 验收：`scripts/validate_matrix.py` 通过才算交付；失败项结构化反馈进入修复循环。
+- 战略 So What：规则见 [references/so-what.md](references/so-what.md)；每条必须四要素齐全并引用有效回执。
+- 验收：`scripts/validate_matrix.py` 通过才算交付（含 So What 证据与数据一致性校验）；报告另过七段结构门禁（缺段/空段即不通过）。失败项结构化反馈进入修复循环。
 
 ## 3. 信源分级与标注纪律
 
@@ -77,6 +84,8 @@ description: >
 | P0 | `miit_*`（款型配置信息） | 硬参数唯一锚 |
 | P1/P2 | `web_*`（联网检索与精读） | 市场动态、价格、OTA |
 | P2 | `reputation_*` / 知识库 | 定性口碑、技术拆解 |
+| P2 | `interview_*` / `battle_search` | 用户动机与战胜战败原话，只作定性线索 |
+| P2 | `quant_*` / `competitor_compare` | 问卷关注度、满意度与竞品对比，须带 n 与门槛 |
 | P3 | 一般网络参考 | 仅作线索，不进矩阵 |
 
 单元格标注状态：`confirmed`（≥3 独立来源）/ `majority` / `disputed` / `single_source` / `insufficient` / `na`。互相引用不算独立来源。

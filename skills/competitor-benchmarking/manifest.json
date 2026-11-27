@@ -31,7 +31,8 @@
   "references": [
     "references/evidence-rules.md",
     "references/benchmark-matrix.md",
-    "references/so-what.md"
+    "references/so-what.md",
+    "references/report-standard.md"
   ],
   "status": "已接入（2026-11-02：S0–S8 完成，skill-integration-standard 12 项全部满足）"
 }
