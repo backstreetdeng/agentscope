@@ -21,6 +21,8 @@
 | S6 | MVP 集成 | agent 挂载 + app.py 增量 API + pages/ 新页面 | 完成（2026-11-02：benchmark_agent + app.py 分支 + /benchmark 页面 + 导航，语法/导入验证通过；运行时验证留 S7） |
 | S7 | 代表性任务验收 | skill-integration-standard 12 项清单 + 真实对标产物 + 独立验收 | 完成（2026-11-02：引擎真实取证 + 矩阵独立验收 + 故意错误发现 + skill runtime 接入，12 项全部满足，标记「已接入」） |
 | S8 | Phase 2/3 细化 | 知识库常驻爬虫方案 + 事件触发自动化方案 | 完成（2026-11-02：方案已细化，见下方 S8 方案） |
+| S9 | Phase 2/3 立项 | [Phase2-3-立项卡.md](Phase2-3-立项卡.md)：范围、交付物、验收、依赖与授权、工期、风险与回滚 | 已批准并开工（2026-11-27）；验收标准已冻结，blocker 清单见立项卡第 8 节 |
+| S10 | Phase 2/3 交付 | 知识库采集/检索工具 + 事件触发自动化 + [交付报告](Phase2-3-交付报告.md) | 已交付（2026-11-27）：B-02 待授权，P2 业务增量 1<5 未达标；2026-11-29 B-01 解除，知识库切 PostgreSQL 主存（24 篇） |
 
 ## S3 适配清单（复制 benchmark_research_dag 时逐项核对）
 
@@ -63,12 +65,26 @@
 
 - 2026-11-16（TRAE）：修复前端报错「插件调用清单与前端勾选项不一致，已拒绝执行」——根因：`assets/benchmark.js` 向 `/api/chat` 传了 `mcp_plugins:['reputation']`，而 `capabilities:[]` 经 `resolve_mcp_plugin_ids` 推导出的清单为空，二者集合不等即被后端门禁拒绝；竞品对标页本不属于「能力勾选 + 插件勾选」体系（插件由 `run_agent_once` 的 benchmark 分支固定加载 reputation）。修复：前端只发送 `question` / `agent` / `analysis_type`，不再传 `capabilities` 与 `mcp_plugins`；并给 `benchmark.css|js` 加版本号避免浏览器缓存旧脚本，取证提示改为「通常 1–3 分钟」。验证：`resolve_mcp_plugin_ids([], None)` 返回 `[]` 不抛错；服务端已下发不含 `mcp_plugins` 的新脚本；端到端请求不再返回 400（进入实际取证阶段）。
 
+- 2026-11-27（TRAE）：取消知识库正文 4000 字符截断（用户要求：回源是底线，截断等于断源）——`knowledge/extract.py` 的 `body_text` 改存原文全文，`content_hash` 改按全文计算；按原 URL 回源重抓并全量回写 `data/knowledge/documents.jsonl` 20 篇（19 篇恢复全文，EET-China 1 篇连续超时仍为 4000 字符，记入 `knowledge/COMPLIANCE.md` B-04）；`COMPLIANCE.md`、`knowledge/schema.sql`、`B-01-B-02-授权语句.md` 同步口径（`body_text` 本就是 `TEXT`，列类型无需变更）；`tests/test_knowledge.py` 增加全文长度断言，48 项测试通过。
+
+- 2026-11-29（TRAE）：B-01 解除，知识库切 PostgreSQL 主存——新增 `knowledge/db.py`（按 `doc_id` upsert、DB 检索、`collect_runs` 台账），`search.py` 与 `collect.py` 改为 DB 优先、断库回退 `documents.jsonl` 并显式 `db_status=blocked`；新增 `python -m knowledge.collect --backfill-jsonl`。实测：存量 20 篇 added=20，重复回灌 updated=20 无重复；真实采集 42 号车库新增 4 篇直接写库；`knowledge.documents` 24 行、`collect_runs` 3 行且 `db_skipped=false`；`knowledge_search` 返回 `store=postgres`、`db_status=ok`，命中项带 URL/发布时间/摘要。55 项相关测试通过。
+
+## S9 立项卡（2026-11-27）
+
+Phase 2/3 已获批准立项，立项材料见 [Phase2-3-立项卡.md](Phase2-3-立项卡.md)。范围严格限定为需求文档第四节的 Phase 2（常驻知识库采集入库与检索）与 Phase 3（事件触发自动化），不含 Phase 1 改造、商业配置库采购、口碑重爬与 L3 分析。
+
+2026-11-27 交付（详见 [交付报告](Phase2-3-交付报告.md)）：
+- Phase 2：`knowledge/` 采集器接通盖世/42号车库/EET 三源，入库 20 篇（10/9/1），字段完整率 100%，第二次增量去重后新增 0；`knowledge_search` 只读工具已挂入竞品对标 agent。PostgreSQL `knowledge` schema 的 DDL 未授权，按 B-01 落文件存储并台账 `db_skipped=true`。（2026-11-29 B-01 已解除，主存切至 PostgreSQL，见执行记录）
+- Phase 3：`automation/` 事件扫描（miit `create_time` + 知识库上市文章）、幂等指纹、日配额/冷却、dry-run、无头执行器与调度器落地；真实跑通 1 个自动任务（阿维塔06T），矩阵 45 格、4 条 So What、8 条缺口，`validate_matrix` 0 失败，报告 So What 检查 4/4 通过。
+- 阻塞：B-01 DB DDL/写权限、B-02 调度器部署/启用待授权；B-04 EET 汽车电子入口部分打通（40 条命中 1 条）。
+- 未达标：知识库在真实任务中仅提供 1 条证据（目标 ≥5），需扩语料后复跑；7 天生产观察未完成。
+
 ## S8 方案：Phase 2 知识库爬虫 + Phase 3 事件触发自动化
 
 ### Phase 2 知识库常驻爬虫（独立排期，MVP 跑通后启动）
 - 源清单见需求文档第九节（首批 盖世汽车 gasgoo.com / 42号车库 42how.com / EET-China；数据聚合 GGII 高工锂电、电池产业创新联盟经媒体转载；口碑复用已有汽车之家+懂车帝；商业采购候选盖世 autodata 配置库）。
 - 采集链路：礼貌抓取（UA 标识 + 频控 + robots 尊重）→ 结构化抽取（评测 / 技术拆解 / 供应链选型 / 定性口碑）→ 增量去重（URL + 内容哈希）→ 入库（PostgreSQL 独立 schema，如 `knowledge`）→ 检索（新增 `knowledge_*` 只读工具或并入 reputation 检索）。
-- 合规边界：仅公开页面；不绕过反爬（不破解验证码/签名）；版权内容只存摘要 + 链接 + 元数据；微信公众号内容不直接爬。
+- 合规边界：仅公开页面；不绕过反爬（不破解验证码/签名）；原文全文仅内部检索与回源留存，不对外展示/转载/分发；微信公众号内容不直接爬。
 - 与 MVP 关系：Phase 1 以 `reputation_*` + 联网顶替知识库，本方案为 Phase 2 增量能力，不阻塞 MVP。
 
 ### Phase 3 事件触发自动化（Phase 1/2 稳定后）

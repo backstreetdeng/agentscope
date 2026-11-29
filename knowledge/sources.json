@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "owner": "MKT-001 Phase 2",
+  "sources": [
+    {
+      "id": "gasgoo",
+      "name": "盖世汽车",
+      "home": "https://auto.gasgoo.com/",
+      "robots_url": "https://auto.gasgoo.com/robots.txt",
+      "mode": "home_links",
+      "link_pattern": "https://auto\\.gasgoo\\.com/news/\\d{6}/\\d+I\\d+C\\d+\\.shtml",
+      "max_items": 8,
+      "rate_limit_seconds": 2.0,
+      "tags": ["供应链", "行业动态", "新车"]
+    },
+    {
+      "id": "42how",
+      "name": "42号车库",
+      "home": "https://www.42how.com/",
+      "robots_url": "https://www.42how.com/robots.txt",
+      "mode": "sitemap",
+      "sitemap": "https://www.42how.com/sitemap-article.xml",
+      "link_pattern": "https://www\\.42how\\.com/article/[A-Za-z0-9_\\-]+$",
+      "max_items": 8,
+      "rate_limit_seconds": 2.0,
+      "tags": ["评测", "智驾", "座舱"]
+    },
+    {
+      "id": "eet-china",
+      "name": "EET-China 电子工程专辑",
+      "home": "https://www.eet-china.com/",
+      "robots_url": "https://www.eet-china.com/robots.txt",
+      "mode": "home_links",
+      "link_pattern": "https://www\\.eet-china\\.com/(?:news|mp|automotive|auto)/[^\"'#?]+",
+      "max_items": 40,
+      "rate_limit_seconds": 2.0,
+      "require_title_auto": true,
+      "tags": ["技术方案", "三电", "EE架构"]
+    }
+  ]
+}
