@@ -53,3 +53,6 @@ runtime/rights-ssh-env/
 
 # 本地模型权重（不随 Git 提交）
 forecast-engine/_models/
+
+# 项目运行台账（本地补登数据，不入库）
+/data/project_runs.json

@@ -19,6 +19,31 @@
     <div class="bm-status" id="bm-status" role="status" aria-live="polite">就绪。</div>
   </article>
 
+  <article class="bm-history" id="bm-history" hidden>
+    <header class="bm-history__head">
+      <div class="bm-history__head-text">
+        <h3 class="bm-history__title">历史记录</h3>
+        <p class="bm-history__hint">已完成的竞品对标可直接查看七段报告与对标矩阵，读取已有产出，不重跑模型。</p>
+      </div>
+      <div class="bm-history__actions">
+        <span class="bm-history__count" id="bm-history-count"></span>
+        <button type="button" class="bm-history__refresh" id="bm-history-refresh">刷新</button>
+      </div>
+    </header>
+    <div class="bm-history__list" id="bm-history-list"></div>
+    <section class="bm-history__detail" id="bm-history-detail" hidden>
+      <header class="bm-history__detail-head">
+        <h4 class="bm-history__detail-title" id="bm-history-detail-title">历史对标详情</h4>
+        <button type="button" class="bm-history__close" id="bm-history-close">收起</button>
+      </header>
+      <div class="bm-history__detail-meta" id="bm-history-detail-meta"></div>
+      <div class="bm-history__files" id="bm-history-files"></div>
+      <div class="bm-report__body bm-history__report" id="bm-history-report-body"></div>
+      <h4 class="bm-history__matrix-title">对标矩阵</h4>
+      <div class="bm-table-wrap" id="bm-history-matrix"></div>
+    </section>
+  </article>
+
   <div class="bm-workbench" id="bm-workbench" hidden>
     <div class="bm-sources" id="bm-sources" hidden></div>
     <div class="bm-progress">

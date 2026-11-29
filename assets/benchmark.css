@@ -364,6 +364,97 @@
   color: var(--c-text-tertiary);
 }
 
+/* ---------- 历史记录 ---------- */
+.bm-history {
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.bm-history__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 22px;
+  background: var(--c-bg-section);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.bm-history__head-text { display: grid; gap: 4px; }
+.bm-history__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--c-text-primary); }
+.bm-history__hint { margin: 0; font-size: 12px; color: var(--c-text-tertiary); }
+.bm-history__actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.bm-history__count { font-size: 12px; color: var(--c-text-tertiary); }
+
+.bm-history__refresh,
+.bm-history__close {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--c-text-secondary);
+  background: var(--c-bg-card);
+  border: 1px solid var(--c-border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.bm-history__refresh:hover,
+.bm-history__close:hover { color: var(--c-ai-blue); border-color: var(--c-ai-blue); }
+
+.bm-history__list { display: grid; }
+.bm-history__item {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) 150px 190px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--c-divider);
+  cursor: pointer;
+}
+.bm-history__item:last-child { border-bottom: 0; }
+.bm-history__item:hover { background: var(--c-bg-section); }
+.bm-history__item.is-active { background: var(--c-bg-section); box-shadow: inset 3px 0 0 var(--c-ai-blue); }
+
+.bm-history__target { font-size: 13.5px; font-weight: 600; color: var(--c-text-primary); }
+.bm-history__competitors { font-size: 12.5px; color: var(--c-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-history__time { font-size: 12px; color: var(--c-text-tertiary); }
+.bm-history__check { font-size: 12px; font-weight: 600; }
+.bm-history__check.is-pass { color: var(--c-success); }
+.bm-history__check.is-fail { color: var(--c-danger); }
+
+.bm-history__detail { padding: 18px 22px 22px; border-top: 1px solid var(--c-border); background: var(--c-bg-card); }
+.bm-history__detail-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.bm-history__detail-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--c-text-primary); }
+.bm-history__close { margin-left: auto; }
+.bm-history__detail-meta { font-size: 12.5px; line-height: 1.8; color: var(--c-text-secondary); }
+.bm-history__files { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.bm-history__files a {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--c-ai-blue);
+  background: var(--c-bg-section);
+  border: 1px solid var(--c-border);
+  border-radius: 7px;
+  text-decoration: none;
+}
+.bm-history__files a:hover { border-color: var(--c-ai-blue); }
+.bm-history__report { padding: 10px 0 0; }
+.bm-history__matrix-title { margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: var(--c-text-primary); }
+.bm-history__matrix { margin: 0; }
+.bm-history__matrix table tbody tr.is-target td { background: var(--c-bg-section); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .bm-history__item { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 18px; }
+  .bm-history__detail { padding: 16px 18px; }
+}
+
+/* ---------- 历史记录结束 ---------- */
+
 @media (max-width: 900px) {
   .bm-grid { grid-template-columns: minmax(0, 1fr); }
 }

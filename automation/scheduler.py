@@ -84,6 +84,7 @@ def run_cycle(
         task_id = "auto-" + decision["fingerprint"][:12]
         task = {
             "task_id": task_id,
+            "fingerprint": decision["fingerprint"],
             "created_at": now_iso(),
             "mode": "dry-run" if dry_run else "agent",
             "event": event,

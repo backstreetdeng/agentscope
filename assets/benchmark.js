@@ -316,6 +316,162 @@
     $('bm-audit').hidden = false;
   }
 
+  /* ---------------- 历史记录 ---------------- */
+  var historyLoading = false;
+  var activeHistoryId = '';
+
+  function formatHistoryTime(value) {
+    if (!value) return '—';
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return String(value);
+    try {
+      return new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(date).replace(/\//g, '-');
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function renderHistory(items) {
+    var section = $('bm-history');
+    var list = $('bm-history-list');
+    if (!section || !list) return;
+    var rows = Array.isArray(items) ? items : [];
+    historyItemsCache = rows;
+    section.hidden = false;
+    if ($('bm-history-count')) {
+      $('bm-history-count').textContent = rows.length ? rows.length + ' 条已完成' : '';
+    }
+    if (!rows.length) {
+      list.innerHTML = '<div class="bm-empty">暂无已完成的竞品对标记录。</div>';
+      return;
+    }
+    list.innerHTML = rows.map(function (item) {
+      var check = item.report_check || {};
+      var checkClass = check.passed ? 'is-pass' : 'is-fail';
+      var checkText = check.passed
+        ? '七段/So What 通过'
+        : '校验未通过';
+      return '<button type="button" class="bm-history__item' +
+        (item.id === activeHistoryId ? ' is-active' : '') +
+        '" data-history-id="' + escapeHtml(item.id) + '">' +
+        '<span class="bm-history__target">' + escapeHtml(item.target || '未识别车型') + '</span>' +
+        '<span class="bm-history__competitors">竞品：' +
+          escapeHtml((item.competitors || []).join('、') || '—') + '</span>' +
+        '<span class="bm-history__time">' + escapeHtml(formatHistoryTime(item.completed_at)) + '</span>' +
+        '<span class="bm-history__check ' + checkClass + '">' + escapeHtml(checkText) +
+          ' · 结论 ' + Number(check.conclusions_passed || 0) + '/' + Number(check.conclusions_checked || 0) +
+        '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  async function loadHistory() {
+    if (historyLoading) return;
+    var section = $('bm-history');
+    if (!section) return;
+    historyLoading = true;
+    try {
+      var response = await fetch('/api/benchmark/history', { cache: 'no-store' });
+      var data = await response.json();
+      if (!response.ok) throw new Error(data.error || '历史记录读取失败');
+      renderHistory(data.items || []);
+    } catch (error) {
+      section.hidden = false;
+      if ($('bm-history-list')) {
+        $('bm-history-list').innerHTML = '<div class="bm-empty">历史记录读取失败：' +
+          escapeHtml(error && error.message ? error.message : error) + '</div>';
+      }
+    } finally {
+      historyLoading = false;
+    }
+  }
+
+  function renderMatrixTable(matrix) {
+    if (!matrix || !Array.isArray(matrix.models) || !Array.isArray(matrix.dimensions)) {
+      return '<div class="bm-empty">本轮未产出可展示的对标矩阵。</div>';
+    }
+    var dimensions = matrix.dimensions.map(function (item) { return String(item.name || ''); });
+    var cells = {};
+    (matrix.cells || []).forEach(function (cell) {
+      cells[cell.model + '|' + cell.dimension] = cell;
+    });
+    var head = '<thead><tr><th>车型</th>' + dimensions.map(function (name) {
+      return '<th>' + escapeHtml(name) + '</th>';
+    }).join('') + '</tr></thead>';
+    var body = matrix.models.map(function (model) {
+      var name = String(model.name || '');
+      var tds = dimensions.map(function (dimension) {
+        var cell = cells[name + '|' + dimension];
+        var value = cell && cell.value != null && cell.value !== ''
+          ? String(cell.value) + (cell.unit ? ' ' + cell.unit : '')
+          : '—';
+        return '<td>' + escapeHtml(value) + '</td>';
+      }).join('');
+      return '<tr' + (model.is_target ? ' class="is-target"' : '') + '>' +
+        '<td>' + escapeHtml(name + (model.is_target ? '（目标）' : '')) + '</td>' + tds + '</tr>';
+    }).join('');
+    return '<table>' + head + '<tbody>' + body + '</tbody></table>';
+  }
+
+  async function openHistory(historyId) {
+    var detail = $('bm-history-detail');
+    if (!detail) return;
+    activeHistoryId = historyId;
+    detail.hidden = false;
+    if ($('bm-history-report-body')) {
+      $('bm-history-report-body').innerHTML = '<div class="bm-empty">正在读取已有产出…</div>';
+    }
+    try {
+      var response = await fetch('/api/benchmark/history/' + encodeURIComponent(historyId), { cache: 'no-store' });
+      var data = await response.json();
+      if (!response.ok) throw new Error(data.error || '历史详情读取失败');
+      var summary = data.summary || {};
+      var check = summary.report_check || {};
+      if ($('bm-history-detail-title')) {
+        $('bm-history-detail-title').textContent = (summary.target || '竞品对标') + ' · 七段报告与矩阵';
+      }
+      if ($('bm-history-detail-meta')) {
+        var meta = [];
+        meta.push('竞品：' + ((summary.competitors || []).join('、') || '—'));
+        meta.push('完成时间：' + formatHistoryTime(summary.completed_at));
+        meta.push('校验：' + (check.passed ? '通过' : '未通过') +
+          '（七段 ' + (check.sections_passed ? '齐全' : '缺失') +
+          '；So What ' + Number(check.conclusions_passed || 0) + '/' + Number(check.conclusions_checked || 0) + '）');
+        $('bm-history-detail-meta').textContent = meta.join(' · ');
+      }
+      if ($('bm-history-files')) {
+        var files = [];
+        if (summary.report_url) {
+          files.push('<a href="' + escapeHtml(summary.report_url) + '" target="_blank" rel="noopener">报告 Markdown</a>');
+        }
+        if (summary.matrix_url) {
+          files.push('<a href="' + escapeHtml(summary.matrix_url) + '" target="_blank" rel="noopener">对标矩阵 JSON</a>');
+        }
+        $('bm-history-files').innerHTML = files.join('');
+      }
+      if ($('bm-history-report-body')) {
+        $('bm-history-report-body').innerHTML = data.report
+          ? renderMarkdown(data.report)
+          : '<div class="bm-empty">该记录没有保存报告正文。</div>';
+      }
+      if ($('bm-history-matrix')) {
+        $('bm-history-matrix').innerHTML = renderMatrixTable(data.matrix);
+      }
+      detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      renderHistory(historyItemsCache);
+    } catch (error) {
+      if ($('bm-history-report-body')) {
+        $('bm-history-report-body').innerHTML = '<div class="bm-empty">历史详情读取失败：' +
+          escapeHtml(error && error.message ? error.message : error) + '</div>';
+      }
+    }
+  }
+
+  var historyItemsCache = [];
+
   /* ---------------- 运行 ---------------- */
   function resetRunUi() {
     toolRows = {};
@@ -386,6 +542,7 @@
       });
       renderAudit(payload.tool_events || []);
       setStatus('完成。报告与工具审计已生成。', 'ok');
+      loadHistory();
       return;
     }
     if (type === 'error') {
@@ -464,6 +621,25 @@
       root.innerHTML = await response.text();
       var form = $('bm-form');
       if (form) form.addEventListener('submit', run);
+      var historyList = $('bm-history-list');
+      if (historyList) {
+        historyList.addEventListener('click', function (event) {
+          var item = event.target.closest('[data-history-id]');
+          if (item) openHistory(item.dataset.historyId);
+        });
+      }
+      var refresh = $('bm-history-refresh');
+      if (refresh) refresh.addEventListener('click', loadHistory);
+      var close = $('bm-history-close');
+      if (close) {
+        close.addEventListener('click', function () {
+          activeHistoryId = '';
+          var detail = $('bm-history-detail');
+          if (detail) detail.hidden = true;
+          renderHistory(historyItemsCache);
+        });
+      }
+      loadHistory();
       loaded = true;
     } catch (error) {
       root.textContent = (error && error.message ? error.message : String(error)) + ' 请刷新页面重试。';

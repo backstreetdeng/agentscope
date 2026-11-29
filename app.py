@@ -1671,6 +1671,8 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
         if request_path == "/api/projects":
             params = parse_qs(parsed.query)
             project_id = params.get("id", [""])[0].strip()
+            if not project_id:
+                sync_benchmark_projects()
             projects = load_project_runs()
             if project_id:
                 project = next((item for item in projects if item.get("id") == project_id), None)
@@ -1680,6 +1682,27 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                 self._send_json(project)
                 return
             self._send_json({"items": [project_list_item(item) for item in projects]})
+            return
+
+        if request_path == "/api/benchmark/history":
+            from utils.benchmark_history import list_runs
+
+            self._send_json({"items": list_runs()})
+            return
+
+        if request_path.startswith("/api/benchmark/history/"):
+            from utils.benchmark_history import load_run
+
+            history_id = unquote(request_path.rsplit("/", 1)[-1]).strip()
+            try:
+                payload = load_run(history_id)
+            except FileNotFoundError as exc:
+                self._send_json({"error": str(exc)}, status=404)
+                return
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+                return
+            self._send_json(payload)
             return
 
         if request_path.startswith("/api/monthly-report/jobs/"):
@@ -3016,6 +3039,8 @@ def load_project_runs() -> list[dict[str, Any]]:
 
 
 def project_category(agent: str, analysis_type: str) -> str:
+    if analysis_type == "competitor_benchmark" or agent == "competitor_benchmark":
+        return "竞品对标"
     if agent == "user_insight_config" or analysis_type in {"user", "user_insight"}:
         return "用户洞察"
     if analysis_type in {"forecast", "market_forecast"}:
@@ -3082,17 +3107,23 @@ def store_project_run(
         "title": report_title(answer, question),
         "question": question[:1200],
         "summary": report_summary(answer),
-        "category": project_category(agent, analysis_type),
+        "category": str(result.get("project_category") or project_category(agent, analysis_type)),
         "agent": agent,
-        "agent_label": "用户洞察Agent" if agent == "user_insight_config" else "市场战略Agent",
+        "agent_label": (
+            "竞品对标Agent" if agent == "competitor_benchmark"
+            else "用户洞察Agent" if agent == "user_insight_config"
+            else "市场战略Agent"
+        ),
         "analysis_type": analysis_type or "自动识别",
         "model_provider": model_provider or str(result.get("model_provider", "")) or "默认模型",
-        "status": "执行中" if runtime_status in {"created", "running"} else "已暂停" if runtime_status == "cancelled" else "失败" if runtime_status == "failed" else "需要核对" if runtime_status == "needs_review" else "部分完成" if result.get("report_completion")=="partial_completed" else "草稿就绪" if public_draft_ready else "部分完成" if business_incomplete else "已完成" if not skill_run or runtime_passed else "待修复",
-        "quality_status": (
+        "status": str(result.get("project_status") or (
+            "执行中" if runtime_status in {"created", "running"} else "已暂停" if runtime_status == "cancelled" else "失败" if runtime_status == "failed" else "需要核对" if runtime_status == "needs_review" else "部分完成" if result.get("report_completion")=="partial_completed" else "草稿就绪" if public_draft_ready else "部分完成" if business_incomplete else "已完成" if not skill_run or runtime_passed else "待修复"
+        )),
+        "quality_status": str(result.get("quality_status") or (
             "草稿验收通过" if public_draft_ready else str(quality.get("overall_status") or "待补充") if business_incomplete else "Skill验收通过"
             if runtime_passed
             else "Skill验收未通过" if skill_run else str(skill.get("output_gate", "")) or "已生成"
-        ),
+        )),
         "answer_length": len(answer),
         "tool_count": len(result.get("tool_events", [])) if isinstance(result.get("tool_events"), list) else 0,
         "created_at": created_at,
@@ -4802,6 +4833,136 @@ def benchmark_report_check(context: SkillRunContext, answer: str) -> dict[str, A
     }
 
 
+def store_benchmark_project(
+    *,
+    entry: dict[str, Any],
+    answer: str,
+    question: str,
+    report_check: dict[str, Any],
+    state: dict[str, Any] | None = None,
+    workspace: str = "",
+    tool_events: list[dict[str, Any]] | None = None,
+    model_provider: str = "",
+) -> dict[str, Any]:
+    """把一条已落盘的对标历史登记进项目台账（运行中与历史补登共用）。"""
+
+    conclusions = report_check.get("conclusions") if isinstance(report_check.get("conclusions"), dict) else {}
+    passed_count = int(conclusions.get("passed") or report_check.get("conclusions_passed") or 0)
+    checked_count = int(conclusions.get("checked") or report_check.get("conclusions_checked") or 0)
+    passed = bool(report_check.get("passed"))
+    quality_label = (
+        f"七段 / So What 校验通过（{passed_count}/{checked_count}）"
+        if passed else "校验未通过（需核对）"
+    )
+    result = {
+        "answer": answer,
+        "agent": "competitor_benchmark",
+        "model_provider": model_provider,
+        "tool_events": tool_events if isinstance(tool_events, list) else get_tool_call_events(),
+        "report_check": report_check,
+        "skill": {
+            "active": True,
+            "name": "competitor-benchmarking",
+            "display_name": "竞品对标",
+            "output_gate": "七段结构 + So What 证据回溯 + 对标矩阵校验",
+        },
+        "skill_run": {
+            "run_id": entry["run_id"],
+            "workspace": workspace,
+            "state": state if isinstance(state, dict) else {},
+            "delivery_url": entry["report_url"],
+            "artifacts": entry.get("artifacts") or [],
+        },
+        "quality": {"overall_status": quality_label},
+        "project_category": "竞品对标",
+        "project_status": "已完成" if passed else "需要核对",
+        "quality_status": quality_label,
+    }
+    return store_project_run(
+        result, question, "competitor_benchmark", model_provider,
+        ["competitor_benchmark"], run_id=entry["run_id"], replace_existing=True,
+    )
+
+
+def register_benchmark_run(
+    *,
+    context: SkillRunContext,
+    answer: str,
+    question: str,
+    report_check: dict[str, Any],
+    trigger: str,
+    state: dict[str, Any] | None = None,
+    tool_events: list[dict[str, Any]] | None = None,
+    model_provider: str = "",
+) -> dict[str, Any]:
+    """把完成的竞品对标写入历史产出目录与项目台账（手动/调度共用入口）。"""
+
+    from utils.benchmark_history import write_run
+
+    state = state if isinstance(state, dict) else context.load_state()
+    entry = write_run(
+        run_id=context.run_id,
+        question=question,
+        report=answer,
+        report_check=report_check,
+        state=state,
+        workspace=str(context.root),
+        matrix_path=context.outputs_dir / "benchmark-matrix.json",
+        trigger=trigger,
+        fallback_target=question[:80],
+    )
+    project = store_benchmark_project(
+        entry=entry,
+        answer=answer,
+        question=question,
+        report_check=report_check,
+        state=state,
+        workspace=str(context.root),
+        tool_events=tool_events,
+        model_provider=model_provider,
+    )
+    return {"entry": entry, "project": project}
+
+
+def sync_benchmark_projects() -> int:
+    """把 outputs/mkt001-benchmark 下尚未登记的运行补进项目台账（只读产出，不跑模型）。"""
+
+    from utils.benchmark_history import list_runs, load_run
+
+    try:
+        items = list_runs()
+    except Exception:  # noqa: BLE001 - 历史目录不可读时不影响项目列表
+        return 0
+    if not items:
+        return 0
+    known = {str(item.get("run_id") or "") for item in load_project_runs()}
+    added = 0
+    for summary in items:
+        run_id = str(summary.get("run_id") or "")
+        if not run_id or run_id in known:
+            continue
+        try:
+            detail = load_run(str(summary.get("id") or ""))
+            run = detail.get("run") if isinstance(detail.get("run"), dict) else {}
+            report = str(detail.get("report") or "")
+            report_check = run.get("report_check") if isinstance(run.get("report_check"), dict) else summary.get("report_check") or {}
+            target = str(summary.get("target") or "目标车型")
+            store_benchmark_project(
+                entry=summary,
+                answer=report or f"# {target} 竞品对标\n\n历史运行仅保留对标矩阵，未保存报告正文。",
+                question=str(run.get("question") or f"{target} 竞品对标"),
+                report_check=report_check,
+                state={"validation": run.get("validation") or {}},
+                workspace=str(run.get("workspace") or ""),
+                tool_events=[],
+            )
+            known.add(run_id)
+            added += 1
+        except Exception:  # noqa: BLE001 - 单条补登失败不影响其余记录
+            continue
+    return added
+
+
 async def stream_benchmark_query(question: str, emit: Any) -> None:
     """竞品对标流式执行：任务清单、工具调用与最终报告实时推送（NDJSON 事件）。
 
@@ -4938,6 +5099,24 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
             f"sections={report_check['sections']['passed']}; "
             f"conclusions={report_check['conclusions']['passed']}/{report_check['conclusions']['checked']}",
         )
+    registration: dict[str, Any] | None = None
+    try:
+        registration = register_benchmark_run(
+            context=skill_run_context,
+            answer=answer,
+            question=question,
+            report_check=report_check,
+            trigger="manual",
+            state=state,
+            tool_events=get_tool_call_events(),
+            model_provider=str(config.get("active_provider", "")),
+        )
+    except Exception as exc:  # noqa: BLE001 - 登记失败不回滚已交付报告
+        record_tool_call(
+            "benchmark_history_register",
+            "warning",
+            f"{type(exc).__name__}: {str(exc)[:160]}",
+        )
     emit({
         "type": "final",
         "run_id": skill_run_context.run_id,
@@ -4947,6 +5126,8 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
         "validation": state.get("validation", {}),
         "report_check": report_check,
         "tool_events": get_tool_call_events(),
+        "history_id": registration["entry"]["history_id"] if registration else "",
+        "project": project_list_item(registration["project"]) if registration else None,
     })
 
 
@@ -4958,6 +5139,7 @@ async def run_agent_once(
     sheet_name: str | None = None,
     model_provider: str = "",
     mcp_plugin_ids: list[str] | None = None,
+    trigger: str = "manual",
 ) -> dict[str, Any]:
     """按前端选择调用对应业务智能体。"""
     load_dotenv(ENV_PATH, override=True)
@@ -5341,17 +5523,18 @@ async def run_agent_once(
     if "any_search" in question and not any(item.get("name") == "any_search" for item in tool_events):
         answer += "\n\n---\n【工具审计提示】本轮问题要求使用 any_search，但后端未捕获到真实 any_search 工具调用。请检查模型是否选择了工具、ANYSEARCH_API_KEY 是否配置，以及 AgentScope ReAct 是否进入工具调用流程。"
 
-    return {
+    report_check = (
+        benchmark_report_check(skill_run_context, answer)
+        if agent_key == "competitor_benchmark" and skill_run_context
+        else None
+    )
+    result = {
         "answer": answer,
         "agent": agent_key,
         "model_provider": config.get("active_provider", ""),
         "tool_events": tool_events,
         "mcp_plugins": plugin_bundle.as_dict(),
-        "report_check": (
-            benchmark_report_check(skill_run_context, answer)
-            if agent_key == "competitor_benchmark" and skill_run_context
-            else None
-        ),
+        "report_check": report_check,
         "skill": (
             {
                 "active": True,
@@ -5387,6 +5570,26 @@ async def run_agent_once(
             else None
         ),
     }
+    if agent_key == "competitor_benchmark" and skill_run_context:
+        try:
+            registration = register_benchmark_run(
+                context=skill_run_context,
+                answer=answer,
+                question=question,
+                report_check=report_check or {},
+                trigger=trigger,
+                tool_events=tool_events,
+                model_provider=str(config.get("active_provider", "")),
+            )
+            result["project"] = project_list_item(registration["project"])
+            result["benchmark_run"] = registration["entry"]
+        except Exception as exc:  # noqa: BLE001 - 登记失败不阻断报告返回
+            record_tool_call(
+                "benchmark_history_register",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+    return result
 
 
 def archive_forecast_baseline(job, request):

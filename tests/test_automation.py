@@ -110,6 +110,24 @@ class SchedulerTests(unittest.TestCase):
                 run_cycle(dry_run=False, enable=True, events=[_event()], execute=failing_execute)
                 self.assertEqual(state["failures"][fingerprint(_event())], 2)
 
+    def test_success_writes_idempotent_state(self):
+        state = default_state()
+
+        def success_execute(task, mode):
+            return {"task_id": task["task_id"], "status": "success"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("automation.scheduler.RUNS_DIR", Path(tmp)), \
+                 patch("automation.scheduler.load_state", return_value=state), \
+                 patch("automation.scheduler.save_state"):
+                summary = run_cycle(
+                    dry_run=False, enable=True, events=[_event()], execute=success_execute,
+                )
+                self.assertEqual(summary["status"], "success")
+                self.assertIn(fingerprint(_event()), state["seen"])
+                self.assertIn("理想L7", state["cooldown"])
+                self.assertEqual(state["daily"]["count"], 1)
+
     def test_real_execution_requires_enable(self):
         called = []
         with tempfile.TemporaryDirectory() as tmp:

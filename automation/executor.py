@@ -57,7 +57,7 @@ def execute_task(task: dict[str, Any], mode: str = "dry-run") -> dict[str, Any]:
         from app import run_agent_once
 
         payload = asyncio.run(
-            run_agent_once("competitor_benchmark", task["question"]),
+            run_agent_once("competitor_benchmark", task["question"], trigger="scheduler"),
         )
         answer = str(payload.get("answer") or "")
         (task_dir / "answer.md").write_text(answer, encoding="utf-8")

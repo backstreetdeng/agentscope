@@ -1283,7 +1283,7 @@
     }
 
     function skillName(item) {
-      return state.details.get(item.id)?.skillName || ({macro_monthly_report:'宏观经济月报',auto_weekly_report:'周度资讯快报',passenger_car_monthly_report:'乘用车月报',market_forecast:'乘用车市场预测'})[item.analysis_type] || item.agent_label || '市场战略Agent';
+      return state.details.get(item.id)?.skillName || ({macro_monthly_report:'宏观经济月报',auto_weekly_report:'周度资讯快报',passenger_car_monthly_report:'乘用车月报',market_forecast:'乘用车市场预测',competitor_benchmark:'竞品对标'})[item.analysis_type] || item.agent_label || '市场战略Agent';
     }
 
     function safeProjectUrl(value) {
@@ -1533,6 +1533,7 @@
       columns[4]?.classList.add('project-record-column');
       const typeFilter = document.getElementById('projectTypeFilter');
       if (typeFilter && !typeFilter.querySelector('[value="资讯快报"]')) typeFilter.add(new Option('资讯快报','资讯快报'));
+      if (typeFilter && !typeFilter.querySelector('[value="竞品对标"]')) typeFilter.add(new Option('竞品对标','竞品对标'));
       const tabs = document.getElementById('projectStatusFilters');
       if (tabs && !tabs.querySelector('[data-project-status="部分完成"]')) {
         const partial = document.createElement('button'); partial.type='button'; partial.dataset.projectStatus='部分完成';
