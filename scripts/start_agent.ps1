@@ -31,6 +31,9 @@ if (-not (Test-Path -LiteralPath $app)) {
     throw "Web entry file was not found: $app"
 }
 
+# 分省预测 API（8808）只由 scripts\restart_7860.ps1（桌面启动链路）拉起，
+# 这里不再重复启动，避免两个入口抢同一个端口。
+
 # A legacy pipe browser is owned by the service and must block a restart.  A
 # verified detached-CDP browser is independent and may remain open while only
 # port 7860 is restarted.  The historical override is intentionally ignored:
@@ -98,6 +101,22 @@ if ($monthlyBrowserProcesses.Count -eq 1) {
     }
     $preservedMonthlyBrowserPid = [int]$browserProcess.ProcessId
     $preservedMonthlyBrowserPort = [int]$runtime.cdp_port
+}
+
+# 一次双击启动两个服务：先确保社媒数据底座（8765）就绪，再处理 7860。
+# 放在月报 Chrome 校验之后，避免校验失败时误启 8765。
+# 幂等且不阻断：8765 起不来只告警，7860 照常启动（其余底座与技能不受影响）。
+$socialStarter = Join-Path $PSScriptRoot 'start_social_mcp.ps1'
+if (Test-Path -LiteralPath $socialStarter) {
+    try {
+        & $socialStarter -TimeoutSeconds 60
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Warning: social MCP on port 8765 is not ready; the social plugin card will be unavailable."
+        }
+    }
+    catch {
+        Write-Host "Warning: failed to start social MCP on port 8765: $($_.Exception.Message)"
+    }
 }
 
 # Only stop Python listeners on this service port; netstat works even when
