@@ -1,0 +1,13 @@
+{
+  "_comment": "事件 -> 政策库原文映射（export_events.py 使用）。只登记有原文出处的事件；未登记者 evidence_url 留空，保持 unreviewed、不参与情景，报告里须单列“无政策出处”。url_key 对应 external_data.policy_document.url_key。",
+  "events": {
+    "cn_purchase_tax_nev_half_2026": {
+      "url_key": "8cf5a87c2dee4c38a1caf7ef098362b922fe4710",
+      "why": "财政部 税务总局 工业和信息化部公告2023年第10号《关于延续和优化新能源汽车车辆购置税减免政策的公告》：2026-01-01 至 2027-12-31 新能源汽车购置税减半征收"
+    },
+    "cn_tradein_scrappage_boost_202407": {
+      "url_key": "17928fef454d9b503098bf98eaed33e3a65eb4dd",
+      "why": "发改环资〔2024〕1104号《关于加力支持大规模设备更新和消费品以旧换新的若干措施》：2024-07 提高汽车报废更新补贴标准"
+    }
+  }
+}

@@ -21,6 +21,10 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 EVENTS_PATH = os.path.join(BASE, "data", "events.csv")
 OUT_DIR = os.path.join(BASE, "outputs")
 MODEL_VERSION = "M2LGBM-Q-v0.1"
+# 三情景只由事件系数区分（mult_base/mult_bull/mult_bear），模型与对账完全共用：
+#   base = 政策按基准系数落地；bull = 政策不落地（该事件系数为 1.0），是「政策假设」不是「乐观市场」；
+#   bear = 政策按悲观系数落地。当前窗内只有新能源购置税减半一条政策在生效，
+#   因此三情景实质是单政策敏感性，不构成三种独立的宏观判断。
 SCENARIOS = ("base", "bull", "bear")
 USE_M3_ENSEMBLE = False  # True: M2+M3(Chronos)等权集成（见eval/backtest.py对比）
 DEFAULT_HORIZON_MONTHS = 12
