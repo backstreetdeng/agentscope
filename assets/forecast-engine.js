@@ -161,7 +161,7 @@
     if (['run_forecast', 'adjust_scenario'].includes(job.tool)) state.runId = job.run_id;
     $('nf-empty').hidden = true; $('nf-result-content').hidden = false; $('nf-download').disabled = false;
     $('nf-decision').hidden = true;
-    text('nf-result-meta', `${({ base: '基准', bull: '乐观', bear: '保守' })[data.scenario] || data.scenario}情景 · ${data.metric_definition || '零售口径'} · 数据截止 ${data.data_cutoff} · ${data.data_status === 'synthetic' ? '模拟数据' : '待业务验收'}`);
+    text('nf-result-meta', `${({ base: '基准', bull: '政策不落地', bear: '保守' })[data.scenario] || data.scenario}情景 · ${data.metric_definition || '零售口径'} · 数据截止 ${data.data_cutoff} · ${data.data_status === 'synthetic' ? '模拟数据' : '待业务验收'}`);
     $('nf-intervals').replaceChildren(); $('nf-metrics').replaceChildren();
     if (data.annual_by_powertrain) {
       const total = data.annual_by_powertrain.total;
@@ -437,6 +437,37 @@
     } catch (error) { target.textContent = '无法比较：' + error.message; }
   }
 
+  function renderCapability(data) {
+    const pct = (value) => (value == null ? '—' : Number(value).toFixed(2) + '%');
+    text('nf-capability-meta', `${data.total_cells} 格 · ${data.usable_cells} 可用 / ${data.reference_cells} 参考值 · ${data.model_version}`);
+    text('nf-capability-summary', '可用格需同时满足体量（近 24 月月均 ≥300 辆）、样本（有效起点）与精度（WAPE ≤ 视界阈值）；未过门槛的格标注为参考值。');
+    let html = '<table class="nf-capability-table"><thead><tr><th>结构维度</th><th>类别</th><th>覆盖省</th><th>h1</th><th>h3</th><th>h6</th></tr></thead><tbody>';
+    (data.structure.dimensions || []).forEach((dim) => {
+      dim.categories.forEach((item, index) => {
+        html += `<tr>${index === 0 ? `<td rowspan="${dim.categories.length}">${esc(dim.label)}</td>` : ''}<td>${esc(item.label)}</td><td>${esc(item.coverage)}</td>` +
+          [1, 3, 6].map((h) => `<td>${pct(item.values[String(h)])}</td>`).join('') + '</tr>';
+      });
+    });
+    html += `</tbody></table><p class="nf-hint">结构窗：${esc(data.structure.window)}；h12 有效起点不足，封顶 h6。</p>`;
+    $('nf-capability-structure').innerHTML = html;
+
+    let matrix = '';
+    (data.powertrains || []).forEach((group) => {
+      matrix += `<h3 class="nf-capability-pt">${esc(group.label)}（${group.cells.length} 省）</h3><table class="nf-capability-table"><thead><tr><th>省</th>` +
+        data.horizons.map((h) => `<th>h${h}</th>`).join('') + '</tr></thead><tbody>';
+      group.cells.forEach((cell) => {
+        matrix += `<tr><td>${esc(cell.province)}</td>` + data.horizons.map((h) => {
+          const wape = cell.wape[String(h)];
+          const ok = cell.usable[String(h)];
+          return `<td class="${ok ? 'nf-ok' : 'nf-ref'}">${wape == null ? '—' : Number(wape).toFixed(1) + '%'}${ok ? '' : ' ·参考'}</td>`;
+        }).join('') + '</tr>';
+      });
+      matrix += '</tbody></table>';
+    });
+    $('nf-capability-matrix-body').innerHTML = matrix;
+    $('nf-capability-matrix').hidden = false;
+  }
+
   async function load() {
     if (loaded || loading) return; loading = true;
     const root = $('forecast-engine-mount');
@@ -475,6 +506,15 @@
       if (labels.scope_note) text('nf-scope-note', labels.scope_note);
       if (labels.powertrain_note) text('nf-energy-hint', labels.powertrain_note);
       if (labels.metric_definition) text('nf-metric-definition', labels.metric_definition);
+      const banner = data.scenario_banner || {};
+      const bannerEl = $('nf-scenario-banner');
+      bannerEl.hidden = !banner.visible;
+      if (banner.visible) {
+        bannerEl.className = `nf-banner nf-banner-${banner.severity || 'notice'}`;
+        bannerEl.dataset.statusLabel = banner.status_label || '';
+        text('nf-banner-title', `${banner.status_label || '待补检'} · ${banner.title || ''}`);
+        text('nf-banner-text', banner.message || '');
+      }
       $('nf-event').innerHTML = data.events.map((item) => `<option value="${esc(item.event_id)}">${esc(item.review_status === 'unreviewed' ? `未评审 · ${item.label}` : item.label)}</option>`).join('');
       if (data.events[0]) $('nf-mult').value = data.events[0].mult_base;
       try {
@@ -485,6 +525,8 @@
         $('nf-chronos-cutoff').value = chronos.last_month; $('nf-chronos-cutoff').max = chronos.last_month;
       } catch (error) { setState('历史数据不可用', error.message, true); }
       mode('chronos');
+      try { renderCapability(await request('/api/forecast-engine/province-availability')); }
+      catch (error) { text('nf-capability-meta', '口径数据暂不可用：' + error.message); }
       await restoreRuns(); refreshCompareHint();
       $('nf-run').disabled = false;
       loaded = true;

@@ -1,13 +1,18 @@
 """CHRONOS-004 T005：未评审事件不进入 base P50。"""
+import datetime as dt
+import json
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forecast-engine"))
 
 from events.adjust import apply_events, is_reviewed  # noqa: E402
+from events import evidence_status as ev  # noqa: E402
 from events import scenario_semantics as sem  # noqa: E402
 from integrations import forecast_labels as labels  # noqa: E402
 
@@ -84,6 +89,53 @@ class ScenarioSemanticsTests(unittest.TestCase):
         self.assertEqual(payload["disclaimer"], "假设推演，非预测输出")
         self.assertEqual(payload["specified_by"], "user")
         self.assertFalse(payload["assumption_verified"])
+
+
+class EvidenceBannerTests(unittest.TestCase):
+    """横幅随空窗天数升级；有 T1 时消失。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.state = os.path.join(self.tmp.name, "evidence_state.json")
+        with open(self.state, "w", encoding="utf-8") as f:
+            json.dump({"t1_empty_since": "2026-11-30"}, f)
+        self.patch_state = mock.patch.object(ev, "STATE_PATH", self.state)
+        self.patch_state.start()
+        self.patch_t1 = mock.patch.object(ev, "t1_row_count", return_value=0)
+        self.patch_t1.start()
+
+    def tearDown(self):
+        self.patch_t1.stop()
+        self.patch_state.stop()
+        self.tmp.cleanup()
+
+    def _banner(self, day):
+        return ev.compute_banner(dt.date(2026, 11, 30) + dt.timedelta(days=day))
+
+    def test_day0_is_notice_with_counter(self):
+        b = self._banner(0)
+        self.assertTrue(b["visible"])
+        self.assertEqual(b["severity"], "notice")
+        self.assertEqual(b["status_label"], "待补检")
+        self.assertIn("自 11 月 30 日起 T1 持续为空 0 天", b["message"])
+
+    def test_day8_escalates_to_warning(self):
+        self.assertEqual(self._banner(8)["severity"], "warning")
+
+    def test_day31_escalates_to_critical_and_renames_status(self):
+        b = self._banner(31)
+        self.assertEqual(b["severity"], "critical")
+        self.assertEqual(b["status_label"], "当前无经核验的政策证据")
+        self.assertIn("月报与交付物必须写明", b["message"])
+
+    def test_has_t1_clears_banner(self):
+        self.patch_t1.stop()
+        self.patch_t1 = mock.patch.object(ev, "t1_row_count", return_value=5)
+        self.patch_t1.start()
+        b = self._banner(40)
+        self.assertFalse(b["visible"])
+        self.assertIsNone(b["since"])
 
 
 if __name__ == "__main__":

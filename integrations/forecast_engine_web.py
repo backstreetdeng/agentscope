@@ -38,6 +38,15 @@ def status():
                     review_status='reviewed' if str(e.get('evidence_tier') or '').strip().upper() == 'T1' else 'unreviewed',
                     evidence_tier=str(e.get('evidence_tier') or 'T4').strip().upper(),
                     evidence_url=e.get('evidence_url') or ''))
+    try:
+        import sys as _sys
+        _ENGINE=str(Path(__file__).resolve().parents[1]/'forecast-engine')
+        if _ENGINE not in _sys.path: _sys.path.insert(0,_ENGINE)
+        from events.evidence_status import compute_banner
+        scenario_banner=compute_banner()
+    except Exception as exc:  # 横幅失败不能拖垮整页
+        scenario_banner={'visible':False,'severity':'unknown','title':'', 'message':'证据状态读取失败: %s' % exc,
+                         'days':0,'since':None,'status_label':'未知','t1_rows':0}
     return dict(available=True,data_status=forecast_labels.data_status(source),source=source,
                 labels=forecast_labels.as_dict(),
                 scenario=dict(mode=forecast_labels.SCENARIO_MODE,
@@ -45,6 +54,7 @@ def status():
                               definitions=forecast_labels.SCENARIO_DEFINITIONS,
                               note=forecast_labels.NO_VERIFIED_COEF_NOTE,
                               assumption_disclaimer=forecast_labels.ASSUMPTION_DISCLAIMER),
+                scenario_banner=scenario_banner,
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
                 external_citation_allowed=False,events=event_items,
                 default_model=config['providers']['deepseek_flash']['model'],complex_model=config['providers']['deepseek_pro']['model'])

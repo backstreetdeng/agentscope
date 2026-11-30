@@ -70,3 +70,15 @@
   日志 `forecast-engine/temp/evidence_weekly.log`；下次运行 2026-12-07 09:00。
 - T1 为空时日志会有 `[SIGNAL] 无可抽查：T1 池为空`，不静默跳过。
 - 推理链断点的完整说明见 [从税率 5% 到销量乘数 0.89](file:///e:/AI/data/envs/helloagent/myproject/forecast-engine/share-files/deliverables/policy-coefficient-inference-gap-20261130.md)。
+
+## 八、页面横幅与升级规则（2026-11-30 接 B 方案）
+
+- 页面（`pages/forecast-engine.html` + `assets/forecast-engine.js`）顶部横幅直接显示
+  “自 X 月 X 日起 T1 持续为空 N 天：当前无经核验的政策系数，情景差异需由使用者指定假设。”
+- 强度随天数升级：≤7 天 notice（浅蓝）、8~30 天 warning（琥珀）、>30 天 critical（红框加粗）；
+  状态名从“待补检”改为“**当前无经核验的政策证据**”，并在 `scripts/forecast_engine_monthly.py`
+  生成的月报首段强制写入该状态。
+- 状态文件 `forecast-engine/config/evidence_state.json` 记录 `t1_empty_since`；
+  有 T1 时自动清空、横幅消失。
+- 有 T1 但三情景仍相同 → `run_forecast.py` 对省层产物做硬错误（原本的安全网保留）。
+- 页面“乐观情景 · Bull”已改为“Bull · 政策不落地”，结果行标签同步。

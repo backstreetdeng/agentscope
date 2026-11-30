@@ -7,3 +7,21 @@
 .nf-chat-entry{padding:14px 0;border-top:1px solid var(--nf-line);white-space:normal}.nf-chat-entry:first-child{border-top:0;padding-top:0}.nf-chat-entry strong{display:block;font-size:12px;color:var(--nf-ink);overflow-wrap:anywhere}.nf-chat-entry ul{padding-left:20px;margin:10px 0}.nf-chat-entry li{margin:6px 0;line-height:1.75}.nf-chat-entry .nf-hint{margin-top:8px}
 
 .nf-deepseek-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px}.nf-deepseek-controls label{margin:0;white-space:nowrap}.nf-deepseek-controls select{width:auto;min-width:170px;flex:1}.nf-deepseek-controls .nf-primary{min-width:150px}@media(max-width:850px){.nf-deepseek-controls{align-items:stretch}.nf-deepseek-controls select{width:100%;flex-basis:100%}}
+
+/* 生产口径总览（444/176 + 结构维度 + 可用性矩阵） */
+.nf-capability{margin-top:18px;padding:18px 20px;border:1px solid var(--nf-line);border-radius:16px;background:#fff}
+.nf-capability-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 12px}
+.nf-capability-table th,.nf-capability-table td{padding:5px 8px;border-bottom:1px solid var(--nf-line);text-align:right;white-space:nowrap}
+.nf-capability-table th:first-child,.nf-capability-table td:first-child{text-align:left}
+.nf-capability-table tbody tr:hover{background:#f7faff}
+.nf-capability-table td.nf-ok{color:#1f7a4d}
+.nf-capability-table td.nf-ref{color:#a0552a;background:#fdf6ef}
+.nf-capability-pt{margin:14px 0 4px;font-size:13px;color:var(--nf-ink)}
+
+/* 证据空窗横幅：随天数升级（notice -> warning -> critical） */
+.nf-banner{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;margin:0 0 20px;border-radius:10px;border:1px solid #d9e2f2;background:#f5f8fd;color:#2f4a72;font-size:12.5px;line-height:1.7}
+.nf-banner-title{flex-shrink:0;font-weight:700}
+.nf-banner-text{flex:1}
+.nf-banner-warning{border-color:#f0c67a;background:#fff7e8;color:#7a4d05}
+.nf-banner-critical{border:2px solid #d64545;border-left-width:6px;background:#fdf0f0;color:#8a1f1f;font-weight:600;box-shadow:0 2px 10px rgba(214,69,69,.15)}
+@media(max-width:640px){.nf-banner{flex-direction:column;gap:4px}}

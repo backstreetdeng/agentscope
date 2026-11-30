@@ -91,6 +91,16 @@ def main():
                 report.append('| '+scenario+' | '+' | '.join(f"{annual['total_'+q].sum():,.0f}" for q in ('p10','p50','p90'))+' |')
             report+=['## 决策含义','用于审查产能、产品线与预算的情景敏感性；当前验收状态不支持形成正式经营结论。',
                      '## 待核验','事件假设需业务评审；年度区间未校准、仅提供 P50（1–3 月提供区间）；分省需同口径与独立回测；不将文档历史精度作为真实市场效果。']
+            try:
+                sys.path.insert(0,str(SOURCE))
+                from events.evidence_status import compute_banner
+                banner=compute_banner()
+            except Exception:  # 横幅失败不影响月报主体
+                banner={'visible':False}
+            if banner.get('severity')=='critical':
+                report.insert(1,'> **当前无经核验的政策证据**：T1 空窗 %d 天（自 %s 起）。三情景当前无差异，任何情景差异只能由使用者指定假设并标注“假设推演，非预测输出”。' % (banner['days'],banner['since']))
+            elif banner.get('visible'):
+                report.insert(1,'> T1 空窗 %d 天（自 %s 起），状态：%s。' % (banner['days'],banner['since'],banner['status_label']))
             (root/'monthly-report.md').write_text('\n\n'.join(report),encoding='utf-8')
         state['status']='completed_internal_only'; save()
         print(json.dumps(dict(status=state['status'],output=str(root),scorecard=state.get('scorecard')),ensure_ascii=False)); return 0
