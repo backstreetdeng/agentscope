@@ -53,3 +53,20 @@
 
 > 提醒：如果 `recalc` 建立不起来（政策原文不含销量弹性），这些系数就应长期停在 T2，
 > 不要为了“让三情景有差异”而补假证据。三情景无差异是当前证据水平的真实反映。
+
+## 六、三情景重新定位（2026-11-30）
+
+三情景是**政策敏感性工具**，不是政策预测：乘数是假设值，由使用者给，系统不自己拍。
+
+- 无 T1 系数时：三情景同值，接口/页面返回“当前无经核验的政策系数，情景差异需由使用者指定假设。”
+- 使用者给定假设时（`agent/tools.adjust_scenario`）：产出带 `assumption_mode=user_supplied`、`disclaimer=假设推演，非预测输出`、
+  `specified_by`、`policy_reference`（文号 + 链接 + 证据等级），`assumption_verified=false`。
+- API 契约保留（`base|bull|bear` 三个键不变），只增加语义字段与标注；`bull` 的说明固定为“政策不落地”，不是乐观市场。
+- 规范文本在 `forecast-engine/events/scenario_semantics.py`，展示层 `integrations/forecast_labels.py` 同步，单测保证一致。
+
+## 七、每周自检任务
+
+- Windows 计划任务 `CHRONOS_EvidenceWeekly`：每周一 09:00 执行 `scripts/run_evidence_weekly.cmd`，
+  日志 `forecast-engine/temp/evidence_weekly.log`；下次运行 2026-12-07 09:00。
+- T1 为空时日志会有 `[SIGNAL] 无可抽查：T1 池为空`，不静默跳过。
+- 推理链断点的完整说明见 [从税率 5% 到销量乘数 0.89](file:///e:/AI/data/envs/helloagent/myproject/forecast-engine/share-files/deliverables/policy-coefficient-inference-gap-20261130.md)。
