@@ -34,16 +34,20 @@ COLLECT = os.path.join(BASE, "share-files", "tasks", "CHRONOS-009", "collect")
 COLS = ["event_id", "event_type", "date_start", "date_end", "scope",
         "mult_base", "mult_bull", "mult_bear", "policy_tier", "overlap_group", "is_primary",
         "in_forecast_window",
-        "evidence_url", "doc_no", "note",
+        "evidence_tier", "url_reachable", "quote", "recalc", "evidence_url", "doc_no", "note",
         "source_name", "source_url", "source_status",
         "version", "usable", "table_name", "row_id"]
 
 # 预测窗口 = 数据截止月之后 12 个月（与 run_forecast.DEFAULT_HORIZON_MONTHS 一致）
 FORECAST_HORIZON_MONTHS = 12
 
-# 证据台账：event_id -> 政策库 url_key（政策库 external_data.policy_document）
-# 只登记有原文出处的事件；未登记的事件 evidence_url 留空，保持 unreviewed、不参与情景。
-EVIDENCE_MAP_PATH = os.path.join(BASE, "config", "evidence_map.json")
+# 证据分级台账：event_id -> {url_key, url_reachable, quote, recalc, tier, ...}
+#   T1 已核验：url_reachable=true 且 quote、recalc 均非空
+#   T2 有出处待核：链接可打开，但没有读过原文/没有复算
+#   T3 出处存疑：打不开、跳首页、与系数无关
+#   T4 无出处：没有链接
+# 只有 T1 进模型；tier 不能靠手写“T1”绕过 quote/recalc 自校验。
+EVIDENCE_LEDGER_PATH = os.path.join(BASE, "config", "evidence_review.json")
 
 # 真值源口径 -> 生产事件口径（adjust.SCOPE_MAP 只有 all/nev/bev/phev/hev/ice）
 SCOPE_MAP = {"total": "all", "nev_level": "nev"}
@@ -72,8 +76,8 @@ def rows_from_csv(path):
         return [dict(r) for r in csv.DictReader(f)]
 
 
-def load_evidence_map(path=EVIDENCE_MAP_PATH):
-    """读取证据台账：{event_id: {"url_key": ...}}；文件缺失按空表处理。"""
+def load_evidence_ledger(path=EVIDENCE_LEDGER_PATH):
+    """读取分级证据台账 {event_id: {...}}；文件缺失按空表处理。"""
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -84,33 +88,57 @@ def load_evidence_map(path=EVIDENCE_MAP_PATH):
     return data.get("events") or {}
 
 
-def resolve_evidence(mapping):
-    """按 url_key 从政策库取 url 与文号；库不可达直接报错，不静默降级成无出处。"""
-    keys = [v.get("url_key") for v in mapping.values() if v.get("url_key")]
-    if not keys:
-        return {}
-    sys.path.insert(0, COLLECT)
-    from load_exo import connect  # 复用 CHRONOS-009 的连接与 .env 读取
+def compute_tier(url, entry):
+    """按字段自校验出分级，而不是信任手写的 tier。"""
+    if not url:
+        return "T4"
+    if entry.get("tier") == "T3" or entry.get("url_reachable") is False:
+        return "T3"
+    quote = (entry.get("quote") or "").strip()
+    recalc = (entry.get("recalc") or "").strip()
+    if entry.get("url_reachable") is True and quote and recalc:
+        return "T1"
+    return "T2"
 
-    conn = connect()
-    try:
-        conn.set_session(readonly=True)
-        cur = conn.cursor()
-        cur.execute("select url_key, url, doc_no, title, publish_date, issuer "
-                    "from external_data.policy_document where url_key = any(%s)", (keys,))
-        rows = cur.fetchall()
-        cur.close()
-    finally:
-        conn.close()
+
+def resolve_evidence(ledger):
+    """按 url_key 从政策库取 url 与文号，再按字段算分级。"""
+    keys = [v.get("url_key") for v in ledger.values() if v.get("url_key")]
     found = {}
-    for key, url, doc_no, title, published, issuer in rows:
-        found[key] = {"evidence_url": url, "doc_no": doc_no or "",
-                      "policy_title": title or "", "issuer": issuer or "",
-                      "publish_date": str(published) if published else ""}
-    missing = [k for k in keys if k not in found]
-    if missing:
-        raise ValueError("政策库中找不到 evidence_map 登记的 url_key: %s" % missing)
-    return {event_id: found[v["url_key"]] for event_id, v in mapping.items() if v.get("url_key")}
+    if keys:
+        sys.path.insert(0, COLLECT)
+        from load_exo import connect  # 复用 CHRONOS-009 的连接与 .env 读取
+
+        conn = connect()
+        try:
+            conn.set_session(readonly=True)
+            cur = conn.cursor()
+            cur.execute("select url_key, url, doc_no, title, publish_date, issuer "
+                        "from external_data.policy_document where url_key = any(%s)", (keys,))
+            for key, url, doc_no, title, published, issuer in cur.fetchall():
+                found[key] = {"evidence_url": url, "doc_no": doc_no or "",
+                              "policy_title": title or "", "issuer": issuer or "",
+                              "publish_date": str(published) if published else ""}
+            cur.close()
+        finally:
+            conn.close()
+        missing = [k for k in keys if k not in found]
+        if missing:
+            raise ValueError("政策库中找不到证据台账登记的 url_key: %s" % missing)
+
+    out = {}
+    for event_id, entry in ledger.items():
+        doc = found.get(entry.get("url_key")) if entry.get("url_key") else {}
+        url = entry.get("evidence_url") or (doc or {}).get("evidence_url") or ""
+        out[event_id] = {
+            "evidence_url": url,
+            "doc_no": (doc or {}).get("doc_no") or entry.get("doc_no") or "",
+            "tier": compute_tier(url, entry),
+            "url_reachable": entry.get("url_reachable"),
+            "quote": (entry.get("quote") or "").strip(),
+            "recalc": (entry.get("recalc") or "").strip(),
+        }
+    return out
 
 
 def next_ym(ym):
@@ -161,6 +189,10 @@ def to_event_rows(raw, table, evidence=None, window=None):
             "overlap_group": r.get("overlap_group") or "",
             "is_primary": r.get("is_primary"),
             "in_forecast_window": in_window,
+            "evidence_tier": ev.get("tier") or "T4",
+            "url_reachable": "" if ev.get("url_reachable") is None else str(bool(ev["url_reachable"])).lower(),
+            "quote": ev.get("quote") or "",
+            "recalc": ev.get("recalc") or "",
             "evidence_url": ev.get("evidence_url") or "",
             "doc_no": ev.get("doc_no") or "",
             "note": "｜".join(x for x in (basis, note) if x),
@@ -217,12 +249,12 @@ def main(argv=None):
             raw = rows_from_csv(os.path.join(BASE, cfg["snapshot_csv"]))
             origin = "%s（库不可达回落：%s）" % (cfg["snapshot_csv"], exc.__class__.__name__)
 
-    evidence_raw = load_evidence_map()
+    evidence_raw = load_evidence_ledger()
     try:
         evidence = resolve_evidence(evidence_raw)
     except Exception as exc:  # noqa: BLE001 - 离线导出允许无证据，但必须显式告警
         if args.source == "snapshot":
-            print("警告：离线导出未能解析政策出处（%s），evidence_url 将留空" % exc)
+            print("警告：离线导出未能解析政策出处（%s），全部分级按 T4 处理" % exc)
             evidence = {}
         else:
             raise
@@ -232,13 +264,15 @@ def main(argv=None):
     write_events_csv(out, rows, cfg)
 
     versions = sorted({r["version"] for r in rows})
-    with_ev = sum(1 for r in rows if r["evidence_url"])
     in_win = sum(1 for r in rows if r["in_forecast_window"] == "yes")
+    tiers = {}
+    for r in rows:
+        tiers[r["evidence_tier"]] = tiers.get(r["evidence_tier"], 0) + 1
     print("导出源：%s" % origin)
     print("行数：%d；version：%s；当前生效版本：%s"
           % (len(rows), ",".join(versions) or "（空）", cfg["active_version"]))
-    print("证据：%d/%d 行有政策原文（evidence_map 登记 %d 个事件）"
-          % (with_ev, len(rows), len(evidence_raw)))
+    print("证据分级：%s（只有 T1 进模型）"
+          % "，".join("%s=%d" % (k, tiers[k]) for k in sorted(tiers)))
     print("窗口：%s ~ %s；窗内 %d 行 / 窗外 %d 行（窗外仅标记，不剔除）"
           % (window[0] if window else "未知", window[1] if window else "未知",
              in_win, len(rows) - in_win))

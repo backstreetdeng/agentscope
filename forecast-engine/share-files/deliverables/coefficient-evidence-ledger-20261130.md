@@ -4,7 +4,9 @@
 `external_data.exo_event_multiplier` 自动生成，**手改会被整表覆盖**，所以“标记”写在台账里，
 行本身留在表中不删不藏。
 
-当前版本：`p1-2026-11-23`；行数 59；有政策原文 57；预测窗口 2026-11 ~ 2027-10。
+当前版本：`p1-2026-11-23`；行数 59；证据分级 **T1=0 / T2=57 / T4=2**（有链接不等于通过，见
+[证据门重建说明](file:///e:/AI/data/envs/helloagent/myproject/forecast-engine/share-files/deliverables/evidence-gate-rebuild-20261130.md)）；
+预测窗口 2026-11 ~ 2027-10。
 
 ## 一、待补清单（usable=no，标“无出处不启用”）
 

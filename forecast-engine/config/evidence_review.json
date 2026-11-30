@@ -1,0 +1,33 @@
+{
+  "_comment": "系数证据分级台账（events/export_events.py 读取）。分级由字段自校验得出，不信任手写 tier：T1 必须 url_reachable=true 且 quote、recalc 均非空；有链接但缺 quote/recalc 一律 T2；打不开/跳首页 T3；无链接 T4。只有 T1 进模型。",
+  "tier_rules": {
+    "T1": "已核验：① 链接可打开且是原文不是首页；② 原文有支撑该系数的逐字表述；③ 从表述到系数可复算",
+    "T2": "有出处待核：链接可打开，但没人读过原文、未确认支不支持该值",
+    "T3": "出处存疑：链接打不开、跳首页、或与系数无关",
+    "T4": "无出处：没有链接"
+  },
+  "events": {
+    "cn_purchase_tax_nev_half_2026": {
+      "url_key": "8cf5a87c2dee4c38a1caf7ef098362b922fe4710",
+      "evidence_url": "https://www.gov.cn/zhengce/zhengceku/202306/content_6887734.htm",
+      "url_reachable": true,
+      "quote": "",
+      "recalc": "",
+      "tier": "T2",
+      "reviewer": "",
+      "checked_at": "2026-11-30",
+      "note": "2026-11-30 自动回填降级：链接可打开（200，公告2023年第10号原文），但原文只能证明政策存在与减半时段，推不出 0.89/1.00/0.80 这三个乘数；无支撑句、无复算过程"
+    },
+    "cn_tradein_scrappage_boost_202407": {
+      "url_key": "17928fef454d9b503098bf98eaed33e3a65eb4dd",
+      "evidence_url": "https://www.gov.cn/zhengce/zhengceku/202407/content_6964409.htm",
+      "url_reachable": true,
+      "quote": "",
+      "recalc": "",
+      "tier": "T2",
+      "reviewer": "",
+      "checked_at": "2026-11-30",
+      "note": "2026-11-30 自动回填降级：链接可打开（200，发改环资〔2024〕1104号原文），但原文未给出销量乘数与推导过程；且该事件在预测窗外"
+    }
+  }
+}

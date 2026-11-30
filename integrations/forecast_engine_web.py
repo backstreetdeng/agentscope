@@ -11,6 +11,13 @@ from integrations.forecast_engine_runtime import (ENGINE, PROJECT, ForecastEngin
     prompt_and_specs, render_answer, validate_arguments)
 
 
+def read_csv_rows(path):
+    """读取可能带 # 注释行的导出 CSV（如 data/events.csv），跳过空行与注释行。"""
+    with path.open(encoding='utf-8-sig',newline='') as stream:
+        lines=[line for line in stream if line.strip() and not line.lstrip().startswith('#')]
+    return list(csv.DictReader(lines))
+
+
 def status():
     source='SAMPLE_PLACEHOLDER'
     try:
@@ -18,16 +25,23 @@ def status():
         source=str(meta.get('source') or source)
     except (OSError, ValueError):
         pass
-    with (ENGINE/'data/retail_monthly.csv').open(encoding='utf-8-sig',newline='') as stream: rows=list(csv.DictReader(stream))
-    with (ENGINE/'data/events.csv').open(encoding='utf-8-sig',newline='') as stream: events=list(csv.DictReader(stream))
+    rows=read_csv_rows(ENGINE/'data/retail_monthly.csv')
+    events=read_csv_rows(ENGINE/'data/events.csv')
     config=json.loads((PROJECT/'model_config/config.json').read_text(encoding='utf-8'))
+    event_items=[]
+    for e in events:
+        if not e.get('event_id'): continue
+        try: mult=float(e.get('mult_base') or '')
+        except ValueError: continue
+        event_items.append(dict(event_id=e['event_id'],label=e.get('note') or e['event_id'],
+                    mult_base=mult,scope=e.get('scope') or '',
+                    review_status='reviewed' if str(e.get('evidence_tier') or '').strip().upper() == 'T1' else 'unreviewed',
+                    evidence_tier=str(e.get('evidence_tier') or 'T4').strip().upper(),
+                    evidence_url=e.get('evidence_url') or ''))
     return dict(available=True,data_status=forecast_labels.data_status(source),source=source,
                 labels=forecast_labels.as_dict(),
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
-                external_citation_allowed=False,events=[dict(event_id=e['event_id'],label=e.get('note') or e['event_id'],
-                    mult_base=float(e['mult_base']),scope=e['scope'],
-                    review_status='reviewed' if str(e.get('evidence_url') or '').strip() else 'unreviewed',
-                    evidence_url=e.get('evidence_url') or '') for e in events],
+                external_citation_allowed=False,events=event_items,
                 default_model=config['providers']['deepseek_flash']['model'],complex_model=config['providers']['deepseek_pro']['model'])
 
 

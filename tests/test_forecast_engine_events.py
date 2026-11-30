@@ -20,19 +20,31 @@ def _events():
     return pd.DataFrame([
         {"event_id": "unreviewed", "date_start": "2026-10", "date_end": "2026-11",
          "scope": "all", "mult_base": 1.10, "mult_bull": 1.1, "mult_bear": 0.9,
-         "evidence_url": ""},
+         "evidence_tier": "T4", "evidence_url": ""},
         {"event_id": "reviewed", "date_start": "2026-10", "date_end": "2026-11",
          "scope": "bev", "mult_base": 2.00, "mult_bull": 2.0, "mult_bear": 1.5,
-         "evidence_url": "https://example.org/policy"},
+         "evidence_tier": "T1", "evidence_url": "https://example.org/policy"},
     ])
 
 
 class EventReviewTests(unittest.TestCase):
-    def test_is_reviewed_requires_evidence(self):
+    def test_only_t1_is_reviewed(self):
         events = _events()
         status = is_reviewed(events)
-        self.assertFalse(bool(status.loc[0]))
-        self.assertTrue(bool(status.loc[1]))
+        self.assertFalse(bool(status.loc[0]))   # T4 无出处
+        self.assertTrue(bool(status.loc[1]))    # T1 已核验
+
+    def test_link_without_quote_is_t2_and_blocked(self):
+        events = _events().iloc[[1]].copy()
+        events.loc[events.index[0], "evidence_tier"] = "T2"
+        self.assertFalse(is_reviewed(events).any())
+        result, log = apply_events(_forecast(), events, "base")
+        self.assertEqual(result.loc["2026-10", ("bev", 0.5)], 100.0)
+        self.assertEqual(log.attrs["skipped_unreviewed"], ["reviewed"])
+
+    def test_missing_tier_column_fails_closed(self):
+        events = _events().drop(columns=["evidence_tier"])
+        self.assertFalse(is_reviewed(events).any())
 
     def test_base_skips_unreviewed_events(self):
         result, log = apply_events(_forecast(), _events(), "base")
@@ -43,11 +55,14 @@ class EventReviewTests(unittest.TestCase):
         self.assertEqual(log.attrs["skipped_unreviewed"], ["unreviewed"])
 
     def test_override_can_include_unreviewed(self):
+        # what-if 放开评审门后，all(1.10) 与 bev(2.00) 同组同月口径重叠，
+        # 按 R2 分量优先，all 让位给 bev，因此只乘 2.00
         result, log = apply_events(_forecast(), _events(), "base", include_unreviewed=True)
-        self.assertAlmostEqual(result.loc["2026-10", ("bev", 0.5)], 220.0)
-        self.assertAlmostEqual(result.loc["2026-10", ("phev", 0.5)], 110.0)
-        self.assertAlmostEqual(result.loc["2026-10", ("total", 0.5)], 550.0)
-        self.assertEqual(set(log["event_id"].unique()), {"reviewed", "unreviewed"})
+        self.assertAlmostEqual(result.loc["2026-10", ("bev", 0.5)], 200.0)
+        self.assertAlmostEqual(result.loc["2026-10", ("phev", 0.5)], 100.0)
+        self.assertAlmostEqual(result.loc["2026-10", ("total", 0.5)], 500.0)
+        self.assertEqual(set(log["event_id"].unique()), {"reviewed"})
+        self.assertEqual({x["event_id"] for x in log.attrs["excluded"]}, {"unreviewed"})
 
 
 if __name__ == "__main__":

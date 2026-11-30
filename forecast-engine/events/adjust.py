@@ -59,10 +59,15 @@ def load_events(path, active_version=None):
 
 
 def is_reviewed(events):
-    """只有 evidence_url 非空的事件才视为已评审。"""
-    if "evidence_url" not in events.columns:
+    """只有证据分级 T1 的事件才进模型。
+
+    T1 = 链接可打开 + 原文有支撑句(quote) + 能复算(recalc)，三者齐一才算通过；
+    仅有链接（T2）不算通过——“有出处”不等于“出处支持这个系数值”。
+    缺 evidence_tier 列时一律按未通过处理（fail-closed），不再用 evidence_url 兜底。
+    """
+    if "evidence_tier" not in events.columns:
         return pd.Series(False, index=events.index)
-    return events["evidence_url"].fillna("").astype(str).str.strip().ne("")
+    return events["evidence_tier"].fillna("").astype(str).str.strip().str.upper().eq("T1")
 
 
 def _text(value):
