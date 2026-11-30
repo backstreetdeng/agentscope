@@ -96,6 +96,11 @@ def main(argv=None):
     if not args.include_t2:
         rows = [r for r in rows if (r.get("evidence_tier") or "").upper() == "T1"]
 
+    if not rows:
+        print("[SIGNAL] 无可抽查：T1 池为空（当前无已核验系数），本周没有可复核的条目。")
+        print("         这不是静默跳过：门在起作用，请把这条信号转给评审负责人。")
+        return 0
+
     rnd = random.Random(dt.date.today().toordinal())
     # 按事件分层抽样，保证每个有链接的事件至少抽到 1 行
     by_event = {}

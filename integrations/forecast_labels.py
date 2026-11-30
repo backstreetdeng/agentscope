@@ -23,6 +23,18 @@ INTERVAL_NOTE = ('1–3 个月提供 P10–P90 区间（月度回测覆盖率约
                  '4–12 个月仅提供 P50 点值。')
 ANNUAL_INTERVAL_NOTE = '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。'
 
+# 三情景语义（2026-11-30）：政策敏感性工具，不是政策预测。
+# 规范文本在 forecast-engine/events/scenario_semantics.py，此处为展示层副本，单测保证一致。
+SCENARIO_MODE = 'policy_sensitivity'
+SCENARIO_MODE_TEXT = '政策敏感性工具（不是政策预测）'
+NO_VERIFIED_COEF_NOTE = '当前无经核验的政策系数，情景差异需由使用者指定假设。'
+ASSUMPTION_DISCLAIMER = '假设推演，非预测输出'
+SCENARIO_DEFINITIONS = {
+    'base': '基准：政策按使用者设定（或已核验）的系数落地',
+    'bull': '政策不落地（系数=1），是政策假设，不是乐观市场判断',
+    'bear': '政策按更差系数落地',
+}
+
 STATUS_TEXT = {
     DATA_STATUS_SYNTHETIC: '模拟占位数据，仅供内部管道自检，禁止对外引用。',
     DATA_STATUS_REAL: '真实数据（分省×动力自2024-01起已接入业务提供明细）；模型精度尚未通过独立业务验收，禁止对外引用。',
@@ -76,4 +88,9 @@ def as_dict():
         'interval_horizon_months': INTERVAL_HORIZON_MONTHS,
         'interval_note': INTERVAL_NOTE,
         'annual_interval_note': ANNUAL_INTERVAL_NOTE,
+        'scenario_mode': SCENARIO_MODE,
+        'scenario_mode_text': SCENARIO_MODE_TEXT,
+        'scenario_definitions': SCENARIO_DEFINITIONS,
+        'no_verified_coef_note': NO_VERIFIED_COEF_NOTE,
+        'assumption_disclaimer': ASSUMPTION_DISCLAIMER,
     }

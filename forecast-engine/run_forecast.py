@@ -11,7 +11,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from db import init_db  # noqa: E402
-from events.adjust import apply_events, load_events  # noqa: E402
+from events.adjust import apply_events, is_reviewed, load_events  # noqa: E402
+from events.scenario_semantics import NO_VERIFIED_COEF_NOTE, SCENARIO_MODE_TEXT  # noqa: E402
 from features.build_features import COLS, next_ym  # noqa: E402
 from ingest.ingest import load_wide  # noqa: E402
 from models.m2_lgbm_quantile import M2Quantile  # noqa: E402
@@ -132,12 +133,30 @@ def summarize(fc, scenario):
 
 def main():
     print("数据截止: %s" % load_wide().index[-1])
+    verified = int(is_reviewed(load_events(EVENTS_PATH)).sum())
+    if verified == 0:
+        print("情景说明: %s（%s）" % (NO_VERIFIED_COEF_NOTE, SCENARIO_MODE_TEXT))
     for s in SCENARIOS:
         fc, log, cutoff = run_pipeline(s)
         summarize(fc, s)
         print("  事件修正条目: %d (已存预测档案可审计)" % len(log))
         print()
-    print("输出: outputs/forecast_{base,bull,bear}.csv")
+    # 省层必须跟随国家层重跑；有 T1 系数时三情景产物相同即报错，避免下游继续展示同一组数。
+    # 无 T1 系数时三情景同值是政策敏感性工具的预期状态，只提示不报错。
+    from run_province import assert_scenarios_distinct, run as run_province_scenario, scenario_digests
+
+    for s in SCENARIOS:
+        run_province_scenario(s)
+    try:
+        digests = assert_scenarios_distinct()
+    except RuntimeError:
+        if verified:
+            raise
+        print("  提示：无经核验(T1)政策系数，三情景省层产物相同属预期，不视为故障。")
+        digests = scenario_digests()
+    for s in SCENARIOS:
+        print("  省层 sha256[%s] = %s" % (s, digests[s]))
+    print("输出: outputs/forecast_{base,bull,bear}.csv + outputs/province_forecast_{base,bull,bear}.csv")
 
 
 if __name__ == "__main__":

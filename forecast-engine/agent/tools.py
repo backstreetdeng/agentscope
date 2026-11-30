@@ -9,8 +9,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db import init_db  # noqa: E402
-from events.adjust import load_events  # noqa: E402
-from ingest.ingest import load_wide  # noqa: E402
+from events.adjust import is_reviewed, load_events  # noqa: E402
+from events.scenario_semantics import (
+    SCENARIO_MODE, SCENARIO_MODE_TEXT, assumption_payload, scenario_note,
+)  # noqa: E402
+from ingest.ingest import SOURCE as DATA_SOURCE, load_wide  # noqa: E402
 from run_forecast import EVENTS_PATH, forecast_window, run_pipeline  # noqa: E402
 
 
@@ -26,8 +29,9 @@ def query_indicator(powertrain="total", start=None, end=None):
         s = s[s.index <= end]
     conn = init_db()
     meta = conn.execute(
-        "SELECT source, collected_at FROM indicators WHERE series_id=? "
-        "ORDER BY collected_at DESC LIMIT 1", ("retail.%s" % powertrain,)).fetchone()
+        "SELECT source, collected_at FROM indicators_raw WHERE series_id=? AND source=? "
+        "ORDER BY collected_at DESC LIMIT 1",
+        ("retail.%s" % powertrain, DATA_SOURCE)).fetchone()
     conn.close()
     return {"series": "retail.%s" % powertrain, "unit": "辆",
             "source": meta["source"] if meta else None,
@@ -36,11 +40,15 @@ def query_indicator(powertrain="total", start=None, end=None):
 
 
 def run_forecast_tool(scenario="base"):
-    """工具2：运行预测，返回摘要。"""
+    """工具2：运行预测，返回摘要。
+
+    三情景是政策敏感性工具：没有经核验(T1)系数时三情景同值，必须把这一点说清楚。
+    """
     fc, log, cutoff = run_pipeline(scenario)
     window, year_range = forecast_window(fc)
     total = window[("total", 0.5)].sum()
     nev = window[("bev", 0.5)].sum() + window[("phev", 0.5)].sum()
+    verified = int(is_reviewed(load_events(EVENTS_PATH)).sum())
     return {
         "model_version": "M2LGBM-Q-v0.1", "data_cutoff": cutoff, "scenario": scenario,
         "target_year": int(year_range["end"][:4]), "year_range": year_range,
@@ -50,15 +58,24 @@ def run_forecast_tool(scenario="base"):
         "interval_available": False,
         "interval_note": "年度区间未校准，暂不提供；年度预测仅展示 P50 点值。",
         "nev_penetration_pct": round(100 * nev / total, 1),
-        "adjustments": len(log)}
+        "adjustments": len(log),
+        "scenario_mode": SCENARIO_MODE,
+        "scenario_mode_text": SCENARIO_MODE_TEXT,
+        "scenario_note": scenario_note(verified, len(log)),
+        "verified_coefficients": verified}
 
 
 def adjust_scenario(event_id, mult):
-    """工具3：情景重算——修改某事件系数后重跑基准情景，返回delta。"""
+    """工具3：假设推演——使用者给定某事件系数后重跑基准情景，返回 delta。
+
+    这是「使用者指定假设」路径：产出必须标注“假设推演，非预测输出”，
+    并写清假设由谁指定、依据哪条政策原文（该假设本身是否已核验）。
+    """
     events = load_events(EVENTS_PATH)
     idx = events.index[events.event_id == event_id]
     if len(idx) == 0:
         return {"error": "未知事件: %s" % event_id}
+    row = events.loc[idx].iloc[0]
     before, _, _ = run_pipeline("base", save=False)
     events.loc[idx, "mult_base"] = mult
     after, _, _ = run_pipeline("base", events_override=events, save=False)
@@ -68,11 +85,19 @@ def adjust_scenario(event_id, mult):
     before_total = before_window[("total", 0.5)].sum()
     after_total = after_window[("total", 0.5)].sum()
 
-    return {"event_id": event_id, "new_mult_base": mult,
-            "target_year": int(year_range["end"][:4]), "year_range": year_range,
-            "total_before": round(before_total),
-            "total_after": round(after_total),
-            "delta": round(after_total - before_total)}
+    result = {"event_id": event_id, "new_mult_base": mult,
+              "target_year": int(year_range["end"][:4]), "year_range": year_range,
+              "total_before": round(before_total),
+              "total_after": round(after_total),
+              "delta": round(after_total - before_total)}
+    result.update(assumption_payload(
+        "user",
+        {"event_id": event_id,
+         "policy_doc_no": row.get("doc_no") or "",
+         "policy_url": row.get("evidence_url") or "",
+         "evidence_tier": row.get("evidence_tier") or "T4"},
+        verified=(row.get("evidence_tier") or "").upper() == "T1"))
+    return result
 
 
 def explain_forecast(ym, powertrain="total", scenario="base"):

@@ -8,6 +8,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forecast-engine"))
 
 from events.adjust import apply_events, is_reviewed  # noqa: E402
+from events import scenario_semantics as sem  # noqa: E402
+from integrations import forecast_labels as labels  # noqa: E402
 
 
 def _forecast():
@@ -63,6 +65,25 @@ class EventReviewTests(unittest.TestCase):
         self.assertAlmostEqual(result.loc["2026-10", ("total", 0.5)], 500.0)
         self.assertEqual(set(log["event_id"].unique()), {"reviewed"})
         self.assertEqual({x["event_id"] for x in log.attrs["excluded"]}, {"unreviewed"})
+
+
+class ScenarioSemanticsTests(unittest.TestCase):
+    def test_labels_mirror_engine_constants(self):
+        self.assertEqual(labels.SCENARIO_MODE, sem.SCENARIO_MODE)
+        self.assertEqual(labels.SCENARIO_MODE_TEXT, sem.SCENARIO_MODE_TEXT)
+        self.assertEqual(labels.NO_VERIFIED_COEF_NOTE, sem.NO_VERIFIED_COEF_NOTE)
+        self.assertEqual(labels.ASSUMPTION_DISCLAIMER, sem.ASSUMPTION_DISCLAIMER)
+        self.assertEqual(labels.SCENARIO_DEFINITIONS, sem.SCENARIO_DEFINITIONS)
+
+    def test_no_verified_coefficient_declares_no_difference(self):
+        self.assertEqual(sem.scenario_note(0, 0), sem.NO_VERIFIED_COEF_NOTE)
+        self.assertIn("3 条", sem.scenario_note(3, 12))
+
+    def test_assumption_payload_labels_source(self):
+        payload = sem.assumption_payload("user", {"event_id": "x"}, verified=False)
+        self.assertEqual(payload["disclaimer"], "假设推演，非预测输出")
+        self.assertEqual(payload["specified_by"], "user")
+        self.assertFalse(payload["assumption_verified"])
 
 
 if __name__ == "__main__":

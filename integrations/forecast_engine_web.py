@@ -40,6 +40,11 @@ def status():
                     evidence_url=e.get('evidence_url') or ''))
     return dict(available=True,data_status=forecast_labels.data_status(source),source=source,
                 labels=forecast_labels.as_dict(),
+                scenario=dict(mode=forecast_labels.SCENARIO_MODE,
+                              text=forecast_labels.SCENARIO_MODE_TEXT,
+                              definitions=forecast_labels.SCENARIO_DEFINITIONS,
+                              note=forecast_labels.NO_VERIFIED_COEF_NOTE,
+                              assumption_disclaimer=forecast_labels.ASSUMPTION_DISCLAIMER),
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
                 external_citation_allowed=False,events=event_items,
                 default_model=config['providers']['deepseek_flash']['model'],complex_model=config['providers']['deepseek_pro']['model'])

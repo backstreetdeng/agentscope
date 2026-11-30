@@ -163,6 +163,11 @@ def render_answer(session, question):
         lines.append(f"新能源渗透率 P50：{data['nev_penetration_pct']:.1f}%。")
         if 'delta' in data:
             lines.append(f"事件 {data['event_id']} 的基准系数改为 {data['new_mult_base']} 后，{span} 总量 P50 变化 {data['delta']:+,.0f} 辆；只调整本项假设，未修改原始事件库。")
+            ref=data.get('policy_reference') or {}
+            lines.append(f"**{data.get('disclaimer') or forecast_labels.ASSUMPTION_DISCLAIMER}**：本次系数 {data['new_mult_base']} 由 {data.get('specified_by','user')} 指定，"
+                         f"依据政策 {ref.get('policy_doc_no') or '（无文号）'}（{ref.get('evidence_tier','T4')} 级证据），未经系统核验。")
+        elif data.get('scenario_note'):
+            lines.append(f"情景说明：{data['scenario_note']}（{data.get('scenario_mode_text', forecast_labels.SCENARIO_MODE_TEXT)}）")
         lines.append(data.get('interval_note') or '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。')
     elif 'p50' in data:
         interval = '' if data.get('p10') is None else f"，P10 {data['p10']:,.0f}，P90 {data['p90']:,.0f}"
