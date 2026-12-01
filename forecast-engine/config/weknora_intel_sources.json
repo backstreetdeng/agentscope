@@ -1,0 +1,230 @@
+{
+  "version": "2026-12-01",
+  "note": "竞品情报定时采集的源清单与关键词表；分级：official=官方，industry=行业媒体，selfmedia=自媒体。",
+  "settings": {
+    "window_days": 90,
+    "max_candidates_per_source": 45,
+    "max_fetch_total": 240,
+    "min_body_chars": 300,
+    "min_cjk_chars": 150,
+    "request_sleep_seconds": 1.2,
+    "so360_pages": 1,
+    "wp_search_pages": 2
+  },
+  "non_article_patterns": [
+    "图文资讯", "视频集锦", "人物观点", "参数配置", "报价_", "图片_",
+    "论坛", "经销商", "口碑页", "车型大全", "降价", "促销",
+    "最新动态", "资讯_", "专题_", "品牌新闻"
+  ],
+  "sources": [
+    {
+      "id": "miit", "name": "工业和信息化部", "domains": ["miit.gov.cn"],
+      "grade": "official", "discover": ["list"], "pack": true,
+      "list_urls": ["https://www.miit.gov.cn/zwgk/zcwj/wjfb/gg/"],
+      "link_regex": "/art/20\\d{2}/art_[0-9a-f]+\\.html"
+    },
+    {
+      "id": "leapmotor", "name": "零跑汽车官网", "domains": ["leapmotor.com", "leapmotor.cn"],
+      "grade": "official", "discover": ["list"], "pack": true,
+      "list_urls": ["https://www.leapmotor.com/news/news.html", "https://cn.leapmotor.cn/news/news.html"],
+      "link_regex": "news-detail\\.html\\?id=\\d+|/news/news\\.html"
+    },
+    {
+      "id": "gac-toyota", "name": "广汽丰田官网", "domains": ["gac-toyota.com.cn"],
+      "grade": "official", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "/vehicles/[a-z0-9]+"
+    },
+    {
+      "id": "icar", "name": "iCAR官网", "domains": ["icarglobal.com"],
+      "grade": "official", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "/zh/[a-z0-9/_-]+"
+    },
+    {
+      "id": "byd", "name": "比亚迪官网", "domains": ["byd.com"],
+      "grade": "official", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "/(?:cn|en)/[a-z0-9/_-]+"
+    },
+    {
+      "id": "fangchengbao", "name": "方程豹官网", "domains": ["fangchengbao.com"],
+      "grade": "official", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "/[a-z0-9/_-]+"
+    },
+    {
+      "id": "d1ev", "name": "第一电动", "domains": ["d1ev.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://www.d1ev.com/", "https://www.d1ev.com/newsflash"],
+      "link_regex": "/(?:news|newsflash|carnews)/[^\\s\"'#?]*?\\d{4,}"
+    },
+    {
+      "id": "cnautonews", "name": "中国汽车报网", "domains": ["cnautonews.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": [
+        "http://www.cnautonews.com/", "http://www.cnautonews.com/chengyongcar/",
+        "http://www.cnautonews.com/chanpin/", "http://www.cnautonews.com/shendu/",
+        "http://www.cnautonews.com/search.html"
+      ],
+      "link_regex": "(?:^|/)(?:detail|video_detail)_\\d+\\.html"
+    },
+    {
+      "id": "gasgoo", "name": "盖世汽车", "domains": ["gasgoo.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://auto.gasgoo.com/"],
+      "link_regex": "/news/\\d{6}/\\d+I\\d+C\\d+\\.shtml",
+      "seed_urls": [
+        {"url": "https://m.gasgoo.com/news/70433929.html", "title": "性能跃升配置满级 iCAR全新超级V23上市售12.28万-17.48万元"},
+        {"url": "https://m.gasgoo.com/news/70431930.html", "title": "动力提升 iCAR V23赛博版将于成都车展亮相"}
+      ]
+    },
+    {
+      "id": "ithome", "name": "IT之家", "domains": ["ithome.com"],
+      "grade": "industry", "discover": ["rss", "ithome_search"], "pack": true,
+      "list_urls": [], "rss_url": "https://www.ithome.com/rss/",
+      "search_url": "https://www.ithome.com/search/?keyword=",
+      "link_regex": "ithome\\.com/\\d+/\\d+/\\d+\\.htm",
+      "seed_urls": [
+        {"url": "https://auto.ithome.com/archiver/0/941/527.htm", "title": "奇瑞 iCAR「新物种」概念车官宣北京车展全球首秀，V23、V27 一同亮相"}
+      ]
+    },
+    {
+      "id": "xchuxing", "name": "新出行", "domains": ["xchuxing.com"],
+      "grade": "industry", "discover": ["xchuxing_api"], "pack": true,
+      "list_urls": [], "api": "https://api.xchuxing.com/v1/search",
+      "link_regex": "/article/\\d+"
+    },
+    {
+      "id": "ai_auto", "name": "汽车商业评论", "domains": ["jgvogel.cn"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://auto.jgvogel.cn/"],
+      "link_regex": "/c\\d+\\.shtml"
+    },
+    {
+      "id": "smartautoclub", "name": "智能汽车俱乐部", "domains": ["smartautoclub.com"],
+      "grade": "industry", "discover": ["list", "wp_search"], "pack": true,
+      "list_urls": ["https://www.smartautoclub.com/"],
+      "link_regex": "/p/\\d+/"
+    },
+    {
+      "id": "kr36", "name": "36氪", "domains": ["36kr.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://36kr.com/information/auto/"],
+      "link_regex": "/p/\\d{8,}"
+    },
+    {
+      "id": "cnevpost", "name": "CnEVPost", "domains": ["cnevpost.com"],
+      "grade": "industry", "discover": ["list", "wp_search"], "pack": true,
+      "list_urls": ["https://cnevpost.com/"],
+      "link_regex": "/20\\d{2}/\\d{2}/\\d{2}/[a-z0-9-]+/"
+    },
+    {
+      "id": "12365auto", "name": "车质网", "domains": ["12365auto.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://www.12365auto.com/zlts/"],
+      "link_regex": "/zlts/\\d{8}/\\d+\\.shtml"
+    },
+    {
+      "id": "cvnews", "name": "中国商用汽车网", "domains": ["cvnews.com.cn"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["https://www.cvnews.com.cn/"],
+      "link_regex": "/details_\\d+\\.html"
+    },
+    {
+      "id": "zosi", "name": "数据宝", "domains": ["shujubang.com"],
+      "grade": "industry", "discover": ["list"], "pack": true,
+      "list_urls": ["http://www.shujubang.com/"],
+      "link_regex": "articledetail/id/\\d+\\.html"
+    },
+    {
+      "id": "xinhua", "name": "新华网", "domains": ["news.cn"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "news\\.cn/auto/.*",
+      "seed_urls": [
+        {"url": "https://www.news.cn/auto/20260421/2d8cce6568ab4e93ab15a81a09c17397/c.html", "title": "比亚迪全新海狮05正式上市 售价9.79万元-14.59万元"}
+      ]
+    },
+    {
+      "id": "ce", "name": "中国经济网", "domains": ["ce.cn"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "ce\\.cn/auto/.*",
+      "seed_urls": [
+        {"url": "http://auto.ce.cn/auto/gundong/202604/t20260421_2919329.shtml", "title": "闪充技术下放至10万级SUV，比亚迪海狮05双车上市9.79万元起售"}
+      ]
+    },
+    {
+      "id": "sina", "name": "新浪财经", "domains": ["sina.com.cn"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "sina\\.com\\.cn/.*",
+      "seed_urls": [
+        {"url": "https://finance.sina.com.cn/stock/relnews/hk/2026-04-20/doc-inhvehiw6777557.shtml", "title": "满油满电可跑2105km！2026款比亚迪海狮05上市：9.79万起"}
+      ]
+    },
+    {
+      "id": "chinanews", "name": "中国新闻网", "domains": ["chinanews.com.cn"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "chinanews\\.com\\.cn/.*",
+      "seed_urls": [
+        {"url": "http://www.chinanews.com.cn/cj/2026/03-16/10587424.shtml", "title": "科技潮品再度进化升级 方程豹钛3闪充版上市15万起"}
+      ]
+    },
+    {
+      "id": "cnr", "name": "央广网", "domains": ["cnr.cn"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "cnr\\.cn/.*",
+      "seed_urls": [
+        {"url": "http://auto.cnr.cn/cz/20260314/t20260314_527551560.shtml", "title": "15.38万元起 方程豹钛3闪充版上市"}
+      ]
+    },
+    {
+      "id": "cnfol", "name": "中金在线", "domains": ["cnfol.com"],
+      "grade": "industry", "discover": [], "pack": true, "list_urls": [],
+      "link_regex": "cnfol\\.com/.*",
+      "seed_urls": [
+        {"url": "http://auto.cnfol.com/shijiapingce/20260815/32336032.shtml", "title": "让充电愈发无感 深度体验方程豹钛3 后驱闪充版"}
+      ]
+    },
+    {
+      "id": "weibo", "name": "微博", "domains": ["weibo.com", "weibo.cn"],
+      "grade": "selfmedia", "discover": ["so360"], "pack": false, "list_urls": [],
+      "link_regex": "weibo\\.(?:com|cn)/\\d+/[A-Za-z0-9]+"
+    }
+  ],
+  "pools": [
+    {
+      "id": "ev_compact",
+      "name": "10-16万纯电紧凑SUV池",
+      "targets": ["零跑B10", "铂智3X", "海狮05 EV"],
+      "target_terms": {
+        "零跑B10": ["零跑B10", "Leapmotor B10", "B10"],
+        "铂智3X": ["铂智3X", "bZ3X", "铂智 3X"],
+        "海狮05 EV": ["海狮05 EV", "海狮05EV", "海狮05"]
+      },
+      "competitor_terms": [
+        "元PLUS", "银河E5", "深蓝S05", "AION V", "五菱星光S", "埃安V"
+      ],
+      "brand_terms": ["零跑", "广汽丰田", "海狮"],
+      "exclude_title_terms": ["零跑B01", "零跑C10", "零跑Lafa5", "铂智4X", "铂智7", "海狮06", "海狮07"]
+    },
+    {
+      "id": "boxy",
+      "name": "方盒子纯电SUV池",
+      "targets": ["iCAR 超级V23", "钛3"],
+      "target_terms": {
+        "iCAR 超级V23": ["iCAR V23", "iCAR超级V23", "iCAR 超级V23", "超级V23", "V23"],
+        "钛3": ["钛3", "钛 3", "方程豹钛3"]
+      },
+      "competitor_terms": ["宝骏悦也Plus", "风云X3 Plus", "深蓝G318", "捷途山海T1", "哈弗猛龙"],
+      "brand_terms": ["iCAR", "方程豹"],
+      "exclude_title_terms": ["iCAR V27", "iCAR V25", "iCAR 03", "钛7", "钛9", "钛5"]
+    },
+    {
+      "id": "dmi",
+      "name": "10-15万插混紧凑SUV池",
+      "targets": ["海狮05 DM-i"],
+      "target_terms": {
+        "海狮05 DM-i": ["海狮05 DM-i", "海狮05DM-i", "海狮05 DMi", "海狮05"]
+      },
+      "competitor_terms": ["宋Pro DM-i", "银河L7", "五菱星光S", "长安启源Q05", "风云T8"],
+      "brand_terms": ["海狮05"],
+      "exclude_title_terms": ["宋PLUS", "宋Pro EV", "海狮06", "海狮07"]
+    }
+  ]
+}
