@@ -19,7 +19,11 @@
         "properties": {
           "name": { "type": "string" },
           "category": { "enum": ["hard_spec", "config", "market", "intelligence", "reputation", "dynamics"] },
-          "anchor": { "enum": ["P0", "P1", "P2", "P3", "none"] }
+          "anchor": { "enum": ["P0", "P1", "P2", "P3", "none"] },
+          "level": {
+            "enum": ["model", "trim"],
+            "description": "对比层级：model=车型级（销量/价格带/份额/定位/轴距/悬架）；trim=款型级（指导价/续航/电池/智驾/座椅）"
+          }
         }
       }
     },
@@ -36,6 +40,22 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "入选竞品池的 receipt_id 证据"
+          },
+          "trim_count": { "type": "integer", "description": "款型配置信息库中该车型的实际款型数" },
+          "car_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "该车型在款型配置库中的全部 car_id，供款型级取证复核"
+          },
+          "trim_year_coverage": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "主对比覆盖的在售年款，只收 2026 款与 2027 款，如 ['2026款','2027款']；2025 款不得写入主对比表"
+          },
+          "reference_years": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "仅作上一代参考的年款，如 ['2025款']；引用时款型格 note 必须标「上一代参考」，不得与在售款并列"
           }
         }
       }
@@ -47,6 +67,7 @@
         "required": ["model", "dimension", "value", "status", "receipt_id", "as_of", "source_tier"],
         "properties": {
           "model": { "type": "string" },
+          "trim": { "type": "string", "description": "level=trim 的维度必填：具体款型名（含年款），如「零跑B10 2027款 540舒享版」" },
           "dimension": { "type": "string" },
           "value": { "type": ["string", "number", "null"] },
           "unit": { "type": "string" },
@@ -58,9 +79,13 @@
           "source_tier": { "enum": ["P0", "P1", "P2", "P3"] },
           "evidence_origin": {
             "enum": ["miit", "oem_config"],
-            "description": "关键配置/卖点格必填：miit=工信部公告，oem_config=厂商官方配置页；媒体转述不得使用"
+            "description": "关键配置/卖点格必填：miit=款型配置信息库（miit schema，3,459 款型 × 1,162 项参数），oem_config=厂商官方配置页；媒体转述不得使用"
           },
           "source_url": { "type": "string", "description": "官方配置页 URL 或公告查询地址" },
+          "verdict": {
+            "enum": ["领先", "落后", "持平", "待验证"],
+            "description": "核心判定列：由 So What + 派生指标派生，逐维给出；待验证只能用于证据不足且已写入 gaps 的维度"
+          },
           "note": { "type": "string", "description": "disputed 格必须含双方值与口径" }
         }
       }
@@ -77,6 +102,16 @@
           "evidence_receipt_ids": { "type": "array", "items": { "type": "string" } },
           "horizon": { "enum": ["short_term", "mid_term"] }
         }
+      }
+    },
+    "trim_selection": {
+      "type": "object",
+      "description": "款型级对比的选款规则，必须显式写清，不得默认用最低配/顶配代表车型",
+      "required": ["rule", "note"],
+      "properties": {
+        "rule": { "enum": ["full_table", "same_price_aligned", "stated_alternative"] },
+        "note": { "type": "string", "description": "如「主表全列 6 个款型；判定取 10-12 万同价位对齐款」" },
+        "aligned_price_band": { "type": "string", "description": "same_price_aligned 时的价位带，如「10-12 万」" }
       }
     },
     "gaps": {

@@ -15,8 +15,9 @@
 |---|---|---|
 | `miit_search_models` / `miit_get_model_detail` | 本地只读工具（psycopg2 直连 3.146 `vectordb` / `miit` schema） | S4 已注册 |
 | `reputation_*` | 现有 business toolkit | 已有 |
-| `web_search_local` / `web_search_exa` / `web_search_tavily` | 现有三级搜索 | 已有 |
-| `web_reader_local` / `web_reader_firecrawl` | 现有精读 | 已有 |
+| `any_search` / `tavily_search` / `agent_reach_search` | 现有联网检索 | 已有 |
+| `web_fetch` / `playwright_scraper` | 现有联网精读 | 已有 |
+| `firecrawl_scraper` | 三级兜底（前两者失败时自动降级） | 已有 |
 | 研究执行引擎接口（任务图/回执/波次） | benchmark_research_dag（机制复制自月报，独立演进） | S3 实现 |
 
 ## 调用策略

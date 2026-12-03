@@ -1,82 +1,89 @@
 <section class="bm-root" aria-labelledby="bm-title">
-  <header class="section-head">
-    <div class="section-head__text">
-      <p class="bm-eyebrow">COMPETITOR BENCHMARKING · 竞品对标</p>
-      <h2 id="bm-title" class="section-head__title section-head__title--ai">竞品对标</h2>
-      <p class="section-head__desc">自主识别目标车型并建立多维竞品池：款型配置信息（P0）锚定硬参数，融合口碑、访谈与联网动态，交叉校验后输出对标矩阵、竞争判读与策略建议。</p>
-    </div>
-  </header>
-
-  <article class="bm-card">
-    <form class="bm-form" id="bm-form">
-      <label class="bm-label" for="bm-target">分析问题</label>
-      <div class="bm-form-row">
-        <input type="text" id="bm-target" class="bm-input" placeholder="例如：10-15万家用新能源SUV的替代逻辑对标" autocomplete="off">
-        <button type="submit" class="bm-primary" id="bm-run">开始对标</button>
-      </div>
-    </form>
-    <p class="bm-hint">硬参数以款型配置信息为唯一锚；价格阶梯分列；冲突双边呈现；缺失标 na / insufficient。执行过程会实时展示任务与取证状态。</p>
-    <div class="bm-status" id="bm-status" role="status" aria-live="polite">就绪。</div>
-  </article>
-
-  <article class="bm-history" id="bm-history" hidden>
-    <header class="bm-history__head">
-      <div class="bm-history__head-text">
-        <h3 class="bm-history__title">历史记录</h3>
-        <p class="bm-history__hint">已完成的竞品对标可直接查看七段报告与对标矩阵，读取已有产出，不重跑模型。</p>
-      </div>
-      <div class="bm-history__actions">
-        <span class="bm-history__count" id="bm-history-count"></span>
-        <button type="button" class="bm-history__refresh" id="bm-history-refresh">刷新</button>
-      </div>
-    </header>
-    <div class="bm-history__list" id="bm-history-list"></div>
-    <section class="bm-history__detail" id="bm-history-detail" hidden>
-      <header class="bm-history__detail-head">
-        <h4 class="bm-history__detail-title" id="bm-history-detail-title">历史对标详情</h4>
-        <button type="button" class="bm-history__close" id="bm-history-close">收起</button>
+  <div class="bm-wrap">
+    <article class="bm-window">
+      <header class="bm-window__head">
+        <div>
+          <h2 id="bm-title" class="bm-window__title">竞品对标</h2>
+          <p class="bm-window__sub">题面自动判定六个板块与数据源，不需要手选</p>
+        </div>
+        <span class="bm-window__chip" id="bm-run-chip"></span>
       </header>
-      <div class="bm-history__detail-meta" id="bm-history-detail-meta"></div>
-      <div class="bm-history__files" id="bm-history-files"></div>
-      <div class="bm-report__body bm-history__report" id="bm-history-report-body"></div>
-      <h4 class="bm-history__matrix-title">对标矩阵</h4>
-      <div class="bm-table-wrap" id="bm-history-matrix"></div>
-    </section>
-  </article>
 
-  <div class="bm-workbench" id="bm-workbench" hidden>
-    <div class="bm-sources" id="bm-sources" hidden></div>
-    <div class="bm-progress">
-      <span class="bm-progress__dot" id="bm-dot"></span>
-      <span class="bm-progress__text" id="bm-progress-text">准备中…</span>
-      <span class="bm-progress__meta" id="bm-progress-meta"></span>
+      <form class="bm-compose" id="bm-form">
+        <label class="bm-sr" for="bm-target">分析问题</label>
+        <textarea id="bm-target" class="bm-compose__input" rows="3" maxlength="2000"
+          placeholder="描述目标车型与对标范围，例如：零跑 B10 对铂智 3X、海狮 05 EV，重点看价格与动力续航"></textarea>
+        <div class="bm-compose__foot">
+          <span class="bm-mech"><span class="bm-mech__dot"></span>自动判定 · 板块与数据源</span>
+          <span class="bm-mech bm-mech--ghost">DAG 取证 → ReAct 撰写</span>
+          <span class="bm-compose__spacer"></span>
+          <button type="submit" class="bm-btn bm-btn--primary" id="bm-run">开始对标
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="bm-state" id="bm-state" hidden>
+        <div class="bm-state__meta" id="bm-state-meta"></div>
+        <div class="bm-runstatus" id="bm-runstatus">
+          <span class="bm-runstatus__icon" id="bm-runstatus-icon"></span>
+          <span class="bm-runstatus__title" id="bm-runstatus-title"></span>
+          <span class="bm-runstatus__time" id="bm-runstatus-time"></span>
+        </div>
+        <div class="bm-progress" id="bm-progress" hidden><i id="bm-progress-bar"></i></div>
+        <div class="bm-live" id="bm-live" hidden>
+          <span class="bm-live__dot"></span>
+          <span class="bm-live__text" id="bm-live-text"></span>
+          <span class="bm-live__id" id="bm-live-id"></span>
+        </div>
+
+        <div class="bm-process" id="bm-process">
+          <div class="bm-process__head">
+            <span class="bm-process__title">执行过程</span>
+            <span class="bm-process__count" id="bm-process-count"></span>
+            <span class="bm-process__note">实时追加 · 失败项不折叠</span>
+          </div>
+          <div class="bm-process__log" id="bm-log" role="log" aria-live="polite"></div>
+          <div class="bm-empty" id="bm-log-empty">等待第一条工具调用…</div>
+        </div>
+
+        <div class="bm-diagnostics" id="bm-diagnostics" hidden></div>
+        <div class="bm-state__actions" id="bm-state-actions"></div>
+      </div>
+
+      <p class="bm-hint" id="bm-hint">未启用的数据源会在报告「数据边界」中注明；缺失写 na / insufficient。</p>
+    </article>
+
+    <div class="bm-templates-wrap" id="bm-templates-wrap">
+      <div class="bm-section-label"><span>常用模板</span><span>点击填入问题</span></div>
+      <div class="bm-templates">
+        <button type="button" class="bm-tpl"
+          data-bm-template="对比零跑 B10 与铂智 3X、海狮 05 EV 的替代逻辑，重点看价格与权益、动力续航。">
+          <span class="bm-tpl__tag">模板</span>
+          <b>车型替代逻辑</b>
+          <p>锁定同价位竞品，回答谁在打谁</p>
+        </button>
+        <button type="button" class="bm-tpl"
+          data-bm-template="零跑 B10 对铂智 3X：版本价格阶梯、官方权益与落地价差异。">
+          <span class="bm-tpl__tag">模板</span>
+          <b>价格与权益对标</b>
+          <p>版本阶梯、权益差异与落地价</p>
+        </button>
+        <button type="button" class="bm-tpl"
+          data-bm-template="零跑 B10 对海狮 05 EV：动力、续航、能耗与快充对比。">
+          <span class="bm-tpl__tag">模板</span>
+          <b>动力与续航对标</b>
+          <p>纯电 / 插混分列，CLTC 与实测对照</p>
+        </button>
+      </div>
     </div>
-    <div class="bm-grid">
-      <section class="bm-panel">
-        <h3 class="bm-panel__title">分析任务<span class="bm-panel__count" id="bm-plan-count"></span></h3>
-        <div class="bm-panel__body"><ol class="bm-plan" id="bm-plan"></ol></div>
-      </section>
-      <section class="bm-panel">
-        <h3 class="bm-panel__title">取证与工具<span class="bm-panel__count" id="bm-tool-count"></span></h3>
-        <div class="bm-panel__body"><div class="bm-tools" id="bm-tools"></div></div>
-      </section>
+
+    <div class="bm-recent" id="bm-recent" hidden>
+      <div class="bm-recent__head">
+        <span class="bm-recent__title">历史记录</span>
+        <button type="button" class="bm-link" data-bm-projects>全部记录在项目 →</button>
+      </div>
+      <div class="bm-recent__list" id="bm-recent-list"></div>
     </div>
-    <details class="bm-think" id="bm-think">
-      <summary>模型思考过程<span class="bm-think__hint">用于核对推理，不作为证据</span></summary>
-      <pre class="bm-think__body" id="bm-think-body"></pre>
-    </details>
   </div>
-
-  <article class="bm-report" id="bm-report" hidden>
-    <header class="bm-report__head">
-      <h3 class="bm-report__title">对标报告</h3>
-      <div class="bm-report__meta" id="bm-report-meta"></div>
-    </header>
-    <div class="bm-report__body" id="bm-report-body"></div>
-    <div class="bm-check" id="bm-check" hidden></div>
-    <details class="bm-audit" id="bm-audit">
-      <summary>工具审计与运行记录</summary>
-      <div class="bm-audit__body" id="bm-audit-body"></div>
-    </details>
-  </article>
 </section>

@@ -62,6 +62,7 @@ def _summarize(run_dir: Path) -> dict[str, Any] | None:
     sections = report_check.get("sections") if isinstance(report_check.get("sections"), dict) else {}
     conclusions = report_check.get("conclusions") if isinstance(report_check.get("conclusions"), dict) else {}
     validation = run.get("validation") if isinstance(run.get("validation"), dict) else {}
+    final = run.get("final") if isinstance(run.get("final"), dict) else {}
     completed_at = (
         str(run.get("completed_at") or validation.get("checked_at") or "").strip()
         or datetime.fromtimestamp(run_dir.stat().st_mtime).astimezone().isoformat(timespec="seconds")
@@ -100,6 +101,8 @@ def _summarize(run_dir: Path) -> dict[str, Any] | None:
         },
         "has_report": has_report,
         "has_matrix": has_matrix,
+        "final": final,
+        "final_blocked": final.get("blocked"),
         "report_url": _report_url(history_id),
         "matrix_url": _matrix_url(history_id),
         "artifacts": artifacts,
@@ -146,6 +149,29 @@ def load_run(history_id: str) -> dict[str, Any]:
     }
 
 
+def update_run_state_snapshot(run_id: str, state: dict[str, Any]) -> None:
+    """把 run-state 的最终状态回填进历史 run.json。
+
+    交付门禁写 completed / final.blocked 发生在历史登记之后，这里补一次快照，
+    让历史记录本身能独立核对“status=completed 且 final.blocked=false”。
+    运行目录不存在时静默跳过（未登记历史即无可回填）。
+    """
+    history_id = str(run_id or "").strip()
+    if not _SAFE_ID.fullmatch(history_id):
+        return
+    path = HISTORY_ROOT / history_id / "run.json"
+    if not path.is_file() or not isinstance(state, dict):
+        return
+    payload = _read_json(path)
+    payload["status"] = str(state.get("status") or "")
+    payload["completed_stages"] = state.get("completed_stages") or []
+    payload["final"] = state.get("final") if isinstance(state.get("final"), dict) else {}
+    payload["validation"] = state.get("validation") if isinstance(state.get("validation"), dict) else {}
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
+
+
 def write_run(
     *,
     run_id: str,
@@ -190,6 +216,9 @@ def write_run(
         "trigger": str(trigger or "manual"),
         "completed_at": _now(),
         "workspace": str(workspace or ""),
+        "status": str(state.get("status") or ""),
+        "completed_stages": state.get("completed_stages") or [],
+        "final": state.get("final") if isinstance(state.get("final"), dict) else {},
         "report_check": report_check if isinstance(report_check, dict) else {},
         "validation": state.get("validation") if isinstance(state.get("validation"), dict) else {},
         "files": {"report": "report.md", "matrix": "benchmark-matrix.json"},

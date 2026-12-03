@@ -15,8 +15,9 @@
       "miit_search_models（S4 注册，本地只读 psycopg2 直连 miit schema）",
       "miit_get_model_detail（S4 注册，本地只读 psycopg2 直连 miit schema）",
       "reputation_*（现有）",
-      "web_search_local / web_search_exa / web_search_tavily（现有）",
-      "web_reader_local / web_reader_firecrawl（现有）"
+      "any_search / tavily_search / agent_reach_search（现有联网检索）",
+      "web_fetch / playwright_scraper（现有联网精读）",
+      "firecrawl_scraper（三级兜底，仅前两者失败时自动降级）"
     ],
     "engine": "utils/benchmark_research_dag.py（机制复制自 monthly_research_dag，独立演进；任务图/回执/签名去重/波次/断点/账本）",
     "data": ["miit schema @ 192.168.3.146:5432/vectordb（market_mcp_reader 只读）"],

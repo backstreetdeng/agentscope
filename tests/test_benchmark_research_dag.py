@@ -7,8 +7,18 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from utils.benchmark_research_dag import (
-    BenchmarkResearchDAG, benchmark_questions, domain, eligible,
-    public_args, validate_research_ledger, RECEIPT_DIR, VERSION,
+    BenchmarkResearchDAG, _BOARD_PLAYBOOK, benchmark_questions, count_hits, domain,
+    eligible, public_args, tool_basename, validate_research_ledger, usable_reader_text,
+    RECEIPT_DIR, VERSION,
+)
+from utils.benchmark_evidence_pack import (
+    fact_covers_metrics, fact_is_invalid, question_coverage, slot_gap_record,
+)
+from utils.benchmark_board_plan import (
+    build_powertrain_plan, infer_board_applicability,
+)
+from tools.benchmark_web_tools import (
+    format_searxng_text, has_relevant_hit, ret_receipt_ids, searxng_items,
 )
 
 
@@ -24,21 +34,38 @@ def _tool(name, text='{"items": []}', fail=False):
         'additionalProperties': False}, call=call)
 
 
+def _decision(actions=None, evidence=None, gaps=None):
+    return {'actions': actions or [], 'evidence': evidence or [], 'gaps': gaps or []}
+
+
 class DomainTests(unittest.TestCase):
     def test_domain_mapping_and_whitelist(self):
-        # 内部结构化域：miit_* / reputation_*；web_* 落入 internet
+        # 内部结构化域：miit_* / reputation_*；联网工具落入 internet
         self.assertEqual(domain('miit_search_models'), 'miit')
         self.assertEqual(domain('miit_get_model_detail'), 'miit')
         self.assertEqual(domain('reputation_search_source_reviews'), 'reputation')
-        self.assertEqual(domain('web_search_local'), 'internet')
-        self.assertEqual(domain('web_reader_firecrawl'), 'internet')
+        self.assertEqual(domain('any_search'), 'internet')
+        self.assertEqual(domain('web_fetch'), 'internet')
+        self.assertEqual(domain('searxng_search'), 'internet')
+        self.assertEqual(domain('web_reader'), 'internet')
+        # MCP 全名（mcp__server__tool）先剥前缀再判定
+        self.assertEqual(domain('mcp__reputation_data_mcp__reputation_search_source_reviews'), 'reputation')
+        self.assertEqual(domain('mcp__policy_data_mcp__policy_search_policies'), 'policy')
         # 白名单
         for n in ('miit_search_models', 'miit_get_model_detail', 'reputation_search_source_reviews',
-                  'web_search_local', 'web_reader_local'):
+                  'any_search', 'tavily_search', 'agent_reach_search', 'web_fetch',
+                  'playwright_scraper', 'firecrawl_scraper', 'benchmark_monthly_sales',
+                  'benchmark_policy_documents', 'searxng_search', 'web_reader'):
             self.assertTrue(eligible(_tool(n)), n)
+        # 2026-12-01：knowledge_search 已切到 WeKnora，重新进入 DAG 取证白名单。
+        self.assertTrue(eligible(_tool('knowledge_search')))
+        self.assertTrue(eligible(_tool('mcp__reputation_data_mcp__reputation_search_source_reviews')))
         # 排除写操作类
         self.assertFalse(eligible(_tool('miit_export_xls')))
         self.assertFalse(eligible(_tool('miit_get_status')))
+        # 未注册的旧工具名不接纳
+        self.assertFalse(eligible(_tool('legacy_search_tool')))
+        self.assertFalse(eligible(_tool('legacy_reader_tool')))
 
     def test_no_monthly_module_import(self):
         src = Path(__file__).resolve().parents[1] / 'utils' / 'benchmark_research_dag.py'
@@ -46,6 +73,12 @@ class DomainTests(unittest.TestCase):
         self.assertNotRegex(text, r'^\s*(from\s+utils\.monthly_research_dag|import\s+monthly_research_dag)',
                             'benchmark 引擎不得 import 月报模块')
         self.assertEqual(VERSION, 'benchmark-research-dag-v1')
+
+    def test_usable_reader_text(self):
+        self.assertFalse(usable_reader_text('please enable javascript'))
+        self.assertFalse(usable_reader_text('短'))
+        self.assertFalse(usable_reader_text('打开知乎App 登录后查看 ' + 'x' * 600))
+        self.assertTrue(usable_reader_text('正文内容' * 80))
 
     def test_questions_have_no_month_semantics(self):
         qs = benchmark_questions('比亚迪宋PLUS EV')
@@ -70,7 +103,7 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
             {'car_id': 'C1', 'create_time': '2026-09-01', 'pz_name': '纯电续航', 'pz_value': '605km 官方数据',
              'model': '比亚迪宋PLUS EV'}]}, ensure_ascii=False))
         async def planner(p):
-            return {'actions': [{'tool': t.name, 'args': {'query': 'x'}}]}
+            return _decision(actions=[{'tool': t.name, 'args': {'query': 'x'}}])
         await self.dag([t], planner).run()
         node = json.loads(self.path.read_text(encoding='utf-8'))['nodes'][0]
         self.assertEqual(node['status'], 'completed')
@@ -79,9 +112,9 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(RECEIPT_DIR, 'benchmark-receipts')
 
     async def test_failure_pattern_not_recorded_as_completed(self):
-        t = _tool('web_search_local', 'web_search_local 未找到结果')
+        t = _tool('any_search', 'any_search 未找到结果')
         async def planner(p):
-            return {'actions': [{'tool': t.name, 'args': {'query': 'x'}}]}
+            return _decision(actions=[{'tool': t.name, 'args': {'query': 'x'}}])
         r = await self.dag([t], planner, max_waves=2).run()
         nodes = json.loads(self.path.read_text(encoding='utf-8'))['nodes']
         self.assertEqual(nodes[0]['status'], 'failed')
@@ -96,14 +129,96 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
             nonlocal stage
             stage += 1
             if stage == 1:
-                return {'actions': [{'tool': t.name, 'args': {'query': 'x'}}]}
-            return {'evidence': [{'receipt_ids': ['R001'], 'quote': '605km 官方数据',
+                return _decision(actions=[{'tool': t.name, 'args': {'query': 'x'}}])
+            return _decision(evidence=[{'receipt_ids': ['R001'], 'quote': '605km 官方数据',
                 'url_or_record_id': 'C1', 'published_at': '2026-09-01',
-                'entities': ['比亚迪宋PLUS EV'], 'summary': 'P0 续航锚定', 'verdict': 'supported'}]}
+                'entities': ['比亚迪宋PLUS EV'], 'summary': 'P0 续航锚定', 'verdict': 'supported'}])
         r = await self.dag([t], planner).run()
         self.assertEqual(len(r['evidence']), 1)
         self.assertEqual(r['evidence'][0]['source_name'], 'miit_search_models')
         self.assertEqual(validate_research_ledger(self.path), [])
+        self.assertTrue(r['ledger'])
+        self.assertEqual(r['ledger'][0]['receipt_id'], 'R001')
+        self.assertFalse(r['degraded'])
+
+    async def test_reputation_receipt_parsed_by_review_key_and_date(self):
+        receipt = json.dumps({'success': True, 'total_count': 1, 'items': [{
+            'model': '比亚迪宋PLUS EV', 'review_key': 'rk-0001',
+            'detail_url': 'https://k.autohome.com.cn/detail/view_0001.html',
+            'published_date': '2026-09-15 10:20:00',
+            'review_text': '空间宽敞，续航扎实，日常通勤很省心，值得推荐给家庭用户。'}]}, ensure_ascii=False)
+        t = _tool('mcp__reputation_data_mcp__reputation_search_source_reviews', receipt)
+        stage = 0
+        async def planner(p):
+            nonlocal stage
+            stage += 1
+            if stage == 1:
+                return _decision(actions=[{'tool': 'reputation_search_source_reviews',
+                                           'args': {'model': '比亚迪宋PLUS EV'}}])
+            return _decision()
+        r = await self.dag([t], planner, max_waves=2).run()
+        self.assertEqual(r['evidence'][0]['url_or_record_id'], 'rk-0001')
+        self.assertEqual(r['evidence'][0]['published_at'], '2026-09-15')
+        self.assertEqual(r['evidence'][0]['source_type'], 'reputation_plugin')
+        self.assertFalse(r['ledger'][0]['zero_hits'])
+        self.assertFalse(r['degraded'])
+
+    async def test_zero_hits_visible_in_ledger(self):
+        t = _tool('miit_search_models', json.dumps({'success': True, 'total': 0, 'items': []}))
+        async def planner(p):
+            return _decision(actions=[{'tool': t.name, 'args': {'query': 'x'}}])
+        r = await self.dag([t], planner, max_waves=2).run()
+        self.assertTrue(r['ledger'][0]['zero_hits'])
+        self.assertEqual(r['research']['zero_hit_nodes'], 1)
+        self.assertFalse(r['degraded'])
+
+    async def test_planner_parse_failure_marks_degraded(self):
+        t = _tool('miit_search_models', '{"items": []}')
+        async def planner(p):
+            raise ValueError('Expecting \',\' delimiter: line 1 column 4584')
+        r = await self.dag([t], planner, max_waves=2).run()
+        self.assertTrue(r['degraded'])
+        self.assertTrue(r['research']['degraded'])
+        self.assertIn('规划失败，已降级为确定性查询', r['degradation_reason'])
+        self.assertTrue(r['planner_failures'])
+
+    async def test_planner_missing_fields_marks_degraded(self):
+        t = _tool('miit_search_models', '{"items": []}')
+        async def planner(p):
+            return {'actions': []}  # 缺 evidence / gaps 字段
+        r = await self.dag([t], planner, max_waves=1).run()
+        self.assertTrue(r['degraded'])
+        self.assertIn('缺少字段', r['degradation_reason'])
+
+    async def test_firecrawl_rejected_as_primary(self):
+        t = _tool('firecrawl_scraper', '{"success": true}')
+        async def planner(p):
+            return _decision()
+        d = self.dag([t], planner)
+        with self.assertRaises(ValueError):
+            d.add({'tool': 'firecrawl_scraper', 'args': {'url': 'https://example.com'}})
+
+    async def test_reader_fallback_chain_marks_levels(self):
+        fetch = _tool('web_fetch', 'blocked')
+        render = _tool('playwright_scraper', 'blocked')
+        long_text = 'URL: https://example.com\nTitle: x\nSource: firecrawl\n\n' + ('正文内容' * 80)
+        fire = _tool('firecrawl_scraper', long_text)
+        stage = 0
+        async def planner(p):
+            nonlocal stage
+            stage += 1
+            if stage == 1:
+                return _decision(actions=[{'tool': 'web_fetch', 'args': {'url': 'https://example.com'}}])
+            return _decision()
+        r = await self.dag([fetch, render, fire], planner, max_waves=2).run()
+        rows = r['ledger']
+        self.assertEqual([row['tool'] for row in rows],
+                         ['web_fetch', 'playwright_scraper', 'firecrawl_scraper'])
+        self.assertEqual([row['fetch_level'] for row in rows], [1, 2, 3])
+        self.assertEqual(rows[1]['fallback_of'], rows[0]['receipt_id'])
+        self.assertEqual(rows[2]['fallback_of'], rows[1]['receipt_id'])
+        self.assertEqual(rows[2]['status'], 'completed')
+        self.assertIn('Firecrawl', rows[2]['reader_label'])
 
     async def test_recovery_reruns_damaged_receipt(self):
         t = _tool('miit_search_models', '{"items": []}')
@@ -121,9 +236,866 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(recovered.state['nodes'][0]['status'], 'pending')
         self.assertEqual(recovered.state['status'], 'running')
 
+    async def test_board_coverage_gate_blocks_completed(self):
+        receipt = json.dumps({'success': True, 'total': 1, 'items': [
+            {'car_id': 'C1', 'create_time': '2026-09-01', 'pz_name': '电池能量(kWh)',
+             'pz_value': '60.8'}]}, ensure_ascii=False)
+        t = _tool('miit_search_models', receipt)
+        async def planner(p):
+            return _decision(actions=[{'tool': t.name, 'args': {'query': 'x'}}])
+        d = self.dag([t], planner, require_board_coverage=True, max_waves=2)
+        r = await d.run()
+        self.assertFalse(r['coverage_passed'])
+        self.assertIn('销量', r['coverage_missing'])
+        self.assertIn('口碑', r['coverage_missing'])
+        # 软约束板块缺失不拦交付
+        self.assertIn('底盘', r['coverage_soft_gaps'])
+        # 覆盖不足不再拦交付：DAG 仍 completed，缺口进数据边界声明。
+        self.assertEqual(r['research']['status'], 'completed')
+        self.assertFalse(r.get('coverage_blocking', True))
+        self.assertTrue(any('硬约束板块覆盖不足' in gap for gap in r['evidence_gaps']))
+
+    async def test_board_coverage_gate_passes_with_hard_boards(self):
+        miit = _tool('miit_search_models', json.dumps({'success': True, 'total': 1, 'items': [
+            {'car_id': 'C1', 'create_time': '2026-09-01',
+             'pz_name': '指导价/电池能量/激光雷达/中控屏幕',
+             'pz_value': '全覆盖'}]}, ensure_ascii=False))
+        sales = _tool('benchmark_monthly_sales', json.dumps(
+            {'latest_month_sales': 5325, 'latest_available_month': '2026-05'}, ensure_ascii=False))
+        rep = _tool('reputation_search_source_reviews', json.dumps(
+            {'summary': '口碑：舒适性差评'}, ensure_ascii=False))
+        async def planner(p):
+            return _decision(actions=[
+                {'tool': miit.name, 'args': {'query': 'x'}},
+                {'tool': sales.name, 'args': {'model': 'x'}},
+                {'tool': rep.name, 'args': {'query': 'x'}},
+            ])
+        d = self.dag([miit, sales, rep], planner, require_board_coverage=True, max_waves=2)
+        r = await d.run()
+        self.assertTrue(r['coverage_passed'], r['coverage_missing'])
+        self.assertEqual(r['research']['status'], 'completed')
+
+    async def test_not_applicable_hard_board_never_enters_hard_missing(self):
+        """N/A 的硬板块不得进 hard_missing。
+
+        回归：补证后的二次判定曾丢掉适用性过滤，board_coverage 把 N/A 板块
+        强制写成 covered=False，于是「价格与权益」这类 N/A 硬板块被误报成
+        覆盖缺失，虚增失败板块。
+        """
+        async def planner(p):
+            return _decision()
+        d = self.dag(
+            [], planner, require_board_coverage=True, board_plan=True,
+            board_applicability={
+                'price': 'not_applicable', 'size': 'required', 'powertrain': 'required',
+                'adas': 'required', 'chassis': 'required', 'cockpit': 'required',
+            },
+        )
+        r = await d.run()
+        self.assertEqual(r['board_coverage']['价格与权益']['applicability'], 'not_applicable')
+        self.assertFalse(r['board_coverage']['价格与权益']['covered'])
+        self.assertNotIn('价格与权益', r['coverage_missing'])
+        # 二次判定确实执行过（仍以 required 板块的缺口收口），但不得带上 N/A 板块。
+        self.assertTrue(any('硬约束板块覆盖不足' in gap for gap in r['evidence_gaps']))
+        self.assertNotIn('价格与权益', '；'.join(r['evidence_gaps']))
+
     def test_public_args_blocks_internal_metrics(self):
         with self.assertRaises(Exception):
             public_args({'query': '比亚迪宋PLUS EV 成交价 12万'}, {'type': 'object', 'properties': {'query': {'type': 'string'}}})
+
+
+class MiitCandidateTests(unittest.TestCase):
+    """款型检索候选：带空格车名必须同时给出原词与压空格词。"""
+
+    def _dag(self, tmp: str) -> BenchmarkResearchDAG:
+        return BenchmarkResearchDAG(
+            path=Path(tmp) / 'dag.json', run_id='cand', target='海狮 05 EV',
+            questions=[], tools=[], planner=None,
+        )
+
+    def test_spaced_name_gets_compact_and_core_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            names = self._dag(tmp)._miit_model_candidates('海狮 05 EV 2026款')
+            self.assertIn('海狮 05 EV', names)
+            self.assertIn('海狮05EV', names)
+            # 品牌词表补入海狮后，应退到品牌后的裸车型名。
+            self.assertIn('05 EV', names)
+
+    def test_compact_name_keeps_original_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            names = self._dag(tmp)._miit_model_candidates('零跑B10')
+            self.assertEqual(names[0], '零跑B10')
+            self.assertIn('B10', names)
+
+    def test_learn_car_ids_matches_compact_labels(self):
+        """回归：题面「零跑 B10」必须能匹配库内「零跑B10」，与 tier_scan 同一套归一。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='car-id', target='零跑 B10',
+                questions=benchmark_questions(
+                    '零跑 B10', extra_entities=['铂智 3X', '海狮 05 EV']),
+                tools=[], planner=None,
+            )
+            cases = {
+                'R003': ('零跑 B10', '零跑B10', '79024'),
+                'R004': ('铂智 3X', '铂智3X', '79371'),
+                'R005': ('海狮 05 EV', '海狮05 EV', '79106'),
+            }
+            for node_id, (entity, label, car_id) in cases.items():
+                receipt = Path(tmp) / f'{node_id}.txt'
+                receipt.write_text(json.dumps({'items': [{
+                    'car_id': car_id, 'model_name': label,
+                    'type_name': f'{label} 2027款 540行政版',
+                }]}, ensure_ascii=False), encoding='utf-8')
+                dag.state['nodes'].append({
+                    'id': node_id, 'tool': 'miit_search_models', 'status': 'completed',
+                    'receipt': str(receipt), 'args': {'model': entity},
+                })
+            ids = dag.learn_car_ids()
+            for entity, _label, car_id in cases.values():
+                self.assertEqual(ids.get(entity), car_id)
+
+
+class PoolLockTests(unittest.IsolatedAsyncioTestCase):
+    """竞品池锁定条件：每个成员都要有款型配置回执学出的 car_id。"""
+
+    async def test_identify_pool_locks_with_compact_receipt_names(self):
+        def search(args):
+            # 题面带空格，库内回执不带空格；匹配必须走同一套归一规则。
+            model = str(args.get('model') or '')
+            compact = re.sub(r'\s+', '', model)
+            return json.dumps({'items': [{
+                'car_id': 'C-' + compact, 'model_name': compact,
+                'type_name': compact + ' 2027款',
+            }]}, ensure_ascii=False)
+
+        tool = SimpleNamespace(
+            name='miit_search_models', description='read',
+            input_schema={'type': 'object', 'properties': {
+                'model': {'type': 'string'}, 'limit': {'type': 'integer'}},
+                'additionalProperties': False},
+            call=lambda **args: search(args),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='pool', target='零跑 B10',
+                questions=benchmark_questions(
+                    '零跑 B10', extra_entities=['铂智 3X', '海狮 05 EV']),
+                tools=[tool], planner=None,
+            )
+            await dag.identify_pool()
+            self.assertEqual(dag.state['car_ids'].get('零跑 B10'), 'C-零跑B10')
+            self.assertTrue(dag.state['pool']['locked'])
+            self.assertTrue(all(item['verified'] for item in dag.state['pool']['members']))
+
+
+class CountHitsTextTest(unittest.TestCase):
+    def test_web_text_receipt_counts_numbered_results(self):
+        text = (
+            "1. 深蓝S05 智驾版本\nURL: https://example.com/a\n摘要: ...\n\n"
+            "2. 深蓝S05 改款\nURL: https://example.com/b\n\n"
+            "【可引用回执】\n"
+            "- RCPT-WEB-00AB12-01 | a | https://example.com/a\n"
+            "- RCPT-WEB-00AB12-02 | b | https://example.com/b\n"
+        )
+        self.assertEqual(count_hits(text), 2)
+        self.assertEqual(count_hits('{"items": [1, 2, 3]}'), 3)
+
+
+class BoardPlanTests(unittest.IsolatedAsyncioTestCase):
+    """板块剧本：图冻结、拓扑依赖、池回执、预算/重复跳过记账。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / 'benchmark-dag.json'
+        self.target = '比亚迪宋PLUS EV'
+        self.competitors = ['零跑C10', '小鹏G6']
+
+    def _tools(self):
+        def tool(name, handler, props):
+            async def call(**args):
+                return handler(args)
+            return SimpleNamespace(name=name, description='read', input_schema={
+                'type': 'object', 'properties': props, 'additionalProperties': True},
+                call=call)
+
+        def search(args):
+            model = str(args.get('model') or '')
+            return json.dumps({'items': [{
+                'car_id': 'C-' + model, 'model_name': model,
+                'type_name': model + ' 2026款', 'create_time': '2026-09-01',
+            }]}, ensure_ascii=False)
+
+        def detail(args):
+            return json.dumps({'items': [
+                {'car_id': args.get('car_id'), 'pz_name': name, 'pz_value': '测试值',
+                 'create_time': '2026-09-01'}
+                for name in ('指导价', '长度(mm)', '轴距(mm)', '纯电续航', '电池能量',
+                             '激光雷达', '悬架', '中控屏幕')
+            ]}, ensure_ascii=False)
+
+        def web(args):
+            return json.dumps({'items': [{'title': '网页'}, {'title': '网页2'}]},
+                              ensure_ascii=False)
+
+        def kb(args):
+            return json.dumps({'items': [{'text': '技术拆解'}, {'text': '实测'}]},
+                              ensure_ascii=False)
+
+        def sales(args):
+            return json.dumps({'items': [{'指标': '销量', 'month': '2026-10', 'value': 1000}]},
+                              ensure_ascii=False)
+
+        def rep(args):
+            return json.dumps({'items': [{'text': '口碑评价', 'date': '2026-10-01'}]},
+                              ensure_ascii=False)
+
+        return [
+            tool('miit_search_models', search, {'model': {'type': 'string'},
+                                                'limit': {'type': 'integer'}}),
+            tool('miit_get_model_detail', detail, {'car_id': {'type': 'string'},
+                                                   'keyword': {'type': 'string'}}),
+            tool('any_search', web, {'query': {'type': 'string'},
+                                     'limit': {'type': 'integer'}}),
+            tool('knowledge_search', kb, {'query': {'type': 'string'}}),
+            tool('benchmark_monthly_sales', sales, {'model': {'type': 'string'}}),
+            tool('reputation_search_source_reviews', rep, {'model': {'type': 'string'}}),
+        ]
+
+    def _dag(self, tools, planner):
+        return BenchmarkResearchDAG(
+            path=self.path, run_id='board', target=self.target,
+            questions=benchmark_questions(self.target, extra_entities=self.competitors),
+            tools=tools, planner=planner, board_plan=True,
+        )
+
+    async def test_graph_frozen_before_run_and_pool_has_receipts(self):
+        calls = []
+
+        async def planner(prompt):
+            calls.append(prompt)
+            return _decision(evidence=[], gaps=[])
+
+        result = await self._dag(self._tools(), planner).run()
+        state = json.loads(self.path.read_text(encoding='utf-8'))
+        nodes = state['nodes']
+        by_id = {node['id']: node for node in nodes}
+
+        # 6 个板块都有预声明节点，顺序 config → web → kb 由依赖固定；知识库已接回 WeKnora。
+        for board in ('price', 'size', 'powertrain', 'adas', 'chassis', 'cockpit'):
+            board_nodes = [node for node in nodes if node.get('board') == board]
+            self.assertTrue(board_nodes, board)
+            config = [node for node in board_nodes if node.get('phase') == 'config']
+            web = [node for node in board_nodes if node.get('phase') == 'web']
+            kb = [node for node in board_nodes if node.get('phase') == 'kb']
+            self.assertTrue(config and web, board)
+            self.assertTrue(all(dep in by_id for node in web for dep in node['depends_on']))
+            self.assertTrue(any(dep in {n['id'] for n in config}
+                                for node in web for dep in node['depends_on']))
+            # kb 步受总节点预算限制，不保证每个板块都排到；排到的必须依赖同板块 web。
+            self.assertLessEqual(len(kb), 3, board)
+            self.assertTrue(all(dep in by_id for node in kb for dep in node['depends_on']))
+            self.assertTrue(all(any(dep in {n['id'] for n in web} for dep in node['depends_on'])
+                                for node in kb), board)
+        self.assertTrue(any(node.get('phase') == 'kb' for node in nodes))
+
+        # 竞品池每个成员都有回执，且池已锁定。
+        pool = result['pool']
+        self.assertTrue(pool['locked'])
+        self.assertEqual([m['name'] for m in pool['members']][0], self.target)
+        self.assertTrue(all(m['receipts'] for m in pool['members']))
+
+        # 取证阶段不再让模型选工具：planner 只用于来源核验（最多 2 次）。
+        self.assertLessEqual(len(calls), 2)
+        self.assertTrue(result['coverage_passed'], result['coverage_missing'])
+
+    async def test_budget_and_duplicate_skips_are_recorded(self):
+        async def planner(prompt):
+            return _decision()
+
+        dag = self._dag(self._tools(), planner)  # 不 run，只验证建图记账
+        for car_id in ('C1', 'C2', 'C3', 'C4'):
+            dag.add({'tool': 'miit_get_model_detail',
+                     'args': {'car_id': car_id, 'keyword': '指导价'},
+                     'board': 'price', 'phase': 'config'})
+        reasons = [item['reason'] for item in dag.state['skips']]
+        self.assertIn('budget_board_config', reasons)
+
+        dag.add({'tool': 'miit_get_model_detail',
+                 'args': {'car_id': 'D1', 'keyword': '悬架'},
+                 'board': 'chassis', 'phase': 'config'})
+        dag.add({'tool': 'miit_get_model_detail',
+                 'args': {'car_id': 'D1', 'keyword': '悬架'},
+                 'board': 'chassis', 'phase': 'config'})
+        self.assertIn('duplicate_skip', [item['reason'] for item in dag.state['skips']])
+
+
+class BoardApplicabilityTests(unittest.TestCase):
+    """板块裁剪判定：关键词规则可复核，缺省/无命中回退不影响全量行为。"""
+
+    def test_powertrain_only_question_trims_other_boards(self):
+        question = ('零跑B10 2027款（2026年上市）与比亚迪元PLUS、银河E5 的'
+                    '动力、续航及能耗竞品对标')
+        info = infer_board_applicability(question)
+        app = info['board_applicability']
+        self.assertEqual(app['powertrain'], 'required')
+        for key in ('price', 'size', 'adas', 'chassis', 'cockpit'):
+            self.assertEqual(app[key], 'not_applicable', key)
+        self.assertEqual(info['applicability_warning'], '')
+
+    def test_full_question_marks_all_required(self):
+        question = ('零跑B10 2027款（2026年上市）与比亚迪元PLUS、银河E5 价格与版本阶梯、'
+                    '尺寸与空间、动力续航及能耗、智驾硬件、底盘与制动、智能座舱 全面竞品对标')
+        app = infer_board_applicability(question)['board_applicability']
+        self.assertTrue(all(value == 'required' for value in app.values()), app)
+
+    def test_no_board_keyword_falls_back_to_all_required(self):
+        info = infer_board_applicability('零跑B10 与 比亚迪元PLUS 竞品对标')
+        self.assertTrue(all(value == 'required'
+                            for value in info['board_applicability'].values()))
+        self.assertIn('回退', info['applicability_warning'])
+
+    def test_optional_marker_downgrades_board(self):
+        info = infer_board_applicability('动力续航对标，顺带看看座舱')
+        app = info['board_applicability']
+        self.assertEqual(app['powertrain'], 'required')
+        self.assertEqual(app['cockpit'], 'optional')
+
+    def test_plan_embeds_applicability_and_basis(self):
+        plan = build_powertrain_plan('零跑B10 动力续航对标', '零跑B10', [])
+        self.assertIn('board_applicability', plan)
+        self.assertEqual(plan['board_applicability']['powertrain'], 'required')
+        self.assertEqual(plan['board_applicability']['price'], 'not_applicable')
+        self.assertIn('matched', plan['board_applicability_basis']['powertrain'])
+
+
+class BoardTrimDagTests(unittest.IsolatedAsyncioTestCase):
+    """裁剪落到 DAG：N/A 板块不排节点、台账标 not_applicable、覆盖不把它算缺失。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / 'benchmark-dag.json'
+        self.target = '零跑B10'
+        self.competitors = ['比亚迪元PLUS', '银河E5']
+
+    def _tools(self):
+        # 复用 BoardPlanTests 的合成工具，保证节点构建链路一致。
+        return BoardPlanTests._tools(self)
+
+    async def test_not_applicable_boards_are_skipped_and_logged(self):
+        async def planner(prompt):
+            return _decision()
+
+        applicability = infer_board_applicability(
+            f'{self.target} 与 比亚迪元PLUS、银河E5 的动力、续航及能耗竞品对标'
+        )['board_applicability']
+        dag = BenchmarkResearchDAG(
+            path=self.path, run_id='trim', target=self.target,
+            questions=benchmark_questions(self.target, extra_entities=self.competitors),
+            tools=self._tools(), planner=planner, board_plan=True,
+            board_applicability=applicability,
+            board_applicability_basis=infer_board_applicability(
+                f'{self.target} 动力续航对标')['board_applicability_basis'],
+            require_board_coverage=True,
+        )
+        result = await dag.run()
+        nodes = json.loads(self.path.read_text(encoding='utf-8'))['nodes']
+
+        # 1) 被裁板块一个节点都不排；动力板块仍有节点。
+        for board in ('price', 'size', 'adas', 'chassis', 'cockpit'):
+            self.assertFalse([n for n in nodes if n.get('board') == board], board)
+        self.assertTrue([n for n in nodes if n.get('board') == 'powertrain'])
+
+        # 2) 台账明确标 not_applicable，且不伪装 covered。
+        log = {row['board']: row for row in result['board_log']}
+        for board in ('price', 'size', 'adas', 'chassis', 'cockpit'):
+            self.assertEqual(log[board]['mode'], 'not_applicable', board)
+            self.assertFalse(log[board]['covered'], board)
+            self.assertEqual(log[board]['nodes'], 0, board)
+        self.assertIn(log['powertrain']['mode'], ('batch', 'react'))
+
+        # 3) 覆盖台账把 N/A 记成 not_applicable 且排除出缺失项。
+        coverage = result['board_coverage']
+        self.assertEqual(coverage['价格与权益']['applicability'], 'not_applicable')
+        self.assertFalse(coverage['价格与权益']['covered'])
+        self.assertNotIn('价格与权益', result['coverage_missing'])
+        self.assertNotIn('配置差异', result['coverage_missing'])
+        self.assertIn('价格与权益', result['coverage_not_applicable'])
+        self.assertTrue(result['coverage_passed'], result['coverage_missing'])
+
+
+class MandatoryKbGateTests(unittest.IsolatedAsyncioTestCase):
+    """知识库必查是 DAG 标准环节：适用板块入口必须有且仅有一次，不交给 ReAct。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / 'benchmark-dag.json'
+        self.target = '零跑B10'
+        self.competitors = ['比亚迪元PLUS', '银河E5']
+
+    def _tools(self):
+        tools = [tool for tool in BoardPlanTests._tools(self)
+                 if tool_basename(tool.name) != 'knowledge_search']
+        tools.append(_tool('knowledge_search', json.dumps({
+            'status': 'hit', 'coverage': 'covered', 'count': 7,
+            'strong_count': 7, 'weak_count': 0,
+        }, ensure_ascii=False)))
+        return tools
+
+    def _applicability(self, **overrides):
+        values = {key: 'required' for key in (
+            'price', 'size', 'powertrain', 'adas', 'chassis', 'cockpit')}
+        values.update(overrides)
+        return values
+
+    async def _graph(self, *, boards=None, applicability=None):
+        async def planner(_prompt):
+            return _decision()
+        dag = BenchmarkResearchDAG(
+            path=self.path, run_id='kb-gate', target=self.target,
+            questions=benchmark_questions(self.target, extra_entities=self.competitors),
+            tools=self._tools(), planner=planner, board_plan=True, max_nodes=96,
+            react_boards=boards or set(), board_applicability=applicability,
+        )
+        await dag.identify_pool()
+        dag.build_board_graph()
+        return dag
+
+    async def test_react_board_has_one_kb_gate_before_entry(self):
+        dag = await self._graph(boards={'powertrain'})
+        nodes = dag.state['nodes']
+        gates = [node for node in nodes
+                 if node.get('board') == 'powertrain' and node.get('phase') == 'kb_gate']
+        self.assertEqual(len(gates), 1, '动力 ReAct 板块必须有且仅有一次板块入口 kb 必查')
+        gate = gates[0]
+        self.assertEqual(tool_basename(gate['tool']), 'knowledge_search')
+        self.assertIn('知识库必查', gate['question'])
+        self.assertIn(self.target, gate['args']['query'])
+        # ReAct 节点只能依赖 gate 进入，不能绕过知识库先跑。
+        spec = next(item for item in _BOARD_PLAYBOOK if item['key'] == 'powertrain')
+        node = dag.add_react_node(spec, {
+            'id': 'PQ1', 'question': '快充功率与 30-80% 充电时间',
+            'metrics': ['快充'], 'object': self.target,
+        })
+        self.assertIsNotNone(node)
+        self.assertIn(gate['id'], node['depends_on'])
+        # ReAct 板块不再预排 config/web，入口就是 gate。
+        self.assertFalse([n for n in nodes if n.get('board') == 'powertrain'
+                          and n.get('phase') in ('config', 'web')])
+
+    async def test_optional_board_still_gets_one_kb_gate(self):
+        dag = await self._graph(applicability=self._applicability(cockpit='optional'))
+        nodes = dag.state['nodes']
+        gates = [node for node in nodes
+                 if node.get('board') == 'cockpit' and node.get('phase') == 'kb_gate']
+        self.assertEqual(len(gates), 1)
+        self.assertTrue([node for node in nodes
+                         if node.get('board') == 'cockpit' and node.get('phase') == 'config'])
+        self.assertFalse([node for node in nodes if node.get('board') == 'cockpit'
+                          and node.get('phase') in ('web', 'kb')])
+
+    async def test_not_applicable_board_has_no_kb_gate(self):
+        dag = await self._graph(applicability=self._applicability(chassis='not_applicable'))
+        nodes = dag.state['nodes']
+        self.assertFalse([node for node in nodes if node.get('board') == 'chassis'])
+        # 跳过只能发生在 board_applicability=not_applicable，不能新增“预计查不到”分支。
+        self.assertEqual(dag.board_applicability['chassis'], 'not_applicable')
+        self.assertFalse([gap for gap in dag.state['gaps'] if '底盘与制动' in gap])
+
+
+class KnowledgeLedgerTests(unittest.IsolatedAsyncioTestCase):
+    """知识库台账：strong / weak_only / empty / error 四类可区分，处理结果固定。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / 'benchmark-dag.json'
+
+    def _dag(self, with_web=True):
+        async def planner(_prompt):
+            return _decision()
+        tools = [_tool('knowledge_search', '{"items": []}')]
+        if with_web:
+            tools.append(_tool('any_search', '{"items": []}'))
+        return BenchmarkResearchDAG(
+            path=self.path, run_id='kb-ledger', target='零跑B10',
+            questions=benchmark_questions('零跑B10'), tools=tools,
+            planner=planner, board_plan=True,
+        )
+
+    def _result(self, dag, payload, *, status='completed', text=None):
+        node = {'tool': 'knowledge_search', 'args': {'query': '零跑B10 快充'},
+                'status': status, 'elapsed_ms': 123, 'receipt': ''}
+        raw = json.dumps(payload, ensure_ascii=False) if text is None else text
+        return dag._knowledge_result(node, raw)
+
+    def test_four_verdicts_are_distinguishable(self):
+        dag = self._dag()
+        strong = self._result(dag, {'status': 'hit', 'coverage': 'covered',
+                                    'count': 7, 'strong_count': 7, 'weak_count': 0,
+                                    'receipt_ids': ['RCPT-KB-0004']})
+        weak = self._result(dag, {'status': 'empty', 'coverage': 'weak_only',
+                                  'count': 6, 'strong_count': 0, 'weak_count': 6})
+        empty = self._result(dag, {'status': 'empty', 'coverage': 'none',
+                                   'count': 0, 'strong_count': 0, 'weak_count': 0})
+        error = self._result(dag, {'status': 'error', 'coverage': 'none',
+                                   'count': 0, 'strong_count': 0, 'weak_count': 0})
+        self.assertEqual((strong['verdict'], strong['handling']), ('strong', '进有效证据候选'))
+        self.assertEqual(strong['receipt_ids'], ['RCPT-KB-0004'])
+        self.assertEqual((weak['verdict'], weak['handling']), ('weak_only', '进四级评定候选（按内容评定）'))
+        self.assertEqual((empty['verdict'], empty['handling']), ('empty', '转联网'))
+        # error/timeout 不能因 count=0 被合并成 empty。
+        self.assertEqual((error['verdict'], error['handling']), ('error', '转联网'))
+        timeout = self._result(dag, {'status': 'timeout', 'coverage': 'none', 'count': 0})
+        self.assertEqual(timeout['verdict'], 'error')
+        failed = self._result(dag, {}, status='failed', text='connection reset')
+        self.assertEqual(failed['verdict'], 'error')
+        for row in (strong, weak, empty, error):
+            for key in ('query', 'conditions', 'count', 'strong_count',
+                        'weak_count', 'verdict', 'elapsed_ms', 'handling', 'receipt',
+                        'receipt_ids'):
+                self.assertIn(key, row)
+
+    def test_error_without_web_falls_back_to_gap(self):
+        dag = self._dag(with_web=False)
+        error = self._result(dag, {'status': 'error', 'coverage': 'none', 'count': 0})
+        empty = self._result(dag, {'status': 'empty', 'coverage': 'none', 'count': 0})
+        self.assertEqual(error['handling'], '记缺口')
+        self.assertEqual(empty['handling'], '记缺口')
+
+    async def test_seed_observation_maps_verdict_and_carries_receipt(self):
+        dag = self._dag()
+        receipt = Path(self.tmp.name) / 'gate.txt'
+        receipt.write_text(json.dumps({'status': 'empty', 'coverage': 'weak_only',
+                                       'count': 6}, ensure_ascii=False), encoding='utf-8')
+        dag.state['nodes'] = [{
+            'id': 'R001', 'tool': 'knowledge_search', 'args': {'query': '零跑B10 快充'},
+            'status': 'completed', 'elapsed_ms': 2696, 'receipt': str(receipt),
+            'kb_result': {'verdict': 'weak_only', 'count': 6},
+        }]
+        seeds = dag._kb_seed_observations({'id': 'R002', 'depends_on': ['R001']})
+        self.assertEqual(len(seeds), 1)
+        self.assertEqual(seeds[0]['status'], 'hits_weak')
+        self.assertEqual(seeds[0]['count'], 6)
+        self.assertIn('weak_only', seeds[0]['text'])
+        self.assertEqual(seeds[0]['receipt'], str(receipt))
+        mapping = {'strong': 'hit', 'weak_only': 'hits_weak', 'empty': 'empty', 'error': 'error'}
+        for verdict, status in mapping.items():
+            dag.state['nodes'][0]['kb_result'] = {'verdict': verdict, 'count': 1}
+            seed = dag._kb_seed_observations({'id': 'R002', 'depends_on': ['R001']})[0]
+            self.assertEqual(seed['status'], status, verdict)
+
+
+class WebSwitchTests(unittest.IsolatedAsyncioTestCase):
+    """本地空 → 联网强制切换、同源轮转、空参数拦截。"""
+
+    def _schemas(self):
+        def schema(required=None, **props):
+            return {'description': '', 'input_schema': {
+                'type': 'object', 'properties': props, 'required': required or []}}
+        return {
+            'miit_search_models': schema(model={'type': 'string'}, limit={'type': 'integer'}),
+            'miit_get_model_detail': schema(car_id={'type': 'string'}, keyword={'type': 'string'}),
+            'knowledge_search': schema(query={'type': 'string'}, limit={'type': 'integer'}),
+            'any_search': schema(query={'type': 'string'}, content_types={'type': 'string'}),
+            'tavily_search': schema(query={'type': 'string'}),
+            'agent_reach_search': schema(query={'type': 'string'}),
+            'web_fetch': schema(url={'type': 'string'}),
+        }
+
+    def _runtime(self, responses, decisions, *, max_calls=5):
+        from utils.benchmark_board_react import BoardReActRuntime
+
+        calls = []
+
+        async def call_tool(tool, args):
+            calls.append((tool, dict(args)))
+            return responses.get(tool, {'status': 'empty', 'count': 0, 'text': '',
+                                        'receipt': f'{tool}.txt'})
+
+        async def decide(payload):
+            if not decisions:
+                return {'action': 'finish', 'reason': 'done'}
+            return decisions.pop(0)
+
+        runtime = BoardReActRuntime(
+            board='powertrain', research_object='零跑B10',
+            questions=[{'question': '零跑B10 2027款 快充功率', 'metrics': ['快充']}],
+            call_tool=call_tool, decide=decide,
+            allowed_tools=list(self._schemas()),
+            tool_schemas=self._schemas(),
+            max_calls=max_calls, max_seconds=30, max_empty_streak=2,
+            year='2027', powertrain='纯电', trims=[],
+        )
+        return runtime, calls
+
+    async def test_local_empty_forces_web_before_finish(self):
+        runtime, calls = self._runtime(
+            {'any_search': {'status': 'completed', 'count': 8, 'text': '1. 官方参数', 'receipt': 'w.txt'}},
+            [
+                {'action': 'call_tool', 'tool': 'miit_search_models', 'args': {'model': '零跑B10'}},
+                {'action': 'call_tool', 'tool': 'knowledge_search', 'args': {'query': '零跑B10 快充'}},
+                {'action': 'finish', 'reason': '本地没有'},
+            ],
+        )
+        result = await runtime.run()
+        tools = [tool for tool, _ in calls]
+        self.assertIn('any_search', tools)
+        self.assertTrue(runtime.switches)
+        self.assertEqual(runtime.switches[0]['to_tool'], 'any_search')
+        self.assertIn('联网', runtime.switches[0]['reason'])
+
+    async def test_any_search_error_rotates_to_tavily_then_agent_reach(self):
+        runtime, calls = self._runtime(
+            {
+                'any_search': {'status': 'error', 'count': 0, 'text': '', 'receipt': 'a.txt'},
+                'tavily_search': {'status': 'error', 'count': 0, 'text': '', 'receipt': 't.txt'},
+                'agent_reach_search': {'status': 'completed', 'count': 3, 'text': '1. 结果',
+                                       'receipt': 'r.txt'},
+            },
+            [
+                {'action': 'call_tool', 'tool': 'miit_search_models', 'args': {'model': '零跑B10'}},
+                {'action': 'call_tool', 'tool': 'any_search', 'args': {'query': '零跑B10 快充'}},
+            ],
+            max_calls=6,
+        )
+        await runtime.run()
+        tools = [tool for tool, _ in calls]
+        self.assertIn('tavily_search', tools)
+        self.assertIn('agent_reach_search', tools)
+        rotated = [item['to_tool'] for item in runtime.switches]
+        self.assertEqual(rotated[:2], ['any_search', 'tavily_search'])
+
+    async def test_invalid_args_blocked_without_budget_or_failure(self):
+        runtime, calls = self._runtime(
+            {'miit_search_models': {'status': 'completed', 'count': 2, 'text': 'ok', 'receipt': 'm.txt'}},
+            [
+                {'action': 'call_tool', 'tool': 'knowledge_search', 'args': {}},
+                {'action': 'call_tool', 'tool': 'miit_search_models', 'args': {'model': '零跑B10'}},
+            ],
+        )
+        result = await runtime.run()
+        self.assertEqual([tool for tool, _ in calls], ['miit_search_models'])
+        self.assertEqual(len(result['invalid_args']), 1)
+        self.assertEqual(result['calls'], 1)
+
+    async def test_web_tried_and_empty_records_tried_sources(self):
+        runtime, _calls = self._runtime(
+            {},
+            [
+                {'action': 'call_tool', 'tool': 'miit_search_models', 'args': {'model': '零跑B10'}},
+                {'action': 'finish', 'reason': '无结果'},
+            ],
+        )
+        result = await runtime.run()
+        pending = ' '.join(str(row.get('reason') or '') for row in result['pack']['pending'])
+        self.assertIn('联网仍无结果', pending)
+        self.assertIn('any_search', pending)
+
+    async def test_tool_schemas_expose_types(self):
+        runtime, _calls = self._runtime({}, [{'action': 'finish', 'reason': 'x'}])
+        captured = {}
+
+        async def decide(payload):
+            captured.update(payload)
+            return {'action': 'finish', 'reason': 'x'}
+
+        runtime.decide = decide
+        await runtime.run()
+        prop = captured['tool_schemas']['any_search']['properties']['content_types']
+        self.assertEqual(prop['type'], 'string')
+        self.assertTrue(captured['must_switch_source'] is False)
+
+
+class CoerceArgsTests(unittest.TestCase):
+    def test_content_types_list_coerced_to_string(self):
+        from utils.benchmark_research_dag import coerce_args
+        args = coerce_args({'content_types': ['web', 'news'], 'limit': '5'},
+                           {'content_types': {'type': 'string'}, 'limit': {'type': 'integer'}})
+        self.assertEqual(args['content_types'], 'web,news')
+        self.assertEqual(args['limit'], 5)
+
+    def test_node_tool_catalog_has_web_legs(self):
+        from utils.benchmark_board_plan import _TOOL_CATALOG, build_powertrain_plan
+        for name in ('tavily_search', 'agent_reach_search', 'web_fetch',
+                     'playwright_scraper', 'firecrawl_scraper'):
+            self.assertIn(name, _TOOL_CATALOG)
+        plan = build_powertrain_plan('零跑B10 2027款 与 元PLUS 动力续航对标', '零跑B10', ['比亚迪元PLUS'])
+        self.assertGreaterEqual(plan['execution_limits']['max_calls_per_node'], 5)
+
+
+class WebEvidenceTests(unittest.IsolatedAsyncioTestCase):
+    SUMMARY = (
+        "1. 零跑B10 2027款快充解析\n"
+        "URL: https://example.com/b10\n"
+        "摘要: 零跑B10 2027款峰值充电功率210kW，30%-80%最快16分钟。\n"
+    )
+
+    async def test_search_summary_extracted_as_web_evidence(self):
+        from utils.benchmark_board_react import BoardReActRuntime
+
+        async def call_tool(_tool, _args):
+            return {'status': 'completed', 'count': 1, 'text': self.SUMMARY,
+                    'receipt': 'w1.txt'}
+
+        decisions = [
+            {'action': 'call_tool', 'tool': 'any_search', 'args': {'query': '零跑B10 快充'}},
+            {'action': 'finish', 'reason': 'ok'},
+        ]
+
+        async def decide(_payload):
+            return decisions.pop(0) if decisions else {'action': 'finish', 'reason': 'x'}
+
+        runtime = BoardReActRuntime(
+            board='powertrain', research_object='零跑B10',
+            questions=[{'question': '零跑B10 2027款 快充功率', 'metrics': ['快充']}],
+            call_tool=call_tool, decide=decide, allowed_tools=['any_search'],
+            tool_schemas={'any_search': {'input_schema': {
+                'type': 'object', 'properties': {'query': {'type': 'string'}}}}},
+            max_calls=3, max_seconds=30, max_empty_streak=2,
+            year='2027', powertrain='纯电', trims=[],
+        )
+        result = await runtime.run()
+        web = [item for item in result['pack']['facts'] if item.get('source_kind') == 'web']
+        self.assertTrue(web, '联网摘要应被抽成事实')
+        values = {item['value'] for item in web}
+        self.assertIn('210kW', values)
+        self.assertTrue(all(item.get('url') for item in web))
+        self.assertTrue(result['web_facts'])
+
+    def test_add_fact_web_without_date_kept_as_aux(self):
+        from utils.benchmark_evidence_pack import EvidencePack
+        pack = EvidencePack(board='powertrain', research_object='零跑B10', questions=[])
+        ok, why = pack.add_fact({
+            'claim': '零跑B10 2027款 快充功率 210kW',
+            'quote': '零跑B10 2027款峰值充电功率210kW',
+            'source': 'https://example.com/b10', 'url': 'https://example.com/b10',
+            'source_type': 'search_summary', 'source_kind': 'web',
+            'metric': '快充', 'value': '210kW',
+        }, year='', powertrain='', trims=[], scope_text='零跑B10 2027款 峰值充电功率210kW')
+        self.assertTrue(ok, why)
+        self.assertEqual(pack.facts[0]['relevance'], '辅助证据')
+        self.assertEqual(pack.facts[0]['source_kind'], 'web')
+        self.assertEqual(pack.facts[0]['published_at'], '')
+
+
+class SearxngToolTests(unittest.TestCase):
+    def test_searxng_items_filter_and_limit(self):
+        payload = {'results': [
+            {'title': 'A', 'url': 'https://a.com/1', 'content': 's1', 'publishedDate': '2026-08-13'},
+            {'title': 'B', 'url': 'javascript:void(0)', 'content': 'x'},
+            {'title': 'C', 'url': 'https://c.com/2', 'content': 's2'},
+        ]}
+        items = searxng_items(payload, limit=5)
+        self.assertEqual([item['url'] for item in items], ['https://a.com/1', 'https://c.com/2'])
+        self.assertEqual(items[0]['published_at'], '2026-08-13')
+
+    def test_format_uses_rcpt_ret_and_counts(self):
+        items = [
+            {'title': 'A', 'url': 'https://a.com/1', 'snippet': '摘要一', 'published_at': ''},
+            {'title': 'B', 'url': 'https://b.com/2', 'snippet': '摘要二', 'published_at': ''},
+        ]
+        text = format_searxng_text(items, '零跑B10 快充')
+        self.assertIn('1. A\nURL: https://a.com/1\n摘要: 摘要一', text)
+        self.assertIn('RCPT-RET-', text)
+        self.assertEqual(ret_receipt_ids(items, 'q')[0][:9], 'RCPT-RET-')
+        self.assertEqual(count_hits(text), 2)
+
+    def test_count_hits_reader(self):
+        self.assertEqual(count_hits('URL: https://x.com\n\n' + '正文内容' * 80,
+                                    tool='web_reader'), 1)
+        self.assertEqual(count_hits('短', tool='web_reader'), 0)
+
+    def test_relevance_gate_blocks_upstream_junk(self):
+        # 上游引擎降级时，查元PLUS 会返回纽约旅游/棒棒糖这类无关页面。
+        junk = [{'title': 'Plan Your Trip to New York City', 'snippet': 'tourism'}]
+        self.assertFalse(has_relevant_hit(junk, '比亚迪元PLUS 快充功率 800V'))
+        good = [{'title': '零跑B10 2027款快充', 'snippet': '30%-80% 16分钟'}]
+        self.assertTrue(has_relevant_hit(good, '零跑B10 2027款 快充功率 800V'))
+        self.assertTrue(has_relevant_hit(junk, '快充 功率'))
+
+    def test_search_chain_prefers_searxng(self):
+        from utils.benchmark_board_react import WEB_SEARCH_CHAIN
+        self.assertEqual(WEB_SEARCH_CHAIN[0], 'searxng_search')
+        self.assertIn('any_search', WEB_SEARCH_CHAIN)
+
+    def test_plan_tool_catalog_includes_new_web_tools(self):
+        plan = build_powertrain_plan('零跑B10 动力续航竞品对标', '零跑B10', ['元PLUS'])
+        self.assertIn('searxng_search', plan['available_tools'])
+        self.assertIn('web_reader', plan['available_tools'])
+
+
+class CoverageSlotTests(unittest.TestCase):
+    """覆盖判据：维度槽 + 相关性门 + 空值/词边界。"""
+
+    def fact(self, metric, value, claim, relevance='有效证据'):
+        return {'metric': metric, 'value': value, 'claim': claim,
+                'relevance': relevance, 'source': 'miit', 'quote': claim}
+
+    def test_functional_fact_does_not_cover_numeric_question(self):
+        fact = self.fact('快充功能', '支持', '零跑B10 2027款 610版支持快充功能')
+        self.assertFalse(fact_covers_metrics(fact, ['快充', '充电']))
+        result = question_coverage([fact], ['快充', '充电'])
+        self.assertEqual(result['status'], 'uncovered')
+        self.assertTrue(result['functional_facts'])
+
+    def test_interface_and_empty_value_are_not_coverage(self):
+        interface = self.fact('快充接口位置', '车右后侧', '元PLUS 支持快充，快充接口位于车右后侧')
+        empty = self.fact('电池快充时间', '-', '银河E5 电池快充时间参数未记录（-）')
+        self.assertFalse(fact_covers_metrics(interface, ['快充', '充电']))
+        self.assertFalse(fact_covers_metrics(empty, ['快充', '充电']))
+        self.assertTrue(fact_is_invalid(empty))
+
+    def test_auxiliary_only_is_partial_not_covered(self):
+        facts = [
+            self.fact('快充功率', '210kW', '峰值充电功率可达210kW', '辅助证据'),
+            self.fact('最终EV', '800V', '30%-80%快充仅16分钟，全域800V', '辅助证据'),
+        ]
+        result = question_coverage(facts, ['快充', '充电'])
+        self.assertEqual(result['status'], 'partial')
+        self.assertFalse(result['covered'])
+        self.assertIn('快充功率(kW)', '、'.join(result['missing']))
+
+    def test_all_slots_effective_is_covered(self):
+        facts = [
+            self.fact('快充功率', '210kW', '快充功率 210kW'),
+            self.fact('快充电量范围', '30%-80%', '30%-80% 充电仅需 16 分钟'),
+            self.fact('高压平台', '800V', '全域 800V 高压平台'),
+        ]
+        self.assertEqual(question_coverage(facts, ['快充'] )['status'], 'covered')
+
+    def test_kw_does_not_match_kwh(self):
+        battery = self.fact('电池能量', '60.8kWh', '电池能量 60.8kWh')
+        self.assertFalse(fact_covers_metrics(battery, ['电机', '功率']))
+        motor = self.fact('后电动机最大功率', '185kW', '后电动机最大功率 185kW')
+        self.assertTrue(fact_covers_metrics(motor, ['电机', '功率']))
+
+    def test_battery_time_does_not_cover_battery_energy(self):
+        charge_time = self.fact('电池快充时间', '21分钟', '电池快充时间 21 分钟')
+        self.assertFalse(fact_covers_metrics(charge_time, ['续航', '电池']))
+        energy = self.fact('电池能量', '60.8kWh', 'CLTC续航 540km，电池能量 60.8kWh')
+        self.assertTrue(fact_covers_metrics(energy, ['续航', '电池']))
+
+    def test_slot_gap_record_classifies_empty_slots(self):
+        facts = [self.fact('快充', '800V', '零跑B10 快充 800V', '辅助证据')]
+        result = question_coverage(facts, ['快充', '充电'])
+        gap = slot_gap_record(result, 'B10 快充', '零跑B10')
+        self.assertEqual(gap['status'], 'partial')
+        self.assertEqual({item['slot'] for item in gap['filled']}, {'charge_800v'})
+        empty = {item['slot']: item for item in gap['empty']}
+        self.assertEqual(empty['charge_power']['source'], 'structured')
+        self.assertEqual(empty['charge_time_30_80']['source'], 'reader')
+        self.assertIn('miit_get_model_detail', empty['charge_power']['tools'][0])
+        self.assertIn('searxng_search', empty['charge_power']['fallback_tools'])
+
+    def test_slot_gap_record_includes_uncovered(self):
+        gap = slot_gap_record(question_coverage([], ['快充']), 'q', 'o')
+        self.assertEqual(gap['status'], 'uncovered')
+        self.assertEqual(len(gap['empty']), 3)
+        self.assertTrue(all(item['need'] for item in gap['empty']))
 
 
 if __name__ == '__main__':

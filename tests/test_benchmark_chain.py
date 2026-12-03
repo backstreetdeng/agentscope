@@ -1,0 +1,184 @@
+"""检索链路台账单测：0 命中留痕、跳步/漏记判定、编号与渲染。"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from utils.benchmark_chain import (
+    build_retrieval_chain,
+    link_dag_records,
+    render_chain_records,
+)
+
+
+def _event(name, status, detail, time="2026-12-01 09:00:00"):
+    return {
+        "name": name, "status": status, "detail": detail,
+        "time": time, "trace_id": "t1", "duration_ms": 10,
+    }
+
+
+def _dag(nodes=None, **extra):
+    payload = {"research": {}, "coverage_missing": [], "coverage_soft_gaps": [],
+               "evidence_gaps": []}
+    if nodes is not None:
+        payload["nodes"] = nodes
+    payload.update(extra)
+    return payload
+
+
+class RetrievalChainTest(unittest.TestCase):
+    def test_no_knowledge_is_not_a_failure_after_retirement(self):
+        # 2026-12-01：knowledge schema 停用，知识库不再作为必查环节。
+        chain = build_retrieval_chain(
+            [_event("any_search", "success", "query=零跑B10 价格; count=3")],
+            _dag(nodes=[]),
+        )
+        self.assertTrue(chain["passed"], chain["failures"])
+        self.assertFalse(any("完全没有调用知识库" in item for item in chain["failures"]))
+
+    def test_knowledge_empty_without_web_is_failure(self):
+        chain = build_retrieval_chain(
+            [_event("knowledge_search", "knowledge_empty",
+                    "query=零跑B10 价格; db_status=ok; total=117; gap=knowledge_base")],
+            _dag(nodes=[]),
+        )
+        self.assertFalse(chain["passed"])
+        self.assertTrue(any("未执行联网后手" in item for item in chain["failures"]))
+        self.assertEqual(chain["records"][0]["result_count"], 0)
+        self.assertEqual(chain["records"][0]["status"], "empty")
+
+    def test_empty_then_web_hit_passes_and_keeps_zero_hit_row(self):
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "knowledge_empty",
+                       "query=零跑B10 价格; db_status=ok; total=117"),
+                _event("any_search", "success", "query=零跑B10 指导价; count=4",
+                       "2026-12-01 09:00:05"),
+            ],
+            _dag(nodes=[]),
+        )
+        self.assertTrue(chain["passed"], chain["failures"])
+        self.assertEqual(len(chain["records"]), 2)
+        ids = [row["id"] for row in chain["records"]]
+        self.assertEqual(ids, ["RCPT-RET-0001", "RCPT-RET-0002"])
+        self.assertEqual(chain["summary"]["empty"], 1)
+        self.assertEqual(chain["summary"]["empty_ids"], ["RCPT-RET-0001"])
+        self.assertEqual(chain["empty_records"][0]["query"], "零跑B10 价格")
+
+    def test_empty_then_web_empty_without_gap_is_failure(self):
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "knowledge_empty",
+                       "query=零跑B10 价格; db_status=ok; total=117"),
+                _event("tavily_search", "success", "query=零跑B10 价格; count=0"),
+            ],
+            _dag(nodes=[]),
+        )
+        self.assertFalse(chain["passed"])
+        self.assertTrue(any("未登记数据缺口" in item for item in chain["failures"]))
+
+    def test_dag_node_completed_without_record_is_failure(self):
+        dag = _dag(nodes=[{"id": "R001", "tool": "miit_model_search",
+                           "domain": "miit", "args": {"keyword": "零跑B10"},
+                           "status": "completed", "hits": 2, "receipt": ""}])
+        chain = build_retrieval_chain([], dag)
+        self.assertFalse(chain["passed"])
+        self.assertTrue(any("缺回执" in item for item in chain["failures"]))
+
+    def test_dag_node_without_any_event_still_gets_numbered_record(self):
+        dag = _dag(nodes=[{"id": "R002", "tool": "web_fetch", "domain": "internet",
+                           "args": {"url": "https://example.com/a"},
+                           "status": "failed", "error": "timeout", "hits": None,
+                           "receipt": ""}])
+        chain = build_retrieval_chain(
+            [_event("knowledge_search", "success", "count=2; total=117; store=pg"),
+             _event("any_search", "success", "query=零跑B10 价格; count=3")],
+            dag,
+        )
+        dag_records = [row for row in chain["records"] if row["origin"] == "dag_node"]
+        self.assertEqual(len(dag_records), 1)
+        self.assertTrue(dag_records[0]["id"].startswith("RCPT-RET-"))
+        self.assertEqual(dag_records[0]["query"], "https://example.com/a")
+        self.assertEqual(dag_records[0]["status"], "error")
+        self.assertEqual(dag_records[0]["result_count"], 0)
+
+    def test_event_without_count_is_failure(self):
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "success", "query=零跑B10; count=2; total=117"),
+                _event("miit_model_search", "success", "model=零跑B10"),
+            ],
+            _dag(nodes=[]),
+        )
+        self.assertFalse(chain["passed"])
+        self.assertTrue(any("未落返回条数" in item for item in chain["failures"]))
+
+    def test_dag_node_event_is_not_double_counted(self):
+        dag = _dag(nodes=[{"id": "R001", "tool": "miit_model_search", "domain": "miit",
+                           "args": {"keyword": "零跑B10"}, "status": "completed",
+                           "hits": 2, "receipt": ""}])
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "success", "query=零跑B10; count=1; total=117"),
+                _event("miit_model_search", "success",
+                       "research_node=R001; domain=miit; status=completed"),
+            ],
+            dag,
+        )
+        miit = [row for row in chain["records"] if row["tool"] == "miit_model_search"]
+        self.assertEqual(len(miit), 1)
+        self.assertEqual(miit[0]["origin"], "dag_node")
+
+    def test_budget_skip_is_a_record_not_silence(self):
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "success", "query=零跑B10; count=2; total=117"),
+                _event("any_search", "skipped_budget_board_web",
+                       "query=零跑B10 权益; board=price; reason=budget_board_web; 5/5",
+                       "2026-12-01 09:00:02"),
+            ],
+            _dag(nodes=[]),
+        )
+        skipped = [row for row in chain["records"] if row["status"] == "skipped"]
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual(skipped[0]["result_count"], 0)
+        self.assertEqual(skipped[0]["board"], "price")
+        self.assertIn(skipped[0]["id"], chain["summary"]["skipped_ids"])
+        self.assertIn("跳过 1 次", render_chain_records(chain))
+
+    def test_render_lists_every_zero_hit_individually(self):
+        chain = build_retrieval_chain(
+            [
+                _event("knowledge_search", "knowledge_empty",
+                       "query=零跑B10 价格; db_status=ok; total=117", "2026-12-01 09:00:01"),
+                _event("tavily_search", "success",
+                       "query=零跑B10 权益; count=0", "2026-12-01 09:00:02"),
+                _event("any_search", "success",
+                       "query=零跑B10 价格; count=2", "2026-12-01 09:00:03"),
+            ],
+            _dag(nodes=[]),
+        )
+        text = render_chain_records(chain)
+        self.assertIn("RCPT-RET-0001", text)
+        self.assertIn("RCPT-RET-0002", text)
+        self.assertIn("0 命中明细", text)
+        self.assertIn("零跑B10 权益", text)
+        self.assertIn("| RCPT-RET-0002 |", text)
+
+    def test_link_dag_records_backfills_state_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "benchmark-dag.json"
+            state_path.write_text(json.dumps({
+                "nodes": [{"id": "R001", "tool": "miit_model_search", "domain": "miit",
+                           "args": {"keyword": "零跑B10"}, "status": "completed", "hits": 2}],
+            }, ensure_ascii=False), encoding="utf-8")
+            dag = {"research": {"path": str(state_path)}}
+            chain = build_retrieval_chain([], dag)
+            link_dag_records(dag, chain)
+            saved = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["nodes"][0]["record_id"], chain["records"][0]["id"])
+
+
+if __name__ == "__main__":
+    unittest.main()
