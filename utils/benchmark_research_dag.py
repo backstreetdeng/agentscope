@@ -516,6 +516,7 @@ class BenchmarkResearchDAG:
                  board_plan=False, react_boards: set[str] | None = None,
                  react_question_text: str = '', react_decider_factory: Callable | None = None,
                  board_reflector_factory: Callable | None = None,
+                 hit_ledger: Any | None = None,
                  react_plan: dict | None = None, board_applicability: dict | None = None,
                  board_applicability_basis: dict | None = None,
                  applicability_warning: str = '', tiered_scan: bool = False):
@@ -542,6 +543,8 @@ class BenchmarkResearchDAG:
         # 板块级复盘器：验收后一次模型诊断（成因分类 + 有界补证计划）。
         # 只反思检索过程，不改写覆盖判定；补证走同一验收器重验。
         self.board_reflector_factory = board_reflector_factory
+        # 跨 run 命中台账：run 结束落账、建图时读账，只调检索顺序不改判据。
+        self.hit_ledger = hit_ledger
         self.react_plan = dict(react_plan or {})
         # 生产链路开启：6 板块未取到 P0/官方证据时不得把本轮标 completed。
         # 单测/离线诊断可关闭，避免用合成工具误判。
@@ -1680,6 +1683,12 @@ class BenchmarkResearchDAG:
                 for row in rows
             ],
             'attempted': attempted[:80],
+            # 跨 run 命中台账：让诊断区分「这次词不对」和「该源历来打空」。
+            'ledger': {
+                str(row.get('object') or self.target):
+                    self._ledger_seed_rows(spec['key'], str(row.get('object') or self.target))[:6]
+                for row in rows
+            },
         }
 
     def _apply_reflection(self, spec: dict, plan: dict, node_ids: list[str],
@@ -2109,9 +2118,41 @@ class BenchmarkResearchDAG:
                         f'{tier}_unavailable', {}, 'failed',
                         error=reason, rid=f"T-{spec['key']}-{len(attempts):02d}")
 
+    def _ledger_seed_rows(self, board: str, object_name: str) -> list[dict]:
+        """查台账（每对象每次 run 只查一次，结果缓存进 state 便于回放）。"""
+        if self.hit_ledger is None:
+            return []
+        seeds = (((self.state.get('ledger_seeds') or {}).get(board) or {})
+                 .get(object_name))
+        if seeds is None:
+            try:
+                seeds = self.hit_ledger.lookup(board, object_name)
+            except Exception:  # noqa: BLE001 - 台账读不到只影响排序，不阻断取证
+                seeds = []
+            self.state.setdefault('ledger_seeds', {}).setdefault(board, {})[object_name] = seeds
+        return seeds or []
+
+    def _ledger_reordered(self, board: str, object_name: str, tool: str,
+                          queries: list[str]) -> list[str]:
+        """台账验证过有命中的查询排到队首（不在本轮词表则插入队首，只插最优一条）。"""
+        rows = [row for row in self._ledger_seed_rows(board, object_name)
+                if str(row.get('tool') or '') == tool
+                and float(row.get('rate') or 0) > 0]
+        if not rows:
+            return queries
+        from utils.benchmark_ledger import denormalize_query, reorder_by_ledger
+        ordered = reorder_by_ledger(list(queries), rows)
+        first = denormalize_query(str(rows[0].get('query_norm') or ''), object_name)
+        if first and first not in ordered:
+            ordered = [first] + ordered
+        return ordered
+
     async def _tier_scan_object(self, spec: dict, object_name: str, slots: list[tuple],
                                 car_id: str, year: str) -> dict:
         queries = self._tier_queries(object_name, year, slots)
+        # 跨 run 学习：台账里命中过的查询词提到队首（只调顺序，不增删判据）。
+        queries = self._ledger_reordered(
+            spec['key'], object_name, 'knowledge_search', queries)
         attempts: list[dict] = []
         observations: list[dict] = []
         # 第一层：知识库，3 轮多组关键词。
@@ -2141,7 +2182,10 @@ class BenchmarkResearchDAG:
                     if learned:
                         car_id = learned
                         break
-        for index, keyword in enumerate(self._tier_db_keywords(slots), 1):
+        for index, keyword in enumerate(
+                self._ledger_reordered(spec['key'], object_name,
+                                       'miit_get_model_detail',
+                                       self._tier_db_keywords(slots)), 1):
             if self.deadline_expired():
                 self._tier_note(spec, object_name, 'db', index, '研究总时限已到', attempts)
                 break

@@ -331,6 +331,8 @@ async def run_benchmark_evidence(
     limits['decision_retries'] = timeouts['react_decision_retries']
     if react_plan:
         react_plan['execution_limits'] = limits
+    from utils.benchmark_ledger import HitLedger, entries_from_tier_scan
+    ledger = HitLedger(backend='postgres', run_id=run_id)
     dag = BenchmarkResearchDAG(
         path=path, run_id=run_id, target=target, questions=questions,
         tools=tools, planner=make_planner(config), progress=progress, event_sink=event_sink,
@@ -342,6 +344,7 @@ async def run_benchmark_evidence(
         react_boards=react_boards, react_question_text=question,
         react_decider_factory=(lambda: make_react_decider(config)) if react_boards else None,
         board_reflector_factory=(lambda: make_board_reflector(config)) if react_boards else None,
+        hit_ledger=ledger,
         react_plan=react_plan,
         board_applicability=applicability,
         board_applicability_basis=applicability_info['board_applicability_basis'],
@@ -363,6 +366,21 @@ async def run_benchmark_evidence(
             "题面解析剔除疑似非车型短语（防误切清洗，未参与取证）：" + "、".join(scope_notes)
         ] + list(result.get("evidence_gaps") or [])
     result["context"] = evidence_context(result)
+    # 跨 run 学习：本次 run 的「实体×工具×查询」命中情况落台账；失败不拦取证。
+    try:
+        entries = entries_from_tier_scan(dag.state)
+        if entries and ledger.backend == "postgres":
+            ledger.ensure_schema()
+        if entries:
+            result["ledger_recorded"] = ledger.record(entries, run_id=run_id)
+        else:
+            result["ledger_recorded"] = 0
+    except Exception as exc:  # noqa: BLE001 - 台账只增益不阻断
+        result["ledger_recorded"] = 0
+        result["evidence_gaps"] = list(result.get("evidence_gaps") or []) + [
+            f"命中台账写入失败（不影响取证）：{type(exc).__name__}: {str(exc)[:120]}"]
+    finally:
+        ledger.close()
     result["planner_model"] = route_model(config, complex_task=True)["active_provider"]
     result["planner_max_tokens"] = 8192
     return result
