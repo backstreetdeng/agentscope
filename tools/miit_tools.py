@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -72,19 +73,60 @@ class MiitService:
     def _iso(ts: Any) -> str:
         return ts.strftime("%Y-%m-%d") if ts is not None else ""
 
+    def stats(self) -> dict[str, Any]:
+        """款型配置库概览（插件卡片用；只读轻量统计）。"""
+        conn = self._connect()
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute(f'SELECT count(*) AS n FROM "{SCHEMA}".ods_pz_base_info')
+                base_rows = cur.fetchone()["n"]
+                cur.execute(f'SELECT count(DISTINCT car_id) AS n FROM "{SCHEMA}".ods_pz_base_info')
+                base_cars = cur.fetchone()["n"]
+                cur.execute(f'SELECT count(DISTINCT model_name) AS n FROM "{SCHEMA}".ods_pz_base_info')
+                model_count = cur.fetchone()["n"]
+                cur.execute(f'SELECT count(DISTINCT pz_name) AS n FROM "{SCHEMA}".ods_pz_detail_info')
+                pz_names = cur.fetchone()["n"]
+                cur.execute(f'SELECT max(create_time) AS t FROM "{SCHEMA}".ods_pz_base_info')
+                latest = cur.fetchone()["t"]
+        finally:
+            conn.close()
+        return {
+            "success": True,
+            "source": "api",
+            "source_name": "款型配置信息库（miit schema）",
+            "storage_tables": ["miit.ods_pz_base_info", "miit.ods_pz_detail_info"],
+            "base_rows": int(base_rows),
+            "base_car_count": int(base_cars),
+            "model_count": int(model_count),
+            "param_item_count": int(pz_names),
+            "latest_record_update": self._iso(latest),
+        }
+
     def search_models(self, keyword: str, limit: int = 10) -> dict[str, Any]:
         keyword = (keyword or "").strip()
+        # 车名内部空格归一：库内写作“海狮05 EV”，带空格写法“海狮 05 EV”
+        # 原文 ILIKE 命中 0 条。原词保留原匹配，另加一条压空格列比较。
+        compact = re.sub(r"\s+", "", keyword)
         limit = max(1, min(int(limit), 50))
         conn = self._connect()
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 if keyword:
+                    clauses = ['(model_name ILIKE %s OR type_name ILIKE %s)']
+                    params: list[Any] = [f"%{keyword}%", f"%{keyword}%"]
+                    if compact and compact != keyword:
+                        clauses.append(
+                            "(replace(model_name, ' ', '') ILIKE %s "
+                            "OR replace(type_name, ' ', '') ILIKE %s)"
+                        )
+                        params.extend((f"%{compact}%", f"%{compact}%"))
+                    params.append(limit)
                     cur.execute(
                         f'SELECT model_name, type_name, car_id, file_name, create_time '
                         f'FROM "{SCHEMA}".ods_pz_base_info '
-                        f'WHERE model_name ILIKE %s OR type_name ILIKE %s '
+                        f'WHERE {" OR ".join(clauses)} '
                         f'ORDER BY create_time DESC LIMIT %s',
-                        (f"%{keyword}%", f"%{keyword}%", limit),
+                        tuple(params),
                     )
                 else:
                     cur.execute(
@@ -103,12 +145,134 @@ class MiitService:
         ]
         return {"success": True, "total": len(items), "items": items}
 
-    def model_detail(self, car_id: str, max_items: int = 30) -> dict[str, Any]:
+    def search_model_groups(self, keyword: str, limit: int = 12, spec_limit: int = 80) -> dict[str, Any]:
+        """按车型（车系级 model_name）聚合检索：车型卡片 + 摘要参数 + 款型清单。
+
+        摘要参数取能源类型 / CLTC 纯电续航 / 整备质量三项，用于卡片展示；
+        款型清单默认每个车型最多返回 12 条（页面可折叠展示全部）。
+        """
+        keyword = (keyword or "").strip()
+        limit = max(1, min(int(limit), 30))
+        spec_limit = max(1, min(int(spec_limit), 200))
+        summary_params = ["能源类型", "CLTC纯电续航里程(km)", "整备质量(kg)"]
+        conn = self._connect()
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                if keyword:
+                    like = f"%{keyword}%"
+                    cur.execute(
+                        f'SELECT car_id, model_name, type_name, create_time '
+                        f'FROM "{SCHEMA}".ods_pz_base_info '
+                        f'WHERE model_name ILIKE %s '
+                        f'ORDER BY model_name, create_time DESC, type_name LIMIT %s',
+                        (like, spec_limit),
+                    )
+                    spec_rows = cur.fetchall()
+                    cur.execute(
+                        f'SELECT model_name, count(*) AS n FROM "{SCHEMA}".ods_pz_base_info '
+                        f'WHERE model_name ILIKE %s '
+                        f'GROUP BY model_name ORDER BY n DESC, model_name',
+                        (like,),
+                    )
+                    counts = {r["model_name"]: int(r["n"]) for r in cur.fetchall()}
+                    # 卡片按真实款型数降序排（关注度近似口径）
+                    order = sorted(counts.keys(), key=lambda m: -counts[m])
+                else:
+                    cur.execute(
+                        f'SELECT car_id, model_name, type_name, create_time '
+                        f'FROM "{SCHEMA}".ods_pz_base_info '
+                        f'ORDER BY create_time DESC, type_name LIMIT %s',
+                        (spec_limit,),
+                    )
+                    spec_rows = cur.fetchall()
+                    counts = {}
+                    order = []
+                if spec_rows:
+                    car_ids = [r["car_id"] for r in spec_rows]
+                    cur.execute(
+                        f'SELECT car_id, pz_name, pz_value FROM "{SCHEMA}".ods_pz_detail_info '
+                        f'WHERE car_id = ANY(%s) AND pz_name = ANY(%s)',
+                        (car_ids, summary_params),
+                    )
+                    pz_rows = cur.fetchall()
+                else:
+                    pz_rows = []
+        finally:
+            conn.close()
+
+        spec_by_car = {r["car_id"]: r for r in spec_rows}
+        pz_by_car: dict[str, dict[str, str]] = {}
+        for r in pz_rows:
+            pz_by_car.setdefault(r["car_id"], {})[r["pz_name"]] = r["pz_value"]
+
+        models: dict[str, dict[str, Any]] = {}
+        for row in spec_rows:
+            m = row["model_name"]
+            card = models.setdefault(m, {
+                "model_name": m,
+                "spec_count": counts.get(m, 0),
+                "years": set(), "energies": set(), "cltc_km": [],
+                "latest_date": "", "specs": [],
+            })
+            card["specs"].append({
+                "type_name": row["type_name"], "car_id": row["car_id"],
+                "create_time": self._iso(row["create_time"]),
+            })
+            y = row["type_name"]
+            import re as _re
+            mm = _re.search(r"(\d{4})款", y)
+            if mm:
+                card["years"].add(mm.group(1) + "款")
+            d = self._iso(row["create_time"])
+            if d and d > card["latest_date"]:
+                card["latest_date"] = d
+            pz = pz_by_car.get(row["car_id"], {})
+            if pz.get("能源类型"):
+                card["energies"].add(pz["能源类型"])
+            cltc = pz.get("CLTC纯电续航里程(km)")
+            if cltc:
+                try:
+                    v = float(str(cltc).replace("km", "").strip())
+                    if v not in card["cltc_km"]:
+                        card["cltc_km"].append(v)
+                except ValueError:
+                    pass
+        if not order:
+            order = list(models.keys())
+        items = []
+        for m in order:
+            card = models.get(m)
+            if card is None:
+                continue
+            card["cltc_km"].sort()
+            card["years"] = sorted(card["years"])
+            card["energies"] = sorted(card["energies"])
+            card["spec_count"] = card["spec_count"] or len(card["specs"])
+            items.append(card)
+        return {
+            "success": True,
+            "total_models": len(items),
+            "spec_scanned": len(spec_rows),
+            "spec_limit": spec_limit,
+            "items": items,
+        }
+
+    def model_detail(self, car_id: str, max_items: int = 30,
+                     keyword: str = "") -> dict[str, Any]:
         car_id = (car_id or "").strip()
         if not car_id:
             raise ValueError("car_id 不能为空。")
-        max_items = max(1, min(int(max_items), 60))
+        max_items = max(1, min(int(max_items), 600))
         hard_keys = [k for keys in HARD_PARAM_KEYS.values() for k in keys]
+        # 板块取证需要按参数名定向取（如车长|轴距|悬架），否则 1,162 项里只能拿到前 30 项。
+        # 支持 `|`/`,`/`，` 分隔多个关键词，单次最多 8 个，避免 SQL 过长。
+        terms = [item.strip() for item in re.split(r"[|,，]", keyword or "") if item.strip()][:8]
+        if terms:
+            name_filter = " AND (" + " OR ".join(["pz_name ILIKE %s"] * len(terms)) + ")"
+            filter_args: tuple = tuple(f"%{item}%" for item in terms)
+        else:
+            name_filter = ""
+            filter_args = ()
         conn = self._connect()
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
@@ -120,7 +284,7 @@ class MiitService:
                 base = cur.fetchone()
                 if base is None:
                     raise ValueError(f"款型不存在：{car_id}")
-                # 硬参数优先返回，其余明细限量，避免整表 276 项撑爆上下文。
+                # 硬参数优先返回；其余明细全量取出后限量切片，同时回报真实总数。
                 cur.execute(
                     f'SELECT pz_name, pz_value, create_time '
                     f'FROM "{SCHEMA}".ods_pz_detail_info '
@@ -131,13 +295,16 @@ class MiitService:
                 cur.execute(
                     f'SELECT pz_name, pz_value, create_time '
                     f'FROM "{SCHEMA}".ods_pz_detail_info '
-                    f'WHERE car_id = %s AND NOT (pz_name = ANY(%s)) ORDER BY pz_name LIMIT %s',
-                    (car_id, hard_keys, max(0, max_items - len(hard_rows))),
+                    f'WHERE car_id = %s AND NOT (pz_name = ANY(%s))'
+                    f'{name_filter} ORDER BY pz_name',
+                    (car_id, hard_keys, *filter_args),
                 )
-                other_rows = cur.fetchall()
-                rows = hard_rows + other_rows
+                other_all = cur.fetchall()
         finally:
             conn.close()
+        total_params = len(hard_rows) + len(other_all)
+        other_rows = other_all[: max(0, max_items - len(hard_rows))]
+        rows = hard_rows + other_rows
         items = [
             {"car_id": car_id, "model_name": base["model_name"], "type_name": base["type_name"],
              "create_time": self._iso(r["create_time"]), "pz_name": r["pz_name"], "pz_value": r["pz_value"]}
@@ -149,6 +316,10 @@ class MiitService:
             "model_name": base["model_name"],
             "type_name": base["type_name"],
             "total": len(items),
+            "total_params": total_params,
+            "truncated": len(items) < total_params,
+            "keyword": keyword or "",
+            "matched_keywords": len(terms),
             "items": items,
             "hard_params": self.extract_hard_params(rows),
         }
@@ -243,14 +414,20 @@ class MiitGetModelDetailTool(ReadOnlyBusinessTool):
         "properties": {
             "car_id": {"type": "string", "description": "款型唯一标识，来自 miit_search_models 返回。"},
             "max_items": {"type": "integer", "description": "返回明细条数上限（硬参数不计入），默认 30，最大 60。", "default": 30},
+            "keyword": {"type": "string", "description": "可选：按参数名关键词定向取明细（如 车长|轴距|悬架|激光雷达），支持 | 分隔多个，最多 8 个。"},
         },
         "required": ["car_id"],
     }
 
-    async def call(self, car_id: str, max_items: int = 30) -> ToolChunk:
+    async def call(self, car_id: str, max_items: int = 30, keyword: str = "") -> ToolChunk:
         try:
-            result = await asyncio.to_thread(MiitService().model_detail, car_id, max_items)
-            record_tool_call(self.name, "success", f"car_id={car_id}; total={result.get('total', 0)}")
+            result = await asyncio.to_thread(
+                MiitService().model_detail, car_id, max_items, keyword,
+            )
+            record_tool_call(
+                self.name, "success",
+                f"car_id={car_id}; keyword={keyword[:20]}; total={result.get('total', 0)}",
+            )
             return _chunk(result)
         except Exception as exc:
             record_tool_call(self.name, "error", f"car_id={car_id}; error={type(exc).__name__}: {exc}")

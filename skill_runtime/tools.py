@@ -720,7 +720,11 @@ class SkillValidateRunTool(SkillRuntimeTool):
         artifacts = json.loads(required_artifacts_json or "[]")
         if not isinstance(artifacts, list):
             raise SkillRuntimeError("required_artifacts_json 必须是 JSON 数组。")
-        validation = self.context.validate([str(item) for item in artifacts])
+        # 竞品对标的 completed 必须等报告交付门禁通过后再写，验收本身不收口。
+        finalize = self.context.package.skill_id != "competitor-benchmarking"
+        validation = self.context.validate(
+            [str(item) for item in artifacts], finalize_status=finalize,
+        )
         self.audit("success" if validation["status"] == "passed" else "warning", validation["status"])
         return _chunk(validation)
 

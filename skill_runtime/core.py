@@ -47,6 +47,119 @@ def _inside(root: Path, candidate: Path) -> Path:
     return candidate
 
 
+STAGE_SEQUENCE = ("dag", "report", "validate")
+
+# 调度阶段与计划任务的标准绑定。模型建图时任务 ID 基本固定为下列值；
+# 包内 policy.plan_stage_map 可覆盖/补充。未命中时按标题关键词兜底，
+# 仍无法判定则归入取证阶段（dag）。
+DEFAULT_PLAN_STAGE_IDS: dict[str, set[str]] = {
+    "dag": {"inspect", "identify", "p0_config", "sales", "policy", "reputation", "crosscheck"},
+    "report": {"matrix", "report", "assemble", "write_report"},
+    "validate": {"validate", "validation", "accept", "verify"},
+}
+
+PLAN_STAGE_TITLE_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("validate", ("独立验收", "验收", "validate")),
+    ("report", ("对标矩阵", "矩阵", "matrix", "报告", "report", "装配", "assembl")),
+    ("dag", ("取证", "识别", "竞品池", "销量", "政策", "口碑", "交叉校验", "inspect", "evidence")),
+)
+
+
+def plan_stage_for(task: dict[str, Any], stage_map: dict[str, Any] | None = None) -> str:
+    """判定一条计划任务归属哪个调度阶段；显式 stage 字段优先。"""
+
+    explicit = str(task.get("stage") or "").strip().lower()
+    if explicit in STAGE_SEQUENCE:
+        return explicit
+    task_id = str(task.get("id") or "").strip().lower()
+    for stage in STAGE_SEQUENCE:
+        configured = (stage_map or {}).get(stage) if isinstance(stage_map, dict) else None
+        if isinstance(configured, (list, tuple, set)):
+            if task_id and task_id in {str(item).strip().lower() for item in configured}:
+                return stage
+        if task_id and task_id in DEFAULT_PLAN_STAGE_IDS[stage]:
+            return stage
+    text = f"{task.get('id') or ''} {task.get('title') or ''}".lower()
+    for stage, hints in PLAN_STAGE_TITLE_HINTS:
+        if any(hint.lower() in text for hint in hints):
+            return stage
+    return "dag"
+
+
+def reconcile_plan_dict(
+    state: dict[str, Any],
+    *,
+    stage: str,
+    status: str,
+    stage_map: dict[str, Any] | None = None,
+    summary: str = "",
+    reason: str = "",
+    evidence: list[str] | None = None,
+) -> list[str]:
+    """把绑定到某阶段的计划任务置为指定状态，返回被改写的任务 ID。
+
+    ``completed`` 不覆盖模型已显式标记的 ``failed``（真失败不被洗白）；
+    ``failed``/``blocked`` 不覆盖已完成的节点。
+    """
+
+    changed: list[str] = []
+    for task in state.get("plan") or []:
+        if plan_stage_for(task, stage_map) != stage:
+            continue
+        current = str(task.get("status") or "pending")
+        task_id = str(task.get("id") or "")
+        if status == "completed":
+            if current in {"completed", "failed"}:
+                continue
+            task["status"] = "completed"
+            task["summary"] = (summary or f"调度器收口：{stage} 阶段已完成")[:1000]
+            if evidence:
+                task["evidence"] = [str(item) for item in evidence][:20]
+        elif status in {"failed", "blocked"}:
+            if current == "completed":
+                continue
+            task["status"] = status
+            base = summary or f"调度器收口：{stage} 阶段未成功结束"
+            task["summary"] = (base + (f"；原因：{reason}" if reason else ""))[:1000]
+        else:
+            continue
+        changed.append(task_id)
+    return changed
+
+
+def finalize_plan_dict(
+    state: dict[str, Any],
+    *,
+    completed_stages: list[str] | None = None,
+    failed_stage: str = "",
+    reason: str = "",
+    stage_map: dict[str, Any] | None = None,
+) -> list[str]:
+    """运行收口：把仍停在 pending/running 的任务按阶段结果落定，绝不留 pending。"""
+
+    completed = {str(item) for item in (completed_stages or state.get("completed_stages") or [])}
+    failed_index = STAGE_SEQUENCE.index(failed_stage) if failed_stage in STAGE_SEQUENCE else -1
+    changed: list[str] = []
+    for task in state.get("plan") or []:
+        current = str(task.get("status") or "pending")
+        if current not in {"pending", "running"}:
+            continue
+        stage = plan_stage_for(task, stage_map)
+        if stage in completed:
+            task["status"] = "completed"
+            task["summary"] = f"调度器收口：{stage} 阶段已完成，任务随阶段收口"
+        else:
+            task["status"] = "failed" if stage == failed_stage else "blocked"
+            base = (
+                f"调度器收口：{stage} 阶段未完成（{failed_stage} 阶段失败）"
+                if failed_stage
+                else f"调度器收口：{stage} 阶段未执行"
+            )
+            task["summary"] = (base + (f"；原因：{reason}" if reason else ""))[:1000]
+        changed.append(str(task.get("id") or ""))
+    return changed
+
+
 def _frontmatter(path: Path) -> tuple[dict[str, Any], str]:
     text = path.read_text(encoding="utf-8")
     match = re.match(r"^---\s*\n(.*?)\n---\s*\n?", text, re.DOTALL)
@@ -249,9 +362,22 @@ class SkillRunContext:
         temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(self.state_path)
 
+    def _stage_map(self) -> dict[str, Any]:
+        policy = self.package.policy if isinstance(self.package.policy, dict) else {}
+        mapping = policy.get("plan_stage_map")
+        return mapping if isinstance(mapping, dict) else {}
+
     def set_plan(self, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         if not tasks:
             raise SkillRuntimeError("任务图不能为空。")
+        state = self.load_state()
+        previous = {
+            str(item.get("id")): item for item in state.get("plan") or [] if item.get("id")
+        }
+        completed_stages = [str(item) for item in state.get("completed_stages") or []]
+        resume = state.get("resume") if isinstance(state.get("resume"), dict) else {}
+        failed_stage = str(resume.get("failed_stage") or "")
+        failed_index = STAGE_SEQUENCE.index(failed_stage) if failed_stage in STAGE_SEQUENCE else -1
         normalized = []
         seen: set[str] = set()
         for index, item in enumerate(tasks, start=1):
@@ -259,19 +385,36 @@ class SkillRunContext:
             if task_id in seen:
                 raise SkillRuntimeError(f"任务 ID 重复：{task_id}")
             seen.add(task_id)
-            normalized.append(
-                {
-                    "id": task_id,
-                    "title": str(item.get("title") or task_id).strip(),
-                    "success_criteria": str(item.get("success_criteria") or "").strip(),
-                    "depends_on": [str(value) for value in item.get("depends_on") or []],
-                    "status": "pending",
-                    "summary": "",
-                    "evidence": [],
-                    "attempts": 0,
-                }
-            )
-        state = self.load_state()
+            entry = {
+                "id": task_id,
+                "title": str(item.get("title") or task_id).strip(),
+                "success_criteria": str(item.get("success_criteria") or "").strip(),
+                "depends_on": [str(value) for value in item.get("depends_on") or []],
+                "stage": plan_stage_for(item, self._stage_map()),
+                "status": "pending",
+                "summary": "",
+                "evidence": [],
+                "attempts": 0,
+            }
+            prior = previous.get(task_id)
+            if prior and str(prior.get("status") or "") in {
+                "running", "completed", "failed", "blocked",
+            }:
+                # 重建任务图不得抹掉已跑出的进度与失败判定。
+                entry["status"] = str(prior.get("status"))
+                entry["summary"] = str(prior.get("summary") or "")
+                entry["evidence"] = [str(value) for value in prior.get("evidence") or []]
+                entry["attempts"] = int(prior.get("attempts") or 0)
+            elif entry["stage"] in completed_stages:
+                # 计划晚于阶段建立时，由调度器回填已完成阶段，不依赖模型自觉。
+                entry["status"] = "completed"
+                entry["summary"] = f"调度器回填：{entry['stage']} 阶段已完成"
+            elif failed_index >= 0 and STAGE_SEQUENCE.index(entry["stage"]) >= failed_index:
+                entry["status"] = (
+                    "failed" if STAGE_SEQUENCE.index(entry["stage"]) == failed_index else "blocked"
+                )
+                entry["summary"] = f"调度器回填：上游 {failed_stage} 阶段未完成"
+            normalized.append(entry)
         state["plan"] = normalized
         state["status"] = "running"
         self.save_state(state)
@@ -302,6 +445,62 @@ class SkillRunContext:
             {"summary": task["summary"], "evidence": task["evidence"]},
         )
         return task
+
+    def reconcile_plan_stage(
+        self,
+        stage: str,
+        *,
+        status: str = "completed",
+        summary: str = "",
+        reason: str = "",
+        evidence: list[str] | None = None,
+    ) -> list[str]:
+        """调度器按阶段收口任务状态；不依赖模型在最后一轮自己补 update_task。"""
+
+        if stage not in STAGE_SEQUENCE:
+            raise SkillRuntimeError(f"未知调度阶段：{stage}")
+        state = self.load_state()
+        changed = reconcile_plan_dict(
+            state,
+            stage=stage,
+            status=status,
+            stage_map=self._stage_map(),
+            summary=summary,
+            reason=reason,
+            evidence=evidence,
+        )
+        if changed:
+            self.save_state(state)
+            self.checkpoint(
+                f"调度器收口阶段 {stage}：{status}",
+                {"tasks": changed, "status": status, "reason": reason},
+            )
+        return changed
+
+    def finalize_plan(
+        self,
+        *,
+        completed_stages: list[str] | None = None,
+        failed_stage: str = "",
+        reason: str = "",
+    ) -> list[str]:
+        """运行结束前的最后兜底：pending/running 全部落定。"""
+
+        state = self.load_state()
+        changed = finalize_plan_dict(
+            state,
+            completed_stages=completed_stages,
+            failed_stage=failed_stage,
+            reason=reason,
+            stage_map=self._stage_map(),
+        )
+        if changed:
+            self.save_state(state)
+            self.checkpoint(
+                "计划任务最终收口",
+                {"tasks": changed, "failed_stage": failed_stage, "reason": reason},
+            )
+        return changed
 
     def checkpoint(self, message: str, data: dict[str, Any] | None = None) -> None:
         payload = {
@@ -383,7 +582,19 @@ class SkillRunContext:
         ] + [row]
         self.save_state(state)
 
-    def validate(self, required_artifacts: list[str] | None = None) -> dict[str, Any]:
+    def validate(
+        self,
+        required_artifacts: list[str] | None = None,
+        *,
+        finalize_status: bool = True,
+        defer_plan_stages: set[str] | None = None,
+    ) -> dict[str, Any]:
+        """独立验收任务图与交付物。
+
+        ``finalize_status=False`` 时，验收通过只写 validation，不把 run 状态写成
+        completed；竞品对标等带“交付门禁”的 Skill 由门禁通过后再写 completed，
+        避免 final.blocked=true 与 status=completed 并存。
+        """
         state = self.load_state()
         checks: list[dict[str, Any]] = []
         plan = state.get("plan") or []
@@ -446,12 +657,26 @@ class SkillRunContext:
                                 and any(item.get("path") == artifact.get("path") for artifact in artifacts)]
                     checks.append({"id": f"{kind}:{validator}", "passed": bool(matching),
                                    "detail": "独立验收通过" if matching else "尚未通过独立验收"})
-        unfinished = [item.get("id") for item in plan if item.get("status") != "completed"]
+        deferred = {str(item) for item in (defer_plan_stages or set())}
+        unfinished = [
+            item.get("id")
+            for item in plan
+            if item.get("status") != "completed"
+            and plan_stage_for(item, self._stage_map()) not in deferred
+        ]
+        pending = [item.get("id") for item in plan if item.get("status") == "pending"]
+        failed = [item.get("id") for item in plan if item.get("status") == "failed"]
+        blocked = [item.get("id") for item in plan if item.get("status") == "blocked"]
+        detail = "全部完成"
+        if unfinished:
+            detail = (
+                f"未完成：{unfinished}；pending={pending} failed={failed} blocked={blocked}"
+            )
         checks.append(
             {
                 "id": "plan_completed",
                 "passed": bool(plan) and not unfinished,
-                "detail": "全部完成" if not unfinished else f"未完成：{unfinished}",
+                "detail": detail,
             }
         )
         for relative in required_artifacts or []:
@@ -469,7 +694,13 @@ class SkillRunContext:
             "checked_at": _now_iso(),
             "checks": checks,
         }
-        state["status"] = "completed" if passed else "needs_repair"
+        if finalize_status:
+            state["status"] = "completed" if passed else "needs_repair"
+        elif not passed:
+            state["status"] = "needs_repair"
+        elif state.get("status") != "completed":
+            # 验收通过不等于交付完成；保持 running，等交付门禁写 completed。
+            state["status"] = "running"
         self.save_state(state)
         self.checkpoint("运行验收完成", state["validation"])
         return state["validation"]
