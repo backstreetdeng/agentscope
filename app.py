@@ -40,12 +40,21 @@ from openpyxl.utils import get_column_letter
 from utils.passenger_forecast_jobs import PassengerForecastJobs
 from utils.weekly_report_jobs import WeeklyReportJobs
 from utils.weekly_report_research import run_section as run_weekly_section
+from utils.benchmark_timeouts import (
+    BenchmarkStageTimeout,
+    benchmark_timeouts,
+    finalize_benchmark_plan,
+    mark_benchmark_interrupted,
+    mark_benchmark_stage_completed,
+    reconcile_benchmark_plan,
+    run_stage,
+)
 
 # Load machine paths before constructing module-level Skill/job objects.
 load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
 
 HOST = os.getenv("AGENT_SERVER_NAME", "0.0.0.0")
-PORT = 7860
+PORT = int(os.getenv("AGENT_SERVER_PORT", "7860"))
 INTELLIGENCE_DATA_DIR = Path(__file__).resolve().parent / "assets" / "data"
 AGENT_RUN_LOCK = Lock()
 LATEST_AGENT_RUN: dict[str, Any] = {}
@@ -358,11 +367,29 @@ def resolve_analysis_type(requested: str, capabilities: list[str]) -> str:
     return requested
 
 
-def activate_skill_runtime(skill_id: str) -> tuple[SkillRunContext, str, list[Any]]:
-    """Mount a complete Skill package and expose its generic runtime tools."""
+def activate_skill_runtime(
+    skill_id: str,
+    run_id: str | None = None,
+    resume: bool = False,
+) -> tuple[SkillRunContext, str, list[Any]]:
+    """Mount a complete Skill package and expose its generic runtime tools.
+
+    ``run_id`` 用于按上次中止的运行续跑：只允许复用同一个 Skill 且状态为
+    ``needs_repair``/``running`` 的工作区，避免把不同任务混进同一目录。
+    """
 
     package = SKILL_REGISTRY.get(skill_id)
-    context = SkillRunContext(package, SKILL_RUNTIME_ROOT)
+    if resume and run_id and not (Path(SKILL_RUNTIME_ROOT) / run_id / "run-state.json").is_file():
+        raise RuntimeError(f"run_id {run_id} 不存在运行记录，无法续跑。")
+    context = SkillRunContext(package, SKILL_RUNTIME_ROOT, run_id=run_id or None)
+    if resume:
+        state = context.load_state()
+        if str(state.get("skill_id") or "") != skill_id:
+            raise RuntimeError(f"run_id {context.run_id} 不属于 Skill {skill_id}，不能续跑。")
+        if str(state.get("status") or "") not in {"needs_repair", "running"}:
+            raise RuntimeError(
+                f"run_id {context.run_id} 当前状态为 {state.get('status')}，只有 needs_repair/running 可续跑。"
+            )
     instruction = package.runtime_prompt(context.run_id)
     if skill_id == "macro-monthly-report":
         instruction += """
@@ -387,10 +414,26 @@ presentation_powerpoint_validate 和 skill_validate_run。
 # 竞品对标运行时执行约束
 
 先调用 skill_plan_tasks 建立任务图（至少包含：识别目标车型 → P0 款型配置取证 →
-口碑/联网佐证 → 交叉校验 → 产出对标矩阵 → 独立验收）。硬参数（纯电续航/整备质量/
-能耗/电池能量）必须用 miit_search_models 找 car_id，再 miit_get_model_detail 取
-CLTC/WLTC/NEDC 续航等配置值，以款型配置值为唯一锚；宣传值仅佐证并标注口径。价格
+库内月销量取证 → 库内政策事件检索 → 口碑/联网佐证 → 交叉校验 → 产出对标矩阵 → 独立验收）。
+硬参数（纯电续航/整备质量/能耗/电池能量）必须用 miit_search_models 找 car_id，再
+miit_get_model_detail 取 CLTC/WLTC/NEDC 续航等配置值，以款型配置值为唯一锚；宣传值仅佐证并标注口径。价格
 阶梯分列（指导价/先享价/限时价/经销商价），冲突三型分治，缺失标 insufficient/na。
+销量用 benchmark_monthly_sales 逐车型查询（库内 public.new_car_monthly_sales_detail，上险零售口径，
+1,580 款车，明细截止 2026-05，批次以工具返回为准），矩阵必须有「月销量」维度，未覆盖车型标 na
+并写明缺口，不得用联网数字替代。明细表截止 2026-05 是口径与入库节奏，不得写成"数据落后"。
+旧表 public.new_car_monthly_sales 的 2026-06~08（仅 8 款车，批次 20260928）保留为补充月：
+最新月来自旧表时，note 必须写「旧表《典型车型上市后销量》，口径待核，非明细表」，
+批次写 20260928，as_of 写该月；明细表与旧表两个批次不得混写进同一格。
+明细表月份 note 须带「同月多行已SUM聚合」。
+销量在矩阵与报告中一律写成「YYYY-MM 销量（批次 YYYYMMDD）」，销量格 note 同时含截止月份、
+批次与「库内数据」；报告月销量小节标题也必须带「YYYY-MM」与批次，缺月份或批次会被门禁判不通过。
+政策用 policy_search_policies / policy_get_policy_detail 检索购置税、补贴、限购等事件，
+再用 benchmark_policy_documents 检索自采政策库（external_data.policy_document）的行业级
+（国家级）/地方级（省级）政策原文，作为背景单独写，不得写进「政策事件」矩阵格。
+矩阵必须有「政策事件」维度，引用政策记录编号、可用出处链接与生效日期；销量/政策均标「库内数据」。
+政策维度只接受车型/品牌定向且未过期的政策（结束时间不得早于销量截止月 2026-05）；
+只有通用/区域性补贴或仅有已过期品牌政策时全部标 na，note 写
+「该维度当前无有效车型级证据｜检索词：…」，不得用同一条通用政策填多款车（门禁判不通过）。
 
 取证后调用 workspace_write_text 把对标矩阵写入 outputs/benchmark-matrix.json
 （契约见 assets/matrix-schema.json），artifact_kind 填 benchmark_matrix。随后调用
@@ -402,10 +445,21 @@ skill_update_task 记录验收证据。最后调用 skill_validate_run，require
 口碑、访谈、问卷三类数据源都要实际调用；任一工具返回 status=not_connected 时，
 在报告「数据与口径」「数据缺口」中写明未接入及原因，不得静默跳过。
 
-最终答复必须是 Markdown 报告，严格按 references/report-standard.md 的七段结构：
-结论先行 → 目标与竞品池 → 数据与口径 → 分维度判读 → 档位判断 → 证据索引 → 数据缺口。
-每条结论四要素齐全（对象、方向、幅度/机制、有效回执），正文数字必须能在矩阵或
-证据索引中找到出处；空泛、无证据或与矩阵不一致的结论会被自动校验标出。
+报告必须分章写入，禁止一次写成全稿（单次写入会被截断且深度不足）：
+按板块逐章写入 working/report-parts/（文件名以 01- 开头且可排序），至少包含
+01-摘要、02-结论先行、03-价格与版本、04-尺寸与空间、05-三电与续航充电、
+06-智驾硬件、07-底盘与制动、08-智能座舱、09-核心判定矩阵、10-证据索引、11-数据缺口。
+每个板块章必须"硬对位表 + 判读 + 场景推演"三件套；判定矩阵用
+「维度 | 目标车 | 竞品 | 判定（领先/落后/持平/待验证）| 依据回执」；
+派生指标单列一章（指标 | 车型 | 值 | 算式 | 来源），算式只写可复算的
+加减乘除（如 60.8/1690*100），不得让模型口算。
+全部章节写完后调用 skill_run_script 执行 scripts/assemble_report.py
+合并为 outputs/benchmark-report.md，再按 references/report-standard.md 的七段结构校正顺序。
+最终答复也用合并后的完整报告，不得只回摘要。
+每条结论四要素齐全（对象、方向、幅度/机制、有效回执），多个回执逐个完整书写、
+不得用 / 拼接；正文数字必须能在矩阵或证据索引中找到出处；空泛、无证据或与矩阵不一致的结论会被自动校验标出。
+报告深度门禁会检查：章节数 ≥5、表数 ≥5、含表章节 ≥5、场景段 ≥3、判定矩阵 ≥6 行、
+派生指标 ≥4 行且可由算式复算；任一项不达标即不交付。
 """
     elif skill_id == "deep-research":
         instruction += """
@@ -1926,7 +1980,7 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
         if parsed.path.startswith('/api/bci/report/') and parsed.path.endswith(('/generate', '/revise', '/version/delete')):
             self._handle_bci_report_post(parsed)
             return
-        if self.path not in {"/api/assistant/chat", "/api/chat", "/api/ppt", "/api/audio-tags/run", "/api/quality-gate", "/api/market-skill/validate", "/api/intelligence/export", "/api/projects/update", "/api/macro-ledger", "/api/monthly-report/jobs", "/api/monthly-report/jobs/cancel", "/api/monthly-report/jobs/resume", "/api/macro-report/jobs", "/api/macro-report/jobs/cancel", "/api/macro-report/jobs/resume", "/api/insight/interview/query", "/api/insight/battle/analyze", "/api/insight/quant/stat", "/api/insight/quant/options", "/api/insight/joint/analyze", "/api/insight/segment/clusters", "/api/insight/satisfaction/painpoints", "/api/insight/repurchase/intent", "/api/insight/matrix/match", "/api/insight/compare", "/api/insight/cross/validate", "/api/insight/agent/query", "/api/insight/agent/stream"}:
+        if self.path not in {"/api/assistant/chat", "/api/chat", "/api/ppt", "/api/audio-tags/run", "/api/quality-gate", "/api/market-skill/validate", "/api/intelligence/export", "/api/projects/update", "/api/macro-ledger", "/api/monthly-report/jobs", "/api/monthly-report/jobs/cancel", "/api/monthly-report/jobs/resume", "/api/macro-report/jobs", "/api/macro-report/jobs/cancel", "/api/macro-report/jobs/resume", "/api/insight/interview/query", "/api/insight/battle/analyze", "/api/insight/quant/stat", "/api/insight/quant/options", "/api/insight/joint/analyze", "/api/insight/segment/clusters", "/api/insight/satisfaction/painpoints", "/api/insight/repurchase/intent", "/api/insight/matrix/match", "/api/insight/compare", "/api/insight/cross/validate", "/api/insight/agent/query", "/api/insight/agent/stream", "/api/benchmark/stream"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
 
@@ -2350,6 +2404,13 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                 if not question:
                     self._send_json({"error": "问题不能为空。"}, status=400)
                     return
+                sources = payload.get("sources")
+                if sources is not None and (
+                    not isinstance(sources, list) or any(not isinstance(item, str) for item in sources)
+                ):
+                    self._send_json({"error": "数据源开关格式不正确。"}, status=400)
+                    return
+                resume_run_id = str(payload.get("run_id") or "").strip()
                 self._begin_ndjson()
 
                 def emit_benchmark(event: dict[str, Any]) -> None:
@@ -2359,8 +2420,14 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                     with AGENT_RUN_LOCK:
                         AGENT_LOOP_RUNNER.run(
                             asyncio.wait_for(
-                                stream_benchmark_query(question, emit_benchmark),
-                                timeout=900,
+                                stream_benchmark_query(
+                                    question, emit_benchmark, sources=sources,
+                                    resume_run_id=resume_run_id or None,
+                                ),
+                                timeout=max(
+                                    int(benchmark_timeouts(load_json_config())["total_seconds"]),
+                                    2400,
+                                ),
                             ),
                         )
                 except Exception as exc:
@@ -2435,7 +2502,7 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                         mcp_plugin_ids,
                     ),
                 )
-            project = store_project_run(result, question, analysis_type, model_provider, capabilities)
+            project = result.get("project") or store_project_run(result, question, analysis_type, model_provider, capabilities)
             result["project"] = project_list_item(project)
             store_latest_agent_run(result, question, analysis_type)
             self._send_json(result)
@@ -4798,39 +4865,526 @@ async def stream_insight_agent_query(question: str, emit: Any, session_id: str =
     })
 
 
-def benchmark_report_check(context: SkillRunContext, answer: str) -> dict[str, Any]:
-    """报告产出后自动检查：七段结构 / 结论 / 矩阵（MKT-003 P0-4 + 阶段一验收）。"""
+def benchmark_gate_diagnostics(report_check: dict[str, Any]) -> str:
+    """把门禁失败项渲染成诊断文本；失败时不生成交付报告，只给这份诊断。"""
+    check = report_check if isinstance(report_check, dict) else {}
+    lines = [
+        "# 竞品对标未通过交付门禁，未生成交付报告",
+        "",
+        "本轮的矩阵校验或七段报告门禁未通过，按交付规则不产出报告文件。",
+        "以下为未通过项与诊断，供修复后重跑：",
+        "",
+        "## 未通过项",
+    ]
+    failures = [str(item) for item in check.get("matrix_failures") or []]
+    sections = check.get("sections") if isinstance(check.get("sections"), dict) else {}
+    for name in sections.get("missing") or []:
+        failures.append("七段结构缺失：%s" % name)
+    for name in sections.get("empty") or []:
+        failures.append("七段结构空段：%s" % name)
+    conclusions = check.get("conclusions") if isinstance(check.get("conclusions"), dict) else {}
+    if int(conclusions.get("checked") or 0) == 0:
+        failures.append("未识别到可校验的 So What 结论")
+    for item in conclusions.get("items") or []:
+        if not item.get("passed"):
+            issues = "；".join(str(x) for x in item.get("issues") or [])
+            failures.append("结论 %s 未通过：%s" % (item.get("index"), issues or "证据不足"))
+    sales_labels = check.get("sales_labels") if isinstance(check.get("sales_labels"), dict) else {}
+    for issue in sales_labels.get("issues") or []:
+        failures.append("月销量口径：%s" % issue)
+    depth = check.get("depth") if isinstance(check.get("depth"), dict) else {}
+    for issue in depth.get("failures") or []:
+        failures.append("报告深度：%s" % issue)
+    for issue in check.get("coverage_failures") or []:
+        failures.append("数据边界（不拦交付）：%s" % issue)
+    for issue in check.get("chain_failures") or []:
+        failures.append("检索链路：%s" % issue)
+    lines.extend("- %s" % item for item in (failures or ["未知原因"]))
+    defects = check.get("assembly_defects") or []
+    if defects:
+        lines.extend(["", "## 装配缺陷（不拦交付，可修）"])
+        for item in defects:
+            lines.append(
+                "- %s；修复：%s"
+                % (item.get("message") or item.get("code"), item.get("fix") or "改引矩阵内回执")
+            )
+    chain = check.get("retrieval_chain")
+    if isinstance(chain, dict) and chain:
+        from utils.benchmark_chain import render_chain_records
+
+        lines.extend(["", "## 检索回执台账", render_chain_records(chain).strip()])
+    lines.extend(["", "## 下一步", "补齐上述项后重新运行；历史与项目台账不会登记本次未通过运行。"])
+    return "\n".join(lines)
+
+
+def write_benchmark_diagnostics(context: Any, report_check: dict[str, Any]) -> str:
+    """把门禁诊断写入 skill 工作区，返回文件路径（不写 report.md）。"""
+    path = context.outputs_dir / "benchmark-diagnostics.json"
+    path.write_text(
+        json.dumps(
+            {
+                "run_id": context.run_id,
+                "passed": False,
+                "report_check": report_check,
+                "diagnostics": benchmark_gate_diagnostics(report_check),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return str(path)
+
+
+def benchmark_final_reason(blocked: bool, report_check: dict[str, Any] | None) -> str:
+    """生成门禁最终判定原因；成功与阻断共用同一口径，便于事后核对。"""
+    check = report_check if isinstance(report_check, dict) else {}
+    conclusions = check.get("conclusions") if isinstance(check.get("conclusions"), dict) else {}
+    matrix_failures = len(check.get("matrix_failures") or [])
+    coverage = len(check.get("coverage_failures") or [])
+    counts = f"conclusions={conclusions.get('passed')}/{conclusions.get('checked')}"
+    if blocked or not check.get("passed"):
+        return f"交付门禁未通过：matrix_failures={matrix_failures}；coverage={coverage}；{counts}"
+    return f"交付门禁通过：matrix_failures=0；coverage={coverage}（不拦交付）；{counts}"
+
+
+def mark_benchmark_final_decision(
+    context: Any,
+    *,
+    blocked: bool,
+    report_check: dict[str, Any] | None = None,
+    reason: str = "",
+) -> dict[str, Any]:
+    """门禁判定收口：把最终 final.blocked 与阻塞原因写进 run-state。
+
+    成功与阻断两条分支都必须调用，事后只读 run-state 即可独立核对
+    “status=completed 且 final.blocked=false”是否成立，不依赖历史文案。
+    """
+    state = context.load_state()
+    decision = {
+        "blocked": bool(blocked),
+        "delivery": "blocked" if blocked else "delivered",
+        "stage": "validate",
+        "reason": reason or benchmark_final_reason(blocked, report_check),
+        "decided_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    state["final"] = decision
+    state["delivery"] = decision["delivery"]
+    context.save_state(state)
+    context.checkpoint(
+        f"交付门禁最终判定：final.blocked={'true' if blocked else 'false'}",
+        dict(decision),
+    )
+    return state
+
+
+def mark_benchmark_delivery_failed(context: Any, report_check: dict[str, Any]) -> dict[str, Any]:
+    """交付门禁阻断时把 run-state 写为 failed 并记录失败原因。
+
+    阻断分支原先直接 return，run-state 停在 running，前端与续跑都会误判仍在执行。
+    """
+    state = context.load_state()
+    conclusions = report_check.get("conclusions") or {}
+    reason = (
+        f"交付门禁未通过：matrix_failures={len(report_check.get('matrix_failures') or [])}；"
+        f"coverage={len(report_check.get('coverage_failures') or [])}；"
+        f"conclusions={conclusions.get('passed')}/{conclusions.get('checked')}"
+    )
+    failure = {
+        "stage": "validate",
+        "code": "delivery_blocked",
+        "reason": reason,
+        "failed_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    state["status"] = "failed"
+    state["failure"] = failure
+    context.save_state(state)
+    context.checkpoint("交付门禁未通过，运行状态写为 failed", dict(failure))
+    # 门禁阻断同样由调度器收口：验收节点记 failed，下游不留 pending。
+    reconcile_benchmark_plan(
+        context, stage="validate", status="failed",
+        reason=reason, summary="调度器收口：交付门禁未通过",
+    )
+    finalize_benchmark_plan(context, failed_stage="validate", reason=reason)
+    return context.load_state()
+
+
+def benchmark_report_check(
+    context: SkillRunContext,
+    answer: str,
+    dag_result: dict[str, Any] | None = None,
+    tool_events: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """报告产出后自动检查：七段结构 / 结论 / 矩阵 / 深度 / 板块覆盖 / 检索链路。"""
 
     from utils.benchmark_validation import (
         check_report_conclusions,
+        check_report_depth,
+        check_report_sales_labels,
         check_report_sections,
+        collect_evidence_index_defects,
+        collect_so_what_defects,
         validate_matrix,
     )
 
     matrix_path = context.outputs_dir / "benchmark-matrix.json"
     matrix = None
     matrix_failures: list[str] = []
+    assembly_defects: list[dict[str, Any]] = []
     if matrix_path.is_file():
         try:
             matrix = json.loads(matrix_path.read_text(encoding="utf-8-sig"))
             matrix_failures = validate_matrix(matrix)
+            assembly_defects = (
+                collect_so_what_defects(matrix) + collect_evidence_index_defects(matrix)
+            )
         except Exception as exc:  # noqa: BLE001 - 校验失败转为报告标记，不中断交付
             matrix_failures = [f"矩阵读取失败：{type(exc).__name__}: {exc}"]
     else:
         matrix_failures = ["未找到 outputs/benchmark-matrix.json，无法核对结论与矩阵一致性"]
+    fallback_events = load_trace_events(context.outputs_dir / TRACE_FILENAME)
+    matrix_failures.extend(fallback_citation_failures(fallback_events, matrix, answer))
     sections = check_report_sections(answer)
     conclusions = check_report_conclusions(answer, matrix)
+    sales_labels = check_report_sales_labels(answer, matrix)
+    depth = check_report_depth(answer, matrix)
+    coverage_failures: list[str] = []
+    if isinstance(dag_result, dict) and dag_result.get("coverage_passed") is False:
+        missing = [str(item) for item in dag_result.get("coverage_missing") or []]
+        coverage_failures.append(
+            "板块覆盖不足（不拦交付，报告须写数据边界声明）："
+            + ("、".join(missing) or "未知板块")
+        )
+    from utils.benchmark_chain import build_retrieval_chain
+
+    retrieval_chain = build_retrieval_chain(tool_events, dag_result)
+    chain_failures = list(retrieval_chain.get("failures") or [])
     return {
         "passed": (
             not matrix_failures
             and sections["passed"]
+            and sales_labels["passed"]
+            and depth["passed"]
+            and not chain_failures
             and conclusions["checked"] > 0
             and conclusions["passed"] == conclusions["checked"]
         ),
+        "retrieval_chain": retrieval_chain,
+        "chain_failures": chain_failures,
         "matrix_failures": matrix_failures,
+        "assembly_defects": assembly_defects,
         "sections": sections,
+        "sales_labels": sales_labels,
+        "depth": depth,
+        "coverage_failures": coverage_failures,
         "conclusions": conclusions,
     }
+
+
+def _benchmark_report_gate_ok(text: str, matrix: dict[str, Any] | None) -> bool:
+    """分章稿是否同时满足深度与结论门禁；用于决定是否启用确定性分章兜底。"""
+
+    if not matrix:
+        return False
+    try:
+        from utils.benchmark_validation import check_report_conclusions, check_report_depth
+
+        return bool(
+            check_report_depth(text, matrix).get("passed")
+            and check_report_conclusions(text, matrix).get("passed", 0)
+            > 0
+        )
+    except Exception:  # noqa: BLE001 - 门禁不可用时宁可走确定性兜底
+        return False
+
+
+def assemble_benchmark_report(context: SkillRunContext, answer: str) -> tuple[str, dict[str, Any]]:
+    """把分章稿合并为交付报告；分章稿不达标时启用确定性分章兜底。
+
+    复用 deep-research 的合并规则（utils/report_parts.py）。生产链路不再依赖
+    “模型是否记得写 report-parts”：模型分章稿缺失或深度/结论门禁不过时，
+    用矩阵与回执重新生成按板块切分的章节（working/report-parts-auto/），
+    再合并为 outputs/benchmark-report.md，避免退回单稿薄版本。
+    """
+
+    from utils.report_parts import assemble_parts
+
+    matrix: dict[str, Any] | None = None
+    matrix_path = context.outputs_dir / "benchmark-matrix.json"
+    if matrix_path.is_file():
+        try:
+            loaded = json.loads(matrix_path.read_text(encoding="utf-8-sig"))
+            matrix = loaded if isinstance(loaded, dict) else None
+        except (OSError, ValueError):
+            matrix = None
+
+    result = assemble_parts(context.root, "outputs/benchmark-report.md")
+    model_text = ""
+    if result.get("passed"):
+        model_text = (context.outputs_dir / "benchmark-report.md").read_text(encoding="utf-8")
+        if _benchmark_report_gate_ok(model_text, matrix):
+            result["source"] = "model-parts"
+        else:
+            result = {"passed": False, "failures": ["模型分章稿未过深度或结论门禁"]}
+    else:
+        result["failures"] = list(result.get("failures") or []) + ["模型未产出分章稿"]
+
+    if not result.get("passed") and matrix:
+        from utils.benchmark_report_builder import AUTO_PARTS_REL, build_split_report_parts
+
+        fallback_events: list[dict[str, Any]] = []
+        fallback_path = context.outputs_dir / "knowledge-web-fallback.json"
+        if fallback_path.is_file():
+            try:
+                payload = json.loads(fallback_path.read_text(encoding="utf-8-sig"))
+                if isinstance(payload, dict):
+                    fallback_events = list(payload.get("events") or [])
+                elif isinstance(payload, list):
+                    fallback_events = payload
+            except (OSError, ValueError):
+                fallback_events = []
+        built = build_split_report_parts(
+            context.root, matrix, fallback_events=fallback_events,
+        )
+        if built.get("passed"):
+            assembled = assemble_parts(
+                context.root, "outputs/benchmark-report.md", parts_rel=AUTO_PARTS_REL,
+            )
+            if assembled.get("passed"):
+                assembled["source"] = "matrix-chapters"
+                assembled["builder"] = built
+                result = assembled
+    if not result.get("passed"):
+        # 装配失败时不得把聊天块里的草稿交给门禁；门禁只认落盘报告。
+        # 返回空串让 benchmark_report_check 按“报告缺失/空段”如实判失败，
+        # 避免出现“门禁评草稿、交付另一份”的口径分裂。
+        return "", result
+    path = context.workspace_path("outputs/benchmark-report.md", must_exist=True)
+    text = path.read_text(encoding="utf-8")
+    # 装配阶段确定性补齐结论断链：有回执的事实回写矩阵，缺回执的结论补矩阵内
+    # 回执，非结论性缺口说明归入数据边界；门禁规则保持不变，仍由 report_check 复核。
+    try:
+        from utils.benchmark_validation import close_conclusion_chains
+
+        matrix_path = context.outputs_dir / "benchmark-matrix.json"
+        if matrix_path.is_file():
+            matrix = json.loads(matrix_path.read_text(encoding="utf-8-sig"))
+            closed, matrix, closure = close_conclusion_chains(
+                text, matrix, outputs_dir=context.outputs_dir,
+            )
+            if closure.get("changed"):
+                text = closed
+                matrix_path.write_text(
+                    json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8-sig",
+                )
+                path.write_text(text, encoding="utf-8")
+            result["conclusion_closure"] = closure
+    except Exception as exc:  # noqa: BLE001 - 补链失败不掩盖门禁结果
+        result["conclusion_closure"] = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+    context.register_artifact(path, "benchmark_report")
+    return text, result
+
+
+def annotate_soft_coverage_gaps(answer: str, dag_result: dict[str, Any] | None) -> str:
+    """软约束板块（底盘/尺寸/质保）缺证据时，自动在报告末尾显式标注，不拦交付。"""
+
+    gaps = [str(item) for item in (dag_result or {}).get("coverage_soft_gaps") or []]
+    missing = [label for label in gaps if label not in answer]
+    if not missing:
+        return answer
+    lines = ["", "【规格背书缺口（自动补记）】"]
+    lines.extend(
+        f"- {label}：款型配置信息库未返回可用参数，本报告不对该板块下规格结论。"
+        for label in missing
+    )
+    return answer.rstrip() + "\n" + "\n".join(lines) + "\n"
+
+
+def build_data_boundary(dag_result: dict[str, Any] | None) -> str:
+    """按覆盖缺口生成数据边界声明：缺哪条、试了哪些源、用了哪些词、结论能撑到哪。"""
+    if not isinstance(dag_result, dict):
+        return ""
+    coverage = dag_result.get("board_coverage") or {}
+    tier_scan = dag_result.get("tier_scan") or {}
+    issues: list[dict[str, Any]] = []
+    for board_label, board_row in coverage.items():
+        for question in board_row.get("questions") or []:
+            if question.get("status") == "covered":
+                continue
+            gaps = [gap for gap in (question.get("slot_gaps") or []) if gap]
+            empty: list[str] = []
+            upgrade: list[str] = []
+            upgrade_labels: list[str] = []
+            conflicts: list[dict[str, Any]] = []
+            suspicious: list[dict[str, Any]] = []
+            for gap in gaps:
+                conflicts.extend(gap.get("conflicts") or [])
+                suspicious.extend(gap.get("suspicious") or [])
+                empty.extend(
+                    (item.get("label") or "") + (f"（{item.get('need')}）" if item.get("need") else "")
+                    for item in gap.get("empty") or []
+                )
+                for item in gap.get("upgrade") or []:
+                    upgrade.append(
+                        f"{item.get('label')}（已取得 {item.get('value')}，仅{item.get('level')}）")
+                    if item.get("label"):
+                        upgrade_labels.append(str(item.get("label")))
+            issues.append({
+                "board": board_label,
+                "object": str(question.get("object") or ""),
+                "question": str(question.get("question") or ""),
+                "question_id": str(question.get("question_id") or ""),
+                "status": str(question.get("status") or ""),
+                "empty": [item for item in empty if item],
+                "upgrade": [item for item in upgrade if item],
+                "upgrade_labels": list(dict.fromkeys(upgrade_labels)),
+                "conflicts": conflicts,
+                "suspicious": suspicious,
+                "missing": [str(item) for item in question.get("missing") or []],
+            })
+    soft = [str(item) for item in dag_result.get("coverage_soft_gaps") or []]
+    if not issues and not soft:
+        return ""
+    lines = [
+        "> 覆盖不足不再是拦截交付的理由；本节说明每条缺口的检索边界与结论可支撑范围。",
+    ]
+    nodes = {str((node.get("question_spec") or {}).get("id") or ""): node
+             for node in dag_result.get("nodes") or [] if node.get("kind") == "react"}
+    traces = dag_result.get("react_traces") or {}
+    for issue in issues:
+        attempts: list[dict[str, Any]] = []
+        for board_objects in tier_scan.values():
+            row = (board_objects or {}).get(issue["object"]) or {}
+            attempts.extend(row.get("attempts") or [])
+        if not attempts and issue.get("question_id") in nodes:
+            node = nodes[issue["question_id"]]
+            for step in traces.get(str(node.get("id") or "")) or []:
+                args = step.get("args") or {}
+                query = ''
+                for key in ('query', 'keyword', 'model', 'car_id', 'url'):
+                    if args.get(key) not in (None, ''):
+                        query = str(args.get(key))[:160]
+                        break
+                attempts.append({
+                    'tier': 'react', 'tier_label': 'ReAct检索',
+                    'tool': str(step.get('tool') or ''), 'query': query,
+                    'status': str(step.get('status') or ''), 'hits': step.get('count'),
+                })
+        attempts = attempts[:24]
+        summary: list[str] = []
+        for tier, label in (("kb", "知识库"), ("db", "146业务库"),
+                            ("web", "联网搜索"), ("react", "ReAct检索")):
+            rows = [item for item in attempts if item.get("tier") == tier]
+            if not rows:
+                continue
+            tools = "、".join(sorted({str(item.get("tool")) for item in rows if item.get("tool")}))
+            queries = "；".join(dict.fromkeys(
+                str(item.get("query")) for item in rows if item.get("query")))[:240]
+            hits = sum(1 for item in rows if item.get("status") == "hit")
+            empty = sum(1 for item in rows if item.get("status") == "empty")
+            failed = sum(1 for item in rows if item.get("status") not in ("hit", "empty"))
+            summary.append(
+                f"{label} {len(rows)} 次（{tools or '无可用工具'}；"
+                f"关键词：{queries or '未记录'}；命中 {hits} / 0 命中 {empty} / 失败 {failed}）"
+            )
+        if not summary:
+            summary.append("检索台账未返回逐轮明细，详见文末检索回执台账。")
+        empty_text = "、".join(issue["empty"]) or "无"
+        upgrade_label_text = "、".join(issue["upgrade_labels"]) or "无"
+        missing_text = "、".join(issue["missing"] or ["未知槽位"])
+        upgrade_text = "；".join(issue["upgrade"]) or "无"
+        conflict_labels = "、".join(
+            str(item.get("label") or item.get("slot") or "") for item in issue["conflicts"]) or "无"
+        lines.append("")
+        lines.append(f"### {issue['board']}｜{issue['object']}｜{issue['question']}")
+        lines.append(
+            f"- 缺口数据：未达有效证据 {missing_text}；其中完全未取到 {empty_text}；"
+            f"仅有辅助证据 {upgrade_label_text}；多源冲突 {conflict_labels}。")
+        lines.append("- 已试检索：" + "；".join(summary) + "。")
+        lines.append(f"- 已取得的次优证据：{upgrade_text}。")
+        if issue["conflicts"]:
+            lines.append("- 多源冲突（降为待验证线索，不进入结论）：")
+            for conflict in issue["conflicts"]:
+                values = " / ".join(
+                    f"{item.get('value')}（{item.get('source') or '未知源'}"
+                    + (f"，{item.get('url')}" if item.get("url") else "") + "）"
+                    for item in conflict.get("values") or []
+                )
+                lines.append(f"  - {conflict.get('label') or conflict.get('slot')}：{values}")
+        if issue["suspicious"]:
+            lines.append("- 低可信线索（待验证，不进入结论）：")
+            for item in issue["suspicious"]:
+                lines.append(
+                    f"  - {item.get('label') or item.get('slot')}={item.get('value')}"
+                    f"（{item.get('source') or '未知源'}"
+                    + (f"，{item.get('url')}" if item.get("url") else "")
+                    + f"）：{item.get('reason') or '证据不足'}")
+        lines.append(
+            "- 未取得原因："
+            + ("多源数值互相冲突，且没有官方页/发布日期可裁定，按待验证处理。"
+               if issue["conflicts"] else
+               "少于15分钟的时长仅见媒体单源，按待验证处理，不进入结论。"
+               if issue["suspicious"] else
+               "已取到辅助级描述，但缺官方页或发布日期锚定，未达到有效证据等级。"
+               if issue["upgrade"] else "三级检索均未返回该槽位的数值型参数。")
+        )
+        if issue["conflicts"] or issue["suspicious"]:
+            support = "只能给出待验证线索，不能作为定量结论或跨车型比较依据"
+        elif issue["status"] == "partial":
+            support = ("只能支撑到已取得的辅助级数值，不能作为跨车型定量比较的强结论"
+                       if issue["upgrade"] else "只能支撑到定性描述")
+        else:
+            support = "无法给出数值结论，只能声明该数据缺口"
+        lines.append(f"- 结论强度：{support}。")
+    if soft:
+        lines.append("")
+        lines.append("### 软约束板块缺口")
+        lines.append("- " + "、".join(soft) + "：规格背书缺失，不拦交付，相关结论按待核处理。")
+    return "\n".join(lines)
+
+
+def append_data_boundary(answer: str, dag_result: dict[str, Any] | None) -> str:
+    boundary = build_data_boundary(dag_result)
+    if not boundary:
+        return answer
+    if "数据边界声明" in answer:
+        return answer
+    return answer.rstrip() + "\n\n## 数据边界声明\n" + boundary + "\n"
+
+
+def finalize_retrieval_chain(
+    context: SkillRunContext,
+    answer: str,
+    report_check: dict[str, Any],
+    dag_result: dict[str, Any] | None,
+) -> tuple[str, dict[str, Any]]:
+    """落盘检索台账、回填 DAG 节点编号，并把逐条台账附到交付报告末尾。
+
+    台账必须在 report_check 之后追加：表格里可能同时出现"销量"字样和数字，
+    提前混进正文会被销量口径校验误判。0 命中逐条列出，不折叠、不合并。
+    """
+
+    from utils.benchmark_chain import (
+        link_dag_records,
+        render_chain_records,
+        write_retrieval_chain,
+    )
+
+    answer = append_data_boundary(answer, dag_result)
+    chain = report_check.get("retrieval_chain") if isinstance(report_check, dict) else {}
+    if not isinstance(chain, dict) or not chain:
+        return answer, {}
+    try:
+        write_retrieval_chain(context.outputs_dir / "retrieval-chain.json", chain)
+        (context.outputs_dir / "retrieval-chain.md").write_text(
+            render_chain_records(chain), encoding="utf-8",
+        )
+        link_dag_records(dag_result, chain)
+    except OSError as exc:
+        record_tool_call(
+            "benchmark_retrieval_chain", "warning", f"{type(exc).__name__}: {exc}"[:160],
+        )
+    return answer.rstrip() + "\n" + render_chain_records(chain), chain
 
 
 def store_benchmark_project(
@@ -4963,15 +5517,39 @@ def sync_benchmark_projects() -> int:
     return added
 
 
-async def stream_benchmark_query(question: str, emit: Any) -> None:
-    """竞品对标流式执行：任务清单、工具调用与最终报告实时推送（NDJSON 事件）。
+BENCHMARK_PLUGIN_IDS = ("reputation", "policy")
+
+
+def benchmark_plugin_statuses(bundle: Any) -> dict[str, str]:
+    """竞品对标插件接线状态：ready→wired，其余（disabled/unavailable）→not_connected。"""
+
+    states = {item.plugin_id: item.status for item in bundle.statuses}
+    return {
+        plugin_id: ("wired" if states.get(plugin_id) == "ready" else "not_connected")
+        for plugin_id in BENCHMARK_PLUGIN_IDS
+    }
+
+
+async def stream_benchmark_query(
+    question: str,
+    emit: Any,
+    sources: list[str] | None = None,
+    resume_run_id: str | None = None,
+) -> None:
+    """竞品对标流式执行：DAG 取证 + ReAct 撰写报告，全过程 NDJSON 推送。
 
     为什么必须流式：一次对标取证通常 2-5 分钟，同步接口期间前端拿不到任何反馈，
-    业务侧只会看到"点了没反应"。这里把 skill 任务图、工具回执状态和思考过程
-    持续推给前端，最终再用 final 事件交付报告与审计记录。
+    业务侧只会看到"点了没反应"。这里把 DAG 取证台账、skill 任务图、工具回执状态
+    和思考过程持续推给前端，最终再用 final 事件交付报告与审计记录。
+
+    分工：
+    - DAG（utils/benchmark_research_dag.py）负责取证：规划查询、执行工具、写回执、
+      逐字校验 evidence，产出 evidence / gaps / 台账；
+    - ReAct 链路消费 DAG evidence 撰写七段报告与矩阵，DAG 不直接生成报告。
 
     事件类型：
     - start / round：运行开始与模型轮次
+    - dag_node / dag_progress / dag_summary：DAG 取证台账
     - task_update：Skill 任务清单（含状态与验收结果）
     - reasoning_start / reasoning_delta / reasoning_end：模型思考过程
     - tool_start / tool_result：工具调用与回执状态
@@ -4983,21 +5561,45 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
     clear_tool_call_events()
 
     plugin_bundle = await load_market_mcp_plugins(
-        config, agent_key="market_strategy", selected_plugin_ids=["reputation"],
+        config, agent_key="market_strategy", selected_plugin_ids=list(BENCHMARK_PLUGIN_IDS),
     )
+    plugin_statuses = benchmark_plugin_statuses(plugin_bundle)
     skill_run_context, skill_instruction, skill_runtime_tools = activate_skill_runtime(
         "competitor-benchmarking",
+        run_id=resume_run_id,
+        resume=bool(resume_run_id),
     )
-    agent = build_benchmark_agent(
-        config,
-        market_mcp_tools=plugin_bundle.tools,
-        skill_instruction=skill_instruction,
-        skill_runtime_tools=skill_runtime_tools,
-        max_iters_override=32,
-        data_source_status={
-            "reputation": "wired" if plugin_bundle.tools else "not_connected",
-        },
+    timeouts = benchmark_timeouts(config)
+    from utils.harness import RunHarness, set_active_trace
+
+    harness = RunHarness(skill_run_context.run_id, "competitor_benchmark")
+    set_active_trace(skill_run_context.run_id)
+    from agents.benchmark_agent import (
+        DATA_SOURCE_CATALOG,
+        DISABLED_STATUS,
+        build_benchmark_dag_tools,
+        resolve_data_sources,
     )
+
+    enabled_sources, disabled_sources = resolve_data_sources(sources)
+
+    def emit_dag_node(row: dict[str, Any]) -> None:
+        emit({"type": "dag_node", **row})
+
+    def emit_dag_progress(message: str, _percent: int = 0) -> None:
+        emit({"type": "dag_progress", "message": message})
+
+    from utils.benchmark_evidence import run_benchmark_evidence
+
+    dag_tools = build_benchmark_dag_tools(
+        plugin_bundle.tools, sources,
+        knowledge_trace_path=str(skill_run_context.outputs_dir / TRACE_FILENAME),
+    )
+    dag_result: dict[str, Any] = {
+        "evidence": [], "evidence_gaps": [], "ledger": [], "target": "", "competitors": [],
+        "context": "", "degraded": False, "degradation_reason": "",
+    }
+
     record_tool_call(
         "skill_runtime_activate",
         "success",
@@ -5006,17 +5608,152 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
             f"resources={len(skill_run_context.package.resources())}"
         ),
     )
+    data_sources = {
+        **plugin_statuses,
+        "sales": "wired",
+        **data_source_wiring_status(),
+    }
+    for name in DATA_SOURCE_CATALOG:
+        if name in disabled_sources:
+            data_sources[name] = DISABLED_STATUS
     emit({
         "type": "start",
         "run_id": skill_run_context.run_id,
         "skill": "competitor-benchmarking",
         "workspace": str(skill_run_context.root),
         "plugins": plugin_bundle.as_dict(),
-        "data_sources": {
-            "reputation": "wired" if plugin_bundle.tools else "not_connected",
-            **data_source_wiring_status(),
-        },
+        "data_sources": data_sources,
+        "enabled_sources": sorted(enabled_sources),
+        "disabled_sources": disabled_sources,
+        "dag_tools": [getattr(tool, "name", "") for tool in dag_tools],
     })
+
+    emit({"type": "dag_progress", "message": "DAG 取证开始：规划查询并执行工具…"})
+    # 板块适用性从计划判定：只有 required 的动力板块才走 ReAct 深挖；
+    # 判定不到时回退 {"powertrain"}，与裁剪前行为一致。
+    from utils.benchmark_board_plan import infer_board_applicability
+    board_applicability = infer_board_applicability(question)["board_applicability"]
+    react_boards = ({"powertrain"}
+                    if board_applicability.get("powertrain", "required") == "required"
+                    else set())
+    try:
+        dag_result = await run_stage(
+            "dag",
+            run_benchmark_evidence(
+                config=config,
+                question=question,
+                tools=dag_tools,
+                run_id=skill_run_context.run_id,
+                path=skill_run_context.outputs_dir / "benchmark-dag.json",
+                event_sink=emit_dag_node,
+                progress=emit_dag_progress,
+                max_seconds=timeouts["dag_seconds"],
+                max_nodes=24,
+                max_waves=4,
+                react_boards=react_boards,
+                board_applicability=board_applicability,
+            ),
+            timeouts["dag_seconds"],
+            completed_stages=[],
+        )
+    except BenchmarkStageTimeout as exc:
+        mark_benchmark_interrupted(
+            skill_run_context,
+            stage="dag",
+            timeout_seconds=exc.seconds,
+            completed_stages=[],
+            reason=str(exc),
+            artifacts={"dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json")},
+        )
+        record_tool_call("benchmark_dag", "error", str(exc))
+        emit({
+            "type": "error",
+            "stage": "dag",
+            "timeout_seconds": exc.seconds,
+            "completed_stages": [],
+            "run_id": skill_run_context.run_id,
+            "message": str(exc),
+        })
+        return
+    except asyncio.CancelledError:
+        mark_benchmark_interrupted(
+            skill_run_context,
+            stage="dag",
+            timeout_seconds=timeouts["dag_seconds"],
+            completed_stages=[],
+            reason="外层任务取消（DAG 阶段）",
+            artifacts={"dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json")},
+        )
+        raise
+    except Exception as exc:  # noqa: BLE001 - DAG 失败不阻断报告链路，缺口如实保留
+        dag_result["evidence_gaps"] = [f"DAG 取证失败：{type(exc).__name__}: {str(exc)[:300]}"]
+        record_tool_call("benchmark_dag", "error", f"{type(exc).__name__}: {str(exc)[:160]}")
+    research = dag_result.get("research", {})
+    dag_degraded = bool(dag_result.get("degraded"))
+    emit({
+        "type": "dag_summary",
+        "target": dag_result.get("target", ""),
+        "competitors": dag_result.get("competitors", []),
+        "evidence_count": len(dag_result.get("evidence", [])),
+        "zero_hit_nodes": research.get("zero_hit_nodes", 0),
+        "failed_nodes": research.get("failed_nodes", 0),
+        "nodes": research.get("nodes", 0),
+        "degraded": dag_degraded,
+        "degradation_reason": dag_result.get("degradation_reason", ""),
+        "degradation_message": (
+            "规划失败，已降级为确定性查询" if dag_degraded else ""
+        ),
+        "planner_model": dag_result.get("planner_model", ""),
+        "planner_max_tokens": dag_result.get("planner_max_tokens", 0),
+        "gaps": dag_result.get("evidence_gaps", []),
+        "ledger": dag_result.get("ledger", []),
+    })
+    if dag_result.get("evidence_gaps"):
+        record_tool_call(
+            "benchmark_dag",
+            "warning",
+            f"evidence={len(dag_result.get('evidence', []))}; gaps={len(dag_result['evidence_gaps'])}",
+        )
+
+    # DAG 阶段跑完即由调度器收口对应计划任务；无证据则记失败并带原因。
+    dag_evidence_count = len(dag_result.get("evidence", []))
+    dag_node_count = int((dag_result.get("research") or {}).get("nodes") or 0)
+    if dag_evidence_count > 0 or dag_node_count > 0:
+        reconcile_benchmark_plan(
+            skill_run_context, stage="dag", status="completed",
+            summary=(
+                f"调度器收口：DAG 取证完成（证据 {dag_evidence_count} 条，"
+                f"节点 {dag_node_count} 个，缺口 {len(dag_result.get('evidence_gaps', []))} 条）"
+            ),
+            evidence=["benchmark-dag.json"],
+        )
+    else:
+        dag_failure = (
+            dag_result.get("degradation_reason")
+            or "; ".join(str(item) for item in dag_result.get("evidence_gaps") or [])
+            or "DAG 未产出任何证据"
+        )
+        reconcile_benchmark_plan(
+            skill_run_context, stage="dag", status="failed",
+            reason=dag_failure, summary="调度器收口：DAG 取证阶段未产出证据",
+        )
+        finalize_benchmark_plan(
+            skill_run_context, failed_stage="dag", reason=dag_failure,
+        )
+
+    if dag_result.get("context"):
+        skill_instruction = skill_instruction + "\n\n" + dag_result["context"]
+
+    agent = build_benchmark_agent(
+        config,
+        market_mcp_tools=plugin_bundle.tools,
+        skill_instruction=skill_instruction,
+        skill_runtime_tools=skill_runtime_tools,
+        max_iters_override=80,
+        data_source_status=plugin_statuses,
+        knowledge_trace_path=str(skill_run_context.outputs_dir / TRACE_FILENAME),
+        enabled_sources=sources,
+    )
 
     blocks: dict[str, str] = {}
     block_order: list[str] = []
@@ -5044,7 +5781,8 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
             "validation": state.get("validation", {}),
         })
 
-    try:
+    async def _pump_report() -> None:
+        nonlocal rounds
         async for event in agent.reply_stream(UserMsg(name="业务用户", content=question)):
             kind = str(getattr(event, "type", "")).lower()
             if kind == "model_call_start":
@@ -5076,28 +5814,269 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
                     "state": str(getattr(event, "state", "")),
                 })
                 push_plan()
-    except Exception as exc:
-        emit({"type": "error", "message": type(exc).__name__ + ": " + str(exc)})
+            elif kind == "model_call_end":
+                harness.add_model_call(
+                    provider=str(config.get("active_provider", "")),
+                    model=str(config.get("active_model", "")),
+                    input_tokens=int(getattr(event, "input_tokens", 0) or 0),
+                    output_tokens=int(getattr(event, "output_tokens", 0) or 0),
+                )
+
+    # 五车全量报告要先落矩阵再写七段，900s 会在矩阵装配后耗尽；
+    # 报告阶段至少给 1800s，避免“矩阵写完、报告没开始”的假超时。
+    report_timeout = max(int(timeouts["report_seconds"]), 1800)
+    report_artifacts = {
+        "dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json"),
+        "matrix": str(skill_run_context.outputs_dir / "benchmark-matrix.json"),
+        "report_parts": str(skill_run_context.working_dir / "report-parts"),
+    }
+    try:
+        await asyncio.wait_for(_pump_report(), timeout=report_timeout)
+        mark_benchmark_stage_completed(skill_run_context, stage="report", status="running")
+    except TimeoutError:
+        state = mark_benchmark_interrupted(
+            skill_run_context,
+            stage="report",
+            timeout_seconds=report_timeout,
+            completed_stages=["dag"],
+            reason=f"报告阶段超过 {report_timeout}s",
+            artifacts=report_artifacts,
+        )
+        record_tool_call("benchmark_report", "error", f"报告阶段超时 {report_timeout}s")
         try:
+            emit({
+                "type": "error",
+                "stage": "report",
+                "timeout_seconds": report_timeout,
+                "completed_stages": ["dag"],
+                "run_id": skill_run_context.run_id,
+                "plan": state.get("plan") or [],
+                "message": f"竞品对标报告阶段超时（{report_timeout}s）；DAG 已保留，可凭 run_id 续跑。",
+            })
+        except Exception:
+            pass
+        return
+    except asyncio.CancelledError:
+        mark_benchmark_interrupted(
+            skill_run_context,
+            stage="report",
+            timeout_seconds=report_timeout,
+            completed_stages=["dag"],
+            reason="外层任务取消（报告阶段）",
+            artifacts=report_artifacts,
+        )
+        raise
+    except Exception as exc:
+        mark_benchmark_interrupted(
+            skill_run_context,
+            stage="report",
+            timeout_seconds=report_timeout,
+            completed_stages=["dag"],
+            reason=f"报告阶段异常：{type(exc).__name__}: {str(exc)[:160]}",
+            artifacts=report_artifacts,
+        )
+        record_tool_call("benchmark_report", "error", f"{type(exc).__name__}: {str(exc)[:160]}")
+        try:
+            emit({
+                "type": "error",
+                "stage": "report",
+                "timeout_seconds": report_timeout,
+                "completed_stages": ["dag"],
+                "run_id": skill_run_context.run_id,
+                "message": type(exc).__name__ + ": " + str(exc),
+            })
             push_plan()
         except Exception:
             pass
         return
 
     push_plan()
-    answer = strip_thinking(blocks.get(block_order[-1], "") if block_order else "")
+
+    def _agent_report_text() -> str:
+        """优先取含七段结构的文本块；没有分章稿时避免误取最后的寒暄/摘要块。"""
+        candidates = [blocks.get(block, "") for block in block_order if blocks.get(block, "").strip()]
+        for item in candidates:
+            if "结论先行" in item and "数据缺口" in item:
+                return item
+        return max(candidates, key=len, default="")
+
+    def _run_validation_stage() -> tuple[str, dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
+        text = strip_thinking(_agent_report_text())
+        text, assembly = assemble_benchmark_report(skill_run_context, text)
+        text = annotate_soft_coverage_gaps(text, dag_result)
+        try:
+            current_state = skill_run_context.load_state()
+        except Exception:  # noqa: BLE001 - 状态不可读时仍要完成交付校验
+            current_state = {}
+        check = benchmark_report_check(
+            skill_run_context, text, dag_result, tool_events=get_tool_call_events(),
+        )
+        text, chain = finalize_retrieval_chain(
+            skill_run_context, text, check, dag_result,
+        )
+        # 交付一致性：门禁通过后，把最终交付文本（含数据边界与检索台账）回写
+        # outputs/benchmark-report.md，保证页面展示、历史下载与落盘报告是同一份。
+        # 门禁仍评报告正文，台账作为附录不参与章节判定。
+        if check.get("passed"):
+            report_path = skill_run_context.outputs_dir / "benchmark-report.md"
+            if text and report_path.is_file():
+                report_path.write_text(text, encoding="utf-8")
+                try:
+                    skill_run_context.register_artifact(report_path, "benchmark_report")
+                except Exception as exc:  # noqa: BLE001 - 登记失败不改变已交付内容
+                    record_tool_call(
+                        "benchmark_report_artifact",
+                        "warning",
+                        f"{type(exc).__name__}: {str(exc)[:160]}",
+                    )
+        trace = harness.write(
+            skill_run_context.outputs_dir / "harness-trace.json", get_tool_call_events(),
+        )
+        return text, assembly, current_state, check, chain, trace
+
     try:
-        state = skill_run_context.load_state()
-    except Exception:
-        state = {}
-    report_check = benchmark_report_check(skill_run_context, answer)
+        (
+            answer, report_assembly, state, report_check, retrieval_chain, harness_trace,
+        ) = await asyncio.wait_for(
+            asyncio.to_thread(_run_validation_stage), timeout=timeouts["validate_seconds"],
+        )
+    except TimeoutError:
+        state = mark_benchmark_interrupted(
+            skill_run_context,
+            stage="validate",
+            timeout_seconds=timeouts["validate_seconds"],
+            completed_stages=["dag", "report"],
+            reason=f"校验阶段超过 {timeouts['validate_seconds']}s",
+            artifacts={
+                "dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json"),
+                "matrix": str(skill_run_context.outputs_dir / "benchmark-matrix.json"),
+                "report": str(skill_run_context.outputs_dir / "benchmark-report.md"),
+            },
+        )
+        record_tool_call("benchmark_validate", "error", f"校验阶段超时 {timeouts['validate_seconds']}s")
+        try:
+            emit({
+                "type": "error",
+                "stage": "validate",
+                "timeout_seconds": timeouts["validate_seconds"],
+                "completed_stages": ["dag", "report"],
+                "run_id": skill_run_context.run_id,
+                "plan": state.get("plan") or [],
+                "message": f"竞品对标校验阶段超时（{timeouts['validate_seconds']}s）；报告与矩阵已保留，可凭 run_id 续跑。",
+            })
+        except Exception:
+            pass
+        return
+    except asyncio.CancelledError:
+        mark_benchmark_interrupted(
+            skill_run_context,
+            stage="validate",
+            timeout_seconds=timeouts["validate_seconds"],
+            completed_stages=["dag", "report"],
+            reason="外层任务取消（校验阶段）",
+            artifacts={"report": str(skill_run_context.outputs_dir / "benchmark-report.md")},
+        )
+        raise
+    dag_payload = {
+        "target": dag_result.get("target", ""),
+        "competitors": dag_result.get("competitors", []),
+        "evidence": dag_result.get("evidence", []),
+        "gaps": dag_result.get("evidence_gaps", []),
+        "ledger": dag_result.get("ledger", []),
+        "research": dag_result.get("research", {}),
+        "board_plans": dag_result.get("board_plans", {}),
+        "evidence_packs": dag_result.get("evidence_packs", {}),
+        "react_traces": dag_result.get("react_traces", {}),
+        "react_acceptance": dag_result.get("react_acceptance", {}),
+        "acceptance_rejections": dag_result.get("acceptance_rejections", []),
+        "recoveries": dag_result.get("recoveries", []),
+        "supplements": dag_result.get("supplements", []),
+        "degraded": bool(dag_result.get("degraded")),
+        "degradation_reason": dag_result.get("degradation_reason", ""),
+        "planner_model": dag_result.get("planner_model", ""),
+        "planner_max_tokens": dag_result.get("planner_max_tokens", 0),
+    }
+    final_common = {
+        "type": "final",
+        "run_id": skill_run_context.run_id,
+        "workspace": str(skill_run_context.root),
+        "plan": state.get("plan") or [],
+        "validation": state.get("validation", {}),
+        "report_check": report_check,
+        "assembly_defects": report_check.get("assembly_defects") or [],
+        "retrieval_chain": retrieval_chain,
+        "report_assembly": report_assembly,
+        "harness": harness_trace,
+        "tool_events": get_tool_call_events(),
+        "dag": dag_payload,
+    }
+    for defect in report_check.get("assembly_defects") or []:
+        record_tool_call(
+            "benchmark_assembly_defect",
+            "warning",
+            f"{defect.get('message') or defect.get('code')}；{defect.get('fix') or ''}",
+        )
     if not report_check["passed"]:
         record_tool_call(
             "benchmark_so_what_check",
             "warning",
             f"matrix_failures={len(report_check['matrix_failures'])}; "
             f"sections={report_check['sections']['passed']}; "
+            f"sales_labels={report_check['sales_labels']['passed']}; "
+            f"depth={report_check.get('depth', {}).get('passed')}; "
+            f"coverage={len(report_check.get('coverage_failures') or [])} 项缺失; "
             f"conclusions={report_check['conclusions']['passed']}/{report_check['conclusions']['checked']}",
+        )
+        diagnostics_text = benchmark_gate_diagnostics(report_check)
+        try:
+            write_benchmark_diagnostics(skill_run_context, report_check)
+        except Exception as exc:  # noqa: BLE001 - 诊断落盘失败不掩盖门禁结果
+            record_tool_call(
+                "benchmark_diagnostics",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        record_tool_call(
+            "benchmark_delivery_blocked",
+            "warning",
+            "未通过交付门禁：不生成 report.md，不登记历史与项目台账",
+        )
+        try:
+            mark_benchmark_final_decision(
+                skill_run_context, blocked=True, report_check=report_check,
+            )
+        except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖门禁结果
+            record_tool_call(
+                "benchmark_final_state",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        try:
+            mark_benchmark_delivery_failed(skill_run_context, report_check)
+        except Exception as exc:  # noqa: BLE001 - 失败状态写不进去也不能掩盖门禁结果
+            record_tool_call(
+                "benchmark_delivery_failed_state",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        emit({
+            **final_common,
+            "answer": diagnostics_text,
+            "blocked": True,
+            "delivery": "blocked",
+            "history_id": "",
+            "project": None,
+        })
+        return
+    try:
+        state = mark_benchmark_final_decision(
+            skill_run_context, blocked=False, report_check=report_check,
+        )
+    except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖已通过的交付
+        record_tool_call(
+            "benchmark_final_state",
+            "warning",
+            f"{type(exc).__name__}: {str(exc)[:160]}",
         )
     registration: dict[str, Any] | None = None
     try:
@@ -5117,15 +6096,56 @@ async def stream_benchmark_query(question: str, emit: Any) -> None:
             "warning",
             f"{type(exc).__name__}: {str(exc)[:160]}",
         )
+    if report_check["passed"]:
+        # 门禁已通过：先由调度器收口计划任务，再做包验收，避免验收只因
+        # “模型没补最后两个任务状态”而误判 needs_repair。
+        reconcile_benchmark_plan(
+            skill_run_context, stage="validate", status="completed",
+            summary="调度器收口：交付门禁通过，独立验收成立",
+            evidence=["report_check.passed=true"],
+        )
+        stage_state = skill_run_context.load_state()
+        finalize_benchmark_plan(
+            skill_run_context,
+            completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
+        )
+        # completed 只在 validation=passed 且 final.blocked=false 时写；校验未落库时
+        # 先跑一次包验收，仍不通过就保持 running，只交付不宣称完成。
+        runtime_state = skill_run_context.load_state()
+        if (runtime_state.get("validation") or {}).get("status") != "passed":
+            try:
+                # 验收通过只写 validation；completed 由下方交付门禁写。
+                skill_run_context.validate(finalize_status=False)
+            except Exception as exc:  # noqa: BLE001 - 验收失败不阻断报告交付
+                record_tool_call(
+                    "benchmark_validate",
+                    "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
+        try:
+            mark_benchmark_stage_completed(
+                skill_run_context, stage="validate", status="completed", final_blocked=False,
+            )
+        except ValueError as exc:
+            record_tool_call("benchmark_stage_completed", "warning", str(exc))
+        if registration:
+            try:
+                from utils.benchmark_history import update_run_state_snapshot
+
+                update_run_state_snapshot(
+                    skill_run_context.run_id, skill_run_context.load_state(),
+                )
+            except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
+                record_tool_call(
+                    "benchmark_history_snapshot",
+                    "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
     emit({
-        "type": "final",
-        "run_id": skill_run_context.run_id,
-        "workspace": str(skill_run_context.root),
+        **final_common,
         "answer": answer,
-        "plan": state.get("plan") or [],
-        "validation": state.get("validation", {}),
-        "report_check": report_check,
-        "tool_events": get_tool_call_events(),
+        "blocked": False,
+        "delivery": "delivered",
         "history_id": registration["entry"]["history_id"] if registration else "",
         "project": project_list_item(registration["project"]) if registration else None,
     })
@@ -5140,6 +6160,7 @@ async def run_agent_once(
     model_provider: str = "",
     mcp_plugin_ids: list[str] | None = None,
     trigger: str = "manual",
+    resume_run_id: str | None = None,
 ) -> dict[str, Any]:
     """按前端选择调用对应业务智能体。"""
     load_dotenv(ENV_PATH, override=True)
@@ -5148,6 +6169,7 @@ async def run_agent_once(
     load_dotenv(PROJECT_DIR / ".env.bailian", override=True)
     clear_tool_call_events()
     config = load_json_config()
+    timeouts = benchmark_timeouts(config)
     forecast_task = analysis_type in {"forecast", "market_forecast"}
     macro_monthly_task = analysis_type == MACRO_MONTHLY_CAPABILITY_ID
     skill_run_context: SkillRunContext | None = None
@@ -5189,9 +6211,10 @@ async def run_agent_once(
         return await run_deep_research_skill(question, config)
 
     if agent_key == "competitor_benchmark":
-        # 竞品对标：P0 款型配置信息由本地 miit 工具提供，P2 口碑走 reputation 插件。
+        # 竞品对标：P0 款型配置由本地 miit 工具、库内销量由本地表工具提供；
+        # 口碑与政策走独立 MCP 插件（两者分别探测，互不拖累）。
         plugin_bundle = await load_market_mcp_plugins(
-            config, agent_key="market_strategy", selected_plugin_ids=["reputation"],
+            config, agent_key="market_strategy", selected_plugin_ids=list(BENCHMARK_PLUGIN_IDS),
         )
     else:
         plugin_bundle = await load_market_mcp_plugins(
@@ -5212,10 +6235,17 @@ async def run_agent_once(
         )
 
     market_skill_context = None
+    dag_result: dict[str, Any] | None = None
     if agent_key == "competitor_benchmark":
         skill_run_context, skill_instruction, skill_runtime_tools = activate_skill_runtime(
             "competitor-benchmarking",
+            run_id=resume_run_id,
+            resume=bool(resume_run_id),
         )
+        from utils.harness import RunHarness, set_active_trace
+
+        harness = RunHarness(skill_run_context.run_id, "competitor_benchmark")
+        set_active_trace(skill_run_context.run_id)
         record_tool_call(
             "skill_runtime_activate",
             "success",
@@ -5225,15 +6255,105 @@ async def run_agent_once(
                 f"resources={len(skill_run_context.package.resources())}"
             ),
         )
+        # 定时/同步入口与网页流式入口共用同一套 DAG 取证，避免两条链路证据结构不同。
+        from agents.benchmark_agent import build_benchmark_dag_tools
+        from utils.benchmark_evidence import run_benchmark_evidence
+        from utils.benchmark_board_plan import infer_board_applicability
+
+        dag_tools = build_benchmark_dag_tools(
+            plugin_bundle.tools,
+            None,
+            knowledge_trace_path=str(skill_run_context.outputs_dir / TRACE_FILENAME),
+        )
+        # 板块适用性从计划判定；判定不到时回退 {"powertrain"}，与裁剪前一致。
+        board_applicability = infer_board_applicability(question)["board_applicability"]
+        react_boards = ({"powertrain"}
+                        if board_applicability.get("powertrain", "required") == "required"
+                        else set())
+        try:
+            dag_result = await run_stage(
+                "dag",
+                run_benchmark_evidence(
+                    config=config,
+                    question=question,
+                    tools=dag_tools,
+                    run_id=skill_run_context.run_id,
+                    path=skill_run_context.outputs_dir / "benchmark-dag.json",
+                    max_seconds=timeouts["dag_seconds"],
+                    max_nodes=24,
+                    max_waves=4,
+                    react_boards=react_boards,
+                    board_applicability=board_applicability,
+                ),
+                timeouts["dag_seconds"],
+                completed_stages=[],
+            )
+            record_tool_call(
+                "benchmark_dag",
+                "warning" if dag_result.get("evidence_gaps") else "success",
+                f"evidence={len(dag_result.get('evidence', []))}; "
+                f"gaps={len(dag_result.get('evidence_gaps', []))}",
+            )
+            dag_evidence_count = len(dag_result.get("evidence", []))
+            dag_node_count = int((dag_result.get("research") or {}).get("nodes") or 0)
+            if dag_evidence_count > 0 or dag_node_count > 0:
+                reconcile_benchmark_plan(
+                    skill_run_context, stage="dag", status="completed",
+                    summary=(
+                        f"调度器收口：DAG 取证完成（证据 {dag_evidence_count} 条，"
+                        f"节点 {dag_node_count} 个）"
+                    ),
+                    evidence=["benchmark-dag.json"],
+                )
+        except BenchmarkStageTimeout as exc:
+            mark_benchmark_interrupted(
+                skill_run_context,
+                stage="dag",
+                timeout_seconds=exc.seconds,
+                completed_stages=[],
+                reason=str(exc),
+                artifacts={"dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json")},
+            )
+            record_tool_call("benchmark_dag", "error", str(exc))
+            raise RuntimeError(str(exc)) from exc
+        except asyncio.CancelledError:
+            mark_benchmark_interrupted(
+                skill_run_context,
+                stage="dag",
+                timeout_seconds=timeouts["dag_seconds"],
+                completed_stages=[],
+                reason="外层任务取消（DAG 阶段）",
+                artifacts={"dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json")},
+            )
+            raise
+        except Exception as exc:  # noqa: BLE001 - DAG 失败把缺口写进上下文，不伪造证据
+            dag_result = {
+                "evidence": [], "evidence_gaps": [
+                    f"DAG 取证失败：{type(exc).__name__}: {str(exc)[:300]}"
+                ], "ledger": [], "context": "", "target": "", "competitors": [],
+                "degraded": True, "degradation_reason": "DAG 取证失败",
+            }
+            record_tool_call(
+                "benchmark_dag", "error", f"{type(exc).__name__}: {str(exc)[:160]}"
+            )
+            dag_failure = f"DAG 取证失败：{type(exc).__name__}: {str(exc)[:300]}"
+            reconcile_benchmark_plan(
+                skill_run_context, stage="dag", status="failed",
+                reason=dag_failure, summary="调度器收口：DAG 取证阶段失败",
+            )
+            finalize_benchmark_plan(
+                skill_run_context, failed_stage="dag", reason=dag_failure,
+            )
+        if dag_result.get("context"):
+            skill_instruction = skill_instruction + "\n\n" + dag_result["context"]
         agent = build_benchmark_agent(
             config,
             market_mcp_tools=plugin_bundle.tools,
             skill_instruction=skill_instruction,
             skill_runtime_tools=skill_runtime_tools,
-            max_iters_override=32,
-            data_source_status={
-                "reputation": "wired" if plugin_bundle.tools else "not_connected",
-            },
+            max_iters_override=40,
+            data_source_status=benchmark_plugin_statuses(plugin_bundle),
+            knowledge_trace_path=str(skill_run_context.outputs_dir / TRACE_FILENAME),
         )
     elif agent_key == "user_insight_config":
         agent = build_user_insight_agent(config, market_mcp_tools=plugin_bundle.tools)
@@ -5271,25 +6391,57 @@ async def run_agent_once(
     # Complete Skill runs can make many tool calls. Bound the outer ReAct turn
     # so a provider stream or a remote tool cannot leave the browser request
     # waiting indefinitely without a recoverable run-state outcome.
+    benchmark_run = agent_key == "competitor_benchmark" and skill_run_context is not None
+    report_timeout = (
+        max(int(timeouts["report_seconds"]), 1800)
+        if benchmark_run
+        else (600 if agent_key == DEEP_RESEARCH_CAPABILITY_ID else (300 if skill_run_context else 180))
+    )
     try:
         reply = await asyncio.wait_for(
             agent.reply(UserMsg(name="业务用户", content=question)),
-            timeout=(
-                600
-                if agent_key == DEEP_RESEARCH_CAPABILITY_ID
-                else (300 if skill_run_context else 180)
-            ),
+            timeout=report_timeout,
         )
     except TimeoutError as exc:
+        if benchmark_run:
+            mark_benchmark_interrupted(
+                skill_run_context,
+                stage="report",
+                timeout_seconds=report_timeout,
+                completed_stages=["dag"],
+                reason=f"报告阶段超过 {report_timeout}s",
+                artifacts={
+                    "dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json"),
+                    "matrix": str(skill_run_context.outputs_dir / "benchmark-matrix.json"),
+                },
+            )
+            raise RuntimeError(
+                f"竞品对标报告阶段超时（{report_timeout}s）；DAG 已保留，可凭 run_id "
+                f"{skill_run_context.run_id} 续跑。"
+            ) from exc
         if skill_run_context:
             state = skill_run_context.load_state()
             state["status"] = "needs_repair"
             skill_run_context.save_state(state)
             skill_run_context.checkpoint(
                 "智能体执行超时，保留当前任务图和产物以便恢复。",
-                {"timeout_seconds": 300},
+                {"timeout_seconds": report_timeout, "run_id": skill_run_context.run_id},
             )
         raise RuntimeError("智能体执行超时，已保留任务检查点；请从项目中恢复或重新运行。") from exc
+    except asyncio.CancelledError:
+        if benchmark_run:
+            mark_benchmark_interrupted(
+                skill_run_context,
+                stage="report",
+                timeout_seconds=report_timeout,
+                completed_stages=["dag"],
+                reason="外层任务取消（报告阶段）",
+                artifacts={
+                    "dag_state": str(skill_run_context.outputs_dir / "benchmark-dag.json"),
+                    "matrix": str(skill_run_context.outputs_dir / "benchmark-matrix.json"),
+                },
+            )
+        raise
     answer = strip_thinking(reply.get_text_content())
     if not answer:
         # MiniMax-M3 偶发只完成推理阶段而未进入正文。使用全新会话执行一次
@@ -5321,7 +6473,26 @@ async def run_agent_once(
             )
         else:
             retry_agent = build_user_insight_agent(retry_config, market_mcp_tools=plugin_bundle.tools)
-        retry_reply = await retry_agent.reply(UserMsg(name="业务用户", content=question))
+        if benchmark_run:
+            try:
+                retry_reply = await asyncio.wait_for(
+                    retry_agent.reply(UserMsg(name="业务用户", content=question)),
+                    timeout=timeouts["empty_retry_seconds"],
+                )
+            except TimeoutError as exc:
+                mark_benchmark_interrupted(
+                    skill_run_context,
+                    stage="report",
+                    timeout_seconds=timeouts["empty_retry_seconds"],
+                    completed_stages=["dag"],
+                    reason="空正文重试超时",
+                )
+                raise RuntimeError(
+                    f"竞品对标空正文重试超时（{timeouts['empty_retry_seconds']}s）；"
+                    f"可凭 run_id {skill_run_context.run_id} 续跑。"
+                ) from exc
+        else:
+            retry_reply = await retry_agent.reply(UserMsg(name="业务用户", content=question))
         answer = strip_thinking(retry_reply.get_text_content())
         if answer and market_skill_context and market_skill_context.active:
             market_skill_context.events.append(
@@ -5332,12 +6503,33 @@ async def run_agent_once(
     # validation, not by a model merely saying that it is done.  If the first
     # ReAct pass stops early, feed the persisted validation result back into the
     # same agent for bounded repair cycles.
+    if benchmark_run and answer:
+        mark_benchmark_stage_completed(skill_run_context, stage="report", status="running")
+    validation = None
     if skill_run_context and answer:
         for repair_round in range(1, 3):
             if agent_key == DEEP_RESEARCH_CAPABILITY_ID:
                 # 每轮验收前确定性重跑引用校验；产物变更会使旧验收证据失效。
                 record_deep_research_validation(skill_run_context)
-            validation = skill_run_context.validate()
+            validation_started = time.monotonic()
+            # 竞品对标由交付门禁决定 completed；中间修复轮的验收不因“验收节点尚未
+            # 跑完”而失败（最终交付前会重新做完整验收，不跳过任何检查）。
+            validation = skill_run_context.validate(
+                finalize_status=not benchmark_run,
+                defer_plan_stages={"validate"} if benchmark_run else None,
+            )
+            if benchmark_run and (time.monotonic() - validation_started) > timeouts["validate_seconds"]:
+                mark_benchmark_interrupted(
+                    skill_run_context,
+                    stage="validate",
+                    timeout_seconds=timeouts["validate_seconds"],
+                    completed_stages=["dag", "report"],
+                    reason="校验阶段超过预算",
+                )
+                raise RuntimeError(
+                    f"竞品对标校验阶段超过 {timeouts['validate_seconds']}s；"
+                    f"可凭 run_id {skill_run_context.run_id} 续跑。"
+                )
             if validation.get("status") == "passed":
                 break
             failed = [
@@ -5348,7 +6540,7 @@ async def run_agent_once(
                 "warning",
                 f"round={repair_round}; failed={json.dumps(failed, ensure_ascii=False)[:220]}",
             )
-            reflection_reply = await agent.reply(
+            repair_coro = agent.reply(
                 UserMsg(
                     name="Skill运行时验收器",
                     content=(
@@ -5359,9 +6551,31 @@ async def run_agent_once(
                     ),
                 ),
             )
+            if benchmark_run:
+                try:
+                    reflection_reply = await asyncio.wait_for(
+                        repair_coro, timeout=timeouts["repair_round_seconds"],
+                    )
+                except TimeoutError as exc:
+                    mark_benchmark_interrupted(
+                        skill_run_context,
+                        stage="report",
+                        timeout_seconds=timeouts["repair_round_seconds"],
+                        completed_stages=["dag"],
+                        reason=f"第 {repair_round} 轮修复超时",
+                    )
+                    raise RuntimeError(
+                        f"竞品对标修复轮超时（{timeouts['repair_round_seconds']}s）；"
+                        f"可凭 run_id {skill_run_context.run_id} 续跑。"
+                    ) from exc
+            else:
+                reflection_reply = await repair_coro
             reflected_answer = strip_thinking(reflection_reply.get_text_content())
             if reflected_answer:
                 answer = reflected_answer
+
+    # 这里只完成 Skill 包验收，不写 completed：最终 blocked 由报告门禁决定，
+    # completed 统一放到交付分支（report_check 通过且 blocked=false）再写。
 
     skill_delivery_url = ""
     if skill_run_context:
@@ -5523,18 +6737,61 @@ async def run_agent_once(
     if "any_search" in question and not any(item.get("name") == "any_search" for item in tool_events):
         answer += "\n\n---\n【工具审计提示】本轮问题要求使用 any_search，但后端未捕获到真实 any_search 工具调用。请检查模型是否选择了工具、ANYSEARCH_API_KEY 是否配置，以及 AgentScope ReAct 是否进入工具调用流程。"
 
+    report_assembly: dict[str, Any] = {"passed": False}
+    harness_trace: dict[str, Any] = {}
+    retrieval_chain: dict[str, Any] = {}
+    if agent_key == "competitor_benchmark" and skill_run_context:
+        answer, report_assembly = assemble_benchmark_report(skill_run_context, answer)
+        answer = annotate_soft_coverage_gaps(answer, dag_result)
+        usage = getattr(reply, "usage", None)
+        harness.add_model_call(
+            provider=str(config.get("active_provider", "")),
+            model=str(config.get("active_model", "")),
+            input_tokens=int(getattr(usage, "input_tokens", 0) or 0) if usage else 0,
+            output_tokens=int(getattr(usage, "output_tokens", 0) or 0) if usage else 0,
+        )
     report_check = (
-        benchmark_report_check(skill_run_context, answer)
+        benchmark_report_check(skill_run_context, answer, dag_result, tool_events=tool_events)
         if agent_key == "competitor_benchmark" and skill_run_context
         else None
     )
+    if report_check is not None and skill_run_context:
+        answer, retrieval_chain = finalize_retrieval_chain(
+            skill_run_context, answer, report_check, dag_result,
+        )
+        # 与流式入口同口径：门禁通过后回写最终交付文本，保证页面/历史/落盘同一份。
+        if report_check.get("passed"):
+            report_path = skill_run_context.outputs_dir / "benchmark-report.md"
+            if answer and report_path.is_file():
+                report_path.write_text(answer, encoding="utf-8")
+    if agent_key == "competitor_benchmark" and skill_run_context:
+        harness_trace = harness.write(
+            skill_run_context.outputs_dir / "harness-trace.json", get_tool_call_events(),
+        )
     result = {
         "answer": answer,
+        "report_assembly": report_assembly,
+        "harness": harness_trace,
         "agent": agent_key,
         "model_provider": config.get("active_provider", ""),
         "tool_events": tool_events,
         "mcp_plugins": plugin_bundle.as_dict(),
         "report_check": report_check,
+        "retrieval_chain": retrieval_chain,
+        "dag": (
+            {
+                "target": dag_result.get("target", ""),
+                "competitors": dag_result.get("competitors", []),
+                "evidence": dag_result.get("evidence", []),
+                "gaps": dag_result.get("evidence_gaps", []),
+                "ledger": dag_result.get("ledger", []),
+                "research": dag_result.get("research", {}),
+                "degraded": bool(dag_result.get("degraded")),
+                "degradation_reason": dag_result.get("degradation_reason", ""),
+            }
+            if dag_result
+            else None
+        ),
         "skill": (
             {
                 "active": True,
@@ -5571,6 +6828,45 @@ async def run_agent_once(
         ),
     }
     if agent_key == "competitor_benchmark" and skill_run_context:
+        if not (report_check or {}).get("passed"):
+            diagnostics_text = benchmark_gate_diagnostics(report_check or {})
+            try:
+                write_benchmark_diagnostics(skill_run_context, report_check or {})
+            except Exception as exc:  # noqa: BLE001 - 诊断落盘失败不掩盖门禁结果
+                record_tool_call(
+                    "benchmark_diagnostics",
+                    "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
+            record_tool_call(
+                "benchmark_delivery_blocked",
+                "warning",
+                "未通过交付门禁：不生成 report.md，不登记历史与项目台账",
+            )
+            try:
+                mark_benchmark_final_decision(
+                    skill_run_context, blocked=True, report_check=report_check or {},
+                )
+            except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖门禁结果
+                record_tool_call(
+                    "benchmark_final_state",
+                    "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
+            result["answer"] = diagnostics_text
+            result["blocked"] = True
+            result["delivery"] = "blocked"
+            return result
+        try:
+            mark_benchmark_final_decision(
+                skill_run_context, blocked=False, report_check=report_check or {},
+            )
+        except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖已通过的交付
+            record_tool_call(
+                "benchmark_final_state",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
         try:
             registration = register_benchmark_run(
                 context=skill_run_context,
@@ -5583,12 +6879,55 @@ async def run_agent_once(
             )
             result["project"] = project_list_item(registration["project"])
             result["benchmark_run"] = registration["entry"]
+            result["blocked"] = False
+            result["delivery"] = "delivered"
         except Exception as exc:  # noqa: BLE001 - 登记失败不阻断报告返回
             record_tool_call(
                 "benchmark_history_register",
                 "warning",
                 f"{type(exc).__name__}: {str(exc)[:160]}",
             )
+            result["blocked"] = False
+            result["delivery"] = "delivered"
+        if result.get("blocked") is not True:
+            reconcile_benchmark_plan(
+                skill_run_context, stage="validate", status="completed",
+                summary="调度器收口：交付门禁通过，独立验收成立",
+                evidence=["report_check.passed=true"],
+            )
+            stage_state = skill_run_context.load_state()
+            finalize_benchmark_plan(
+                skill_run_context,
+                completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
+            )
+            # 计划状态收口后重跑一次包验收，确保 completed 有真实 validation 支撑。
+            if (skill_run_context.load_state().get("validation") or {}).get("status") != "passed":
+                try:
+                    skill_run_context.validate(finalize_status=False)
+                except Exception as exc:  # noqa: BLE001 - 验收失败不阻断已交付报告
+                    record_tool_call(
+                        "benchmark_validate", "warning",
+                        f"{type(exc).__name__}: {str(exc)[:160]}",
+                    )
+            try:
+                mark_benchmark_stage_completed(
+                    skill_run_context, stage="validate", status="completed", final_blocked=False,
+                )
+            except ValueError as exc:
+                record_tool_call("benchmark_stage_completed", "warning", str(exc))
+            if result.get("benchmark_run"):
+                try:
+                    from utils.benchmark_history import update_run_state_snapshot
+
+                    update_run_state_snapshot(
+                        skill_run_context.run_id, skill_run_context.load_state(),
+                    )
+                except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
+                    record_tool_call(
+                        "benchmark_history_snapshot",
+                        "warning",
+                        f"{type(exc).__name__}: {str(exc)[:160]}",
+                    )
     return result
 
 
