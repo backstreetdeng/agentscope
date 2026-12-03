@@ -177,6 +177,46 @@ _REACT_PROMPT = (
     "配置参数仍只认工信部与汽车之家。"
 )
 
+# 板块级复盘器：只诊断检索过程、产出一次有界补证计划；不得改写任何已有
+# 覆盖判定（反思过程不反思结论）。补证走同一验收器重验，不放宽任何阈值。
+_REFLECT_PROMPT = (
+    "你是竞品对标的板块级复盘器。输入是板块验收结果里未覆盖/部分覆盖的问题、"
+    "空槽、已尝试过的检索（工具+查询词+命中数）。任务：诊断每个缺口成因并给出补证计划。"
+    "只输出 JSON，不要解释。字段："
+    '{"diagnoses":[{"question_id":"","object":"","unfilled_slots":[""],'
+    '"cause":"query_mismatch|source_gap|entity_mismatch|conflict_unresolved",'
+    '"evidence":"从 attempts 证据推断的成因，≤80字"}],'
+    '"repairs":[{"question_id":"","object":"","tool":"","args":{},"reason":"≤60字"}]}。'
+    "规则：1) cause 只能四选一：词不对=query_mismatch；该源本就不发布=source_gap；"
+    "车型/年款/动力错配=entity_mismatch；多源冲突未裁定=conflict_unresolved；"
+    "2) 只有 cause=query_mismatch 的缺口允许进 repairs，其余缺口如实留给数据边界声明；"
+    "3) repairs ≤2 条，每条是一次工具调用：tool 必须来自 allowed_tools，"
+    "args 严格按 tool_schemas 的字段名与类型，查询词必须与 attempted 里同工具的"
+    "已有查询明显不同（换词/换语言/换站点限定，不得原词重试）；"
+    "4) 不确定成因时如实写 source_gap 并留空 repairs，不得硬凑补证；"
+    "5) 不得改写任何 covered 判定，不得声称缺口已解决。"
+)
+
+
+def make_board_reflector(config: dict) -> Callable[[dict], Any]:
+    """板块级复盘器：验收后一次模型诊断调用，只回 JSON。"""
+
+    async def reflect(payload: dict) -> dict:
+        from agentscope.agent import Agent
+        from agentscope.message import UserMsg
+
+        agent = Agent(
+            name="板块级复盘Agent",
+            system_prompt=_REFLECT_PROMPT,
+            model=build_model(route_model(config, complex_task=False), max_tokens_override=1200),
+        )
+        reply = await agent.reply(UserMsg(
+            name="板块验收缺口", content=json.dumps(payload, ensure_ascii=False)[:24000],
+        ))
+        return _parse_json_object(strip_thinking(reply.get_text_content()))
+
+    return reflect
+
 
 def make_react_decider(config: dict) -> Callable[[dict], Any]:
     """节点内 ReAct 决策器：每次决策独立模型调用，只回 JSON。"""
@@ -250,6 +290,7 @@ async def run_benchmark_evidence(
         board_plan=True,
         react_boards=react_boards, react_question_text=question,
         react_decider_factory=(lambda: make_react_decider(config)) if react_boards else None,
+        board_reflector_factory=(lambda: make_board_reflector(config)) if react_boards else None,
         react_plan=react_plan,
         board_applicability=applicability,
         board_applicability_basis=applicability_info['board_applicability_basis'],

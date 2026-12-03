@@ -466,6 +466,8 @@ _COVERAGE_BOARD_KEYS = {
 }
 # 板块 × 源预算：联网 5 次（AutoInsight 实测），配置 3 次、知识库 3 次、定向补洞 1 次。
 BOARD_PHASE_BUDGET = {'config': 3, 'web': 5, 'kb': 3, 'switch': 2, 'gap': 1, 'governance': 6}
+# 板块级复盘器补证上限：每板块一轮、最多 2 个补证节点（判据冻结，不得放宽）。
+REFLECTION_MAX_REPAIRS = 2
 # 板块模式总节点预算：识别 8 + 6 板块 × 12 + 治理 5，留余量。
 BOARD_PLAN_MAX_NODES = 96
 
@@ -513,6 +515,7 @@ class BenchmarkResearchDAG:
                  model_timeout=100, max_seconds=900, require_board_coverage=False,
                  board_plan=False, react_boards: set[str] | None = None,
                  react_question_text: str = '', react_decider_factory: Callable | None = None,
+                 board_reflector_factory: Callable | None = None,
                  react_plan: dict | None = None, board_applicability: dict | None = None,
                  board_applicability_basis: dict | None = None,
                  applicability_warning: str = '', tiered_scan: bool = False):
@@ -536,6 +539,9 @@ class BenchmarkResearchDAG:
         }
         self.react_question_text = str(react_question_text or '')
         self.react_decider_factory = react_decider_factory
+        # 板块级复盘器：验收后一次模型诊断（成因分类 + 有界补证计划）。
+        # 只反思检索过程，不改写覆盖判定；补证走同一验收器重验。
+        self.board_reflector_factory = board_reflector_factory
         self.react_plan = dict(react_plan or {})
         # 生产链路开启：6 板块未取到 P0/官方证据时不得把本轮标 completed。
         # 单测/离线诊断可关闭，避免用合成工具误判。
@@ -562,7 +568,7 @@ class BenchmarkResearchDAG:
             'planner_failures': [], 'wave': 0, 'skips': [], 'pool': {}, 'car_ids': {},
             'board_log': [], 'board_plans': {}, 'evidence_packs': {}, 'react_traces': {},
             'react_acceptance': {}, 'acceptance_rejections': [], 'recoveries': [],
-            'supplements': [], 'tier_scan': {}}
+            'supplements': [], 'tier_scan': {}, 'reflections': {}}
         self.state['questions'] = self.questions
         self.state.setdefault('planner_failures', [])
         self.state.setdefault('skips', [])
@@ -577,6 +583,7 @@ class BenchmarkResearchDAG:
         self.state.setdefault('recoveries', [])
         self.state.setdefault('supplements', [])
         self.state.setdefault('tier_scan', {})
+        self.state.setdefault('reflections', {})
         # 适用性写进 state，output/台账可直接核对“跳过板块是不是判错”。
         self.state['board_applicability'] = dict(self.board_applicability)
         self.state['board_applicability_basis'] = dict(self.board_applicability_basis)
@@ -1542,6 +1549,245 @@ class BenchmarkResearchDAG:
             result = await result
         return result
 
+    async def _board_reflector(self):
+        if self.board_reflector_factory is None:
+            return None
+        result = self.board_reflector_factory()
+        if inspect.isawaitable(result):
+            result = await result
+        return result
+
+    async def _seed_suggested_call(self, question_spec: dict,
+                                   allowed_tools: list[str]) -> dict | None:
+        """执行复盘器建议的首次补证调用，结果作为节点初始观察。
+
+        只执行一次、受节点工具超时约束；失败也回填 error 观察，让 ReAct 看到失败事实。
+        """
+        suggest = (question_spec or {}).get('suggest_first_call') or {}
+        tool = str(suggest.get('tool') or '')
+        args = suggest.get('args')
+        if not tool or tool not in allowed_tools or not isinstance(args, dict) or not args:
+            return None
+        try:
+            result = await asyncio.wait_for(
+                self._react_call_tool(tool, dict(args)), timeout=self.tool_timeout)
+        except Exception as exc:  # noqa: BLE001 - 建议调用失败照实进观察，不中断节点
+            return {'tool': tool, 'args': dict(args), 'status': 'error', 'count': 0,
+                    'text': f'{type(exc).__name__}: {str(exc)[:300]}'}
+        result = result if isinstance(result, dict) else {}
+        return {
+            'tool': tool, 'args': dict(args),
+            'status': str(result.get('status') or 'empty'),
+            'count': result.get('count'),
+            'text': str(result.get('text') or '')[:12000],
+            'receipt': str(result.get('receipt') or ''),
+        }
+
+    async def run_board_reflection(self, spec: dict, plan: dict,
+                                   node_ids: list[str], acceptance: list[dict]) -> dict:
+        """板块级复盘：模型诊断缺口成因，query_mismatch 才产出有界补证节点。
+
+        硬边界（冻结判据，不得为救数放宽）：
+        - 每板块每轮 run 只复盘一次；
+        - 补证节点 ≤ REFLECTION_MAX_REPAIRS，首查调用由复盘建议、后续仍走节点内 ReAct；
+        - 建议调用与已尝试过的 (tool, args 签名) 重复时直接跳过并留痕；
+        - 模型失败/超时 → 记 model_error 落 gaps，不阻断、不拦交付；
+        - 复盘不改写任何 covered/uncovered 判定，补证后仍用同一验收器重验。
+        """
+        board = spec['key']
+        existing = self.state['reflections'].get(board)
+        if isinstance(existing, dict):
+            return existing
+        rows = [row for row in acceptance if not row.get('covered')]
+        reflection: dict = {'board': board, 'status': 'skipped', 'findings': [],
+                            'repairs': [], 'skipped_repairs': [], 'recheck': None,
+                            'reason': ''}
+        if not rows:
+            reflection['status'] = 'no_gap'
+            reflection['reason'] = '板块验收全部 covered，无需复盘'
+        elif self.deadline_expired():
+            reflection['status'] = 'deadline_skip'
+            reflection['reason'] = '研究总时限已到，未复盘'
+        else:
+            reflector = await self._board_reflector()
+            if reflector is None:
+                reflection['status'] = 'model_error'
+                reflection['reason'] = '未配置板块复盘模型'
+                self.state['gaps'].append(f'{board} 板块复盘未执行：未配置复盘模型')
+            else:
+                mounted = {tool_basename(name) for name in self.tools}
+                allowed_tools = [
+                    name for name in (tool_basename(item) for item in plan.get('available_tools') or [])
+                    if name in mounted
+                ]
+                payload = self._reflection_payload(spec, rows, allowed_tools)
+                try:
+                    diagnosis = await asyncio.wait_for(
+                        reflector(payload), timeout=self.model_timeout)
+                except Exception as exc:  # noqa: BLE001 - 复盘失败只留痕，不阻断交付
+                    reflection['status'] = 'model_error'
+                    reflection['reason'] = f'{type(exc).__name__}: {str(exc)[:200]}'
+                    self.state['gaps'].append(
+                        f'{board} 板块复盘模型调用失败（不拦交付）：{reflection["reason"]}')
+                else:
+                    self._apply_reflection(spec, plan, node_ids, rows,
+                                           diagnosis or {}, reflection, allowed_tools)
+        self.state['reflections'][board] = reflection
+        self.persist()
+        return reflection
+
+    def _reflection_payload(self, spec: dict, rows: list[dict],
+                            allowed_tools: list[str]) -> dict:
+        by_id = {node['id']: node for node in self.state['nodes']}
+        attempted: list[dict] = []
+        for row in rows:
+            object_name = str(row.get('object') or self.target)
+            scan = ((self.state['tier_scan'].get(spec['key']) or {}).get(object_name) or {})
+            for item in (scan.get('attempts') or []):
+                attempted.append({
+                    'object': object_name,
+                    'tool': str(item.get('tool') or ''),
+                    'query': str(item.get('query') or '')[:120],
+                    'status': str(item.get('status') or ''),
+                    'hits': item.get('hits'),
+                })
+        requested = {str(item.get('question') or '')
+                     for item in self.state['supplements'] if item.get('board') == spec['key']}
+        return {
+            'board': spec['key'],
+            'allowed_tools': allowed_tools,
+            'tool_schemas': {
+                name: ((self.tools.get(next((n for n in self.tools
+                                             if tool_basename(n) == name), '')) or {}).input_schema or {})
+                for name in allowed_tools if name
+            },
+            'gaps': [
+                {
+                    'question_id': row.get('question_id'),
+                    'question': str(row.get('question') or '')[:200],
+                    'object': row.get('object'),
+                    'status': row.get('status'),
+                    'missing': [str(item) for item in row.get('missing') or []],
+                    'partial_slots': row.get('partial_slots') or [],
+                    'slot_gaps': row.get('slot_gaps') or [],
+                    'conflicts': [
+                        {k: item.get(k) for k in ('metric', 'values', 'sources')
+                         if k in item}
+                        for item in (row.get('conflicts') or [])][:4],
+                    'supplement_already_requested': str(row.get('question') or '') in requested,
+                    'evidence_nodes': list(row.get('evidence_nodes') or []),
+                }
+                for row in rows
+            ],
+            'attempted': attempted[:80],
+        }
+
+    def _apply_reflection(self, spec: dict, plan: dict, node_ids: list[str],
+                          rows: list[dict], diagnosis: dict,
+                          reflection: dict, allowed_tools: list[str]) -> None:
+        """校验复盘输出并落补证申请；程序侧只认 query_mismatch + 白名单工具 + 新签名。"""
+        rows_by_id = {str(row.get('question_id')): row for row in rows}
+        valid_ids = set(rows_by_id)
+        for item in (diagnosis.get('diagnoses') or [])[:len(rows) * 2]:
+            qid = str(item.get('question_id') or '')
+            if qid not in valid_ids:
+                continue
+            reflection['findings'].append({
+                'question_id': qid,
+                'object': rows_by_id[qid].get('object'),
+                'cause': str(item.get('cause') or ''),
+                'unfilled_slots': [str(s) for s in (item.get('unfilled_slots') or [])][:8],
+                'evidence': str(item.get('evidence') or '')[:200],
+            })
+        # 已尝试签名：全部节点（含识别与 tier_scan）+ 已入队补证建议。
+        cause_by_qid = {str(item.get('question_id')): str(item.get('cause') or '')
+                        for item in reflection['findings']}
+        attempted: list[str] = [node.get('signature') or '' for node in self.state['nodes']]
+        attempted += [str(item.get('suggest_signature') or '')
+                      for item in self.state['supplements'] if item.get('board') == spec['key']]
+        known_questions = {str(item.get('question') or '')
+                           for item in self.state['supplements'] if item.get('board') == spec['key']}
+        for repair in (diagnosis.get('repairs') or []):
+            if len(reflection['repairs']) >= REFLECTION_MAX_REPAIRS:
+                break
+            qid = str(repair.get('question_id') or '')
+            if qid not in valid_ids:
+                reflection['skipped_repairs'].append({'question_id': qid, 'reason': 'question_id 不在缺口清单'})
+                continue
+            row = rows_by_id[qid]
+            object_name = str(row.get('object') or self.target)
+            question_text = str(row.get('question') or '')
+            if cause_by_qid.get(qid) != 'query_mismatch':
+                # 程序强制：只有「词不对」允许补证；source_gap / entity_mismatch /
+                # conflict_unresolved 如实进数据边界声明，不得用补证硬救。
+                reflection['skipped_repairs'].append({
+                    'question_id': qid,
+                    'cause': cause_by_qid.get(qid) or '未诊断',
+                    'reason': '仅 cause=query_mismatch 允许补证'})
+                continue
+            if question_text in known_questions:
+                reflection['skipped_repairs'].append({'question_id': qid, 'reason': '该问题已有补证在途'})
+                continue
+            tool = str(repair.get('tool') or '')
+            args = repair.get('args')
+            if tool not in allowed_tools or not isinstance(args, dict) or not args:
+                reflection['skipped_repairs'].append({'question_id': qid, 'tool': tool,
+                                                      'reason': '工具不在白名单或缺参数'})
+                continue
+            suggest = {'tool': tool, 'args': args}
+            signature = hashlib.sha256(json.dumps(
+                [tool, args], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+            if signature in attempted:
+                reflection['skipped_repairs'].append({'question_id': qid, 'tool': tool,
+                                                      'reason': '与已尝试调用重复，不得原词重试'})
+                continue
+            request = {
+                'question': question_text,
+                'reason': f"复盘诊断：{str(repair.get('reason') or '')[:80]}",
+                'board': spec['key'], 'object': object_name, 'status': 'pending',
+                'trigger': 'reflection', 'missing': [str(s) for s in (row.get('missing') or [])],
+                'suggest_first_call': suggest, 'suggest_signature': signature,
+                'question_id': qid,
+            }
+            self.state['supplements'].append(request)
+            known_questions.add(question_text)
+            attempted.append(signature)
+            reflection['repairs'].append({
+                'question_id': qid, 'object': object_name,
+                'tool': tool, 'args': args,
+                'reason': request['reason'],
+            })
+        reflection['status'] = 'repaired' if reflection['repairs'] else 'no_repair'
+
+    def _materialize_reflection_repairs(self, spec: dict, plan: dict,
+                                        node_ids: list[str]) -> int:
+        """把复盘补证申请物化成 ReAct 节点；同一问题只建一个节点。"""
+        created = 0
+        reflect_count = len([n for n in self.state['nodes']
+                             if str(n.get('id') or '').startswith('reflect-')])
+        for request in self.state['supplements']:
+            if request.get('status') != 'pending' or request.get('trigger') != 'reflection':
+                continue
+            if request.get('board') != spec['key']:
+                continue
+            reflect_count += 1
+            node = self.add_react_node(spec, {
+                'id': f"reflect-{spec['key']}-{reflect_count}",
+                'object': request.get('object') or self.target,
+                'question': request['question'],
+                'metrics': request.get('missing') or [],
+                'acceptance': '补证必须给出可溯源事实或明确缺口',
+                'supplement': True,
+                'suggest_first_call': request.get('suggest_first_call') or {},
+            }, parents=[])
+            if node is None:
+                request['status'] = 'budget_skip'
+                continue
+            request['status'] = 'materialized'
+            node_ids.append(node['id'])
+            created += 1
+        return created
+
     async def _react_call_tool(self, tool: str, args: dict) -> dict:
         """节点内工具调用：白名单、参数归一、公开参数约束与回执落盘都走同一套。"""
         name = self.resolve_tool_name(tool)
@@ -1633,7 +1879,13 @@ class BenchmarkResearchDAG:
 
     def _queue_acceptance_supplements(self, spec: dict, node: dict,
                                       object_name: str, unanswered: list[dict]) -> None:
-        """验收未覆盖的问题转成受控补证申请；同一问题只申请一次，避免预算失控。"""
+        """验收未覆盖的问题转成受控补证申请；同一问题只申请一次，避免预算失控。
+
+        配置了板块级复盘器时本盲补路径停用：缺口先经复盘诊断成因，
+        只有 query_mismatch 才补证，避免与复盘器重复排队同一问题。
+        """
+        if self.board_reflector_factory is not None:
+            return
         board_requests = [item for item in self.state['supplements']
                           if item.get('board') == spec['key']]
         if len(board_requests) >= 6:
@@ -2061,6 +2313,13 @@ class BenchmarkResearchDAG:
             }
             for name, tool in self.tools.items()
         }
+        runtime_seeds = (self._kb_seed_observations(node)
+                         + self._tier_observations(spec['key'], object_name))
+        if question_spec.get('suggest_first_call'):
+            seeded = await self._seed_suggested_call(question_spec, allowed_tools)
+            if seeded is not None:
+                runtime_seeds.append(seeded)
+                node['reflection_seeded'] = True
         runtime = BoardReActRuntime(
             board=spec['key'], research_object=object_name,
             questions=[question_spec],
@@ -2068,8 +2327,7 @@ class BenchmarkResearchDAG:
             decide=await self._react_decider(),
             allowed_tools=allowed_tools,
             tool_schemas=tool_schemas,
-            initial_observations=(self._kb_seed_observations(node)
-                                  + self._tier_observations(spec['key'], object_name)),
+            initial_observations=runtime_seeds,
             max_calls=int(limits.get('max_calls_per_node', 6)),
             max_seconds=int(limits.get('max_seconds_per_node', 120)),
             max_empty_streak=int(limits.get('max_empty_streak', 2)),
@@ -2335,6 +2593,20 @@ class BenchmarkResearchDAG:
         timed_out = timed_out or self.deadline_expired()
         acceptance = self._react_board_acceptance(spec, plan, node_ids)
         self.state['react_acceptance'][spec['key']] = acceptance
+        # 板块级复盘：只诊断缺口成因并产出一次有界补证；不改写已有判定，
+        # 补证节点执行后仍用同一验收器重验（反思过程，不反思结论）。
+        reflection = await self.run_board_reflection(spec, plan, node_ids, acceptance)
+        if reflection.get('repairs') and self._materialize_reflection_repairs(spec, plan, node_ids):
+            gap_before = sum(1 for row in acceptance if not row.get('covered'))
+            await self.execute_react_nodes(spec, plan, node_ids)
+            acceptance = self._react_board_acceptance(spec, plan, node_ids)
+            self.state['react_acceptance'][spec['key']] = acceptance
+            reflection['recheck'] = {
+                'gap_rows_before': gap_before,
+                'gap_rows_after': sum(1 for row in acceptance if not row.get('covered')),
+            }
+        else:
+            reflection['recheck'] = None
         packs = [self.state['evidence_packs'].get(node_id) or {}
                  for node_id in node_ids]
         facts = sum(len(pack.get('facts') or []) for pack in packs)
@@ -2370,6 +2642,13 @@ class BenchmarkResearchDAG:
             'invalid_args': sum(len(node.get('invalid_args') or []) for node in self.state['nodes']
                                 if node.get('board') == spec['key']),
             'acceptance': acceptance,
+            'reflection': {
+                'status': reflection.get('status'),
+                'findings': len(reflection.get('findings') or []),
+                'repairs': len(reflection.get('repairs') or []),
+                'skipped_repairs': len(reflection.get('skipped_repairs') or []),
+                'recheck': reflection.get('recheck'),
+            },
         })
 
     def deadline_expired(self) -> bool:

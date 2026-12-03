@@ -569,5 +569,195 @@ class DagReactTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(dag.board_coverage()['动力与续航']['covered'])
 
 
+class ScriptedReflector:
+    """复盘器桩：respond(payload) 返回 dict，或 error 直接抛出。"""
+
+    def __init__(self, respond=None, error=None):
+        self.respond = respond or (lambda payload: {})
+        self.error = error
+        self.payloads = []
+
+    async def __call__(self, payload):
+        self.payloads.append(payload)
+        if self.error is not None:
+            raise self.error
+        return self.respond(payload)
+
+
+def _echo_diagnose(cause, evidence='换词可命中', unfilled=None, obey_prompt=True):
+    def respond(payload):
+        gaps = payload.get('gaps') or []
+        qid = str((gaps[0] or {}).get('question_id') or '')
+        obj = (gaps[0] or {}).get('object') or '零跑B10'
+        repairs = []
+        if cause == 'query_mismatch' or not obey_prompt:
+            # obey_prompt=False 模拟模型违反提示词给非 query_mismatch 补证，
+            # 用于验证程序侧硬拦截。
+            repairs = [{
+                'question_id': qid, 'object': obj,
+                'tool': 'any_search', 'args': {'query': 'Leapmotor B10 2027 CLTC range'},
+                'reason': '换英文关键词',
+            }]
+        return {
+            'diagnoses': [{
+                'question_id': qid, 'object': obj,
+                'unfilled_slots': unfilled or ['range'],
+                'cause': cause, 'evidence': evidence,
+            }],
+            'repairs': repairs,
+        }
+    return respond
+
+
+RANGE_FACT = {
+    'claim': '零跑B10 2027款 CLTC续航 510km 电池能量 56.2kWh',
+    'quote': '零跑B10 2027款 CLTC续航 510km 电池能量 56.2kWh',
+    'source': 'any_search', 'published_at': '2026-11-20',
+    'metric': '续航', 'value': '510km',
+}
+
+
+class BoardReflectionTests(unittest.IsolatedAsyncioTestCase):
+    """板块级复盘器：诊断→有界补证→同一验收器重验；不改写结论、失败不拦交付。"""
+
+    async def _run(self, tmp, reflector, decider_script, fail_times=0):
+        tools = [
+            FakeTool('miit_search_models', PAYLOAD, fail_times=fail_times),
+            FakeTool('miit_get_model_detail', PAYLOAD),
+            FakeTool('knowledge_search', PAYLOAD),
+            FakeTool('any_search', PAYLOAD),
+        ]
+        plan = make_plan()
+        decider = ScriptedDecider(decider_script)
+        dag = BenchmarkResearchDAG(
+            path=Path(tmp) / 'benchmark-dag.json', run_id='reflect-test',
+            target='零跑B10', questions=[], tools=tools,
+            planner=lambda _prompt: {}, board_plan=True,
+            react_boards={'powertrain'}, react_plan=plan,
+            react_decider_factory=lambda: decider,
+            board_reflector_factory=lambda: reflector,
+        )
+        dag.max_nodes = 20
+        await dag.run_react_board(SPEC)
+        return dag, tools
+
+    async def test_query_mismatch_gap_gets_bounded_repair_and_recheck(self):
+        # 首节点不产出事实 → 有缺口；复盘诊断 query_mismatch → 1 个补证节点，
+        # 建议首查先执行，节点 finish 补出续航事实 → 缺口收敛。
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(respond=_echo_diagnose(
+                'query_mismatch', '已尝试均为中文站内词，换英文站点限定可命中',
+                unfilled=['range', 'battery']))
+            dag, tools = await self._run(tmp, reflector, [
+                {'action': 'finish', 'reason': '首轮没查到', 'facts': []},
+                {'action': 'finish', 'reason': '补证拿到续航', 'facts': [RANGE_FACT]},
+            ])
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(reflection['status'], 'repaired')
+            self.assertEqual(len(reflection['repairs']), 1)
+            self.assertEqual(len(reflection['skipped_repairs']), 0)
+            self.assertEqual(reflection['recheck'],
+                             {'gap_rows_before': 1, 'gap_rows_after': 0})
+            # 建议首查被真实执行，且作为节点种子记入 evidence/trace
+            self.assertIn({'query': 'Leapmotor B10 2027 CLTC range'},
+                          [dict(c) for c in tools[3].calls])
+            self.assertTrue(any(node.get('reflection_seeded')
+                                for node in dag.state['nodes']))
+            # 同一验收器重验后缺口收敛
+            self.assertTrue(dag.board_coverage()['动力与续航']['covered'])
+            entry = dag.state['board_log'][-1]
+            self.assertEqual(entry['reflection']['status'], 'repaired')
+            self.assertEqual(entry['reflection']['recheck']['gap_rows_after'], 0)
+
+    async def test_non_mismatch_cause_is_not_repaired(self):
+        # 模拟模型违反提示词：source_gap 仍给补证 → 程序侧硬拦截，不执行硬凑调用。
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(respond=_echo_diagnose(
+                'source_gap', '公开渠道不发布该指标', obey_prompt=False))
+            dag, tools = await self._run(tmp, reflector, [
+                {'action': 'finish', 'reason': '没查到', 'facts': []},
+            ])
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(reflection['status'], 'no_repair')
+            self.assertEqual(reflection['repairs'], [])
+            self.assertEqual(len(reflection['skipped_repairs']), 1)
+            self.assertEqual(reflection['skipped_repairs'][0]['cause'], 'source_gap')
+            # 硬凑的补证调用没有被执行
+            self.assertEqual(tools[3].calls, [])
+
+    async def test_prompt_obedient_source_gap_leaves_no_repair(self):
+        # 模型守规：source_gap 不给 repairs → findings 留档，缺口进数据边界。
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(respond=_echo_diagnose(
+                'source_gap', '公开渠道不发布该指标'))
+            dag, _tools = await self._run(tmp, reflector, [
+                {'action': 'finish', 'reason': '没查到', 'facts': []},
+            ])
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(reflection['status'], 'no_repair')
+            self.assertEqual(len(reflection['findings']), 1)
+            self.assertEqual(reflection['findings'][0]['cause'], 'source_gap')
+            self.assertEqual(reflection['repairs'], [])
+
+    async def test_duplicate_signature_and_missing_question_are_rejected(self):
+        # 同一 diagnosis 内重复 (tool,args) 第二条被拒；question_id 不在缺口清单被拒。
+        def respond(payload):
+            base = _echo_diagnose('query_mismatch')(payload)
+            qid = str((payload.get('gaps') or [{}])[0].get('question_id') or '')
+            obj = (payload.get('gaps') or [{}])[0].get('object') or '零跑B10'
+            base['repairs'] = [
+                {'question_id': qid, 'object': obj, 'tool': 'any_search',
+                 'args': {'query': 'Leapmotor B10 2027 CLTC range'}, 'reason': '换词'},
+                dict(base['repairs'][0]),
+                {'question_id': 'ghost', 'object': obj, 'tool': 'any_search',
+                 'args': {'query': '别的词'}, 'reason': '不存在的问题'},
+            ]
+            return base
+
+        with TemporaryDirectory() as tmp:
+            dag, _tools = await self._run(tmp, ScriptedReflector(respond=respond), [
+                {'action': 'finish', 'reason': '没查到', 'facts': []},
+                {'action': 'finish', 'reason': '补证拿到', 'facts': [RANGE_FACT]},
+            ])
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(len(reflection['repairs']), 1)
+            reasons = [item['reason'] for item in reflection['skipped_repairs']]
+            # 同一问题第二条补证被拒（每问题每轮只建一个补证节点）；
+            # ghost question_id 被拒。
+            self.assertTrue(any('已有补证在途' in item for item in reasons))
+            self.assertTrue(any('不在缺口清单' in item for item in reasons))
+
+    async def test_reflector_error_records_gap_and_does_not_block(self):
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(error=TimeoutError('复盘模型超时'))
+            dag, _tools = await self._run(tmp, reflector, [
+                {'action': 'finish', 'reason': '没查到', 'facts': []},
+            ])
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(reflection['status'], 'model_error')
+            self.assertIn('复盘模型调用失败', ' '.join(dag.state['gaps']))
+            # board_log 正常落盘，板块验收不受影响
+            entry = dag.state['board_log'][-1]
+            self.assertEqual(entry['reflection']['status'], 'model_error')
+            self.assertIsNone(entry['reflection']['recheck'])
+            self.assertEqual(entry['covered'], False)
+
+    async def test_reflection_runs_once_per_board(self):
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector()
+            finish = {'action': 'finish', 'reason': '拿到续航',
+                      'facts': [RANGE_FACT]}
+            dag, _tools = await self._run(tmp, reflector, [finish])
+            reflection = dag.state['reflections']['powertrain']
+            # 有缺口（单条事实未填满槽位）→ 复盘执行但无补证可提
+            self.assertEqual(reflection['status'], 'no_repair')
+            self.assertEqual(len(reflector.payloads), 1)
+            # 二次运行不重复复盘、不新增补证
+            before = len(dag.state['supplements'])
+            await dag.run_react_board(SPEC)
+            self.assertIs(dag.state['reflections']['powertrain'], reflection)
+            self.assertEqual(len(dag.state['supplements']), before)
+
+
 if __name__ == '__main__':
     unittest.main()
