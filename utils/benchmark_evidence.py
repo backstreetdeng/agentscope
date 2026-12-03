@@ -381,6 +381,7 @@ async def run_benchmark_evidence(
             f"命中台账写入失败（不影响取证）：{type(exc).__name__}: {str(exc)[:120]}"]
     finally:
         ledger.close()
+    result["reflections"] = dict(dag.state.get("reflections") or {})
     result["planner_model"] = route_model(config, complex_task=True)["active_provider"]
     result["planner_max_tokens"] = 8192
     return result
