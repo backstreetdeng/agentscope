@@ -40,7 +40,7 @@ skills/competitor-benchmarking/
 与插件的关键差异（改造清单）：
 
 1. **引用体系**：`[cite:N]` → `receipt_id`（回执 ID，对齐 ResearchDAG 证据链）
-2. **工具协议**：替换为项目实际工具名（`miit_search_declaration`、`reputation_*`、`web_search_local→exa→tavily`、`web_reader_local→firecrawl`）
+2. **工具协议**：替换为项目实际工具名（`miit_search_models`、`reputation_*`、`any_search→agent_reach_search→tavily_search`、`web_fetch→playwright_scraper`）
 3. **信源分级落地为工具前缀**：`miit_*`=P0、知识库/`reputation_*`=P2、`web_*`=P1/P2
 4. **运行载体**：SKILL.md 只做语义驾驶；循环、状态、去重、回执由 ResearchDAG core 承担（S3）
 

@@ -113,7 +113,7 @@ def main():
     print("   覆盖 %d 个省级区划，%s ~ %s" % cur.fetchone())
 
     print("== 9. 受保护三表（只读核对，不做任何写入） ==")
-    for t in ("public.policy_event", "public.policy_event_coefficient", "public.policy_event_feed"):
+    for t in ("external_data.policy_event", "external_data.policy_event_coefficient", "external_data.policy_event_fact"):
         try:
             cur.execute("select count(*) from %s" % t)
             print("   %-40s %d 行" % (t, cur.fetchone()[0]))

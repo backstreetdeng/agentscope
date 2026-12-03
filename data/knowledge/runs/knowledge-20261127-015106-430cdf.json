@@ -1,0 +1,52 @@
+{
+  "run_id": "knowledge-20261127-015106-430cdf",
+  "version": "mkt001-knowledge-v1",
+  "started_at": "2026-11-27T01:51:06",
+  "finished_at": "2026-11-27T01:52:26",
+  "status": "success",
+  "dry_run": false,
+  "limit": 40,
+  "since_days": 60,
+  "db_skipped": true,
+  "db_blocker": "B-01：knowledge schema DDL 与写权限未授权，本轮落文件存储并标注 db_skipped",
+  "sources": [
+    {
+      "id": "eet-china",
+      "name": "EET-China 电子工程专辑",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.eet-china.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 40,
+      "attempted": 40,
+      "added": 1,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 1,
+      "skipped_irrelevant": 37,
+      "undated": 0,
+      "errors": [
+        "https://www.eet-china.com/mp/a542252.html -> 正文过短或标题缺失"
+      ],
+      "samples": [
+        {
+          "title": "纳芯微4.87亿元现金控股隔空智能，加码汽车毫米波雷达SoC",
+          "published_at": "2026-11-17T09:49:33"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "discovered": 40,
+    "attempted": 40,
+    "added": 1,
+    "duplicate_url": 0,
+    "duplicate_hash": 0,
+    "skipped_old": 1,
+    "skipped_irrelevant": 37,
+    "errors": 1
+  }
+}

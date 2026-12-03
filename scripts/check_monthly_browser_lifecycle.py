@@ -17,6 +17,8 @@ The ``--worker`` modes are implementation details used by the parent process;
 running the script without arguments executes the complete check.
 """
 
+# browser-rule-exception: 用随机临时 profile 验证月报专用会话生命周期，不碰生产 profile 与用户日常 Chrome。
+
 from __future__ import annotations
 
 import argparse

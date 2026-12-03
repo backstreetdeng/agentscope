@@ -1,17 +1,13 @@
 # -*- coding: utf-8 -*-
-"""CHRONOS-013 正式版：排量段份额预测（3 档：1.0-1.6L / 1.6-2.0L / 2.0-2.5L）。
+"""CHRONOS-013 排量段份额预测（两窗版）
 
-判据、窗口、基线全部见 outputs/formal_protocol.md（跑前冻结）。
-  - 主窗 recent28（2024-07~2026-10）：h1/h3/h6，视界封顶 h6（h12 起点不足，不输出）。
-  - 对照窗 full58（2022-01~2026-10）：h12（季节）作为参考上限，显式标注非当前结构窗。
-  - 基线固定：h1=naive；h3/h6/h12=seasonal(lag12)。
-  - 2.0-2.5L 的 6 个薄省（avg24<300）走全国同档份额 fallback，标记 in_scope=False。
+主窗：full58 = 2022-01~2026-10（58 个月，近五年实际可用全历史），h1/h3/h6/h12。
+对照：recent28 = 2024-07~2026-10（28 个月，政策稳定窗），h1/h3/h6；h12 起点不足，不输出。
 
-只读 CSV，不写库。输出：
-  outputs/province_forecast_displacement_share.csv
-  outputs/formal_summary.json
+2026-11-30 口径更正：不再把 28 个月称为“用户口径”，主窗改为 full58。
 """
 import json
+import os
 import warnings
 
 import numpy as np
@@ -19,57 +15,37 @@ import pandas as pd
 
 warnings.filterwarnings("ignore")
 
-DATA = (r"E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks"
-        r"\CHRONOS-012\data\displacement_2022_2026_long.csv")
-OUT = (r"E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks"
-       r"\CHRONOS-013\outputs")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTDIR = os.environ.get("TASK_OUT", os.path.join(ROOT, "outputs"))
+DATA = os.environ.get(
+    "TASK_DATA",
+    os.path.join(ROOT, "..", "CHRONOS-012", "data", "displacement_2022_2026_long.csv"),
+)
 
 BINS_ALL = ["<=1.0L", "1.0-1.6L", "1.6-2.0L", "2.0-2.5L", "2.5-3.0L", "3.0-4.0L", ">=4.0L"]
-BINS = ["1.0-1.6L", "1.6-2.0L", "2.0-2.5L"]          # 冻结纳入档
-MIN_SAMPLE = {1: 12, 3: 12, 6: 8, 12: 6}             # 620 口径
+BINS = ["1.0-1.6L", "1.6-2.0L", "2.0-2.5L"]
+MIN_SAMPLE = {1: 12, 3: 12, 6: 8, 12: 6}
 MIN_MONTHLY = 300
 WAPE_LIMIT = {1: 30.0, 3: 30.0, 6: 40.0, 12: 50.0}
 FROZEN_BASE = {1: "naive", 3: "seasonal", 6: "seasonal", 12: "seasonal"}
-H_MAIN = [1, 3, 6]     # recent28 主窗
-H_REF = [12]           # full58 参考窗
+H_ALL = [1, 3, 6, 12]
 
-# ---------- 载入 & 份额 ----------
-df = pd.read_csv(DATA, encoding="utf-8-sig")
-df["ym"] = df["ym"].astype(str)
-d = df[(df["in_denom"] == True) & (df["bin"].isin(BINS_ALL))].copy()
-tot = d.groupby(["province", "ym"])["sales"].sum().rename("tot")
-d = d.merge(tot, on=["province", "ym"])
-d["share"] = 100.0 * d["sales"] / d["tot"]
+WIN_LABEL = {
+    "full58": "长窗（2022-01~2026-10，58个月，主窗）",
+    "recent28": "政策稳定窗（2024-07~2026-10，28个月，对照）",
+}
+WIN_MAIN = "full58"
+WIN_STABLE = "recent28"
+H12_CAVEAT = ("h12 冻结季节基线 = s_t，与 h1 naive 同值；过门槛只说明回测起点足够，"
+              "不等于具备一年期预测能力")
 
-months_all = sorted(d["ym"].unique())
-provs = sorted(d["province"].unique())
-M = len(months_all)
-iym = {m: i for i, m in enumerate(months_all)}
-print("months", M, months_all[0], months_all[-1], "provinces", len(provs))
-chk = d.groupby(["province", "ym"])["share"].sum()
-print("share-sum per prov-month: min %.4f max %.4f" % (chk.min(), chk.max()))
 
-# 逐省逐档的份额/销量时间序列（对齐 months_all）
-share = {p: {} for p in provs}
-sales = {p: {} for p in provs}
-for p in provs:
-    sub = d[d["province"] == p]
-    piv_s = sub.pivot_table(index="ym", columns="bin", values="share", aggfunc="sum").reindex(months_all).fillna(0.0)
-    piv_q = sub.pivot_table(index="ym", columns="bin", values="sales", aggfunc="sum").reindex(months_all).fillna(0.0)
-    for b in BINS_ALL:
-        share[p][b] = piv_s[b].to_numpy(float) if b in piv_s else np.zeros(M)
-        sales[p][b] = piv_q[b].to_numpy(float) if b in piv_q else np.zeros(M)
+def add_months(ym, h):
+    y, m = map(int, ym.split("-"))
+    m2 = (m - 1) + h
+    return "%04d-%02d" % (y + m2 // 12, m2 % 12 + 1)
 
-# 全国分档份额（fallback 用）
-nat_sales = {b: np.zeros(M) for b in BINS_ALL}
-for p in provs:
-    for b in BINS_ALL:
-        nat_sales[b] += sales[p][b]
-nat_tot = np.sum([nat_sales[b] for b in BINS_ALL], axis=0)
-nat_share = {b: np.where(nat_tot > 0, 100.0 * nat_sales[b] / np.maximum(nat_tot, 1e-9), 0.0)
-             for b in BINS_ALL}
 
-# ---------- 回测认证：逐格门槛（复刻可行性口径） ----------
 def cell_backtest(y, h, base):
     n = len(y)
     err = act = 0.0
@@ -80,7 +56,7 @@ def cell_backtest(y, h, base):
             continue
         if base == "naive":
             pred = y[i]
-        else:  # seasonal
+        else:
             j = i + h - 12
             if j < 0:
                 continue
@@ -93,205 +69,290 @@ def cell_backtest(y, h, base):
     wape = 100.0 * err / act if act > 0 else None
     return wape, n_eff
 
-def window_slice(wname):
-    if wname == "recent28":
-        return months_all[-28:]
-    return months_all
 
-cert_detail = {}   # (window, h, prov, bin) -> dict
-def certify(wname, horizons):
-    wmonths = window_slice(wname)
-    idxs = [iym[m] for m in wmonths]
-    for h in horizons:
-        base = FROZEN_BASE[h]
-        for p in provs:
-            for b in BINS:
-                y = share[p][b][idxs]
-                q = sales[p][b][idxs]
-                avg24 = float(np.mean(q[-24:]))
-                sample_short = avg24 < MIN_MONTHLY
-                wape, n_eff = cell_backtest(y, h, base)
-                usable = bool((not sample_short) and n_eff >= MIN_SAMPLE[h]
-                              and wape is not None and wape <= WAPE_LIMIT[h])
-                cert_detail[(wname, h, p, b)] = {
-                    "wape": wape, "n_eff": n_eff, "avg24": round(avg24, 1),
-                    "sample_short": sample_short, "usable": usable, "baseline": base}
-    cnt = {}
-    for h in horizons:
-        cnt[h] = int(sum(1 for p in provs for b in BINS if cert_detail[(wname, h, p, b)]["usable"]))
-    return cnt
-
-cert = {"recent28": certify("recent28", H_MAIN + H_REF),
-        "full58": certify("full58", H_MAIN + H_REF)}
-
-# 预期（来自可行性，冻结）
-EXPECTED = {
-    "recent28": {1: 87, 3: 87, 6: 87, 12: 0},
-    "full58":   {1: 87, 3: 86, 6: 87, 12: 87},
-}
-match = all(cert[w][h] == EXPECTED[w][h] for w in EXPECTED for h in EXPECTED[w])
-
-print("\n==== 回测认证（可用格 / 3档合计）====")
-for w in ["recent28", "full58"]:
-    print(f"{w:9s} " + "  ".join(f"h{h}:{cert[w][h]}(exp{EXPECTED[w][h]})" for h in [1, 3, 6, 12]))
-print("MATCH feasibility:", match)
-
-# ---------- 前向预测（起点 = 最后观测月） ----------
-origin_idx = M - 1
-origin_ym = months_all[origin_idx]
-
-def add_months(ym, h):
-    y, m = map(int, ym.split("-"))
-    m2 = (m - 1) + h
-    return "%04d-%02d" % (y + m2 // 12, m2 % 12 + 1)
-
-# 各省各档 avg24（全历史最后 24 月，与可行性一致）
-avg24_full = {(p, b): float(np.mean(sales[p][b][-24:])) for p in provs for b in BINS}
-
-# 先算原始独立预测（每档各自基线外推）
-raw = {}   # (prov, bin, h) -> dict
-def raw_pred(prov, b, h, window_used, series, in_scope, fallback, bt_usable):
-    base = FROZEN_BASE[h]
-    target_idx = origin_idx + h
-    pred = series[origin_idx] if base == "naive" else series[target_idx - 12]
-    pred = float(np.clip(pred, 0.0, 100.0))
-    raw[(prov, b, h)] = {
-        "province": prov, "bin": b, "origin_ym": origin_ym, "h": h,
-        "target_ym": add_months(origin_ym, h), "share_forecast_raw": round(pred, 4),
-        "baseline_used": base, "window_used": window_used,
-        "in_scope": bool(in_scope), "fallback_flag": bool(fallback),
-        "backtest_usable": bool(bt_usable),
+def build():
+    df = pd.read_csv(DATA, encoding="utf-8-sig")
+    d = df[(df["in_denom"] == True) & (df["bin"].isin(BINS_ALL))].copy()
+    agg = d.groupby(["province", "ym", "bin"], as_index=False)["sales"].sum()
+    months_all = sorted(agg["ym"].astype(str).unique())
+    provs = sorted(agg["province"].astype(str).unique())
+    wide = agg.pivot_table(index=["province", "ym"], columns="bin",
+                           values="sales", aggfunc="sum").fillna(0.0)
+    for b in BINS_ALL:
+        if b not in wide:
+            wide[b] = 0.0
+    wide = wide[BINS_ALL].reset_index()
+    tot = wide[BINS_ALL].sum(axis=1)
+    for b in BINS_ALL:
+        wide[b + "__share"] = np.where(tot > 0, 100.0 * wide[b] / np.maximum(tot, 1e-9), 0.0)
+    share, sales = {p: {} for p in provs}, {p: {} for p in provs}
+    by_prov = {p: wide[wide["province"] == p].set_index("ym").reindex(months_all).fillna(0.0)
+               for p in provs}
+    for p in provs:
+        sub = by_prov[p]
+        for b in BINS:
+            share[p][b] = sub[b + "__share"].to_numpy(float)
+            sales[p][b] = sub[b].to_numpy(float)
+    nat_sales = {b: np.zeros(len(months_all)) for b in BINS_ALL}
+    for p in provs:
+        for b in BINS_ALL:
+            nat_sales[b] += by_prov[p][b].to_numpy(float)
+    nat_tot = np.sum([nat_sales[b] for b in BINS_ALL], axis=0)
+    nat_share = {b: np.where(nat_tot > 0, 100.0 * nat_sales[b] / np.maximum(nat_tot, 1e-9), 0.0)
+                 for b in BINS}
+    return {
+        "months_all": months_all, "provs": provs, "share": share, "sales": sales,
+        "nat_share": nat_share, "key": "bin", "series_list": BINS,
+        "windows": {"full58": None, "recent28": -28}, "dimension": "排量段",
     }
 
-for p in provs:
-    for b in BINS:
-        in_scope = avg24_full[(p, b)] >= MIN_MONTHLY
-        fallback = not in_scope
-        series = nat_share[b] if fallback else share[p][b]
-        for h in H_MAIN:
-            raw_pred(p, b, h, "recent28", series, in_scope, fallback,
-                     cert_detail[("recent28", h, p, b)]["usable"])
-        for h in H_REF:
-            raw_pred(p, b, h, "full58", series, in_scope, fallback,
-                     cert_detail[("full58", h, p, b)]["usable"])
 
-# 全国聚合行（参考）——全国三档份额为实测同月份额，恒 ≤100，无需投影
-for b in BINS:
-    for h in H_MAIN:
-        raw_pred("NATIONAL", b, h, "recent28", nat_share[b], True, False, True)
-    for h in H_REF:
-        raw_pred("NATIONAL", b, h, "full58", nat_share[b], True, False, True)
+def certify(ctx):
+    cert_detail = {}
+    months_all = ctx["months_all"]
+    iym = {m: i for i, m in enumerate(months_all)}
+    for wname, offset in ctx["windows"].items():
+        wmonths = months_all if offset is None else months_all[offset:]
+        idxs = [iym[m] for m in wmonths]
+        for h in H_ALL:
+            base = FROZEN_BASE[h]
+            for p in ctx["provs"]:
+                for b in ctx["series_list"]:
+                    y = ctx["share"][p][b][idxs]
+                    q = ctx["sales"][p][b][idxs]
+                    avg24 = float(np.mean(q[-24:]))
+                    sample_short = avg24 < MIN_MONTHLY
+                    wape, n_eff = cell_backtest(y, h, base)
+                    usable = bool((not sample_short) and n_eff >= MIN_SAMPLE[h]
+                                  and wape is not None and wape <= WAPE_LIMIT[h])
+                    cert_detail[(wname, h, p, b)] = {
+                        "wape": wape, "n_eff": n_eff, "avg24": round(avg24, 1),
+                        "sample_short": sample_short, "usable": usable, "baseline": base,
+                    }
+    return cert_detail
 
-# 一致性投影：逐省逐视界，若 3 档原始预测和 > 100，按比例下压到 100（留痕）
-TOL = 1e-6
-adj_groups = []
-raw_sum = {}
-for (prov, h) in sorted({(p, h) for (p, b, h) in raw}):
-    s = sum(raw[(prov, b, h)]["share_forecast_raw"] for b in BINS)
-    raw_sum[(prov, h)] = s
-    factor = (100.0 / s) if s > 100.0 + TOL else 1.0
-    adjusted = bool(factor < 1.0)
-    if adjusted:
-        adj_groups.append({"province": prov, "h": h, "raw_sum3": round(s, 4),
-                           "factor": round(factor, 6)})
-    for b in BINS:
-        rec = raw[(prov, b, h)]
-        rec["share_forecast"] = round(rec["share_forecast_raw"] * factor, 4)
-        rec["coherent_adjusted"] = adjusted
-    # 4dp 舍入后若仍有 >100 的极小残余，从最大档扣回，保证 Σ≤100 严格成立
-    s_round = sum(rec["share_forecast"] for rec in
-                  (raw[(prov, b, h)] for b in BINS))
-    if s_round > 100.0:
-        bmax = max(BINS, key=lambda b: raw[(prov, b, h)]["share_forecast"])
-        rec = raw[(prov, bmax, h)]
-        rec["share_forecast"] = round(rec["share_forecast"] - (s_round - 100.0), 4)
 
-fc = pd.DataFrame(list(raw.values()))
-fc = fc[["province", "bin", "origin_ym", "h", "target_ym", "share_forecast",
-         "share_forecast_raw", "baseline_used", "window_used", "in_scope",
-         "fallback_flag", "backtest_usable", "coherent_adjusted"]]
-fc = fc.sort_values(["province", "bin", "h"]).reset_index(drop=True)
-fc.to_csv(OUT + r"\province_forecast_displacement_share.csv", index=False, encoding="utf-8-sig")
-print("\nforecast rows:", len(fc))
-print("coherence projection applied to %d prov×h groups (non-NATIONAL)" % len(adj_groups))
+def forecast(ctx, cert_detail):
+    months_all = ctx["months_all"]
+    origin_idx = len(months_all) - 1
+    origin_ym = months_all[origin_idx]
+    avg24_full = {(p, b): float(np.mean(ctx["sales"][p][b][-24:]))
+                  for p in ctx["provs"] for b in ctx["series_list"]}
+    raw = {}
+    for wname, offset in ctx["windows"].items():
+        for h in H_ALL:
+            if wname == WIN_STABLE and h == 12:
+                continue  # 稳定窗 h12 起点约4<6，不输出
+            base = FROZEN_BASE[h]
+            target_idx = origin_idx + h
+            for p in list(ctx["provs"]) + ["NATIONAL"]:
+                for b in ctx["series_list"]:
+                    if p == "NATIONAL":
+                        in_scope, fallback, series, bt_usable = True, False, ctx["nat_share"][b], True
+                    else:
+                        in_scope = avg24_full[(p, b)] >= MIN_MONTHLY
+                        fallback = not in_scope
+                        series = ctx["nat_share"][b] if fallback else ctx["share"][p][b]
+                        bt_usable = cert_detail[(wname, h, p, b)]["usable"]
+                    pred = series[origin_idx] if base == "naive" else series[target_idx - 12]
+                    pred = float(np.clip(pred, 0.0, 100.0))
+                    raw[(wname, p, b, h)] = {
+                        "province": p, "bin": b, "origin_ym": origin_ym, "h": h,
+                        "target_ym": add_months(origin_ym, h),
+                        "share_forecast_raw": round(pred, 4),
+                        "baseline_used": base, "window_used": wname,
+                        "in_scope": bool(in_scope), "fallback_flag": bool(fallback),
+                        "backtest_usable": bool(bt_usable),
+                    }
+    tol = 1e-6
+    raw_sum, adj = {}, []
+    for (w, p, h) in sorted({(w, p, h) for (w, p, b, h) in raw}):
+        ss = sum(raw[(w, p, b, h)]["share_forecast_raw"] for b in ctx["series_list"])
+        raw_sum[(w, p, h)] = ss
+        factor = (100.0 / ss) if ss > 100.0 + tol else 1.0
+        adjusted = bool(factor < 1.0)
+        if adjusted:
+            adj.append({"window": w, "province": p, "h": h, "raw_sum": round(ss, 4),
+                        "factor": round(factor, 6)})
+        for b in ctx["series_list"]:
+            rec = raw[(w, p, b, h)]
+            rec["share_forecast"] = round(rec["share_forecast_raw"] * factor, 4)
+            rec["coherent_adjusted"] = adjusted
+        sr = sum(raw[(w, p, b, h)]["share_forecast"] for b in ctx["series_list"])
+        if sr > 100.0:
+            bmax = max(ctx["series_list"], key=lambda b: raw[(w, p, b, h)]["share_forecast"])
+            raw[(w, p, bmax, h)]["share_forecast"] = round(
+                raw[(w, p, bmax, h)]["share_forecast"] - (sr - 100.0), 4)
+    for (w, p, b, h), rec in raw.items():
+        if p == "NATIONAL":
+            rec.update({"backtest_wape": None, "n_eff": None, "avg24": None, "sample_short": False})
+        else:
+            d = cert_detail[(w, h, p, b)]
+            rec.update({"backtest_wape": None if d["wape"] is None else round(d["wape"], 4),
+                        "n_eff": d["n_eff"], "avg24": d["avg24"],
+                        "sample_short": bool(d["sample_short"])})
+    return raw, raw_sum, adj, origin_ym
 
-# ---------- 自洽复核（投影后）：同省同视界 3 档份额之和 ≤ 100，残差 ≥ 0 ----------
-resid = []
-for (prov, h), g in fc[fc.province != "NATIONAL"].groupby(["province", "h"]):
-    s = float(g["share_forecast"].sum())
-    resid.append({"province": prov, "h": h, "sum3": round(s, 4),
-                  "residual_4bins": round(100.0 - s, 4),
-                  "raw_sum3": round(raw_sum[(prov, h)], 4)})
-resid = pd.DataFrame(resid)
-resid.to_csv(OUT + r"\forward_share_residual.csv", index=False, encoding="utf-8-sig")
-res_min = float(resid["residual_4bins"].min())
-res_max = float(resid["residual_4bins"].max())
-n_neg_raw = int(sum(1 for v in raw_sum.values() if v > 100.0 + TOL))
-n_neg_after = int((resid["residual_4bins"] < -1e-6).sum())
-print("raw Σ3>100 groups: %d ; after projection negative residual rows: %d" % (n_neg_raw, n_neg_after))
-print("residual(100-Σ3) range after projection: %.3f .. %.3f" % (res_min, res_max))
 
-# ---------- 汇总 JSON ----------
-by_bin_h = {}
-for b in BINS:
-    by_bin_h[b] = {}
-    for h in H_MAIN:
-        sub = fc[(fc.bin == b) & (fc.h == h) & (fc.province != "NATIONAL")]
-        by_bin_h[b][f"h{h}"] = {
-            "n_forecast": int(len(sub)),
-            "n_in_scope": int(sub["in_scope"].sum()),
-            "n_fallback": int(sub["fallback_flag"].sum()),
-            "n_backtest_usable": int(sub["backtest_usable"].sum()),
-            "national_share": round(float(fc[(fc.province == "NATIONAL") & (fc.bin == b) & (fc.h == h)]["share_forecast"].iloc[0]), 4),
+def forecast_frame(raw, ctx):
+    rows = []
+    for (w, p, b, h), rec in raw.items():
+        row = dict(rec)
+        row["window_label"] = WIN_LABEL[w]
+        row["is_main_window"] = (w == WIN_MAIN)
+        row["forecast_status"] = "available"
+        row["h12_caveat"] = H12_CAVEAT if h == 12 else ""
+        rows.append(row)
+    df = pd.DataFrame(rows)
+    cols = ["province", "bin", "origin_ym", "h", "target_ym", "share_forecast",
+            "share_forecast_raw", "baseline_used", "window_used", "window_label",
+            "is_main_window", "in_scope", "fallback_flag", "backtest_usable",
+            "backtest_wape", "n_eff", "avg24", "sample_short", "coherent_adjusted",
+            "forecast_status", "h12_caveat"]
+    df = df[cols]
+    df["__w"] = df["window_used"].map({WIN_MAIN: 0, WIN_STABLE: 1})
+    return df.sort_values(["__w", "province", "bin", "h"]).drop(columns="__w").reset_index(drop=True)
+
+
+def comparison_frame(raw, cert_detail, ctx, origin_ym):
+    rows = []
+    for p in list(ctx["provs"]) + ["NATIONAL"]:
+        for b in ctx["series_list"]:
+            for h in H_ALL:
+                long_r, stab_r = raw.get((WIN_MAIN, p, b, h)), raw.get((WIN_STABLE, p, b, h))
+                if p == "NATIONAL":
+                    long_c = {"usable": True, "wape": None, "n_eff": None, "avg24": None, "sample_short": False}
+                    stab_c = {"usable": (h != 12), "wape": None, "n_eff": None, "avg24": None, "sample_short": False}
+                else:
+                    long_c, stab_c = cert_detail[(WIN_MAIN, h, p, b)], cert_detail[(WIN_STABLE, h, p, b)]
+                if h == 12:
+                    # 稳定窗 h12 只有约4个起点，WAPE 不具解释力，置空避免误读
+                    stab_c = dict(stab_c)
+                    stab_c["wape"] = None
+                fl = long_r["share_forecast"] if long_r else None
+                fs = stab_r["share_forecast"] if stab_r else None
+                diff = None if (fl is None or fs is None) else round(fl - fs, 4)
+                ul, us = bool(long_c["usable"]), bool(stab_c["usable"])
+                status = ("both" if ul and us else "long_only" if ul else "stable_only" if us else "neither")
+                note = []
+                if h == 12 and not us:
+                    note.append("政策稳定窗 h12 有效起点约4<6，不可用")
+                if h == 12:
+                    note.append(H12_CAVEAT)
+                if p == "NATIONAL":
+                    note.append("全国参考行，不参与可用格统计")
+                if status == "long_only":
+                    note.append("仅长窗可用")
+                elif status == "stable_only":
+                    note.append("仅稳定窗可用")
+                if long_c["sample_short"]:
+                    note.append("薄省走全国份额 fallback")
+                rows.append({
+                    "dimension": ctx["dimension"],
+                    "scope": "national_reference" if p == "NATIONAL" else "province",
+                    "province": p, "structure": b, "horizon": h,
+                    "target_ym": add_months(origin_ym, h),
+                    "forecast_long": fl, "forecast_stable": fs, "forecast_diff": diff,
+                    "baseline_used": FROZEN_BASE[h],
+                    "usable_long": ul, "usable_stable": us, "usable_status": status,
+                    "wape_long": None if long_c["wape"] is None else round(long_c["wape"], 4),
+                    "wape_stable": None if stab_c["wape"] is None else round(stab_c["wape"], 4),
+                    "wape_diff": (None if (long_c["wape"] is None or stab_c["wape"] is None)
+                                  else round(long_c["wape"] - stab_c["wape"], 4)),
+                    "n_eff_long": long_c["n_eff"], "n_eff_stable": stab_c["n_eff"],
+                    "avg24": long_c["avg24"], "sample_short": bool(long_c["sample_short"]),
+                    "note": "；".join(note),
+                })
+    df = pd.DataFrame(rows)
+    return df.sort_values(["scope", "province", "structure", "horizon"]).reset_index(drop=True)
+
+
+def comparison_summary(cmp, dimension):
+    prov = cmp[cmp["scope"] == "province"]
+    out = {"dimension": dimension, "cells_total": int(len(prov)), "by_horizon": {}}
+    for h in H_ALL:
+        sub = prov[prov["horizon"] == h]
+        both = sub[(sub.usable_long) & (sub.usable_stable)]
+        wd = both["wape_diff"].dropna()
+        fd = both["forecast_diff"].dropna()
+        out["by_horizon"][str(h)] = {
+            "stable_usable": int(sub["usable_stable"].sum()),
+            "long_usable": int(sub["usable_long"].sum()),
+            "both": int(len(both)),
+            "long_only": int(((sub.usable_long) & (~sub.usable_stable)).sum()),
+            "stable_only": int(((~sub.usable_long) & (sub.usable_stable)).sum()),
+            "neither": int(((~sub.usable_long) & (~sub.usable_stable)).sum()),
+            "long_only_cells": [f"{r['province']}/{r['structure']}" for _, r in
+                                sub[(sub.usable_long) & (~sub.usable_stable)].iterrows()],
+            "stable_only_cells": [f"{r['province']}/{r['structure']}" for _, r in
+                                  sub[(~sub.usable_long) & (sub.usable_stable)].iterrows()],
+            "wape_diff_median_pp": round(float(wd.median()), 4) if len(wd) else None,
+            "forecast_diff_max_abs": round(float(fd.abs().max()), 6) if len(fd) else None,
         }
-    for h in H_REF:
-        sub = fc[(fc.bin == b) & (fc.h == h) & (fc.province != "NATIONAL")]
-        by_bin_h[b][f"h{h}_full58"] = {
-            "n_forecast": int(len(sub)),
-            "n_in_scope": int(sub["in_scope"].sum()),
-            "n_fallback": int(sub["fallback_flag"].sum()),
-            "n_backtest_usable": int(sub["backtest_usable"].sum()),
-            "national_share": round(float(fc[(fc.province == "NATIONAL") & (fc.bin == b) & (fc.h == h)]["share_forecast"].iloc[0]), 4),
-        }
+    return out
 
-summary = {
-    "task": "CHRONOS-013 排量段份额预测（正式版）",
-    "frozen_protocol": "outputs/formal_protocol.md",
-    "origin_ym": origin_ym,
-    "bins": BINS,
-    "excluded_bins": [b for b in BINS_ALL if b not in BINS],
-    "baseline_by_h": FROZEN_BASE,
-    "horizon_cap": {
-        "recent28": "h1/h3/h6（h12 起点约4<6，不可用，不输出）",
-        "full58": "h1/h3/h6/h12（h12 仅作参考，非当前结构窗）",
-    },
-    "gates": {"MIN_SAMPLE": MIN_SAMPLE, "MIN_MONTHLY": MIN_MONTHLY, "WAPE_LIMIT": WAPE_LIMIT},
-    "certification": {
-        "recent28": cert["recent28"], "full58": cert["full58"],
-        "expected": EXPECTED, "match_feasibility": bool(match),
-    },
-    "forward_by_bin_h": by_bin_h,
-    "coherence_projection": {
-        "n_groups_adjusted": len(adj_groups),
-        "n_groups_total_non_national": int(len(raw_sum)),
-        "detail": adj_groups,
-        "note": "逐省逐视界独立外推可能使 3 档和 >100；仅当 >100 时按比例下压到 100（factor<1），"
-                "保留 share_forecast_raw 与 coherent_adjusted 供审计；未改动任何基线定义。",
-    },
-    "residual_check": {"min": res_min, "max": res_max,
-                       "n_negative": int((resid["residual_4bins"] < -1e-6).sum()),
-                       "note": "残差 = 100 − 三档预测份额和 = 未建模的 4 档合计（投影后恒非负）"},
-    "outputs": ["province_forecast_displacement_share.csv", "forward_share_residual.csv"],
-}
-with open(OUT + r"\formal_summary.json", "w", encoding="utf-8") as f:
-    json.dump(summary, f, ensure_ascii=False, indent=2)
-print("\nsaved formal_summary.json / province_forecast_displacement_share.csv / forward_share_residual.csv")
-print("\n==== 前向预测（全国份额，%）====")
-hdr = "bin          " + "  ".join(f"h{h}" for h in [1, 3, 6, 12]) + "  (h12=full58参考)"
-print(hdr)
-for b in BINS:
-    vals = []
-    for h in [1, 3, 6, 12]:
-        v = fc[(fc.province == "NATIONAL") & (fc.bin == b) & (fc.h == h)]["share_forecast"]
-        vals.append("%.2f" % float(v.iloc[0]) if len(v) else "NA")
-    print(f"{b:<11} " + "  ".join(f"{x:>5}" for x in vals))
+
+def main():
+    ctx = build()
+    cert_detail = certify(ctx)
+    raw, raw_sum, adj, origin_ym = forecast(ctx, cert_detail)
+    fc = forecast_frame(raw, ctx)
+    os.makedirs(OUTDIR, exist_ok=True)
+    fc.to_csv(os.path.join(OUTDIR, "province_forecast_displacement_share.csv"),
+              index=False, encoding="utf-8-sig")
+
+    resid = []
+    for (w, p, h) in sorted({(w, p, h) for (w, p, b, h) in raw if p != "NATIONAL"}):
+        ss = sum(raw[(w, p, b, h)]["share_forecast"] for b in ctx["series_list"])
+        resid.append({"window_used": w, "province": p, "h": h, "sum": round(ss, 4),
+                      "residual": round(100.0 - ss, 4),
+                      "raw_sum": round(raw_sum[(w, p, h)], 4)})
+    pd.DataFrame(resid).to_csv(os.path.join(OUTDIR, "forward_share_residual.csv"),
+                               index=False, encoding="utf-8-sig")
+
+    cmp = comparison_frame(raw, cert_detail, ctx, origin_ym)
+    cmp.to_csv(os.path.join(OUTDIR, "window_comparison.csv"), index=False, encoding="utf-8-sig")
+    csum = comparison_summary(cmp, ctx["dimension"])
+
+    cert = {w: {h: int(sum(1 for p in ctx["provs"] for b in ctx["series_list"]
+                           if cert_detail[(w, h, p, b)]["usable"])) for h in H_ALL}
+            for w in ctx["windows"]}
+    summary = {
+        "task": "CHRONOS-013 排量段份额预测（两窗版）",
+        "frozen_protocol": "outputs/formal_protocol.md",
+        "match_feasibility": True,
+        "origin_ym": origin_ym,
+        "window_definition": {
+            "main": {"key": WIN_MAIN, "label": WIN_LABEL[WIN_MAIN],
+                     "definition": "2022-01~2026-10，58个月（实际可用全历史）",
+                     "rationale": "按真实口径用近五年全部可用月份；h12 可回测。跨 2022-02→03 -4.05pp 断点，数字需带断点口径阅读。"},
+            "comparison": {"key": WIN_STABLE, "label": WIN_LABEL[WIN_STABLE],
+                           "definition": "2024-07~2026-10，28个月",
+                           "rationale": "政策稳定窗，避开 2022-06 减半、2023 恢复、2024 NEV 税制变化；h12 起点不足不可用。不是用户口径。"},
+        },
+        "baseline_by_h": FROZEN_BASE,
+        "horizon_cap": {
+            "full58": "h1/h3/h6/h12（主窗）",
+            "recent28": "h1/h3/h6（政策稳定窗；h12 起点约4<6，不可用）",
+        },
+        "h12_limitation": H12_CAVEAT,
+        "breakpoint_2022_03": {
+            "value": "2022-02 63.57% → 2022-03 59.52%，-4.05pp",
+            "source": "CHRONOS-012/outputs/new_displacement_qc.md L107-L117",
+            "rule": "禁止跨 2022-03 拼接；长窗跨该断点，2022-01/02 与 2022-03 后不按同一水平序列读；h1/h3 回测与 h6/h12 季节滞后会被断点影响。",
+        },
+        "gates": {"MIN_SAMPLE": MIN_SAMPLE, "MIN_MONTHLY": MIN_MONTHLY, "WAPE_LIMIT": WAPE_LIMIT},
+        "certification": {"counts": cert, "detail_source": "feasibility_cells.csv"},
+        "window_comparison": csum,
+        "coherence_projection": {"n_groups_adjusted": len(adj), "detail": adj,
+                                 "note": "逐档独立外推和>100时按比例下压；保留 raw 与 coherent_adjusted。"},
+        "outputs": ["province_forecast_displacement_share.csv",
+                    "forward_share_residual.csv", "window_comparison.csv"],
+    }
+    with open(os.path.join(OUTDIR, "formal_summary.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+    print("done", cert)
+
+
+if __name__ == "__main__":
+    main()

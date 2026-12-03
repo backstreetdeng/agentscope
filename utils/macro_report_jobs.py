@@ -134,7 +134,7 @@ class MacroReportJobManager:
         run_id = f"macro-{datetime.now():%Y%m%d-%H%M%S}-{uuid4().hex[:8]}"
         safe_payload = {"question": str(payload.get("question", "")).strip(),
                         "analysis_type": "macro_monthly_report",
-                        "model_provider": str(payload.get("model_provider") or "minimax"),
+                        "model_provider": str(payload.get("model_provider") or "deepseek_flash"),
                         "report_month": report_month, "cutoff_date": cutoff_date, "mode": mode,
                         "delivery_mode": delivery_mode,
                         "history_retention_confirmed": delivery_mode == "historical_retained" and payload.get("history_retention_confirmed") is True,

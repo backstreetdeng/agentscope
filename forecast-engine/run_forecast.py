@@ -56,6 +56,35 @@ def horizon_months(df, end_ym):
     return yms
 
 
+def scenario_selftest():
+    """合成 T1 事件自检：已知系数必须让三个情景分开。
+
+    只验证 L2 事件层按 scenario 选择 mult_* 的链路，不训练、不写库、不落盘。
+    没有这一步，T1 为空时三情景同值会掩盖「情景参数接错」这类静默失效。
+    """
+    months = ["2027-01", "2027-02"]
+    columns = pd.MultiIndex.from_product([COLS, [0.1, 0.5, 0.9]])
+    frame = pd.DataFrame(100.0, index=months, columns=columns)
+    for q in (0.1, 0.5, 0.9):
+        frame.loc[:, ("total", q)] = 400.0
+    events = pd.DataFrame([{
+        "event_id": "selftest_t1_known_multiplier",
+        "date_start": months[0], "date_end": months[-1], "scope": "nev",
+        "mult_base": 0.90, "mult_bull": 1.00, "mult_bear": 0.80,
+        "evidence_tier": "T1", "policy_tier": "subsidy",
+        "is_primary": "true", "overlap_group": "selftest",
+    }])
+    totals = {}
+    for scenario in SCENARIOS:
+        out, log = apply_events(frame.copy(), events, scenario, include_unreviewed=True)
+        totals[scenario] = round(float(out[("total", 0.5)].sum()), 6)
+        if log.empty:
+            raise RuntimeError("合成 T1 自检失败：%s 情景未产生任何事件修正" % scenario)
+    if not (totals["bull"] > totals["base"] > totals["bear"]):
+        raise RuntimeError("合成 T1 自检失败：三情景未按已知系数分开 %r" % totals)
+    return totals
+
+
 def flatten(fc):
     out = pd.DataFrame(index=fc.index)
     for col in fc.columns.get_level_values(0).unique():
@@ -133,6 +162,9 @@ def summarize(fc, scenario):
 
 def main():
     print("数据截止: %s" % load_wide().index[-1])
+    totals = scenario_selftest()
+    print("合成 T1 自检：三情景已分开（P50 合计 base=%.0f / bull=%.0f / bear=%.0f）"
+          % (totals["base"], totals["bull"], totals["bear"]))
     verified = int(is_reviewed(load_events(EVENTS_PATH)).sum())
     if verified == 0:
         print("情景说明: %s（%s）" % (NO_VERIFIED_COEF_NOTE, SCENARIO_MODE_TEXT))

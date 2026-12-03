@@ -44,7 +44,7 @@ TRAE 应先实际读取 `SKILL.md`，需要排障或部署时再读取 `referenc
 
 默认 Python 路径是 `%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe`。所需 Paramiko 安装方法及版本见原技能的 `references\runbook.md`；先确认本机环境，按实际任务授权处理依赖，不在每次连接时自动升级。不要为排障关闭 TLS 或 SSH 主机校验。
 
-默认从 `C:\deng\.env` 读取 `BASTION_USER` 和 `BASTION_PASSWORD`；兼容密码字段 `KEY`。`KEY` 是字段名，不是登录用户名；目标 root 也不是堡垒机用户名。用户明确指定另一凭据文件时，可用 `-Credentials` 指定该文件路径。缺少用户名或密码时只说明缺什么，让用户通过受控方式配置；不要要求在聊天中发送密码，不输出凭据文件内容、密码或验证码，也不将其写入命令文件、日志、文档或 Git。
+默认从 `C:\deng\.env` 读取 `BASTION_USER` 和 `BASTION_PASSWORD`；兼容密码字段 `KEY`。`KEY` 是字段名，不是登录用户名；目标 root 也不是堡垒机用户名。若需使用另一凭据文件，可用 `-Credentials` 指定该文件路径。缺少用户名或密码时只说明缺什么，让用户通过受控方式配置；不要要求在聊天中发送密码，不输出凭据文件内容、密码或验证码，也不将其写入命令文件、日志、文档或 Git。
 
 ## 4. 用户只授权连接检查：probe
 

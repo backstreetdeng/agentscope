@@ -43,6 +43,8 @@ DB_HOST, DB_PORT, DB_NAME = "192.168.3.146", 5432, "vectordb"
 EXCLUDE_RULES = [
     ("销量数据", r"销量|上牌量|上险量|库存|保有量|产销数据|统计数据|同比增长|环比|月度数据"),
     ("行政目录批次", r"道路机动车辆生产企业及产品|车型目录|推荐车型目录"),
+    ("非汽车消费品", r"家电|电动自行车|家具|家装|酒店电视|数码|智能产品|再生资源"),
+    ("运输与行业标准", r"铁路运输|动力锂电池运输|售后维修服务能力|行业标准"),
     ("非乘用车", r"商用车|客车|货车|载货汽车|挂车|重卡|轻卡|微卡|专用车|摩托车|三轮车|拖拉机|农机|工程机械"),
     ("零部件上游", r"零部件|轮胎|电池材料|锂矿|稀土|正极|负极|隔膜|电解液"),
     ("出口海外", r"出口|海外|国际化|境外|进口汽车|贸易合作|国际贸易"),
@@ -268,8 +270,11 @@ def fetch_html_list(src: dict, failures: list):
 
 
 # ---------------- 详情补全 ----------------
-DOC_NO_RE = re.compile(r"发文字号\s*[：:]\s*([^\s]{4,60})")
-DOC_NO_RE2 = re.compile(r"文号\s*[：:]\s*([^\s]{4,60})")
+DOC_NO_RE = re.compile(r"发文字号\s*[：:\s]*([^\n]{4,100}?)(?=\s*来\s*源|\s*主题分类|\s*公文种类|$)")
+DOC_NO_RE2 = re.compile(r"文号\s*[：:\s]*([^\n]{4,100}?)(?=\s*来\s*源|\s*主题分类|\s*公文种类|$)")
+DOC_NO_RE3 = re.compile(r"([\u4e00-\u9fa5]{2,20}〔\d{4}〕\d{1,4}号)")
+DOC_NO_RE4 = re.compile(r"([\u4e00-\u9fa5]{2,20}\[\d{4}\]\d{1,4}号)")
+DOC_NO_RE5 = re.compile(r"([\u4e00-\u9fa5]{2,20}公告\s*20\d{2}\s*年第\s*\d+\s*号)")
 PUB_DATE_RE = re.compile(r"成文日期\s*[：:]\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)")
 WIN_RANGE_RE = re.compile(
     r"(?:自)?\s*(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*起\s*(?:至|到)\s*"
@@ -302,6 +307,9 @@ def enrich_detail(url: str, title: str = ""):
             "effective_start": None, "effective_end": None, "start_rule": None,
             "end_rule": None, "numbers": [], "snippet": text[:3000]}
     m = DOC_NO_RE.search(text) or DOC_NO_RE2.search(text)
+    if not m:
+        head = text[:3000]
+        m = DOC_NO_RE3.search(head) or DOC_NO_RE4.search(head) or DOC_NO_RE5.search(head)
     if m:
         info["doc_no"] = m.group(1).strip().rstrip("，。；")
     m = PUB_DATE_RE.search(text)
@@ -547,6 +555,7 @@ def main(argv=None):
     ap.add_argument("--until", help="回溯结束日，默认今天")
     ap.add_argument("--database", choices=["auto", "off"], default="auto",
                     help="auto=external_data 可用则入库；off=只落 CSV")
+    ap.add_argument("--tier", help="只采集指定层级，如 L1（国家级）；不传则按 sources.json 全量")
     args = ap.parse_args(argv)
 
     start, end = window_from_args(args)
@@ -555,7 +564,10 @@ def main(argv=None):
 
     cfg = json.loads(SOURCES.read_text(encoding="utf-8"))
     all_sources = cfg["sources"]
-    enabled = [s for s in all_sources if s.get("enabled")]
+    enabled = [
+        s for s in all_sources
+        if s.get("enabled") and (not args.tier or s.get("tier") == args.tier)
+    ]
     pool = cfg["gov_search_pool"]
     failures = []
 

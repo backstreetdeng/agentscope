@@ -45,15 +45,15 @@ weather_lookup 等对应的只读工具完成简短验证，并如实返回工�
 调用前先选择与问题匹配的一个或多个插件；结果不足时明确数据边界，再考虑联网补充。
 
 【搜索：最多依次尝试 3 个，全部无效则告知用户无法获取外网资料，不要循环重试】
-1. web_search_local：本地 SearXNG 搜索，优先使用（免费）。
+1. any_search：聚合搜索（SearXNG/多源），优先使用（免费）。
    返回 validity=false（空结果/大量CAPTCHA）时视为无效，切换下一个。
    categories 按需选择：新闻动态用 news；学术研究、报告引用用 science；视频测评用 videos；一般搜索不传。
    max_results：仅核验单一事实时传 5；情报汇总、行业动态整理传 15（或不传）。
-2. web_search_exa：Exa 云端搜索，第一备选，适合行业研报、政策、市场深度情报。
-3. web_search_tavily：Tavily 搜索，最后兜底，适合简单事实与快讯核验。
+2. agent_reach_search：外部检索服务，第一备选，适合行业研报、政策、市场深度情报。
+3. tavily_search：Tavily 搜索，最后兜底，适合简单事实与快讯核验。
 【精读：搜索拿到 url 后再精读，优先读高相关链接，控制调用次数】
-1. web_reader_local：本地网页正文提取，优先使用。
-2. web_reader_firecrawl：仅当 web_reader_local 失败（空内容/JS动态页/解析异常）时使用。
+1. web_fetch：静态网页正文提取，优先使用。
+2. playwright_scraper：仅当 web_fetch 失败（空内容/JS动态页/解析异常）时使用。
 【约束】
 - 先搜索拿 url，再精读；不要跳过搜索直接精读。
 - 禁止把涉密内部数据传入任何联网搜索/精读工具。

@@ -1,0 +1,66 @@
+{
+  "run_id": "20261119T163832",
+  "mode": "weekly",
+  "window_start": "2026-11-13",
+  "window_end": "2026-11-19",
+  "sources_registered": 12,
+  "sources_enabled": 4,
+  "sources_disabled": [
+    {
+      "id": "l1_gov_gw",
+      "reason": "实测 2026-11-19：searchfield=title 与 timezd 组合对该频道无效（返回 0 或正文匹配噪声），无法按标题+日期稳定回溯；国务院涉车文件多由部门转发，暂由 l1_gov_bm 覆盖。"
+    },
+    {
+      "id": "l2_zhejiang",
+      "reason": "实测 2026-11-19：列表页为 JS 渲染，静态 HTML 仅 1.7KB，无可解析条目，需浏览器渲染后再接。"
+    },
+    {
+      "id": "l2_jiangsu",
+      "reason": "实测 2026-11-19：列表页返回 HTTP 403，当前网络与 UA 不可达。"
+    },
+    {
+      "id": "l2_sichuan",
+      "reason": "实测 2026-11-19：配置的规范性文件列表页返回 HTTP 404，栏目路径已变更。"
+    },
+    {
+      "id": "l3_caam",
+      "reason": "实测 2026-11-19：首页无发布日期字段，可解析日期仅出现在标题（成品油调价），栏目最新条目停在 2023-09，不能支撑周度增量。"
+    },
+    {
+      "id": "l3_cpca",
+      "reason": "实测 2026-11-19：站点返回 HTTP 403。"
+    },
+    {
+      "id": "l3_xinhua",
+      "reason": "无稳定的政策原文栏目，多为转载与解读；按采集边界第 4 条（无官方原文的转述不采）暂不接入，留人工核验。"
+    },
+    {
+      "id": "l4_oem",
+      "reason": "各车企官网/App 无统一稳定列表，降价与权益公告多为图片或 JS 渲染；按人工台账登记，不自动抓取。"
+    }
+  ],
+  "sources_failed": [],
+  "fetched": 1039,
+  "dedup_in_run": 0,
+  "accepted": 5,
+  "ready": 1,
+  "pending": 4,
+  "rejected": 1034,
+  "seen_before": 0,
+  "inserted_event": 0,
+  "database": "db_skipped: forecast schema 不存在（等待用户执行 000/020 授权脚本）",
+  "by_source": {
+    "l2_beijing": 5
+  },
+  "by_issuer": {},
+  "by_reject_reason": {
+    "排除:未命中纳入规则": 978,
+    "排除:采购招标": 2,
+    "排除:出口海外": 8,
+    "排除:人事会议": 16,
+    "排除:无汽车语境": 21,
+    "排除:非乘用车": 6,
+    "排除:油价成品油": 3
+  },
+  "failures": 0
+}

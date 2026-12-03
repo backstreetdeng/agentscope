@@ -170,6 +170,11 @@ MACRO_LEDGER_META_FILE = MACRO_LEDGER_DIR / "ledger-status.json"
 MACRO_LEDGER_LOCK = Lock()
 MAX_MACRO_LEDGER_BYTES = 50 * 1024 * 1024
 
+# 社媒口碑技能：MCP 侧报告落在 media-comment-monitor 的 output/reports，这里复制一份到本站
+# 可下载目录，页面下载不依赖另一个工程的磁盘路径长期存在。
+SOCIAL_REPORTS_DIR = PROJECT_DIR / "outputs" / "social-reports"
+SOCIAL_PROGRESS_DIR = PROJECT_DIR / "outputs" / "social-progress"   # 任务制：进度文件目录
+
 
 def load_macro_ledger_status() -> dict[str, Any]:
     """读取唯一当前宏观月报台账的状态。"""
@@ -264,6 +269,7 @@ from main import (
 )
 from skills.market_analysis_skill import MarketAnalysisSkill
 from agents.benchmark_agent import build_benchmark_agent, data_source_wiring_status
+from knowledge.fallback_trace import TRACE_FILENAME, fallback_citation_failures, load_trace_events
 from agents.deep_research_agent import (
     build_research_notes_agent,
     build_research_plan_agent,
@@ -284,7 +290,11 @@ from skills.market_analysis_skill.runtime import (
 from tools.custom_tools import clear_evidence_registry, clear_tool_call_events, get_collected_evidence, get_tool_call_events, record_tool_call
 from tools.monthly_report_browser import MONTHLY_REPORT_BROWSER, MonthlyReportBrowserConnector, _page_card_codes, _card_has_current_period
 from skill_runtime import SkillRegistry, SkillRunContext, build_skill_runtime_tools
-from utils.research_report_validation import quality_profile, validate_research_report
+from utils.research_report_validation import (
+    check_model_body_truncated,
+    quality_profile,
+    validate_research_report,
+)
 from utils.deep_research_engine import (
     build_evidence_block,
     build_report_markdown,
@@ -335,6 +345,7 @@ MCP_PLUGIN_BY_CAPABILITY = {
     "rights": "rights",
     "newcar": "new-car",
     "reputation": "reputation",
+    "social": "social",
 }
 ZHIPU_ENV_PATH = PROJECT_DIR / ".env.zhipu"
 HTML_REPORT_SKILL_RUNNER = (
@@ -585,7 +596,14 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
 
     # t3 报告正文：无工具单轮，只基于证据笔记（或降级来源块）；参考来源清单由代码生成。
     # 质量门（篇幅/量化密度/必需章节）未过时限次重写一次（确定性重试，重写要求来自验收失败项）。
-    report_agent = build_research_report_agent(config)
+    # L3 要求 4000-7000 字，provider 默认 max_tokens=4096 会在长报告末尾截断
+    # （2026-11-20 实测），按档位提高输出额度；可用配置 agents.deep_research.report_max_tokens 覆盖。
+    report_max_tokens = 12288 if plan["depth"] == "L3" else 8192
+    report_max_tokens = int(
+        (config.get("agents") or {}).get("deep_research", {}).get("report_max_tokens")
+        or report_max_tokens
+    )
+    report_agent = build_research_report_agent(config, max_tokens_override=report_max_tokens)
     evidence_for_report = (
         f"证据笔记（唯一事实依据，其中 [cite:N] 为可用引用编号）：\n\n{notes_text}"
         if notes_text
@@ -613,6 +631,10 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
         body = strip_thinking(reply.get_text_content())
         if not body or len(body.strip()) < min_body_chars:
             gate_failures = [f"报告正文篇幅不足（{len((body or '').strip())} 字符，要求 ≥{min_body_chars}）"]
+            continue
+        # 截断门：在兜底追加监测表之前检查模型原始正文，截断即触发重写。
+        gate_failures = check_model_body_truncated(body)
+        if gate_failures:
             continue
         report = build_report_markdown(body, sources)
         # 确定性兜底：模型漏写监测表/信息缺口时由引擎依据证据笔记与检索日志组装。
@@ -665,6 +687,9 @@ async def run_deep_research_skill(question: str, config: dict[str, Any]) -> dict
     )
     return {
         "answer": answer,
+        # 完整报告 Markdown（含参考来源清单）：页内渲染 [cite:N] 跳转锚点所需，
+        # answer 只是正文前 1200 字摘要，缺来源清单会导致锚点落空。
+        "report_markdown": report,
         "agent": DEEP_RESEARCH_CAPABILITY_ID,
         "model_provider": config.get("active_provider", ""),
         "tool_events": get_tool_call_events(),
@@ -1438,6 +1463,18 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
             # 依赖抖动不应让页面误报「服务不可用」；深度依赖检查由各自 /status 接口负责。
             self._send_json({'status': 'ok', 'service': 'helloagent-web', 'server_version': self.server_version})
             return
+        if request_path == '/api/data-status':
+            # 数据源状态：与根目录 DATA-STATUS.md 同源，实时读数据源卡 + 实际表 + 消费方登记。
+            try:
+                from integrations.data_status_web import payload as data_status_payload
+                force = parse_qs(parsed.query).get('refresh', [''])[0] == '1'
+                self._send_json(data_status_payload(force=force))
+            except Exception as exc:  # noqa: BLE001 - 页面降级提示，不拖垮服务
+                self._send_json(
+                    {'error': f'数据源状态读取失败：{type(exc).__name__}: {str(exc)[:200]}'},
+                    status=500,
+                )
+            return
         if request_path.startswith('/api/forecast-engine/'):
             from integrations.forecast_engine_web import FORECAST_WEB_JOBS, status as forecast_status
             try:
@@ -1451,6 +1488,17 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                     from integrations.province_forecast import province_shares
                     national = parse_qs(parsed.query).get('national_p50', [''])[0]
                     self._send_json(province_shares(int(national) if national else None))
+                elif request_path == '/api/forecast-engine/province-availability':
+                    from integrations.province_availability_web import payload as availability_payload
+                    self._send_json(availability_payload())
+                elif request_path == '/api/forecast-engine/snapshot':
+                    # 只读快照：直接读已落盘 CSV，不重算、不写文件、不建任务副本。
+                    from integrations.forecast_snapshot import snapshot_job
+                    try:
+                        self._send_json(snapshot_job(parse_qs(parsed.query).get('scenario', ['base'])[0]))
+                    except FileNotFoundError as exc:
+                        self._send_json({'error': str(exc)}, status=404)
+                    return
                 elif request_path in {'/api/forecast-engine/engine-backtest', '/api/forecast-engine/province-backtest'}:
                     from integrations.engine_backtest import get as get_backtest
                     self._send_json(get_backtest(parse_qs(parsed.query).get('run_id', [''])[0]))
@@ -1529,6 +1577,11 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
 
         if request_path in ('/new-car-detail', '/new-car-detail.html'):
             self._send_html((PROJECT_DIR / 'new-car-detail.html').read_text(encoding='utf-8'))
+            return
+
+        if request_path in ('/model-spec-detail', '/model-spec-detail.html'):
+            # 车型配置参数查询（款型配置信息库，miit schema）详情页
+            self._send_html((PROJECT_DIR / 'model-spec-detail.html').read_text(encoding='utf-8'))
             return
 
         if request_path in ('/reputation-detail', '/reputation-detail.html'):
@@ -1642,6 +1695,58 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
             self._send_json(bundle.as_dict())
             return
 
+        if request_path == "/api/social-mcp/status":
+            # 只探测社媒数据底座，避免整页刷新时被其它 MCP 的超时拖住。
+            load_dotenv(ENV_PATH, override=True)
+            config = load_json_config()
+            from integrations.market_mcp_plugins import (
+                _discover_plugin,
+                market_mcp_plugin_catalog,
+            )
+
+            plugins = [
+                item for item in market_mcp_plugin_catalog(config)
+                if item.plugin_id == "social"
+            ]
+            if not plugins:
+                self._send_json({"ready": False, "error": "社媒插件未注册"}, status=404)
+                return
+            plugin = plugins[0]
+            tools, status = AGENT_LOOP_RUNNER.run(
+                _discover_plugin(plugin, plugin.resolve_token())
+            )
+            payload = status.as_dict()
+            payload["ready"] = status.status == "ready"
+            self._send_json(payload)
+            return
+
+        if request_path == "/api/social/comments-job":
+            # 任务制：按 job_id 查询采集任务的阶段进度与结果。
+            from integrations.social_comments import SocialSkillError, get_report_job
+            job_id = parse_qs(parsed.query).get("job_id", [""])[0]
+            try:
+                self._send_json(get_report_job(job_id, SOCIAL_PROGRESS_DIR))
+            except SocialSkillError as exc:
+                self._send_json({'ok': False, 'error': str(exc), 'code': exc.code}, status=exc.status)
+            return
+
+        if request_path == "/api/social/report-file":            # 技能「车型声量与评论报告」的 Excel 下载入口，只放行本站报告目录内的 xlsx。
+            name = parse_qs(parsed.query).get("name", [""])[0]
+            try:
+                from integrations.social_comments import SocialSkillError, resolve_report_file
+                file_path = resolve_report_file(SOCIAL_REPORTS_DIR, name)
+            except SocialSkillError as exc:
+                self._send_json({"error": str(exc), "code": exc.code}, status=exc.status)
+                return
+            data = file_path.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(file_path.name)}")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if request_path == "/api/reports":
             params = parse_qs(parsed.query)
             query = params.get("q", [""])[0]
@@ -1714,6 +1819,37 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "source": "unavailable", "error": "口碑查询参数无效或服务返回不完整，请检查后重试"}, status=400)
             except Exception as exc:
                 self._send_json({"success": False, "source": "unavailable", "error": "口碑 MCP 查询失败，请检查服务连接后重试",
+                                 "error_type": type(exc).__name__}, status=502)
+            return
+
+        if request_path in {"/api/model-spec/status", "/api/model-spec/search", "/api/model-spec/detail", "/api/model-spec/models"}:
+            # 车型配置参数查询（款型配置信息库）：只读直连 3.146 vectordb miit schema
+            params = parse_qs(parsed.query)
+            try:
+                load_dotenv(ENV_PATH, override=True)
+                from tools.miit_tools import MiitService
+                service = MiitService()
+                if request_path == "/api/model-spec/status":
+                    payload = service.stats()
+                elif request_path == "/api/model-spec/search":
+                    keyword = params.get("keyword", [""])[0].strip()
+                    limit = min(50, max(1, int(params.get("limit", ["10"])[0] or 10)))
+                    payload = service.search_models(keyword, limit)
+                elif request_path == "/api/model-spec/models":
+                    keyword = params.get("keyword", [""])[0].strip()
+                    limit = min(30, max(1, int(params.get("limit", ["12"])[0] or 12)))
+                    payload = service.search_model_groups(keyword, limit)
+                else:
+                    car_id = params.get("car_id", [""])[0].strip()
+                    max_items = min(600, max(1, int(params.get("max_items", ["500"])[0] or 500)))
+                    payload = service.model_detail(car_id, max_items)
+                self._send_json(payload)
+            except ValueError as exc:
+                self._send_json({"success": False, "source": "unavailable",
+                                 "error": str(exc) or "查询参数无效"}, status=400)
+            except Exception as exc:
+                self._send_json({"success": False, "source": "unavailable",
+                                 "error": "款型配置库查询失败，请检查 3.146 数据库连接后重试",
                                  "error_type": type(exc).__name__}, status=502)
             return
 
@@ -1842,6 +1978,34 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == '/api/social/comments-report':
+            # 技能「车型声量与评论报告」（任务制 2026-11-19）：点击后立即返回 job_id，
+            # 后台线程执行采集，页面按 job_id 轮询阶段进度；不做队列/不定时，
+            # 没有点击就没有任何供应商调用与费用。
+            from integrations.social_comments import (SocialSkillError, start_report_job,
+                                                      normalize_payload, store_copy)
+            try:
+                length = int(self.headers.get('Content-Length', '0') or 0)
+                if not 0 < length <= 8000:
+                    raise ValueError('请求为空或过大。')
+                payload = json.loads(self.rfile.read(length).decode('utf-8'))
+                load_dotenv(ENV_PATH, override=True)
+                normalize_payload(payload)          # 先同步校验，非法直接 400
+
+                def _finalize(result: dict) -> None:
+                    store_copy(result['excel_path'], SOCIAL_REPORTS_DIR)
+                    result.pop('excel_path', None)
+                    result['download_path'] = '/api/social/report-file?name=' + quote(result['excel_name'])
+
+                job = start_report_job(load_json_config(), payload,
+                                       SOCIAL_PROGRESS_DIR, on_done=_finalize)
+                self._send_json({'ok': True, 'job_id': job['job_id'],
+                                 'status_url': '/api/social/comments-job?job_id=' + job['job_id']})
+            except SocialSkillError as exc:
+                self._send_json({'ok': False, 'error': str(exc), 'code': exc.code}, status=exc.status)
+            except (ValueError, OSError) as exc:
+                self._send_json({'ok': False, 'error': str(exc), 'code': 'bad_request'}, status=400)
+            return
         if parsed.path in {'/api/forecast-engine/sarimax-jobs','/api/forecast-engine/model-comparison'}:
             try:
                 from integrations.forecast_local_assistant import allow_loopback_request
@@ -2031,7 +2195,7 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                 try:
                     result = AGENT_LOOP_RUNNER.run(answer_home_question(load_json_config(), history))
                 except AuthenticationError:
-                    self._send_json({"error": "MiniMax 服务鉴权失败，请检查服务端模型配置。"}, status=401)
+                    self._send_json({"error": "AI 服务鉴权失败，请检查服务端模型配置。"}, status=401)
                     return
                 except Exception:
                     self._send_json({"error": "AI 服务暂时无法完成回答，请稍后重试或缩小问题范围。"}, status=502)
@@ -3944,7 +4108,7 @@ class MonthlyReportJobManager:
             "force_refresh": payload.get("force_refresh") is True,
             "question": str(payload.get("question", "")).strip(),
             "analysis_type": "passenger_car_monthly_report",
-            "model_provider": str(payload.get("model_provider", "minimax")).strip() or "minimax",
+            "model_provider": str(payload.get("model_provider", "deepseek_flash")).strip() or "deepseek_flash",
             "capabilities": [str(item) for item in payload.get("capabilities", [])],
             "mcp_plugins": [str(item) for item in payload.get("mcp_plugins", [])],
         }
@@ -4310,7 +4474,7 @@ class MonthlyReportJobManager:
                     "delayed_cards": package.get("delayed_cards", []),
                 }, completed=bool(package.get("generation_ready")))
 
-                model_provider = str(payload.get("model_provider", "minimax"))
+                model_provider = str(payload.get("model_provider", "deepseek_flash"))
                 narrative: dict[str, Any] | None = None
                 narrative_runtime: dict[str, Any] = {}
                 if package.get("generation_ready"):
@@ -4332,7 +4496,7 @@ class MonthlyReportJobManager:
                                 load_dotenv(ZHIPU_ENV_PATH, override=True)
                             config = load_json_config()
                             if model_provider:
-                                allowed = {"minimax", "zhipu"}
+                                allowed = {"minimax", "zhipu", "deepseek_flash", "deepseek_pro"}
                                 if model_provider not in allowed or model_provider not in config.get("providers", {}):
                                     raise ValueError("不支持的模型选项。")
                                 selected_provider = config["providers"][model_provider]

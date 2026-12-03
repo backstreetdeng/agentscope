@@ -78,7 +78,7 @@ def compute_banner(today=None):
     else:
         severity, label = "critical", "当前无经核验的政策证据"
         action = "已超过 30 天：月报与交付物必须写明该状态，三情景差异只能由使用者假设产生。"
-    message = "自 %s起 T1 持续为空 %d 天：当前无经核验的政策系数，情景差异需由使用者指定假设。%s" % (
+    message = "自 %s起 T1 持续为空 %d 天：当前无经核验的政策系数，三情景同值（差异需由使用者指定假设）。%s" % (
         month_day, days, action)
     return {"visible": True, "t1_rows": t1, "days": days, "since": since,
             "severity": severity, "status_label": label,

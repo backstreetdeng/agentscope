@@ -26,10 +26,16 @@ SAT_LOW_THRESHOLD = 6   # 满意度 ≤6 分视为不满意/低分
 
 # 需求×配置矩阵四象限的固定阈值（跨群体一致，不随单群体中位数漂移）。
 # 来源：全样本 n=1380、16 个产品维度分布（2026-11-02 计算，见 temp/20261102-agentic-rag）。
-#   - 关注度（勾选率）：>= 25% 视为「高关注」（约全样本中位数 24%，取整）。
+#   - 关注度（勾选率）：>= 25% 视为「高关注」（保留历史阈值以保可比；当前约当 P44，门槛偏松）。
 #   - 低分率（打分<=6 比例）：>= 5.7% 视为「高不满」（全样本 P75）。
 ATTENTION_THRESHOLD = 0.25
 LOW_RATE_THRESHOLD = 0.057
+# 阈值分位说明：保留 25% 以保历史可比，但当前全样本 16 维关注度分布中 25% 约在 P44（中位 27.4%），
+# 即门槛偏松——按该阈值约 9/16 个维度会被判为「高关注」。结论中必须显式标注这一点。
+ATTENTION_THRESHOLD_NOTE = (
+    "关注度阈值 25%（约当全样本 16 维 P44，门槛偏松，约 9/16 维度判为高关注）；"
+    "低分率阈值 5.7%（全样本 P75）。"
+)
 
 # 四象限标签（业务解释框架）：
 #   (高关注, 高不满) -> 优先诊断（改进候选）
@@ -250,6 +256,7 @@ class InsightService:
                         ) if available else "该维度无样本。",
                         "attention_threshold": ATTENTION_THRESHOLD,
                         "low_rate_threshold": LOW_RATE_THRESHOLD,
+                        "attention_threshold_note": ATTENTION_THRESHOLD_NOTE,
                         "items": [],
                     }
 
@@ -267,6 +274,7 @@ class InsightService:
                     "sample_count": total,
                     "attention_threshold": ATTENTION_THRESHOLD,
                     "low_rate_threshold": LOW_RATE_THRESHOLD,
+                    "attention_threshold_note": ATTENTION_THRESHOLD_NOTE,
                     "items": items,
                 }
         finally:
@@ -333,6 +341,78 @@ class InsightService:
                     "expanded_values": values,
                     "sample_count": total,
                     "metric": "Q3_13_1__NN 购车关注具体配置项（勾选率=勾选人数/群体总样本）",
+                    "items": items,
+                }
+        finally:
+            conn.close()
+
+    def choose_reason_matrix(self, group_field: str, group_value: str) -> dict[str, Any]:
+        """战胜原因矩阵：Q3_23__N 16 个选项的勾选率。
+
+        与 demand_config_matrix（Q3_13 购车关注）是两套独立指标，不可互相替代：
+        Q3_23 只回答「为什么最终选择这款车」，不能当作购车关注度使用。
+        """
+        if group_field not in DIMENSIONS:
+            raise ValueError(f"不支持的维度：{group_field}")
+        conn = self._connect()
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                available: list[str] = []
+                values = [group_value]
+                if group_field == "purchase_type":
+                    available = distinct_values(conn, "user_insight.quant_sample", group_field)
+                    values = expand([group_value], available)
+
+                cur.execute(
+                    f"SELECT count(*) AS n FROM user_insight.quant_sample WHERE {group_field} = ANY(%s)",
+                    (values,),
+                )
+                total = cur.fetchone()["n"] or 0
+                if total == 0:
+                    return {
+                        "group_field": group_field,
+                        "group_label": DIMENSIONS[group_field],
+                        "group_value": group_value,
+                        "expanded_values": values,
+                        "sample_count": 0,
+                        "available_values": available[:8],
+                        "hint": (
+                            f"「{group_value}」在 {group_field} 中无匹配样本；"
+                            f"库内实际取值为：{'；'.join(available[:8])}"
+                        ) if available else "该维度无样本。",
+                        "question_prefix": CHOOSE_REASON_PREFIX,
+                        "items": [],
+                    }
+
+                cur.execute(
+                    "SELECT q.question_id, q.question_text, "
+                    "count(*) FILTER (WHERE s.answers_text ? q.question_id) AS cnt "
+                    "FROM user_insight.quant_question q CROSS JOIN user_insight.quant_sample s "
+                    "WHERE q.question_id ~ '^Q3_23__[0-9]+$' AND s." + group_field + " = ANY(%s) "
+                    "GROUP BY q.question_id, q.question_text "
+                    "ORDER BY cnt DESC, q.question_id",
+                    (values,),
+                )
+                items = [
+                    {
+                        "question_id": r["question_id"],
+                        "option": re.sub(
+                            rf"^{re.escape(r['question_id'])}\s*", "", r["question_text"] or ""
+                        ).strip() or r["question_text"],
+                        "choose_count": r["cnt"],
+                        "choose_rate": round(r["cnt"] / total, 4),
+                    }
+                    for r in cur.fetchall()
+                ]
+                return {
+                    "group_field": group_field,
+                    "group_label": DIMENSIONS[group_field],
+                    "group_value": group_value,
+                    "expanded_values": values,
+                    "sample_count": total,
+                    "metric": "Q3_23__N 选择最终购买车型的原因（战胜原因，勾选率=勾选人数/群体总样本）",
+                    "question_prefix": CHOOSE_REASON_PREFIX,
+                    "note": "该指标只回答「为什么最终选这款车」，与 Q3_13 购车关注因素不是同一口径，不可互推。",
                     "items": items,
                 }
         finally:

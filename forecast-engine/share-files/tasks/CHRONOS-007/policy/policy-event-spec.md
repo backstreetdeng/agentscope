@@ -6,7 +6,7 @@
 
 - 旧 `external_data.policy_event`（anysearch 来源，12 列、104 行）字段不足以支撑评审。
 - `policycrawlerdb` 非用户维护，弃用。
-- **2026-11-19 用户定口径：外因相关对象统一放 `external_data`，不再新开 schema。** 原 `forecast` 方案作废。
+- **2026-11-19 执行方设定口径：外因相关对象统一放 `external_data`，不再新开 schema（理由：旧表已在该 schema，避免再开新 schema 扩大权限面）。** 原 `forecast` 方案作废。
 - 现状：三件对象仍在 `public`，等待迁移到 `external_data`：
   - `policy_event`（事件主表）
   - `policy_event_coefficient`（情景系数，一个事件 × base/bull/bear）

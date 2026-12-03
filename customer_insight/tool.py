@@ -332,6 +332,40 @@ class DemandConfigMatrixTool(ReadOnlyBusinessTool):
             raise
 
 
+class ChooseReasonMatrixTool(ReadOnlyBusinessTool):
+    """战胜原因矩阵（Q3_23）。"""
+
+    name = "choose_reason_matrix"
+    description = (
+        "战胜原因矩阵（Q3_23）：统计 16 个选项在目标群体中的勾选率，回答「为什么最终选择这款车」"
+        "「为什么战胜竞品」。固定 16 个选项与题号，只能从这里取，禁止自拼："
+        "Q3_23__1 安全性；Q3_23__2 操控性；Q3_23__3 动力性；Q3_23__4 舒适性；Q3_23__5 空间；"
+        "Q3_23__6 外观；Q3_23__7 内饰；Q3_23__8 质量；Q3_23__9 使用费用；Q3_23__10 购车价格；"
+        "Q3_23__11 品牌；Q3_23__12 服务；Q3_23__13 智能座舱；Q3_23__14 智能驾驶；"
+        "Q3_23__15 纯电续航里程；Q3_23__16 电池特性（电池安全/品牌/类型）。"
+        "本工具是 Q3_23 战胜原因，不是 Q3_13 购车关注（后者用 demand_config_matrix），两套指标不可互推。"
+        "group_field 白名单同 quant_stat；group_value 可传聚合词（如增换购），工具返回实际展开值。"
+    )
+    input_schema = {
+        "type": "object",
+        "properties": {
+            "group_field": {"type": "string", "description": "群体维度，白名单同 quant_stat 的 group_by。"},
+            "group_value": {"type": "string", "description": "群体取值，例如：唐L / 增换购。"},
+        },
+        "required": ["group_field", "group_value"],
+    }
+
+    async def call(self, group_field: str, group_value: str) -> ToolChunk:
+        try:
+            svc = InsightService()
+            result = await asyncio.to_thread(svc.choose_reason_matrix, group_field, group_value)
+            record_tool_call(self.name, "success", f"group={group_field}={group_value}; prefix=Q3_23__")
+            return _as_toolchunk(result)
+        except Exception as exc:
+            record_tool_call(self.name, "error", f"group={group_field}={group_value}; error={type(exc).__name__}: {exc}")
+            raise
+
+
 class ConfigDetailTool(ReadOnlyBusinessTool):
     """具体配置项关注度下钻。"""
 
@@ -434,6 +468,7 @@ def build_user_insight_toolkit() -> list[ReadOnlyBusinessTool]:
         SatisfactionPainpointsTool(),
         RepurchaseIntentTool(),
         DemandConfigMatrixTool(),
+        ChooseReasonMatrixTool(),
         ConfigDetailTool(),
         CompetitorCompareTool(),
         CarSpecWebSearchTool(),

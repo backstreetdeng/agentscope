@@ -85,26 +85,21 @@ def scan_knowledge_events(
     limit: int = 10,
     store: Any = None,
 ) -> dict[str, Any]:
-    """扫描知识库中的上市/发布类文章，转为对标任务事件。"""
+    """扫描知识库中的上市/发布类文章，转为对标任务事件。
+
+    2026-12-01 起 knowledge schema 已停用（迁至 WeKnora），默认路径直接返回弃用状态，
+    不再读库或文件缓存；仅显式注入 store 的测试/离线场景保留原逻辑。
+    """
+
+    if store is None:
+        from knowledge.search import DEPRECATION_MESSAGE
+
+        return {"events": [], "errors": [], "deprecated": True, "message": DEPRECATION_MESSAGE}
 
     errors: list[str] = []
     events: list[dict[str, Any]] = []
     try:
-        if store is not None:
-            docs = store.docs
-        else:
-            from knowledge.db import KnowledgeDB
-
-            db = KnowledgeDB()
-            if db.available:
-                try:
-                    docs = db.search("", days=max(1, since_days), limit=50)
-                finally:
-                    db.close()
-            else:
-                from knowledge.store import KnowledgeStore
-
-                docs = KnowledgeStore().docs
+        docs = store.docs
         cutoff = datetime.now().astimezone() - timedelta(days=max(1, since_days))
         for doc in docs:
             title = str(doc.get("title") or "")

@@ -1,0 +1,87 @@
+{
+  "run_id": "knowledge-20261127-015233-9b87b2",
+  "version": "mkt001-knowledge-v1",
+  "started_at": "2026-11-27T01:52:33",
+  "finished_at": "2026-11-27T01:52:54",
+  "status": "success",
+  "dry_run": false,
+  "limit": 10,
+  "since_days": 30,
+  "db_skipped": true,
+  "db_blocker": "B-01：knowledge schema DDL 与写权限未授权，本轮落文件存储并标注 db_skipped",
+  "sources": [
+    {
+      "id": "gasgoo",
+      "name": "盖世汽车",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://auto.gasgoo.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 0,
+      "added": 0,
+      "duplicate_url": 10,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 0,
+      "undated": 0,
+      "errors": [],
+      "samples": []
+    },
+    {
+      "id": "42how",
+      "name": "42号车库",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.42how.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 1,
+      "added": 0,
+      "duplicate_url": 9,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 1,
+      "undated": 0,
+      "errors": [],
+      "samples": []
+    },
+    {
+      "id": "eet-china",
+      "name": "EET-China 电子工程专辑",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.eet-china.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 10,
+      "added": 0,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 10,
+      "undated": 0,
+      "errors": [],
+      "samples": []
+    }
+  ],
+  "totals": {
+    "discovered": 30,
+    "attempted": 11,
+    "added": 0,
+    "duplicate_url": 19,
+    "duplicate_hash": 0,
+    "skipped_old": 0,
+    "skipped_irrelevant": 11,
+    "errors": 0
+  }
+}

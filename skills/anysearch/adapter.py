@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -19,7 +20,19 @@ DEFAULT_ANYSEARCH_CLI = (
     Path.home() / ".agents" / "skills" / "anysearch" / "scripts" / "anysearch_cli.py"
 )
 
-ANYSEARCH_API_BASE = os.getenv("ANYSEARCH_API_BASE", "https://api.anysearch.com")
+# 官方 Skill 用的变量名是 ANYSEARCH_API_BASE_URL；项目旧配置写的是
+# ANYSEARCH_API_BASE。两个都认，避免「配了但读不到」。
+DEFAULT_ANYSEARCH_API_BASE = "https://api.anysearch.com"
+
+
+def resolve_api_base() -> str:
+    """调用时解析 API 域名，避免模块导入早于 .env 加载导致读空。"""
+
+    return (
+        os.getenv("ANYSEARCH_API_BASE_URL", "").strip()
+        or os.getenv("ANYSEARCH_API_BASE", "").strip()
+        or DEFAULT_ANYSEARCH_API_BASE
+    ).rstrip("/")
 
 
 def resolve_cli_path() -> Path:
@@ -29,6 +42,42 @@ def resolve_cli_path() -> Path:
     if configured:
         return Path(configured)
     return DEFAULT_ANYSEARCH_CLI
+
+
+_CLI_ITEM_HEAD = re.compile(r"(?m)^###\s*\d+\.\s*")
+_CLI_URL = re.compile(r"(?m)^\s*[-*]\s*\*\*URL\*\*:\s*(\S+)")
+
+
+def normalize_cli_output(text: str) -> str:
+    """把 CLI 的 Markdown 结果转成项目统一的 `N. 标题 / URL / 摘要`。
+
+    CLI 输出是 `### N. 标题` + `- **URL**: ...`，下游 parse_numbered_text 与
+    回执计数只认 `N. 标题` + `URL:` + `摘要:`；不转会被当成 0 条。
+    """
+
+    raw = str(text or "")
+    if "###" not in raw:
+        return raw
+    blocks = _CLI_ITEM_HEAD.split(raw)[1:]
+    items: list[str] = []
+    for block in blocks:
+        lines = block.strip().splitlines()
+        if not lines:
+            continue
+        title = lines[0].strip()
+        url_match = _CLI_URL.search(block)
+        if not title or not url_match:
+            continue
+        snippet_lines = []
+        for line in lines[1:]:
+            if "**URL**" in line:
+                continue
+            cleaned = re.sub(r"^\s*[-*]\s*", "", line).strip()
+            if cleaned:
+                snippet_lines.append(cleaned)
+        snippet = " ".join(snippet_lines)[:1200]
+        items.append(f"{len(items) + 1}. {title}\nURL: {url_match.group(1)}\n摘要: {snippet}")
+    return "\n\n".join(items) if items else raw
 
 
 def search_http(query: str, max_results: int = 5, timeout: int = 30):
@@ -41,7 +90,7 @@ def search_http(query: str, max_results: int = 5, timeout: int = 30):
         return None
     payload = {"query": query, "max_results": max(1, min(int(max_results), 20))}
     request = urllib.request.Request(
-        ANYSEARCH_API_BASE + "/v1/search",
+        resolve_api_base() + "/v1/search",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {api_key}",
@@ -90,13 +139,15 @@ def search(
         if http_result is not None:
             return http_result
     except Exception as exc:
-        # HTTP 失败不直接放弃，落到 CLI 后备；两个通道都失败才向上报错。
-        cli_path = resolve_cli_path()
-        return 1, "", f"AnySearch HTTP error: {exc}", cli_path
+        # HTTP 通道被限流/握手失败时不能直接收摊：CLI 走的是独立请求栈，
+        # 实测 HTTP 报 SSL EOF 时 CLI 仍能返回结果。留错误信息，落到 CLI 后备。
+        http_error = f"AnySearch HTTP error: {exc}"
+    else:
+        http_error = ""
 
     cli_path = resolve_cli_path()
     if not cli_path.is_file():
-        return 127, "", f"AnySearch CLI not found: {cli_path}", cli_path
+        return 127, "", http_error or f"AnySearch CLI not found: {cli_path}", cli_path
 
     command = [sys.executable, str(cli_path)]
     api_key = os.getenv("ANYSEARCH_API_KEY")
@@ -111,10 +162,9 @@ def search(
             str(max(1, min(int(max_results), 20))),
         ],
     )
-    if freshness:
-        command.extend(["--freshness", freshness])
-    if content_types:
-        command.extend(["--content_types", content_types])
+    # 注意：CLI 的 search 子命令没有 --freshness / --content_types，
+    # 传了会触发 argparse usage error（rc=2），后备通道等于没配上。
+    # 这两个参数只对 HTTP 通道有意义，CLI 侧直接忽略。
 
     completed = subprocess.run(
         command,
@@ -125,5 +175,12 @@ def search(
         errors="replace",
         timeout=timeout,
     )
-    return completed.returncode, completed.stdout.strip(), completed.stderr.strip(), cli_path
+    stderr = completed.stderr.strip()
+    if completed.returncode != 0 and http_error:
+        # 两个通道都失败时把 HTTP 侧原因一并带回，回执能看出是哪条通道出的问题。
+        stderr = f"{http_error}; CLI error: {stderr}" if stderr else http_error
+    stdout = completed.stdout.strip()
+    if completed.returncode == 0 and stdout:
+        stdout = normalize_cli_output(stdout)
+    return completed.returncode, stdout, stderr, cli_path
 

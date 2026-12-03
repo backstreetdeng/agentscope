@@ -5596,3 +5596,75 @@ body {
   color: var(--text-secondary, #4E5969);
 }
 .deep-research-panel__report .dr-table th { background: var(--bg-muted, #F7F8FA); font-weight: 600; }
+
+/* =====================================================================
+   车型声量与评论报告（技能页内工作台，skill_model_comments_report）
+   复用 .deep-research-panel 容器样式，这里只补表单栅格。
+   ===================================================================== */
+.social-report-panel .sr-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 4px;
+}
+.social-report-panel .sr-field { display: flex; flex-direction: column; gap: 6px; }
+.social-report-panel .sr-field > span { font-size: 12px; color: var(--text-tertiary, #86909C); }
+.social-report-panel .sr-field input,
+.social-report-panel .sr-field select {
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  border-radius: 8px;
+  background: var(--bg-surface, #fff);
+  font-size: 13px;
+  color: var(--text-primary, #1D2129);
+}
+.social-report-panel .sr-field input:focus,
+.social-report-panel .sr-field select:focus { outline: none; border-color: var(--c-ai-blue, #1677FF); }
+.social-report-panel .sr-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 4px 0 14px;
+}
+.social-report-panel .sr-kpi > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  border-radius: 10px;
+  background: var(--bg-muted, #F7F8FA);
+}
+.social-report-panel .sr-kpi dt { font-size: 11px; color: var(--text-tertiary, #86909C); margin-bottom: 4px; }
+.social-report-panel .sr-kpi dd { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-primary, #1D2129); font-family: var(--ff-mono); }
+.social-report-panel .sr-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--text-tertiary, #86909C); }
+.social-report-panel .sr-warn { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: #B54708; }
+@media (max-width: 900px) {
+  .social-report-panel .sr-form,
+  .social-report-panel .sr-kpi { grid-template-columns: 1fr; }
+}
+/* 任务制阶段清单（车型声量与评论报告 #sr-result 内） */
+.sr-stage-active { color: #1d4ed8; font-weight: 600; }
+.sr-stage-done   { color: #15803d; }
+.sr-stage-todo   { color: #94a3b8; }
+
+/* 数据源状态（DATA-STATUS.md 同源，实时读 /api/data-status） */
+.data-source-status { margin-top: 12px; }
+.data-source-status__summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.data-source-status__chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--bg-muted, #F7F8FA); color: var(--text-secondary, #4E5969); border: 1px solid var(--border-subtle, #E2E8F0); }
+.data-source-status__chip.is-stale { color: #B42318; border-color: #FECDCA; background: #FEF3F2; }
+.data-source-status__chip.is-undetermined { color: #B54708; border-color: #FEDF89; background: #FFFAEB; }
+.data-source-status__chip.is-unused { color: #344054; border-color: #D0D5DD; background: #F9FAFB; }
+.data-source-status__chip.is-ok { color: #067647; border-color: #ABEFC6; background: #ECFDF3; }
+.data-source-status__table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle, #E2E8F0); border-radius: 12px; background: #fff; }
+.data-source-status__table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 980px; }
+.data-source-status__table th, .data-source-status__table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-subtle, #E2E8F0); vertical-align: top; }
+.data-source-status__table th { font-weight: 600; color: var(--text-secondary, #4E5969); background: var(--bg-muted, #F7F8FA); white-space: nowrap; }
+.data-source-status__table tbody tr:last-child td { border-bottom: 0; }
+.data-source-status__table td.is-num { font-family: var(--ff-mono); }
+.data-source-status__state { font-weight: 600; white-space: nowrap; }
+.data-source-status__state.is-ok { color: #067647; }
+.data-source-status__state.is-stale { color: #B42318; }
+.data-source-status__state.is-undetermined { color: #B54708; }
+.data-source-status__state.is-unused { color: #475467; }
+.data-source-status__note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--text-tertiary, #86909C); }

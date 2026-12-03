@@ -100,17 +100,199 @@ class _FakeDB:
 
 
 class ToolTests(unittest.TestCase):
-    def test_tool_schema_and_async_call(self):
-        tool = KnowledgeSearchTool()
-        self.assertEqual(tool.name, "knowledge_search")
-        self.assertIn("query", tool.input_schema["properties"])
-        with mock.patch("knowledge.search.KnowledgeDB", _FakeDB):
-            chunk = asyncio.run(tool.call(query="不可能存在的词", limit=1))
-        payload = json.loads(chunk.content[0].text)
-        self.assertEqual(payload["status"], "success")
-        self.assertEqual(payload["store"], "postgres")
-        self.assertEqual(payload["db_status"], "ok")
-        self.assertIn("items", payload)
+    def _hit(self):
+        return {
+            "status": "hit", "result_status": "hit", "store": "weknora", "query": "理想 L7",
+            "count": 1, "strong_count": 1, "weak_count": 0,
+            "items": [{"title": "理想 L7 评测", "knowledge_id": "k1", "relevance": "strong",
+                       "base_score": 0.012, "coverage_eligible": True}],
+            "knowledge_bases": [{"id": "kb1", "name": "市场与用户专题库"}],
+            "limit_notice": "单次最多返回 10 条", "limitations": "chunk 级",
+            "elapsed_ms": 12, "error_type": "",
+        }
+
+    def test_tool_hit_returns_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "knowledge-trace.json"
+            tool = KnowledgeSearchTool(trace_path=str(trace))
+            with mock.patch("tools.knowledge_tools.search_weknora", return_value=self._hit()):
+                payload = json.loads(asyncio.run(tool.call(query="理想 L7", limit=1)).content[0].text)
+            self.assertEqual(payload["status"], "hit")
+            self.assertEqual(payload["store"], "weknora")
+            self.assertEqual(payload["count"], 1)
+            self.assertEqual(payload["receipt_ids"], ["RCPT-KB-0001"])
+            receipts = trace.with_name(f"{trace.stem}-weknora-receipts.jsonl").read_text(encoding="utf-8")
+            self.assertIn("RCPT-KB-0001", receipts)
+
+    def test_tool_error_not_disguised_as_empty(self):
+        error = {
+            "status": "error", "result_status": "error", "store": "weknora", "query": "x",
+            "count": 0, "items": [], "knowledge_bases": [], "error_type": "auth",
+            "error": "HTTP 401", "elapsed_ms": 5,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = KnowledgeSearchTool(trace_path=str(Path(tmp) / "t.json"))
+            with mock.patch("tools.knowledge_tools.search_weknora", return_value=error):
+                payload = json.loads(asyncio.run(tool.call(query="x")).content[0].text)
+            self.assertEqual(payload["status"], "error")
+            self.assertEqual(payload["result_status"], "error")
+            self.assertEqual(payload["count"], 0)
+            self.assertNotIn("gap", payload)
+            self.assertIn("没有查成", payload["message"])
+
+    def test_tool_timeout_is_distinct(self):
+        timeout = {
+            "status": "timeout", "result_status": "timeout", "store": "weknora", "query": "x",
+            "count": 0, "items": [], "knowledge_bases": [], "error_type": "timeout",
+            "error": "timeout", "elapsed_ms": 20000,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = KnowledgeSearchTool(trace_path=str(Path(tmp) / "t.json"))
+            with mock.patch("tools.knowledge_tools.search_weknora", return_value=timeout):
+                payload = json.loads(asyncio.run(tool.call(query="x")).content[0].text)
+            self.assertEqual(payload["status"], "timeout")
+            self.assertNotIn("gap", payload)
+
+    def test_empty_query_retries_once_and_keeps_two_receipts(self):
+        first = {
+            "status": "empty", "result_status": "empty", "store": "weknora",
+            "query": "零跑B10 价格 权益", "intent_query": "零跑B10 价格 权益",
+            "count": 0, "strong_count": 0, "weak_count": 0, "items": [],
+            "knowledge_bases": [{"id": "kb1", "name": "市场与用户专题库"}], "elapsed_ms": 8,
+        }
+        weak_items = [
+            {"title": "18-零跑 Q3 的尴尬", "relevance": "weak", "base_score": 0.0101,
+             "coverage_eligible": False, "relevance_reason": "no_query_match"},
+        ]
+        second = {
+            "status": "empty", "result_status": "empty", "store": "weknora",
+            "query": "零跑B10", "intent_query": "零跑B10 价格 权益", "retry": True,
+            "count": 1, "strong_count": 0, "weak_count": 1, "weak_only": True,
+            "items": weak_items,
+            "knowledge_bases": [{"id": "kb1", "name": "市场与用户专题库"}], "elapsed_ms": 7,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "retry.json"
+            tool = KnowledgeSearchTool(trace_path=str(trace))
+            with mock.patch("tools.knowledge_tools.search_weknora", side_effect=[first, second]) as mocked:
+                payload = json.loads(asyncio.run(tool.call(query="零跑B10 价格 权益")).content[0].text)
+            self.assertEqual(mocked.call_count, 2)
+            self.assertEqual(payload["receipt_ids"], ["RCPT-KB-0001", "RCPT-KB-0002"])
+            self.assertEqual(payload["retry_attempt"]["split_query"], "零跑B10")
+            self.assertEqual(payload["retry_attempt"]["receipt_ids"], ["RCPT-KB-0002"])
+            self.assertEqual(payload["status"], "empty")
+            self.assertEqual(payload["coverage"], "weak_only")
+            self.assertEqual(payload["strong_count"], 0)
+            self.assertEqual(payload["weak_count"], 1)
+            self.assertEqual(payload["items"][0]["relevance"], "weak")
+            self.assertEqual(payload["gap"]["dimension"], "knowledge_base")
+            lines = trace.with_name("retry-weknora-receipts.jsonl").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertEqual(json.loads(lines[1])["attempt"], 2)
+            self.assertEqual(json.loads(lines[1])["retry_of"], "RCPT-KB-0001")
+
+    def test_portal_enriches_ids_only_after_direct_hit(self):
+        portal = {
+            "status": "hit", "result_status": "hit", "backend": "portal", "query": "理想 L7",
+            "count": 1, "strong_count": 1, "weak_count": 0,
+            "items": [{"title": "理想 L7 评测", "document_id": "d1", "version_id": "v1",
+                       "chunk_id": "c1", "external_document_id": "e1",
+                       "page_number": None, "page_notice": "未请求页码"}],
+            "knowledge_bases": [], "elapsed_ms": 5, "error_type": "",
+        }
+        def fake_enrich(items, limit=3):
+            items[0]["page_number"] = 3
+            items[0]["page_notice"] = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "p.json"
+            tool = KnowledgeSearchTool(trace_path=str(trace))
+            with mock.patch("tools.knowledge_tools.backend_mode", return_value="portal"), \
+                    mock.patch("tools.knowledge_tools.search_weknora", return_value=self._hit()), \
+                    mock.patch("tools.knowledge_tools.search_portal", return_value=portal), \
+                    mock.patch("tools.knowledge_tools.enrich_pages", side_effect=fake_enrich):
+                payload = json.loads(asyncio.run(
+                    tool.call(query="理想 L7", with_page=True)).content[0].text)
+            self.assertEqual(payload["backend"], "weknora")
+            self.assertEqual(payload["portal_enrichment"]["matched_count"], 1)
+            self.assertEqual(payload["items"][0]["portal_document_id"], "d1")
+            self.assertEqual(payload["items"][0]["portal_chunk_id"], "c1")
+            self.assertEqual(payload["items"][0]["portal_page_number"], 3)
+            lines = [json.loads(x) for x in trace.with_name("p-weknora-receipts.jsonl")
+                     .read_text(encoding="utf-8").splitlines()]
+            self.assertEqual([x["backend"] for x in lines], ["weknora", "portal"])
+            self.assertEqual(lines[1]["purpose"], "enrichment")
+
+    def test_portal_failure_does_not_change_direct_decision(self):
+        portal_error = {
+            "status": "error", "result_status": "error", "backend": "portal", "query": "理想 L7",
+            "count": 0, "strong_count": 0, "weak_count": 0, "items": [],
+            "error_type": "missing_key", "error": "PORTAL_API_KEY 未配置", "elapsed_ms": 1,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "fb.json"
+            tool = KnowledgeSearchTool(trace_path=str(trace))
+            with mock.patch("tools.knowledge_tools.backend_mode", return_value="portal"), \
+                    mock.patch("tools.knowledge_tools.search_weknora", return_value=self._hit()), \
+                    mock.patch("tools.knowledge_tools.search_portal", return_value=portal_error):
+                payload = json.loads(asyncio.run(tool.call(query="理想 L7")).content[0].text)
+            self.assertEqual(payload["status"], "hit")
+            self.assertEqual(payload["backend"], "weknora")
+            self.assertEqual(payload["portal_enrichment"]["status"], "error")
+            self.assertEqual(payload["count"], 1)
+            self.assertEqual(len(payload["receipt_ids"]), 2)
+
+    def test_direct_empty_does_not_call_portal(self):
+        empty = {
+            "status": "empty", "result_status": "empty", "backend": "weknora", "query": "特斯拉 Model 3",
+            "count": 0, "strong_count": 0, "weak_count": 0, "items": [],
+            "knowledge_bases": [], "elapsed_ms": 3, "error_type": "",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = KnowledgeSearchTool(trace_path=str(Path(tmp) / "e.json"))
+            with mock.patch("tools.knowledge_tools.backend_mode", return_value="portal"), \
+                    mock.patch("tools.knowledge_tools.search_weknora", return_value=empty), \
+                    mock.patch("tools.knowledge_tools.search_portal") as portal_mock:
+                payload = json.loads(asyncio.run(tool.call(query="特斯拉 Model 3")).content[0].text)
+            portal_mock.assert_not_called()
+            self.assertEqual(payload["status"], "empty")
+            self.assertIsNone(payload["portal_enrichment"])
+            self.assertEqual(len(payload["receipt_ids"]), 1)
+
+    def test_empty_knowledge_returns_gap_not_web_results(self):
+        empty = {
+            "status": "empty", "result_status": "empty", "store": "weknora", "query": "特斯拉 Model 3",
+            "count": 0, "strong_count": 0, "weak_count": 0, "items": [],
+            "knowledge_bases": [{"id": "kb1", "name": "市场与用户专题库"}],
+            "limit_notice": "单次最多返回 10 条", "limitations": "chunk 级", "elapsed_ms": 9,
+            "error_type": "",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "knowledge-web-fallback.json"
+            tool = KnowledgeSearchTool(trace_path=str(trace))
+            with mock.patch("tools.knowledge_tools.search_weknora", return_value=empty):
+                payload = json.loads(asyncio.run(tool.call(query="特斯拉 Model 3", limit=1)).content[0].text)
+            self.assertEqual(payload["status"], "empty")
+            self.assertEqual(payload["result_status"], "empty")
+            self.assertEqual(payload["gap"]["dimension"], "knowledge_base")
+            self.assertIn("any_search", payload["available_tools"])
+            self.assertIn("不得标 na", payload["instruction"])
+            saved = json.loads(trace.read_text(encoding="utf-8"))
+            self.assertEqual(saved["events"][0]["status"], "knowledge_empty")
+            self.assertEqual(saved["events"][0]["knowledge"]["store"], "weknora")
+
+
+class SearchStatusTests(unittest.TestCase):
+    def test_knowledge_search_returns_explicit_deprecation(self):
+        # 2026-12-01：knowledge schema 停用，读路径必须显式返回弃用，而不是 0 命中。
+        from knowledge.search import DEPRECATION_MESSAGE, search_knowledge
+
+        payload = search_knowledge("不可能存在的词", limit=1, db=_FakeDB())
+        self.assertEqual(payload["status"], "deprecated")
+        self.assertTrue(payload["deprecated"])
+        self.assertEqual(payload["count"], 0)
+        self.assertEqual(payload["items"], [])
+        self.assertEqual(payload["message"], DEPRECATION_MESSAGE)
+        self.assertEqual(payload["replacement"], "WeKnora")
 
 
 class SourceConfigTests(unittest.TestCase):

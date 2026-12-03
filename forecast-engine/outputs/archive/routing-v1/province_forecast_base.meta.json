@@ -1,0 +1,613 @@
+{
+  "scenario": "base",
+  "model_version": "routing-v1",
+  "switch": "FORECAST_PROVINCE_ROUTING（默认开启；显式 0/false/off/no 回退旧路径）",
+  "switch_env_value": "",
+  "generated_at": "2026-11-19T16:31:27",
+  "data_cutoff": "2026-10",
+  "history_span": [
+    "2022-01",
+    "2026-10"
+  ],
+  "history_months": 58,
+  "horizon_span": [
+    "2026-11",
+    "2027-10"
+  ],
+  "route": {
+    "ice": "share（全部视界）",
+    "bev": "absolute（全部视界）",
+    "hev": "absolute（全部视界）",
+    "phev": "share（h<=6）/ absolute（h=12）",
+    "erev": "未接线：生产分省库无独立增程序列（含在 phev 内）"
+  },
+  "window_rule": {
+    "default_months": 58,
+    "short_months": 24,
+    "short_applies": "ice@h12 与小省@h12",
+    "small_province_threshold": 0.02,
+    "small_provinces": [
+      "内蒙古",
+      "吉林",
+      "天津",
+      "宁夏",
+      "新疆",
+      "海南",
+      "甘肃",
+      "西藏",
+      "青海",
+      "黑龙江"
+    ]
+  },
+  "national_anchor": "全国预测 CSV 的分动力 P50（2026-11~2027-10）",
+  "reconcile": {
+    "target": "省总量（全国总量预测 × 省份额）",
+    "method": "逐省逐月等比例缩放",
+    "scale_min": 0.7772,
+    "scale_max": 1.522,
+    "cells_beyond_2pct": 326
+  },
+  "cells": [
+    {
+      "powertrain": "bev",
+      "horizon": 1,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 2,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 3,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 4,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 5,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 6,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 7,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 8,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 9,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 10,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 11,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 21
+    },
+    {
+      "powertrain": "bev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 24,
+      "window_span": [
+        "2024-11",
+        "2026-10"
+      ],
+      "provinces": 10
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 1,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 2,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 3,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 4,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 5,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 6,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 7,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 8,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 9,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 10,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 11,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 21
+    },
+    {
+      "powertrain": "phev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 24,
+      "window_span": [
+        "2024-11",
+        "2026-10"
+      ],
+      "provinces": 10
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 1,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 2,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 3,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 4,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 5,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 6,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 7,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 8,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 9,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 10,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 11,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 21
+    },
+    {
+      "powertrain": "hev",
+      "horizon": 12,
+      "model": "abs",
+      "window_months": 24,
+      "window_span": [
+        "2024-11",
+        "2026-10"
+      ],
+      "provinces": 10
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 1,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 2,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 3,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 4,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 5,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 6,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 7,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 8,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 9,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 10,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 11,
+      "model": "share",
+      "window_months": 58,
+      "window_span": [
+        "2022-01",
+        "2026-10"
+      ],
+      "provinces": 31
+    },
+    {
+      "powertrain": "ice",
+      "horizon": 12,
+      "model": "share",
+      "window_months": 24,
+      "window_span": [
+        "2024-11",
+        "2026-10"
+      ],
+      "provinces": 31
+    }
+  ]
+}

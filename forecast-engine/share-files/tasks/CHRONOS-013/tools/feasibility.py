@@ -35,6 +35,10 @@ for b in BINS:
 share_w = share_w[BINS]; sales_w = sales_w[BINS]
 share_w = share_w.reset_index(); sales_w = sales_w.reset_index()
 
+# 2026-11-30 口径更正：主窗 full58（2022-01~2026-10，58个月，近五年实际可用全历史）；
+# recent28 仅政策稳定窗对照，不是用户口径。
+MAIN_WINDOW = "full58"
+STABLE_WINDOW = "recent28"
 WINDOWS = {
     "full58": months_all,
     "recent28": months_all[-28:],

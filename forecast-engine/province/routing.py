@@ -46,6 +46,7 @@ from ingest.ingest_province import load_province_wide
 from province import five_class
 
 ROUTING_ENV = "FORECAST_PROVINCE_ROUTING"
+CLASS_RECONCILE_ENV = "FORECAST_PROVINCE_CLASS_RECONCILE"
 PTS = ["ice", "bev", "phev", "hev", "erev"]
 HISTORY_START = "2022-01"
 HISTORY_MONTHS = 58
@@ -53,14 +54,48 @@ SHORT_WINDOW = 24
 SMALL_PROVINCE_SHARE = 0.02
 SHARE_SLOPE_CAP = 0.06
 SHARE_EPS = 0.001
-MODEL_VERSION = "routing-v2-five-class"
+MODEL_VERSION = "routing-v3-floor-fc"
 EREV_SAMPLE_MIN = 300.0
+# 方案 F_C（2026-11-26）：h12 合并插混锚 = sqrt(M2 P50 × 季节 naive)，再按省实测份额拆分
+FLOOR_BLEND_WEIGHT = 0.5
+EREV_SPLIT_PRIOR = 24000.0
 
 
 def routing_enabled():
     """开关默认开启；仅显式 0/false/off/no 关闭（未设置或空值也算开启）。"""
     value = os.environ.get(ROUTING_ENV, "").strip().lower()
     return value not in ("0", "false", "off", "no")
+
+
+def class_reconcile_enabled():
+    """按类对账开关默认关闭；显式 1/true/on/yes 才启用（验证窗评估用）。"""
+    value = os.environ.get(CLASS_RECONCILE_ENV, "").strip().lower()
+    return value in ("1", "true", "on", "yes")
+
+
+def reconcile_by_class(df, targets):
+    """按类对账：对每个类别逐月按比例缩放到全国该类 P50。
+
+    df: 含 ym + PTS 五列的省层长表；targets: {(ym, pt): 全国该类 P50}。
+    对每个 (ym, pt)，factor = 全国该类 P50 / 31 省该类之和，逐省同比例缩放，
+    使「31 省该类之和 = 全国该类」。缩放后 total 重算为五类行和，保证
+    「省内五类和 = 省总量」；全国总量不变（全国五类之和 = 全国总盘）。
+    返回 (新表, 逐格对账明细 DataFrame)。
+    """
+    out = df.copy()
+    records = []
+    for (ym, pt), target in targets.items():
+        if pt not in PTS:
+            raise ValueError("未定义的动力类型: %s" % pt)
+        mask = out["ym"] == ym
+        col = out.loc[mask, pt].astype(float)
+        prov_sum = float(col.sum())
+        factor = (float(target) / prov_sum) if prov_sum > 0 else 1.0
+        out.loc[mask, pt] = col * factor
+        records.append({"ym": ym, "powertrain": pt, "province_sum_before": prov_sum,
+                        "national_target": float(target), "scale": factor})
+    out["total"] = out[PTS].sum(axis=1)
+    return out, pd.DataFrame(records)
 
 
 def route_of(pt, horizon):
@@ -152,6 +187,7 @@ def apply_routing(result, nat_fc, scenario):
     small = _small_provinces(frames, provinces)
     nat = {pt: [float(v) for v in frames[pt].sum(axis=1)] for pt in PTS}
     nat_phev_total = [nat["phev"][k] + nat["erev"][k] for k in range(len(months))]
+    naive_comb = nat["phev"][i] + nat["erev"][i]
     series = {pt: {p: [float(v) for v in frames[pt][p]] for p in provinces} for pt in PTS}
     total_series = {p: [sum(series[pt][p][k] for pt in PTS) for k in range(len(months))]
                     for p in provinces}
@@ -178,9 +214,35 @@ def apply_routing(result, nat_fc, scenario):
     cells = []
     scales = []
     rows = []
+    class_targets = {}
     for k, ym in enumerate(horizon_months):
         horizon = first_gap + k
-        phev_total_fc = float(nat_fc.loc[ym, "phev_p50"])
+        phev_plain_fc = float(nat_fc.loc[ym, "phev_p50"])
+        # 按类对账目标：用于核对「31 省该类之和 = 全国该类」。
+        # 插混/增程取全国 phev_p50 的增程份额拆分（不含 h12 F_C 混合），
+        # 与全国五类口径一致；启用对账时 h12 的 F_C 混合会被此目标覆盖。
+        if class_reconcile_enabled():
+            erev_plain = phev_plain_fc * erev_share_nat[horizon]
+            ym_targets = {
+                "erev": erev_plain,
+                "phev": phev_plain_fc - erev_plain,
+                "ice": float(nat_fc.loc[ym, "ice_p50"]),
+                "bev": float(nat_fc.loc[ym, "bev_p50"]),
+                "hev": float(nat_fc.loc[ym, "hev_p50"]),
+            }
+            # 全国各分动力 P50 为整数四舍五入，四类和与 total_p50 可能差 ±1 辆；
+            # 把残差并入最大类，保证对账后分省加总仍精确等于全国总盘
+            # （run_province 的总盘恒等门禁要求 <1 辆）。
+            residual = float(nat_fc.loc[ym, "total_p50"]) - sum(ym_targets.values())
+            biggest = max(ym_targets, key=ym_targets.get)
+            ym_targets[biggest] += residual
+            for pt, value in ym_targets.items():
+                class_targets[(ym, pt)] = value
+        phev_total_fc = phev_plain_fc
+        if horizon == 12 and phev_total_fc > 0 and naive_comb > 0:
+            # 方案 F_C：等权几何混合，压 h12 合并插混总量外推的结构漂移
+            phev_total_fc = math.exp(FLOOR_BLEND_WEIGHT * math.log(phev_total_fc)
+                                     + (1.0 - FLOOR_BLEND_WEIGHT) * math.log(naive_comb))
         nat_fc_erev = phev_total_fc * erev_share_nat[horizon]
         nat_fc_phev = phev_total_fc - nat_fc_erev
         for prov in provinces:
@@ -208,6 +270,21 @@ def apply_routing(result, nat_fc, scenario):
                     share = ((sum(values[pt][lo:i + 1]) / (i + 1 - lo)) / base
                              if base > 0 else 0.0)
                     pred[pt] = share * anchor_fc
+            if horizon == 12:
+                # 方案 F_C：h12 按省实测增程占合并插混份额重拆（Beta-Binomial 收缩）
+                w12 = window_of("erev", 12, prov in small)
+                lo12 = max(0, i - w12 + 1)
+                e_prov = sum(values["erev"][lo12:i + 1])
+                c_prov = sum(values["phev"][k] + values["erev"][k]
+                             for k in range(lo12, i + 1))
+                e_nat = sum(nat["erev"][lo12:i + 1])
+                c_nat = sum(nat_phev_total[lo12:i + 1])
+                p_nat = e_nat / c_nat if c_nat > 0 else 0.0
+                p_prov = ((e_prov + EREV_SPLIT_PRIOR * p_nat)
+                          / (c_prov + EREV_SPLIT_PRIOR) if c_prov > 0 else p_nat)
+                fam = pred["phev"] + pred["erev"]
+                pred["erev"] = fam * p_prov
+                pred["phev"] = fam * (1.0 - p_prov)
             whole = sum(pred.values())
             target = total_pred[(ym, prov)]
             factor = target / whole if whole > 0 else 1.0
@@ -263,8 +340,15 @@ def apply_routing(result, nat_fc, scenario):
             "small_provinces": sorted(small),
         },
         "national_anchor": "全国预测 CSV 的分动力 P50（%s~%s）；插混/增程按增程份额外推拆分，"
-                           "两者之和恒等于 phev_p50" % (
+                           "两者之和恒等于 phev_p50（h12 另见 floor_fix）" % (
                                horizon_months[0], horizon_months[-1]),
+        "floor_fix": {
+            "name": "F_C",
+            "scope": "仅 h=12",
+            "combined_anchor": "sqrt(phev_p50 × 起点月全国合并插混实际值)，等权几何混合",
+            "split": "省实测增程占合并插混份额（Beta-Binomial，先验 24000 辆，窗口 58/24）",
+            "reason": "压 h12 合并插混总量结构漂移；见 outputs/erev_ab/F_protocol.md",
+        },
         "erev_handling": {
             "independent_series": True,
             "not_merged_back": True,
@@ -282,4 +366,27 @@ def apply_routing(result, nat_fc, scenario):
         },
         "cells": cells,
     }
-    return pd.DataFrame(rows)[["ym", "province", "total"] + PTS], meta
+
+    result = pd.DataFrame(rows)[["ym", "province", "total"] + PTS]
+    if class_reconcile_enabled():
+        result, rec = reconcile_by_class(result, class_targets)
+        meta["class_reconcile"] = {
+            "enabled": True,
+            "env": CLASS_RECONCILE_ENV,
+            "method": "每个类别逐月按比例缩放到全国该类 P50（31 省该类之和=全国该类）",
+            "national_target": "全国预测 CSV 分动力 P50；插混/增程按增程份额拆分"
+                               "（不含 h12 F_C 混合，故 h12 合并插混以全国 phev_p50 为准）；"
+                               "整数四舍五入的 ±1 辆残差并入最大类，保证四类和=总盘",
+            "province_total": "对账后重算为五类行和，分省加总仍等于全国总盘",
+            "cells": int(len(rec)),
+            "scale_min": round(float(rec["scale"].min()), 6),
+            "scale_max": round(float(rec["scale"].max()), 6),
+            "cells_scale_beyond_5pct": int((rec["scale"].sub(1).abs() > 0.05).sum()),
+        }
+    else:
+        meta["class_reconcile"] = {
+            "enabled": False,
+            "env": CLASS_RECONCILE_ENV,
+            "switch": "默认关闭；显式 1/true/on/yes 启用",
+        }
+    return result, meta

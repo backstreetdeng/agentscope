@@ -95,20 +95,23 @@ class EvidenceBannerTests(unittest.TestCase):
     """横幅随空窗天数升级；有 T1 时消失。"""
 
     def setUp(self):
-        import tempfile
-        self.tmp = tempfile.TemporaryDirectory()
-        self.state = os.path.join(self.tmp.name, "evidence_state.json")
-        with open(self.state, "w", encoding="utf-8") as f:
-            json.dump({"t1_empty_since": "2026-11-30"}, f)
-        self.patch_state = mock.patch.object(ev, "STATE_PATH", self.state)
-        self.patch_state.start()
+        # 直接替换读写函数：STATE_PATH 是定义时默认参数，patch 它不会改变 _read_state/_write_state，
+        # 会读写生产 config/evidence_state.json。
+        self.state = {"t1_empty_since": "2026-11-30"}
+        self.patch_read = mock.patch.object(
+            ev, "_read_state", side_effect=lambda path=None: dict(self.state))
+        self.patch_read.start()
+        self.patch_write = mock.patch.object(
+            ev, "_write_state",
+            side_effect=lambda state, path=None: self.state.update(state))
+        self.patch_write.start()
         self.patch_t1 = mock.patch.object(ev, "t1_row_count", return_value=0)
         self.patch_t1.start()
 
     def tearDown(self):
         self.patch_t1.stop()
-        self.patch_state.stop()
-        self.tmp.cleanup()
+        self.patch_write.stop()
+        self.patch_read.stop()
 
     def _banner(self, day):
         return ev.compute_banner(dt.date(2026, 11, 30) + dt.timedelta(days=day))

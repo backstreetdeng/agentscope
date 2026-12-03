@@ -1,0 +1,165 @@
+{
+  "run_id": "knowledge-20261127-014119-51e0d5",
+  "version": "mkt001-knowledge-v1",
+  "started_at": "2026-11-27T01:41:19",
+  "finished_at": "2026-11-27T01:42:17",
+  "status": "success",
+  "dry_run": false,
+  "limit": 10,
+  "since_days": 30,
+  "db_skipped": true,
+  "db_blocker": "B-01：knowledge schema DDL 与写权限未授权，本轮落文件存储并标注 db_skipped",
+  "sources": [
+    {
+      "id": "gasgoo",
+      "name": "盖世汽车",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://auto.gasgoo.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 10,
+      "added": 10,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 0,
+      "undated": 0,
+      "errors": [],
+      "samples": [
+        {
+          "title": "合资电动，硬气起来了？",
+          "published_at": "2026-11-25T00:00:00"
+        },
+        {
+          "title": "理想汽车Q3营收288.3亿元，自由现金流转正",
+          "published_at": "2026-11-25T00:00:00"
+        },
+        {
+          "title": "动底融合，混动系统该拼什么？",
+          "published_at": "2026-11-25T00:00:00"
+        },
+        {
+          "title": "新势力，又换赛道？",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "大五座+线控底盘 第三代唐EV升级些啥？",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "英伟达供应商、AI初创公司欢迎黄仁勋复职",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "去年剪腿自证，今年准备上岗，小鹏IRON变了",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "欧盟拟将英国产汽车纳入“欧洲制造”本地化规则",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "智界汽车第20万台整车下线",
+          "published_at": "2026-11-26T00:00:00"
+        },
+        {
+          "title": "小鹏智驾想收费，没那么容易",
+          "published_at": "2026-11-26T00:00:00"
+        }
+      ]
+    },
+    {
+      "id": "42how",
+      "name": "42号车库",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.42how.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 10,
+      "added": 9,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 1,
+      "undated": 0,
+      "errors": [],
+      "samples": [
+        {
+          "title": "比亚迪又一黑科技亮相，可折叠方向盘首搭方程豹钛 9",
+          "published_at": "2026-11-24T00:00:00"
+        },
+        {
+          "title": "Melexis推出全新1A LIN芯片，巩固车载电机控制领域优势",
+          "published_at": "2026-11-24T00:00:00"
+        },
+        {
+          "title": "拿过红点奖的奇瑞全新 QQ3，7 万级到底有哪些不一样的配置体验",
+          "published_at": "2026-11-25T23:05:00"
+        },
+        {
+          "title": "402km 纯电 +6C+800V：真龙 MAX 旗舰插混的「系统解法」",
+          "published_at": "2026-11-25T23:57:00"
+        },
+        {
+          "title": "汽车零售北京跌 36.4%，上海跌 39.4%：北上广深 10 月买车偏好，差别究竟有多大？",
+          "published_at": "2026-11-26T01:02:00"
+        },
+        {
+          "title": "享界 V8，未到最佳赏味期",
+          "published_at": "2026-11-26T02:07:00"
+        },
+        {
+          "title": "零跑 Q3 的尴尬：规模做上去了，但利润丢了",
+          "published_at": "2026-11-26T02:58:00"
+        },
+        {
+          "title": "阿维塔06T Max先锋版上市，限时权益价低至19.99万元",
+          "published_at": "2026-11-26T08:55:00"
+        },
+        {
+          "title": "精打细算的蔚来，怎么在技术探索上跑得更快了？",
+          "published_at": "2026-11-26T10:57:00"
+        }
+      ]
+    },
+    {
+      "id": "eet-china",
+      "name": "EET-China 电子工程专辑",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.eet-china.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 10,
+      "attempted": 10,
+      "added": 0,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 10,
+      "undated": 0,
+      "errors": [],
+      "samples": []
+    }
+  ],
+  "totals": {
+    "discovered": 30,
+    "attempted": 30,
+    "added": 19,
+    "duplicate_url": 0,
+    "duplicate_hash": 0,
+    "skipped_old": 0,
+    "skipped_irrelevant": 11,
+    "errors": 0
+  }
+}

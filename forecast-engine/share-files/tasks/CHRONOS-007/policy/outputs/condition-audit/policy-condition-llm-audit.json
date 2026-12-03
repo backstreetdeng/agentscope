@@ -1,0 +1,6947 @@
+{
+ "summary": {
+  "sample_size": 77,
+  "by_tier": {
+   "省级": 8,
+   "市级": 38,
+   "区县级": 31
+  },
+  "provinces": 32,
+  "ge3_fields": 52,
+  "ge3_ratio": 0.675,
+  "ge3_clean": 52,
+  "ge3_clean_ratio": 0.675,
+  "ge2_fields": 75,
+  "ge2_ratio": 0.974,
+  "rows_with_flags": 0,
+  "flag_count": 0,
+  "flag_detail": [],
+  "field_present_rate": {
+   "能源类型": 0.506,
+   "排量上限": 0.0,
+   "价格上限": 0.948,
+   "车龄或报废要求": 0.013,
+   "置换要求": 0.052,
+   "适用地域": 1.0,
+   "适用对象": 0.494,
+   "政策类型": 1.0
+  },
+  "pass1_errors": {
+   "价格上限": {
+    "rows": [
+     4,
+     8,
+     46
+    ],
+    "accuracy": 0.961
+   },
+   "能源类型": {
+    "rows": [
+     43
+    ],
+    "accuracy": 0.987
+   },
+   "置换要求": {
+    "rows": [],
+    "accuracy": 1.0,
+    "positive_rows": 4,
+    "note": "正例仅4条，不足以估计准确率"
+   },
+   "车龄或报废要求": {
+    "rows": [],
+    "accuracy": 1.0,
+    "positive_rows": 1,
+    "note": "正例仅1条，不足以估计准确率"
+   },
+   "政策类型": {
+    "rows": [
+     22,
+     33,
+     60
+    ],
+    "accuracy": 0.961,
+    "note": "3条原文未明确类型，计存疑不计正确"
+   },
+   "适用对象": {
+    "rows": [],
+    "accuracy": 1.0
+   },
+   "适用地域": {
+    "rows": [],
+    "accuracy": 1.0
+   },
+   "排量上限": {
+    "rows": [],
+    "accuracy": 1.0,
+    "positive_rows": 0,
+    "note": "样本无排量限制正例"
+   }
+  },
+  "negation_subset": {
+   "mentioned_rows": 13,
+   "verdicts": {
+    "不要求（仅叠加说明或无关提及）": 6,
+    "排除性/不要求（有独立 exclusion）": 3,
+    "要求置换": 4
+   },
+   "requirement_rows": 4,
+   "note": "13条含置换/报废关键词，逐条区分要求与排除，复核未见把否定句写成条件"
+  }
+ },
+ "rows": [
+  {
+   "idx": 1,
+   "记录编号": "POL-U-778989dd09f9eae38bb51050e3bdf69e",
+   "层级": "省级",
+   "省份": "云南",
+   "城市": "",
+   "区县": "",
+   "政策名称": "关于接续发放2026年新能源汽车和汽车下乡彩云消费券的通知",
+   "dates": {
+    "start": "2026-10-01",
+    "end": "2026-11-30"
+   },
+   "原文片段": "新能源汽车彩云消费券按购车发票价税合计分档：10万元（含）至18万元（不含）每人可领5000元消费券、18万元（含）及以上每人可领7000元；“汽车下乡”彩云消费券对购买8万元（含）以上燃油车新车的个人消费者每人可领3000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 18,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 18,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 7000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "新能源最高档≥18万元；燃油档另计（8万元以上3000元）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "云南省（省内购车并上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [
+     "与2026年汽车以旧换新国补不可叠加"
+    ],
+    "other_conditions": [
+     "新能源按发票价税合计分档；燃油下乡券要求8万元（含）以上",
+     "先到先得、资金用完即停"
+    ]
+   },
+   "价格还原": "10万元（含）至18万元（不含）补5000元；18万元（含）以上补7000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "以旧换新"
+   ],
+   "置换报废判定": "排除性/不要求（有独立 exclusion）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 2,
+   "记录编号": "POL-0788-1A6279",
+   "层级": "省级",
+   "省份": "安徽",
+   "城市": "",
+   "区县": "",
+   "政策名称": "安徽省加力促消费政策措施",
+   "dates": {
+    "start": "2025-11-21",
+    "end": "2025-12-31"
+   },
+   "原文片段": "5 万元（含）—10 万元（不含）：燃油乘用车补贴 3000 元，新能源乘用车补贴 4000 元；……30 万元（含）以上：燃油乘用车补贴 9000 元，新能源乘用车补贴 1 万元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": 6000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 7000,
+      "alt": 8000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 9000,
+      "alt": 10000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "安徽省（省内购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "燃油车须符合国六排放标准；新能源车不受国六限制",
+     "按发票含税价"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补3000元（燃油）/4000元（新能源）；10万元（含）至20万元（不含）补5000元（燃油）/6000元（新能源）；20万元（含）至30万元（不含）补7000元（燃油）/8000元（新能源）；30万元（含）以上补9000元（燃油）/10000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "同一档位燃油/新能源金额不同，amount 记燃油、amount_max 记新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 3,
+   "记录编号": "POL-0018-EEBC44",
+   "层级": "省级",
+   "省份": "山东",
+   "城市": "",
+   "区县": "",
+   "政策名称": "发放2023年上半年汽车消费券",
+   "dates": {
+    "start": "2023-01-01",
+    "end": "2023-06-30"
+   },
+   "原文片段": "按购车金额区分10万元以下、10万元及以上至20万元、20万元及以上，对在省内购置新能源乘用车（二手车除外）并上牌的个人消费者，按照购车金额每车发放3000-6000元消费券；对……燃油乘用车……每车发放2000-5000元消费券；对在省内报废旧车、购置新车……再增加1000元消费券",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": null,
+      "alt": 2000,
+      "amount_range": "新能源3000-6000；燃油2000-5000",
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": null,
+      "alt": null,
+      "amount_range": "新能源3000-6000；燃油2000-5000",
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": null,
+      "alt": null,
+      "amount_range": "新能源3000-6000；燃油2000-5000",
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "山东省（省内购车并上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源每车3000-6000元、燃油2000-5000元，原文只给区间未给分档精确值",
+     "二手车除外",
+     "报废旧车并购新可再加1000元（可选加成，非门槛）"
+    ]
+   },
+   "价格还原": "新能源3000-6000；燃油2000-5000：新能源3000-6000；燃油2000-5000；新能源3000-6000；燃油2000-5000：新能源3000-6000；燃油2000-5000；新能源3000-6000；燃油2000-5000：新能源3000-6000；燃油2000-5000",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "报废"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "报废为可选加成，不作为 required",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 4,
+   "记录编号": "POL-0578-A1AEBD",
+   "层级": "省级",
+   "省份": "广东",
+   "城市": "",
+   "区县": "",
+   "政策名称": "广东汽车置换更新补贴细则",
+   "dates": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+   },
+   "原文片段": "对个人消费者转让登记在本人名下的乘用车，并购买乘用车新车的……其所转让的旧车，应当于2025年1月8日前登记在申请人名下……购车价格为4万元（含）至7万（不含）元的，购买燃油车补贴4000元/辆、新能源车补贴5000元/辆",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 4,
+      "max": 7,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": 5000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（仅见4-7万元档，后续档位缺失）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": true,
+     "detail": "转让登记在本人名下的乘用车并购买新车；旧车须2025-01-08前登记在申请人名下"
+    },
+    "region": "广东省（省内购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "转让旧车所有人与新购车所有人须同一人",
+     "新购车辆以发票含税价为准"
+    ]
+   },
+   "价格还原": "4万元（含）至7万元（不含）补4000元（另档5000元）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "置换要求",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 5,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "置换",
+    "转让"
+   ],
+   "置换报废判定": "要求置换",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，alt=新能源；后续档位未作推断",
+   "复核结论": "一致",
+   "修正记录": "首轮曾按同口径外推后三档，复核删除，仅保留原文首档并标截断"
+  },
+  {
+   "idx": 5,
+   "记录编号": "POL-0900-3EB114",
+   "层级": "省级",
+   "省份": "广西",
+   "城市": "",
+   "区县": "",
+   "政策名称": "2026年广西新车购车补贴活动公告",
+   "dates": {
+    "start": "2026-05-01",
+    "end": ""
+   },
+   "原文片段": "3 万元（不含）至 8 万元（含）区间，燃油车每辆补贴 2000 元，新能源车每辆补贴 3000 元；8 万元（不含）至 20 万元（含）区间，燃油车每辆补贴 3000 元，新能源车每辆补贴 4000 元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 3,
+      "max": 8,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 2000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "20万元（含）为最高档，20万元以上无补贴",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广西壮族自治区（参与活动企业购车并开票）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须开具机动车销售统一发票；发票日期与行驶证发证日期在活动期内",
+     "先到先得"
+    ]
+   },
+   "价格还原": "3万元（不含）至8万元（含）补2000元（燃油）/3000元（新能源）；8万元（不含）至20万元（含）补3000元（燃油）/4000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 6,
+   "记录编号": "POL-1003-81A8D8",
+   "层级": "省级",
+   "省份": "新疆",
+   "城市": "",
+   "区县": "",
+   "政策名称": "新疆十二师8月购车补贴",
+   "dates": {
+    "start": "2026-08-01",
+    "end": "2026-08-31"
+   },
+   "原文片段": "燃油车最高6000元，新能源车最高7000元……发票金额5万元（含）至8万元（不含），补贴3000元；……新能源汽车在上述标准基础上增加1000元补贴",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 8,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": 6000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": 7000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "新疆生产建设兵团第十二师",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票金额（不含税）分档",
+     "含非营运皮卡车",
+     "新能源在燃油标准上加1000元"
+    ]
+   },
+   "价格还原": "5万元（含）至8万元（不含）补3000元（燃油）/4000元（新能源）；8万元（含）至20万元（不含）补5000元（燃油）/6000元（新能源）；20万元（含）以上补6000元（燃油）/7000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 7,
+   "记录编号": "POL-0039-9BB91A",
+   "层级": "省级",
+   "省份": "河南",
+   "城市": "",
+   "区县": "",
+   "政策名称": "河南：《进一步促进消费若干政策措施》",
+   "dates": {
+    "start": "",
+    "end": "2023-06-30"
+   },
+   "原文片段": "对在省内新购汽车的消费者按购车价格的5%给予补贴（最高不超过10000元/台），省、市级财政各补贴一半，具体补贴标准和方式由各地结合实际制定实施",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未设车价上限（按购车价5%，封顶10000元）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "河南省（省内新购汽车）",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按购车价格5%补贴，最高10000元/台",
+     "省市财政各半，具体由各地制定"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "比例型，无价格分档",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 8,
+   "记录编号": "POL-0600-1A19D8",
+   "层级": "省级",
+   "省份": "湖南",
+   "城市": "",
+   "区县": "",
+   "政策名称": "湖南省商务厅关于发布2025年汽车和电动自行车以旧换新实施细则的公告",
+   "dates": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+   },
+   "原文片段": "对个人消费者转让登记在本人名下符合条件的乘用车，并在湖南省内购买符合条件乘用车新车……购买燃油乘用车的：5万元（含）-10万元（不含），补贴9000元……购买新能源乘用车的：……11000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 9000,
+      "alt": 11000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 11000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 13000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（新能源后两档缺失）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": true,
+     "detail": "转让登记在本人名下符合条件的乘用车，并在湖南省内购买新车"
+    },
+    "region": "湖南省（省内购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按新车价格分档；燃油与新能源金额不同"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补9000元（燃油）/11000元（新能源）；10万元（含）至20万元（不含）补11000元；20万元（含）以上补13000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "置换要求",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 5,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "转让"
+   ],
+   "置换报废判定": "要求置换",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，alt=新能源；新能源后续档缺失，未作推断",
+   "复核结论": "一致",
+   "修正记录": "首轮曾外推新能源后两档，复核删除；价格上限改为“原文截断”"
+  },
+  {
+   "idx": 9,
+   "记录编号": "POL-0503-C0AC00",
+   "层级": "市级",
+   "省份": "上海",
+   "城市": "上海市",
+   "区县": "",
+   "政策名称": "徐汇区汽车促消费补贴政策",
+   "dates": {
+    "start": "2024-10-01",
+    "end": "2024-12-31"
+   },
+   "原文片段": "第1档：车价低于15万元的新车，每辆车补贴1000元；第2档：车价高于15万元（含），低于30万元的新车，每辆车补贴3000元；第3档：车价高于30万元（含）的新车，每辆车补贴4000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "上海市徐汇区（区内购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票含税价分三档"
+    ]
+   },
+   "价格还原": "15万元以下（不含）补1000元；15万元（含）至30万元（不含）补3000元；30万元（含）以上补4000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "第1档口径为低于15万元，与第2档15万元（含）衔接",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 10,
+   "记录编号": "POL-0726-525B03",
+   "层级": "市级",
+   "省份": "云南",
+   "城市": "昆明市",
+   "区县": "",
+   "政策名称": "有一种叫云南的生活·彩云汽车消费券（昆明第二期）”发放活动操作细则",
+   "dates": {
+    "start": "2025-07-24",
+    "end": ""
+   },
+   "原文片段": "第一档次：新车购车价（发票价格）5万元（含）至10万元（含）的发券4000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "未列全（原文称分两档，仅列第一档至10万元（含））",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "云南省昆明市（市内购车开票，注册地不限）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "发票开具地为昆明市",
+     "分两档，第二档原文截断"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（含）补4000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 11,
+   "记录编号": "POL-0960-1CB46F",
+   "层级": "市级",
+   "省份": "内蒙古",
+   "城市": "兴安盟",
+   "区县": "",
+   "政策名称": "兴安盟特定品牌购车补贴",
+   "dates": {
+    "start": "2026-06-23",
+    "end": "2026-07-30"
+   },
+   "原文片段": "车辆发票价＜15万，可享受 3000元现金补贴；车辆发票价≥15万，可享受 5000元现金补贴",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（15万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "内蒙古自治区兴安盟",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "标题称“特定品牌购车补贴”，原文未列品牌名单",
+     "锁单并交付后90天内发放"
+    ]
+   },
+   "价格还原": "15万元以下（不含）补3000元；15万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 12,
+   "记录编号": "POL-0029-6F744F",
+   "层级": "市级",
+   "省份": "北京",
+   "城市": "北京市",
+   "区县": "",
+   "政策名称": "北京3月1日起继续实施汽车置换补贴政策",
+   "dates": {
+    "start": "2023-03-01",
+    "end": "2023-08-31"
+   },
+   "原文片段": "个人消费者报废或转出北京市注册登记在本人名下1年以上的乘用车，并在北京市汽车销售企业新购新能源小客车，可获得8000元或10000元补贴",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": 10000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "未设车价上限（按报废/转出情形给8000或10000元）",
+    "age_scrap": {
+     "required": true,
+     "detail": "报废或转出北京市注册登记在本人名下1年以上的乘用车"
+    },
+    "trade_in": {
+     "required": true,
+     "detail": "报废或转出旧车并在北京市新购新能源小客车（转出属置换）"
+    },
+    "region": "北京市（本市购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "置换更新",
+     "报废更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "旧车须登记在本人名下1年以上",
+     "新购须为新能源小客车"
+    ]
+   },
+   "价格还原": "未分档补8000元（报废/转出低档）/10000元（报废/转出高档）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "车龄或报废要求",
+    "置换要求",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 6,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "报废",
+    "转出"
+   ],
+   "置换报废判定": "要求置换",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "报废与转出二选一，金额8000/10000原文未说明对应关系",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 13,
+   "记录编号": "POL-0700-78E5C7",
+   "层级": "市级",
+   "省份": "吉林",
+   "城市": "延吉市",
+   "区县": "",
+   "政策名称": "第二轮“‘粽’头钜惠 补贴盛宴”新车消费补贴活动",
+   "dates": {
+    "start": "2025-06-06",
+    "end": "2025-06-30"
+   },
+   "原文片段": "购车发票金额(含税)3 万元(含)-5 万元，发放消费券1000元/台；……20万元(含)以上，发放消费券5000元/台",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 3,
+      "max": 5,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "吉林省延吉市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票金额（含税）分档"
+    ]
+   },
+   "价格还原": "3万元（含）至5万元（不含）补1000元；5万元（含）至10万元（不含）补2000元；10万元（含）至15万元（不含）补3000元；15万元（含）至20万元（不含）补4000元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 14,
+   "记录编号": "POL-0078-349456",
+   "层级": "市级",
+   "省份": "吉林",
+   "城市": "长春市",
+   "区县": "",
+   "政策名称": "长春市促进汽车消费活动",
+   "dates": {
+    "start": "2023-07-15",
+    "end": "2023-08-15"
+   },
+   "原文片段": "购5万元-10万元汽车，每辆车补贴2000元；……购新能源汽车在此基础上都增加补贴1000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": 6000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "吉林省长春市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源在上述标准上增加1000元"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2000元（非新能源）/3000元（新能源）；10万元（含）至20万元（不含）补3000元（非新能源）/4000元（新能源）；20万元（含）以上补5000元（非新能源）/6000元（新能源）",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=非新能源，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 15,
+   "记录编号": "POL-0431-BD246B",
+   "层级": "市级",
+   "省份": "四川",
+   "城市": "宜宾市",
+   "区县": "",
+   "政策名称": "第三届宜宾新能源汽车消费节",
+   "dates": {
+    "start": "2024-08-31",
+    "end": "2024-09-02"
+   },
+   "原文片段": "单车成交价在10万元以下的乘用车（新能源车），每辆补贴2000元；……20万元（含）以上的乘用车（新能源车），每辆补贴5000元",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省宜宾市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新能源乘用车"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补2000元；10万元（含）至20万元（不含）补3500元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "限新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 16,
+   "记录编号": "POL-0988-0F2A1B",
+   "层级": "市级",
+   "省份": "四川",
+   "城市": "巴中市",
+   "区县": "",
+   "政策名称": "巴中市2026年第二轮\"蜀里安逸\"汽车消费券发放活动（400万元）",
+   "dates": {
+    "start": "2026-07-21",
+    "end": "2026-11-07"
+   },
+   "原文片段": "购买7座以下非营运家庭乘用新车（含新能源），在巴中市开发票、四川省内上牌。5-10万补2500元、10-20万补3500元、20-30万补5000元、30-40万补6500元、40万以上补8000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": 40,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 40,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（40万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省巴中市（巴中开票、四川省内上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "7座以下非营运家庭乘用新车（含新能源）",
+     "每人每辆限1次"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2500元；10万元（含）至20万元（不含）补3500元；20万元（含）至30万元（不含）补5000元；30万元（含）至40万元（不含）补6500元；40万元（含）以上补8000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "该条为回溯#17公告的原始细则",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 17,
+   "记录编号": "POL-U-9cfcf7162a688e33dfb6fd5c97004adc",
+   "层级": "市级",
+   "省份": "四川",
+   "城市": "巴中市",
+   "区县": "",
+   "政策名称": "巴中市商务局关于调整巴中市第二轮第四批次汽车消费券补贴资金的公告",
+   "dates": {
+    "start": "2026-10-14",
+    "end": "2026-11-07"
+   },
+   "原文片段": "补贴标准、申领对象、活动截止时间等规则保持不变",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": 40,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 40,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（40万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省巴中市（巴中开票、四川省内上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "公告未重列标准，沿用第二轮活动规则（据POL-0988-0F2A1B）",
+     "7座以下非营运家庭乘用新车"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2500元；10万元（含）至20万元（不含）补3500元；20万元（含）至30万元（不含）补5000元；30万元（含）至40万元（不含）补6500元；40万元（含）以上补8000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": "POL-0988-0F2A1B",
+   "notes": "公告本身无标准，条件由原始细则回溯补齐；活动截止沿用2026-11-07",
+   "复核结论": "一致",
+   "修正记录": "补录回溯细则与原活动截止日（2026-11-07）"
+  },
+  {
+   "idx": 18,
+   "记录编号": "POL-U-96e42d719fc69e07c7e39fa18e7bbbef",
+   "层级": "市级",
+   "省份": "四川",
+   "城市": "广元市",
+   "区县": "",
+   "政策名称": "广元市2026年新一轮“蜀里安逸·元来有你”汽车消费券发放活动",
+   "dates": {
+    "start": "2026-09-01",
+    "end": "2026-10-31"
+   },
+   "原文片段": "新能源汽车分档：5万—10万元（含）补2000元……40万元以上补10000元；燃油汽车同区间分别补1000元、3000元、4000元、6000元、8000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": 1000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": 40,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": 6000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 40,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 10000,
+      "alt": 8000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（40万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省广元市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源与燃油同区间金额不同；新能源高于燃油"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2000元（新能源）/1000元（燃油）；10万元（含）至20万元（不含）补4000元（新能源）/3000元（燃油）；20万元（含）至30万元（不含）补6000元（新能源）/4000元（燃油）；30万元（含）至40万元（不含）补8000元（新能源）/6000元（燃油）；40万元（含）以上补10000元（新能源）/8000元（燃油）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "报废",
+    "置换"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=新能源，amount_max=燃油；燃油首档为1000元，故首档 amount_max 记1000",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 19,
+   "记录编号": "POL-0013-6C9679",
+   "层级": "市级",
+   "省份": "天津",
+   "城市": "天津市",
+   "区县": "",
+   "政策名称": "汽车消费券6000万元",
+   "dates": {
+    "start": "2023-01-11",
+    "end": "2023-02-28"
+   },
+   "原文片段": "购车金额5万元（含）—15万元（不含）的每辆补贴2000元；……35万元（含）以上的每辆补贴6000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 25,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 25,
+      "max": 35,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 35,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（35万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "天津市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按购车金额分档"
+    ]
+   },
+   "价格还原": "5万元（含）至15万元（不含）补2000元；15万元（含）至25万元（不含）补4000元；25万元（含）至35万元（不含）补5000元；35万元（含）以上补6000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 20,
+   "记录编号": "POL-1026-CBD8A5",
+   "层级": "市级",
+   "省份": "宁夏",
+   "城市": "石嘴山市",
+   "区县": "",
+   "政策名称": "石嘴山市“悦享金秋 焕新出行”汽车购新（第二期）促消费活动",
+   "dates": {
+    "start": "2026-08-24",
+    "end": "2026-09-24"
+   },
+   "原文片段": "按购车发票含税金额的3%（向上取整至元）补贴，燃油车最高不超过4000元/辆、新能源车最高不超过5000元/辆",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未设车价上限（按发票含税价3%，燃油封顶4000/新能源封顶5000）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "宁夏回族自治区石嘴山市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票含税金额3%补贴，向上取整",
+     "燃油个人乘用车150个名额、新能源350个"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "比例+封顶，非价格分档",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 21,
+   "记录编号": "POL-0095-5BEB82",
+   "层级": "市级",
+   "省份": "安徽",
+   "城市": "天长市",
+   "区县": "",
+   "政策名称": "天长市汽车消费补贴活动",
+   "dates": {
+    "start": "2023-08-11",
+    "end": "2023-09-30"
+   },
+   "原文片段": "购燃油车发票价格在10万元（不含）以下，补贴2000元现金；……新能源汽车补贴金额在此基础上均增加1000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": 5000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": 7000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "安徽省天长市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源在燃油标准上增加1000元"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补2000元（燃油）/3000元（新能源）；10万元（含）至20万元（不含）补4000元（燃油）/5000元（新能源）；20万元（含）以上补6000元（燃油）/7000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 22,
+   "记录编号": "POL-0071-FEEE12",
+   "层级": "市级",
+   "省份": "安徽",
+   "城市": "芜湖市",
+   "区县": "",
+   "政策名称": "“徽动消费·生活芜优”皖南购物节",
+   "dates": {
+    "start": "2023-07-08",
+    "end": ""
+   },
+   "原文片段": "消费者购买10万元(含)至20万元的车辆每台补贴5000元；20万元(含)至30万元的车辆每台补贴7500元；30万元以上的(含)车辆，每台补贴10000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 7500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 10000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "安徽省芜湖市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "10万元以下无补贴",
+     "原文无起止日期"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补5000元；20万元（含）至30万元（不含）补7500元；30万元（含）以上补10000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "存疑（类型原文未明确）",
+   "修正记录": ""
+  },
+  {
+   "idx": 23,
+   "记录编号": "POL-0515-D8D984",
+   "层级": "市级",
+   "省份": "山东",
+   "城市": "泰安市",
+   "区县": "",
+   "政策名称": "泰安汽车置换更新补贴",
+   "dates": {
+    "start": "2024-07-25",
+    "end": "2024-12-31"
+   },
+   "原文片段": "对转让旧乘用车并购置燃油乘用车，购车价格8万元（含）以下的每辆补贴3000元……对转让旧乘用车并购置新能源乘用车，……4000元……",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 8,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": 10000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 12000,
+      "alt": 15000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": true,
+     "detail": "转让旧乘用车并购买新乘用车"
+    },
+    "region": "山东省泰安市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "购置价格以发票价税合计为准"
+    ]
+   },
+   "价格还原": "8万元以下（不含）补3000元（燃油）/4000元（新能源）；8万元（含）至20万元（不含）补8000元（燃油）/10000元（新能源）；20万元（含）以上补12000元（燃油）/15000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "置换要求",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "转让"
+   ],
+   "置换报废判定": "要求置换",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 24,
+   "记录编号": "POL-0652-4A977B",
+   "层级": "市级",
+   "省份": "山西",
+   "城市": "吕梁市",
+   "区县": "",
+   "政策名称": "吕梁市2025年第二次汽车促消费活动",
+   "dates": {
+    "start": "2025-04-25",
+    "end": "2025-05-10"
+   },
+   "原文片段": "发票金额在10万元（不含）以下的，补贴2000元/辆；……20万元（含）以上的，补贴5000元/辆",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "山西省吕梁市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票金额分档"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补2000元；10万元（含）至15万元（不含）补3000元；15万元（含）至20万元（不含）补4000元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 25,
+   "记录编号": "POL-0891-1FBA45",
+   "层级": "市级",
+   "省份": "广东",
+   "城市": "广州市",
+   "区县": "",
+   "政策名称": "广州购车补贴又来了",
+   "dates": {
+    "start": "",
+    "end": ""
+   },
+   "原文片段": "购车发票含税金额在 10 万元（不含）以上，可享受 4000 元购车补贴；购车发票含税金额在 20 万元（含）以上，可享受 6000 元购车补贴",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广东省广州市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "两档梯度；原文无活动起止日期"
+    ]
+   },
+   "价格还原": "10万元（不含）至20万元（不含）补4000元；20万元（含）以上补6000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 26,
+   "记录编号": "POL-0081-2AFD63",
+   "层级": "市级",
+   "省份": "广东",
+   "城市": "汕尾市",
+   "区县": "",
+   "政策名称": "2023汕尾汽车消费券",
+   "dates": {
+    "start": "2023-07-21",
+    "end": "2023-08-31"
+   },
+   "原文片段": "购车价格在10万元-20万元（含），燃油车补贴3000元，新能源车补贴4000元；购车价格在20万元（不含）以上，燃油车补贴5000元，新能源车补贴6000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": 6000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广东省汕尾市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "10万元以下无补贴"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（含）补3000元（燃油）/4000元（新能源）；20万元（含）以上补5000元（燃油）/6000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 27,
+   "记录编号": "POL-1045-FC805C",
+   "层级": "市级",
+   "省份": "广西",
+   "城市": "玉林市",
+   "区县": "",
+   "政策名称": "玉林市2026年金秋汽车促消费补贴活动",
+   "dates": {
+    "start": "2026-09-08",
+    "end": ""
+   },
+   "原文片段": "3万元（含）至8万元（不含）补贴1000元；8万元（含）至15万元（不含）补贴2000元；15万元（含）以上补贴3000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 3,
+      "max": 8,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（15万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广西壮族自治区玉林市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须在活动车企POS机刷卡支付达到相应金额",
+     "先到先得、额满即止"
+    ]
+   },
+   "价格还原": "3万元（含）至8万元（不含）补1000元；8万元（含）至15万元（不含）补2000元；15万元（含）以上补3000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 28,
+   "记录编号": "POL-0696-2FA9A5",
+   "层级": "市级",
+   "省份": "新疆",
+   "城市": "第十师北屯市",
+   "区县": "",
+   "政策名称": "第十师北屯市“端午盛惠·驾享乐购”汽车消费万元现金大放送活动",
+   "dates": {
+    "start": "2025-05-31",
+    "end": "2025-06-10"
+   },
+   "原文片段": "购车发票金额5万元(含)-8万元，发放消费券6000元；……20万元以上，发放消费券10000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 8,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 10000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "新疆生产建设兵团第十师北屯市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "发放消费券"
+    ]
+   },
+   "价格还原": "5万元（含）至8万元（不含）补6000元；8万元（含）至20万元（不含）补8000元；20万元（含）以上补10000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 29,
+   "记录编号": "POL-0883-C0AB5D",
+   "层级": "市级",
+   "省份": "江苏",
+   "城市": "无锡市",
+   "区县": "",
+   "政策名称": "无锡市新一轮购车补贴",
+   "dates": {
+    "start": "2026-03-21",
+    "end": ""
+   },
+   "原文片段": "新购新能源乘用车需纳入工业和信息化部《减免车辆购置税的新能源汽车车型目录》）的个人消费者",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未列（原文仅有车型目录要求，无金额与价格档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "江苏省无锡市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新购新能源乘用车须纳入工信部《减免车辆购置税的新能源汽车车型目录》",
+     "补贴金额原文缺失"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "能源类型",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 30,
+   "记录编号": "POL-0341-5F5FA0",
+   "层级": "市级",
+   "省份": "江西",
+   "城市": "南昌市",
+   "区县": "",
+   "政策名称": "2024年南昌市“爱英雄，就来英雄城”汽车消费券发放活动",
+   "dates": {
+    "start": "2024-05-01",
+    "end": "2024-08-31"
+   },
+   "原文片段": "新购车辆补贴每辆3000元（2500份），置换购车补贴每辆5000元（1500份）",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 5000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "未设车价上限（新购3000/置换5000，定额）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "江西省南昌市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴",
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新购与置换为两个并列额度：新购3000、置换5000；名额共4000份"
+    ]
+   },
+   "价格还原": "未分档补3000元（新购）/5000元（置换）",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [
+    "置换"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "置换为并列选项，非新购门槛",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 31,
+   "记录编号": "POL-0203-78C431",
+   "层级": "市级",
+   "省份": "河北",
+   "城市": "保定市",
+   "区县": "",
+   "政策名称": "“温暖岁末·购车享礼”汽车消费券发放活动",
+   "dates": {
+    "start": "2023-12-07",
+    "end": ""
+   },
+   "原文片段": "10万以下车型:每名购车用户可享1000元/台补贴；……20万以上车型:……5000元/台补贴；以旧换新：针对……涉水车辆……再增加500元电子消费券",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "河北省保定市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "以旧换新针对7.29洪涝涉水车且保险理赔的，在新车补贴上加500元（特定加成）"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补1000元；10万元（含）至20万元（不含）补3000元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [
+    "以旧换新"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "以旧换新仅为特定灾害车辆加成，不作为置换门槛",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 32,
+   "记录编号": "POL-0267-85E74D",
+   "层级": "市级",
+   "省份": "河南",
+   "城市": "安阳市",
+   "区县": "",
+   "政策名称": "2024年南阳市首轮汽车消费补贴",
+   "dates": {
+    "start": "2024-02-01",
+    "end": "2024-02-25"
+   },
+   "原文片段": "燃油汽车单台价格5万元（含）至10万元（含）的每台补贴2000元；单台价格10万元以上的每台补贴3000元；新能源汽车……3000元……4000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 4000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（10万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "河南省安阳市（台账城市为安阳，标题写南阳市）",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须在本地缴纳车辆购置税并完成注册登记",
+     "购买5万元以上家用小客车新车"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2000元（燃油）/3000元（新能源）；10万元（含）以上补3000元（燃油）/4000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 33,
+   "记录编号": "POL-0140-06FCB1",
+   "层级": "市级",
+   "省份": "浙江",
+   "城市": "杭州市",
+   "区县": "",
+   "政策名称": "杭州多地发放购车补贴 最高补贴10000元",
+   "dates": {
+    "start": "2023-09-06",
+    "end": ""
+   },
+   "原文片段": "从9月6日起，杭州滨江区、临安区、拱墅区和西湖区相继推出购车补贴政策，单车最高可补贴10000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未列（新闻稿仅称最高10000元，无分档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "浙江省杭州市（滨江/临安/拱墅/西湖区）",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "多区合并新闻稿，无具体档位与条件"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 1,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "存疑（类型原文未明确）",
+   "修正记录": ""
+  },
+  {
+   "idx": 34,
+   "记录编号": "POL-0065-9AD368",
+   "层级": "市级",
+   "省份": "海南",
+   "城市": "三亚市",
+   "区县": "",
+   "政策名称": "2023年三亚市促进新能源汽车销售消费券发放活动",
+   "dates": {
+    "start": "2023-06-28",
+    "end": "2023-08-31"
+   },
+   "原文片段": "购10万元（不含）以下汽车，每辆车发放3000元消费券；购10万元（含）至20万元汽车……5000元；20万元（含）以上……6000元",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "海南省三亚市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新能源汽车"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补3000元；10万元（含）至20万元（含）补5000元；20万元（含）以上补6000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "标题限新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 35,
+   "记录编号": "POL-0211-357D22",
+   "层级": "市级",
+   "省份": "湖北",
+   "城市": "武汉市",
+   "区县": "",
+   "政策名称": "2023武汉“岁末冬绥 跨年迎春”系列汽车促消费活动",
+   "dates": {
+    "start": "2023-12-12",
+    "end": "2024-03-31"
+   },
+   "原文片段": "购车发票金额20万元以下（不含），按照2000元/台发放消费券；20万元（含）至30万元（不含），4000元/台；30万元（含）以上，8000元/台",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "湖北省武汉市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "在参与活动经销商处购新车并上牌（不限上牌地）"
+    ]
+   },
+   "价格还原": "20万元以下（不含）补2000元；20万元（含）至30万元（不含）补4000元；30万元（含）以上补8000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 36,
+   "记录编号": "POL-0322-4AD981",
+   "层级": "市级",
+   "省份": "湖南",
+   "城市": "怀化市",
+   "区县": "",
+   "政策名称": "怀化消费品以旧换新促销活动暨汽车展销节",
+   "dates": {
+    "start": "2024-04-12",
+    "end": "2024-04-15"
+   },
+   "原文片段": "购车发票含税金额5万元（含）至10万元（不含）的，按照1000元/辆……10万元（含）以上的，按照2000元/辆",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（10万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "湖南省怀化市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票含税金额分档",
+     "5万元以下无补贴"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1000元；10万元（含）以上补2000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 37,
+   "记录编号": "POL-0874-C2593E",
+   "层级": "市级",
+   "省份": "甘肃",
+   "城市": "临夏市",
+   "区县": "",
+   "政策名称": "2026“花开河州·乐购新车”临夏市汽车购新补贴消费活动公告",
+   "dates": {
+    "start": "2026-03-27",
+    "end": ""
+   },
+   "原文片段": "发票金额8万元以下的，补贴3000元，名额250个；发票金额8万元(含)—15万元的，补贴4000元，名额325个；发票金额15万元(含)以上的，补贴5000元，名额190个",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 8,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 8,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（15万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "甘肃省临夏市（临夏开票、甘肃省内注册登记）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须在公示车企名单内购车",
+     "先到先得、用完即止"
+    ]
+   },
+   "价格还原": "8万元以下（不含）补3000元；8万元（含）至15万元（不含）补4000元；15万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 38,
+   "记录编号": "POL-U-1c12465238711699d4d78f974b4601b6",
+   "层级": "市级",
+   "省份": "福建",
+   "城市": "泉州市",
+   "区县": "",
+   "政策名称": "泉州市2026年新一轮汽车促消费补贴活动方案",
+   "dates": {
+    "start": "2026-08-28",
+    "end": "2026-12-31"
+   },
+   "原文片段": "新能源乘用车按车身价（价税合计）2%补贴、单辆最高5000元；燃油乘用车按1.5%补贴、单辆最高4000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未设车价上限（新能源2%封顶5000、燃油1.5%封顶4000）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "福建省泉州市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [
+     "不与福建省汽车以旧换新（报废更新、置换更新）补贴叠加"
+    ],
+    "other_conditions": [
+     "按车身价（价税合计）比例补贴",
+     "每人限享一次"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "以旧换新",
+    "报废",
+    "置换"
+   ],
+   "置换报废判定": "排除性/不要求（有独立 exclusion）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 39,
+   "记录编号": "POL-0021-9618F6",
+   "层级": "市级",
+   "省份": "苏州",
+   "城市": "无锡市",
+   "区县": "",
+   "政策名称": "无锡市将启动发放2023太湖购物节“乐享新春”新能源汽车消费券，发放总额1200万元。",
+   "dates": {
+    "start": "2023-01-22",
+    "end": ""
+   },
+   "原文片段": "成交价10万元（含）以上的家用新能源汽车……纯电动新能源汽车3000元/辆，其他动力新能源汽车1500元/辆（包括：插电式混合动力汽车、增程式电动汽车、燃料电池汽车）",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 1500,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "未设上限（10万元以上；纯电3000/其他新能源1500）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "江苏省无锡市（市区活动商户）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须为家用新能源汽车；纯电3000元，插混/增程/燃料电池1500元",
+     "订购时尚未支付尾款"
+    ]
+   },
+   "价格还原": "10万元（含）以上补3000元（纯电）/1500元（其他新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=纯电，amount_max=其他新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 40,
+   "记录编号": "POL-0438-5046F2",
+   "层级": "市级",
+   "省份": "西藏",
+   "城市": "那曲市",
+   "区县": "",
+   "政策名称": "汽车购新补贴、二手车置换购新补贴活动",
+   "dates": {
+    "start": "2024-07-05",
+    "end": "2024-12-31"
+   },
+   "原文片段": "购新：5万元（不含）以下补贴2000元；5万元（含）以上10万元（不含）以下补贴4000元；……20万元（含）以上补贴15000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 5,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 7000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 11000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 15000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "西藏自治区那曲市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴",
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "含购新与二手车置换购新两类，原文只列购新分档"
+    ]
+   },
+   "价格还原": "5万元以下（不含）补2000元；5万元（不含）至10万元（不含）补4000元；10万元（不含）至15万元（不含）补7000元；15万元（不含）至20万元（不含）补11000元；20万元（含）以上补15000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "标题含置换，但正文分档为购新口径",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 41,
+   "记录编号": "POL-U-6f57588edb6768f9b6973ca326d61010",
+   "层级": "市级",
+   "省份": "贵州",
+   "城市": "六盘水市",
+   "区县": "",
+   "政策名称": "遇见凉都·乐享双节·焕新惠民——六盘水第六届红桥车展汽车促消费现金补贴活动",
+   "dates": {
+    "start": "2026-09-18",
+    "end": "2026-09-24"
+   },
+   "原文片段": "5万元以上至10万元（不含）补3000元；10万元（含）至20万元（不含）补4000元；……50万元（含）以上补10000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": 50,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 50,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 10000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（50万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "贵州省六盘水市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "可与贵州省报废/置换/购新补贴叠加，单台最高30000元"
+    ]
+   },
+   "价格还原": "5万元（不含）至10万元（不含）补3000元；10万元（不含）至20万元（不含）补4000元；20万元（不含）至30万元（不含）补5000元；30万元（含）至50万元（不含）补6000元；50万元（含）以上补10000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "报废",
+    "置换"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 42,
+   "记录编号": "POL-0288-844DD5",
+   "层级": "市级",
+   "省份": "辽宁",
+   "城市": "大连市",
+   "区县": "",
+   "政策名称": "“2024年春季汽车消费券”",
+   "dates": {
+    "start": "2024-03-12",
+    "end": "2024-03-31"
+   },
+   "原文片段": "单车购置费用10万元（含）至20万元的，发放4000元消费券补贴；单车购置费用20万元（含）以上的，发放5000元消费券补贴",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "辽宁省大连市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新车与二手车分别设档；本条只取新车档"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补4000元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 43,
+   "记录编号": "POL-0364-B4330D",
+   "层级": "市级",
+   "省份": "重庆",
+   "城市": "重庆市",
+   "区县": "",
+   "政策名称": "最高3000元补贴 重庆出台2024年新能源汽车置换更新补贴政策",
+   "dates": {
+    "start": "2024-05-21",
+    "end": "2024-10-31"
+   },
+   "原文片段": "裸车价20万元以下的……每辆给予2000元……；裸车价20万元及以上的每辆给予3000元",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "重庆市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "置换更新"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "标题为置换更新；正文未载明转让旧车条件，不作为可判定门槛",
+     "资金规模2000万元"
+    ]
+   },
+   "价格还原": "20万元以下（不含）补2000元；20万元（含）以上补3000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": "能源由“新能源/燃油”改为“新能源”（标题限定）；置换仅据标题，不作门槛"
+  },
+  {
+   "idx": 44,
+   "记录编号": "POL-0464-6D0622",
+   "层级": "市级",
+   "省份": "陕西",
+   "城市": "延安市",
+   "区县": "",
+   "政策名称": "延安市2024年第二期汽车消费补贴活动",
+   "dates": {
+    "start": "2024-10-01",
+    "end": "2025-01-10"
+   },
+   "原文片段": "购车发票金额在3万元（含）—10万元（不含），发放3000元……20万元（含）以上，发放8000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 3,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "陕西省延安市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票金额分档"
+    ]
+   },
+   "价格还原": "3万元（含）至10万元（不含）补3000元；10万元（含）至20万元（不含）补5000元；20万元（含）以上补8000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 45,
+   "记录编号": "POL-0621-566C05",
+   "层级": "市级",
+   "省份": "青海",
+   "城市": "西宁市",
+   "区县": "",
+   "政策名称": "“心动西宁 燃豹全季”汽车促消费活动",
+   "dates": {
+    "start": "2025-03-10",
+    "end": "2025-12-31"
+   },
+   "原文片段": "新能源汽车购车价10万元（含）至20万元（不含）……1000元云闪付红包；购车价20万元（含）以上……1500元……燃油车购车价10万元（含）以上……1000元中国石化电子券",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": 1000,
+      "amount_range": null,
+      "kind": "红包",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": 1000,
+      "amount_range": null,
+      "kind": "红包",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "青海省西宁市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源发云闪付红包；燃油发中石化电子券（1000元）",
+     "燃油车10万元（含）以上"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补1000元（新能源）/1000元（燃油）；20万元（含）以上补1500元（新能源）/1000元（燃油）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=新能源红包，amount_max=燃油电子券",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 46,
+   "记录编号": "POL-0955-B5D4BB",
+   "层级": "市级",
+   "省份": "黑龙江",
+   "城市": "七台河市",
+   "区县": "",
+   "政策名称": "七台河2026夏季购车补贴专项活动",
+   "dates": {
+    "start": "2026-06-19",
+    "end": "2026-07-30"
+   },
+   "原文片段": "1.消费5万元（含）及以下补贴2000元；2.消费5万元以上至10万元（含）补贴5000元；3.消费10万元以上至15万元（含）补贴8000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 5,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（仅见至15万元档，最高档未列）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "黑龙江省七台河市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新乘用车（含新能源），非营运",
+     "5档，原文仅列前3档"
+    ]
+   },
+   "价格还原": "5万元以下（含）补2000元；5万元（不含）至10万元（含）补5000元；10万元（不含）至15万元（含）补8000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": "端点由默认不含改为按原文“X万元（含）”"
+  },
+  {
+   "idx": 47,
+   "记录编号": "POL-0916-8585DA",
+   "层级": "区县级",
+   "省份": "上海",
+   "城市": "上海市",
+   "区县": "松江区",
+   "政策名称": "松江“五五汽车消费券”来了",
+   "dates": {
+    "start": "2026-05-15",
+    "end": "2026-07-15"
+   },
+   "原文片段": "按购车含税价分三档补贴：15万至25万元（不含）：补1500元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 15,
+      "max": 25,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（仅列15-25万元档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "上海市松江区（区内公示企业购车）",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "燃油车须国六b；新能源须入工信部目录",
+     "车辆登记为非营运",
+     "后两档缺失"
+    ]
+   },
+   "价格还原": "15万元（含）至25万元（不含）补1500元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 48,
+   "记录编号": "POL-0122-6C9C61",
+   "层级": "区县级",
+   "省份": "云南",
+   "城市": "玉溪市",
+   "区县": "红塔区",
+   "政策名称": "“悦·购红塔”购车补贴活动",
+   "dates": {
+    "start": "2023-08-30",
+    "end": "2023-10-08"
+   },
+   "原文片段": "购买5-10（不含10万）万元汽车可申请1000元购车补贴……30万元（含30万）以上汽车可申请4000元购车补贴",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "云南省玉溪市红塔区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "另赠等额维修保养礼券（有名额限制）"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1000元；10万元（含）至20万元（不含）补2000元；20万元（含）至30万元（不含）补3000元；30万元（含）以上补4000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 49,
+   "记录编号": "POL-0807-995EE1",
+   "层级": "区县级",
+   "省份": "内蒙古",
+   "城市": "通辽市",
+   "区县": "科尔沁区",
+   "政策名称": "科尔沁区“盛惠全民·悦购通辽”2025汽车购车消费促进季活动",
+   "dates": {
+    "start": "2025-12-17",
+    "end": "2025-12-31"
+   },
+   "原文片段": "燃油车：……20万元（含）以上的每辆补贴6000元消费券；新能源车：1.……5万元（含）至10万元（不含）的每辆补贴5000元消费券",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": 5000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "内蒙古自治区通辽市科尔沁区（区内购车并本地登记）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "家用乘用车，不含皮卡/货车/营运车/二手车",
+     "新能源后续档位原文截断"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补3000元（燃油）/5000元（新能源）；10万元（含）至15万元（不含）补4000元；15万元（含）至20万元（不含）补5000元；20万元（含）以上补6000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源（仅首档有值）",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 50,
+   "记录编号": "POL-0120-21D3F7",
+   "层级": "区县级",
+   "省份": "北京",
+   "城市": "北京市",
+   "区县": "密云区",
+   "政策名称": "密云区第二期汽车消费券",
+   "dates": {
+    "start": "2023-08-25",
+    "end": ""
+   },
+   "原文片段": "消费者购买10万-20万(不含)的汽车,可享受补贴4000元;……30万以上的汽车,可享受补贴8000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "北京市密云区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "支持燃油与新能源",
+     "台账“适用客群”写单位消费者，与正文“市民/消费者”不符"
+    ]
+   },
+   "价格还原": "10万元（不含）至20万元（不含）补4000元；20万元（不含）至30万元（不含）补6000元；30万元（含）以上补8000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 51,
+   "记录编号": "POL-0441-95EF2E",
+   "层级": "区县级",
+   "省份": "吉林",
+   "城市": "吉林市",
+   "区县": "龙潭区",
+   "政策名称": "“惠购龙潭”汽车消费券促销活动",
+   "dates": {
+    "start": "2024-08-26",
+    "end": "2024-10-07"
+   },
+   "原文片段": "购置5万元及以上乘用车（非营运车辆，不含二手车交易）的个人消费者……5万元（含）至10万元，发放优惠消费券1000元……",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "吉林省吉林市龙潭区（限上经销企业购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "非营运、不含二手车",
+     "限中国国籍",
+     "5万元及以上"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1000元；10万元（含）至20万元（不含）补2000元；20万元（含）以上补3000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 52,
+   "记录编号": "POL-0834-FC830B",
+   "层级": "区县级",
+   "省份": "四川",
+   "城市": "成都市",
+   "区县": "新津区",
+   "政策名称": "",
+   "dates": {
+    "start": "2026-01-28",
+    "end": "2026-02-10"
+   },
+   "原文片段": "车价在 5 万元（含）到 10 万元之间的，每台可享受 1500 元补贴；……车价在 20 万元（含）及以上的，每台可享受 5000 元补贴",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省成都市新津区（区内零售企业购车并上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "家用乘用车（含燃油与新能源）",
+     "云闪付红包",
+     "名额630个"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1500元；10万元（含）至15万元（不含）补3000元；15万元（含）至20万元（不含）补4000元；20万元（含）以上补5000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "该条为#54公告可比照的早期轮次细则，非第五轮",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 53,
+   "记录编号": "POL-0882-214CFF",
+   "层级": "区县级",
+   "省份": "四川",
+   "城市": "成都市",
+   "区县": "青羊区",
+   "政策名称": "青羊区2026年第三轮汽车消费奖励活动",
+   "dates": {
+    "start": "2026-04-04",
+    "end": "2026-04-30"
+   },
+   "原文片段": "购车发票含税金额5万元（含）至10万元（不含）以内：每辆补贴 1500元；……20万元（含）至25万元（不含）以内：每辆补贴 4000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 25,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（称最高7000元，仅列至25万元档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省成都市青羊区（指定企业购车）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新车/二手车均可",
+     "后续档位未列"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1500元；10万元（含）至15万元（不含）补2500元；15万元（含）至20万元（不含）补3000元；20万元（含）至25万元（不含）补4000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 54,
+   "记录编号": "POL-U-04c96b7824686c6f1f7beb2b677be8da",
+   "层级": "区县级",
+   "省份": "四川",
+   "城市": "成都市",
+   "区县": "新津区",
+   "政策名称": "关于进一步扩大津彩焕新·品质消费新津区2026年第五轮汽车促消费活动规模的公告",
+   "dates": {
+    "start": "2026-09-18",
+    "end": "2026-10-12"
+   },
+   "原文片段": "追加活动资金100万元，补贴标准不变（沿用第五轮活动既定规则，未在本公告重列）",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未列（公告未重列第五轮标准）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "四川省成都市新津区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "仅追加资金100万元",
+     "第五轮原始细则未在库内检索到"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": "NOT_FOUND（仅找到第一轮POL-0834-FC830B，非第五轮）",
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 55,
+   "记录编号": "POL-0897-FCD52D",
+   "层级": "区县级",
+   "省份": "天津",
+   "城市": "天津市",
+   "区县": "津南区",
+   "政策名称": "2026年津南区第二期汽车消费券",
+   "dates": {
+    "start": "2026-05-01",
+    "end": "2026-06-30"
+   },
+   "原文片段": "车辆价格＜10 万元：补贴 1000 元；10 万元≤车辆价格＜20 万元：补贴 2500 元；20 万元≤车辆价格＜30 万元：补贴 3500 元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "原文截断（仅列至30万元档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "天津市津南区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "后档缺失"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补1000元；10万元（含）至20万元（不含）补2500元；20万元（含）至30万元（不含）补3500元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 56,
+   "记录编号": "POL-U-3669d2296ffc637fee2f8ddf58b279fc",
+   "层级": "区县级",
+   "省份": "宁夏",
+   "城市": "石嘴山市",
+   "区县": "大武口区",
+   "政策名称": "“金秋钜惠 双节同庆 乐享大武口”促消费系列活动（汽车购新活动）",
+   "dates": {
+    "start": "2026-09-14",
+    "end": "2026-10-24"
+   },
+   "原文片段": "按购车发票金额（含税）的3%补贴、向上取整至整元：燃油汽车单车最高不超过4000元……新能源汽车单车最高不超过5000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未设车价上限（按发票含税价3%，燃油封顶4000/新能源封顶5000）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "宁夏回族自治区石嘴山市大武口区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [
+     "不可与汽车以旧换新、汽车报废更新等叠加申请"
+    ],
+    "other_conditions": [
+     "按发票金额3%补贴，向上取整",
+     "燃油100名、新能源200名"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [
+    "以旧换新",
+    "报废"
+   ],
+   "置换报废判定": "排除性/不要求（有独立 exclusion）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 57,
+   "记录编号": "POL-1046-8840EB",
+   "层级": "区县级",
+   "省份": "安徽",
+   "城市": "六安市",
+   "区县": "霍邱县",
+   "政策名称": "霍邱县2026年汽车促消费补贴活动",
+   "dates": {
+    "start": "2026-09-04",
+    "end": "2026-12-31"
+   },
+   "原文片段": "燃油乘用车5万元（含）至10万元补贴2000元，10万元（含）至20万元补贴4000元，20万元（含）以上补贴6000元；新能源……3000元……5000元……7000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": 3000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": 5000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": 7000,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "安徽省六安市霍邱县",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "须在参与活动企业购新车并上牌",
+     "先到先得"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2000元（燃油）/3000元（新能源）；10万元（含）至20万元（不含）补4000元（燃油）/5000元（新能源）；20万元（含）以上补6000元（燃油）/7000元（新能源）",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "amount=燃油，amount_max=新能源",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 58,
+   "记录编号": "POL-0697-7FF1A7",
+   "层级": "区县级",
+   "省份": "山东",
+   "城市": "济南市",
+   "区县": "槐荫区",
+   "政策名称": "“要买车到槐荫——2025年槐荫区汽车消费券”活动",
+   "dates": {
+    "start": "2025-06-01",
+    "end": "2025-06-30"
+   },
+   "原文片段": "购车发票金额为20万元（含）以上的，每辆补贴2000元；……10万元（含）至20万元（不含）的，每辆补贴1000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "山东省济南市槐荫区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "发票金额不含装潢、挂牌等费用",
+     "10万元以下无补贴"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补1000元；20万元（含）以上补2000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 59,
+   "记录编号": "POL-0989-03D6AC",
+   "层级": "区县级",
+   "省份": "山西",
+   "城市": "吕梁市",
+   "区县": "汾阳市",
+   "政策名称": "汾阳市2026年三季度\"乐购汾阳·尽放活力\"汽车促消费活动（100万元）",
+   "dates": {
+    "start": "2026-07-24",
+    "end": "2026-07-31"
+   },
+   "原文片段": "个人购买乘用车（不含二手车），按发票金额分档补贴：5万以下补3000元、5-10万补4000元、10-15万补6000元、15-20万补8000元、20万以上补10000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 5,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 10000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "山西省吕梁市汾阳市",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "不含二手车",
+     "消费立减方式核销",
+     "台账客群写二手车，与正文“不含二手车”矛盾"
+    ]
+   },
+   "价格还原": "5万元以下（不含）补3000元；5万元（含）至10万元（不含）补4000元；10万元（含）至15万元（不含）补6000元；15万元（含）至20万元（不含）补8000元；20万元（含）以上补10000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 60,
+   "记录编号": "POL-U-32b9709f1eb047725b42426bc67035d6",
+   "层级": "区县级",
+   "省份": "广东",
+   "城市": "东莞市",
+   "区县": "麻涌镇",
+   "政策名称": "最高5000元东莞再发5000万元购车补贴",
+   "dates": {
+    "start": "",
+    "end": ""
+   },
+   "原文片段": "补充活动资金5000万元，活动最高可享受每辆5000元购车补贴；分档明细未列",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未列（公告称最高5000元，分档明细未列）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广东省东莞市麻涌镇",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "补充活动资金5000万元",
+     "分档明细需查公众号"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 1,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": "NOT_FOUND",
+   "notes": "",
+   "复核结论": "存疑（类型原文未明确）",
+   "修正记录": ""
+  },
+  {
+   "idx": 61,
+   "记录编号": "POL-0147-8F037F",
+   "层级": "区县级",
+   "省份": "广东",
+   "城市": "汕尾市",
+   "区县": "深汕合作区",
+   "政策名称": "深汕出台首个新能源小汽车购车补贴方案 买车每台最高补贴6000元",
+   "dates": {
+    "start": "2023-08-18",
+    "end": "2023-10-31"
+   },
+   "原文片段": "购车发票金额10万元（含）以上至20万元（不含）以下的，补贴4000元/台；……20万元（含）以上的，补贴6000元/台",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广东省汕尾市深汕特别合作区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新能源小汽车",
+     "10万元以下无补贴"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补4000元；20万元（含）以上补6000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 62,
+   "记录编号": "POL-0739-E049A7",
+   "层级": "区县级",
+   "省份": "广西",
+   "城市": "南宁市",
+   "区县": "青秀区",
+   "政策名称": "2025年南宁青秀区购车补贴",
+   "dates": {
+    "start": "2025-08-01",
+    "end": "2025-09-30"
+   },
+   "原文片段": "发票金额（价税合计）在 6 万元（不含）至 15 万元（含）的……1000 元；……15 万元（不含）至 25 万元（含）……2000 元；……25 万元（不含）以上……3000 元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 6,
+      "max": 15,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 25,
+      "min_inclusive": false,
+      "max_inclusive": true,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 25,
+      "max": null,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（25万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "广西壮族自治区南宁市青秀区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "发票日期在活动期内并上牌",
+     "名额1060份"
+    ]
+   },
+   "价格还原": "6万元（不含）至15万元（含）补1000元；15万元（不含）至25万元（含）补2000元；25万元（不含）以上补3000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 63,
+   "记录编号": "POL-0492-A8C7E1",
+   "层级": "区县级",
+   "省份": "新疆",
+   "城市": "吐鲁番市",
+   "区县": "鄯善县",
+   "政策名称": "鄯善县2024年秋冬季汽车消费补贴活动",
+   "dates": {
+    "start": "2024-09-25",
+    "end": "2025-01-20"
+   },
+   "原文片段": "5万元-10万元（含10万元），补贴4000元；……20万元以上补贴7000元，以现金方式补贴，同时享受报废更新、置换补贴等政策",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 7000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "新疆维吾尔自治区吐鲁番市鄯善县",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "可同时享受报废更新、置换补贴等政策"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（含）补4000元；10万元（含）至15万元（含）补5000元；15万元（含）至20万元（含）补6000元；20万元（含）以上补7000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [
+    "报废",
+    "置换"
+   ],
+   "置换报废判定": "不要求（仅叠加说明或无关提及）",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "“同时享受报废/置换”为可叠加说明，不据此认定置换门槛",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 64,
+   "记录编号": "POL-0247-1917E8",
+   "层级": "区县级",
+   "省份": "江苏",
+   "城市": "扬州市",
+   "区县": "江都区、邗江区、市经开区",
+   "政策名称": "扬州3地同发千万汽车惠民券",
+   "dates": {
+    "start": "2024-01-20",
+    "end": ""
+   },
+   "原文片段": "购买7座（含）以下乘用车新车……购车价格（机动车销售发票含税价）20万元以下的，……1500元数字人民币惠民券",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "20万元以上档金额未列（整体最高4000元）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "江苏省扬州市（江都区、邗江区、市经开区）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "7座（含）以下乘用车新车；营运车辆及公牌不参加",
+     "不限户籍与上牌地",
+     "20万元以上档金额原文截断"
+    ]
+   },
+   "价格还原": "20万元以下（不含）补1500元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 65,
+   "记录编号": "POL-0510-02DBB3",
+   "层级": "区县级",
+   "省份": "江西",
+   "城市": "南昌市",
+   "区县": "经开区",
+   "政策名称": "南昌经开区2024汽车促销活动",
+   "dates": {
+    "start": "2024-12-01",
+    "end": "2024-12-31"
+   },
+   "原文片段": "购车发票金额(裸车价)20万元(含)以上可享受补贴3000元;10万元(含)至20万元……2000元;10万元以下……1000元",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "江西省南昌市经开区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "7座（含）以下非营运新车",
+     "按裸车价"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补2000元；20万元（含）以上补3000元；10万元以下（不含）补1000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 66,
+   "记录编号": "POL-0629-9A429A",
+   "层级": "区县级",
+   "省份": "河北",
+   "城市": "沧州市",
+   "区县": "新华区",
+   "政策名称": "沧州市新华区汽车促消费惠民活动",
+   "dates": {
+    "start": "2025-03-22",
+    "end": "2025-03-31"
+   },
+   "原文片段": "购车发票价格10万元(不含10万元)以下……2000元（1000元现金加1000元商超购物券）;……20万元(含20万元)以上……4000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "河北省沧州市新华区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "补贴含现金+商超购物券（各半）"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补2000元；10万元（含）至20万元（不含）补3000元；20万元（含）以上补4000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 67,
+   "记录编号": "POL-0318-4502AA",
+   "层级": "区县级",
+   "省份": "河南",
+   "城市": "郑州市",
+   "区县": "中原区",
+   "政策名称": "中原区700万汽车促销费活动",
+   "dates": {
+    "start": "2024-03-22",
+    "end": "2024-04-30"
+   },
+   "原文片段": "购车裸车开票价在7万元（含）以上至15万元以下的新能源车，可抢领3000元电子消费券；15万元（含）以上的新能源车，可抢领5000元电子消费券",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 7,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（15万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "河南省郑州市中原区（限上企业购车）",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "新能源档位已列；燃油车消费券400万元但档位未列",
+     "按裸车开票价"
+    ]
+   },
+   "价格还原": "7万元（含）至15万元（不含）补3000元；15万元（含）以上补5000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 68,
+   "记录编号": "POL-0110-5BD169",
+   "层级": "区县级",
+   "省份": "浙江",
+   "城市": "衢州市",
+   "区县": "柯城区",
+   "政策名称": "“三衢暖心 柯享消费”",
+   "dates": {
+    "start": "2023-08-21",
+    "end": "2023-08-31"
+   },
+   "原文片段": "购买3万元（含）以上10万元以下车辆补贴2000元……30万元（含）以上车辆补贴8000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 3,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "浙江省衢州市柯城区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "购车价格含税",
+     "3万元以下无补贴"
+    ]
+   },
+   "价格还原": "3万元（含）至10万元（不含）补2000元；10万元（含）至20万元（不含）补4000元；20万元（含）至30万元（不含）补6000元；30万元（含）以上补8000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 69,
+   "记录编号": "POL-0085-3DD404",
+   "层级": "区县级",
+   "省份": "海南",
+   "城市": "海口市",
+   "区县": "龙华区",
+   "政策名称": "《2023年海口市龙华区“新能源汽车购车直补”活动方案》",
+   "dates": {
+    "start": "2023-08-01",
+    "end": "2023-09-30"
+   },
+   "原文片段": "购车发票金额为10万元-20万元(含)，补贴4000元/辆；……20万元-30万元(含)……5000元；30万元以上……6000元",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 5000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "海南省海口市龙华区（区内购车并海口上牌）",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新能源小型汽车新车",
+     "须在海口市上牌"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（含）补4000元；20万元（含）至30万元（含）补5000元；30万元（含）以上补6000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 70,
+   "记录编号": "POL-0785-6A2A11",
+   "层级": "区县级",
+   "省份": "湖北",
+   "城市": "武汉市",
+   "区县": "光谷区",
+   "政策名称": "光谷新一轮购车补贴来了",
+   "dates": {
+    "start": "2025-11-22",
+    "end": "2025-12-31"
+   },
+   "原文片段": "30 万（含）以上的车型可享 6000 元红包……10 万（含）-20 万（不含）的车型，每辆可获 2000 元云闪付红包",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上6000元；20-30万档缺失）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "湖北省武汉市光谷",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "非营运乘用车新车（非二手车）",
+     "可与国家、省、市补贴叠加",
+     "20-30万档原文缺失"
+    ]
+   },
+   "价格还原": "10万元（含）至20万元（不含）补2000元；30万元（含）以上补6000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 71,
+   "记录编号": "POL-0194-D04F7B",
+   "层级": "区县级",
+   "省份": "湖南",
+   "城市": "长沙市",
+   "区县": "雨花区、浏阳区",
+   "政策名称": "长沙雨花区、浏阳汽车补贴细则出炉",
+   "dates": {
+    "start": "2023-11-25",
+    "end": "2023-12-31"
+   },
+   "原文片段": "购车发票金额20万（不含）以下的新能源车，给予2000元/辆消费券补贴；购车发票金额20万元（含）以上的新能源车，给予3000元/辆消费券补贴",
+   "抽取": {
+    "energy": [
+     "新能源"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 20,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "湖南省长沙市雨花区、浏阳区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "消费券"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限新能源车"
+    ]
+   },
+   "价格还原": "20万元以下（不含）补2000元；20万元（含）以上补3000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 72,
+   "记录编号": "POL-0284-979814",
+   "层级": "区县级",
+   "省份": "甘肃",
+   "城市": "武威市",
+   "区县": "凉州区",
+   "政策名称": "凉州区购车补贴",
+   "dates": {
+    "start": "2024-03-08",
+    "end": ""
+   },
+   "原文片段": "党政机关及事业单位、国有企业购买车辆不享受补贴；一是燃油车补贴；……裸车开票价5万元（含）至10万元的，单车补贴1500元油卡……20万元（含）以上的，单车补贴3500元油卡",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "油卡",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "油卡",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "油卡",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "甘肃省武威市凉州区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "党政机关/事业单位/国企购车不享受",
+     "燃油发油卡；新能源档位原文截断"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补1500元；10万元（含）至20万元（不含）补2500元；20万元（含）以上补3500元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 4,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 73,
+   "记录编号": "POL-0505-EE0392",
+   "层级": "区县级",
+   "省份": "福建",
+   "城市": "宁德市",
+   "区县": "东侨经开区",
+   "政策名称": "2024年东侨经济技术开发区第三期汽车补贴",
+   "dates": {
+    "start": "2024-11-20",
+    "end": "2024-12-20"
+   },
+   "原文片段": "燃油类汽车4000元或新能源汽车5000元购车补贴；……新能源车100名，燃油车125名",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [],
+    "price_cap": "未设车价上限（定额：燃油4000/新能源5000）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "福建省宁德市东侨经济技术开发区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "名额225名，先到先得"
+    ]
+   },
+   "价格还原": "",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 74,
+   "记录编号": "POL-0321-B5C320",
+   "层级": "区县级",
+   "省份": "辽宁",
+   "城市": "鞍山市",
+   "区县": "海城市",
+   "政策名称": "2024年第一批汽车消费补贴促消费活动",
+   "dates": {
+    "start": "2024-04-12",
+    "end": "2024-04-16"
+   },
+   "原文片段": "购买新车发票价税合计金额5万元（含）-10万元（不含）的，发放汽车消费2500元；……30万元（含）以上的，发放汽车消费6500元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 30,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 5500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 30,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 6500,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（30万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "辽宁省鞍山市海城市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票价税合计分档",
+     "补贴总额50万元"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（不含）补2500元；10万元（含）至20万元（不含）补3500元；20万元（含）至30万元（不含）补5500元；30万元（含）以上补6500元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 75,
+   "记录编号": "POL-0692-F3848C",
+   "层级": "区县级",
+   "省份": "重庆",
+   "城市": "重庆市",
+   "区县": "九龙坡",
+   "政策名称": "2025年“焕新九龙·车享盛惠”汽车消费促销活动",
+   "dates": {
+    "start": "2025-06-01",
+    "end": "2025-07-31"
+   },
+   "原文片段": "购买裸车价15万元（含）以上新车的前400名消费者，可获2000元补贴；购买裸车价15万元以下新车的前1200名消费者，可获1000元补贴",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（15万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "重庆市九龙坡区",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "限额：15万以上前400名、15万以下前1200名",
+     "按裸车价"
+    ]
+   },
+   "价格还原": "15万元以下（不含）补1000元；15万元（含）以上补2000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 2,
+   "是否≥3": false,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 76,
+   "记录编号": "POL-0173-9F1BD8",
+   "层级": "区县级",
+   "省份": "陕西",
+   "城市": "西安市",
+   "区县": "经开区",
+   "政策名称": "经开区2023年下半年汽车消费补贴发放工作实施细则",
+   "dates": {
+    "start": "2023-09-21",
+    "end": "2023-12-31"
+   },
+   "原文片段": "第一档，购车发票金额在10万元（不含）以下，每辆发放1000元……第三档，购车发票金额在20万元（含）以上，每辆发放3000元",
+   "抽取": {
+    "energy": [
+     "未限定"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": null,
+      "max": 10,
+      "min_inclusive": false,
+      "max_inclusive": false,
+      "amount": 1000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 2000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": null,
+      "min_inclusive": true,
+      "max_inclusive": false,
+      "amount": 3000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "无上限（20万元及以上为最高档）",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "陕西省西安市经开区",
+    "subject": [
+     "个人"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "按发票金额分档"
+    ]
+   },
+   "价格还原": "10万元以下（不含）补1000元；10万元（含）至20万元（不含）补2000元；20万元（含）以上补3000元",
+   "可判定字段": [
+    "价格上限",
+    "适用地域",
+    "适用对象",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  },
+  {
+   "idx": 77,
+   "记录编号": "POL-0323-0D25DE",
+   "层级": "区县级",
+   "省份": "黑龙江",
+   "城市": "黑河市",
+   "区县": "嫩江市",
+   "政策名称": "2024年嫩江市“春来焕新”汽车专项促消费活动的通知",
+   "dates": {
+    "start": "2024-04-15",
+    "end": "2024-05-15"
+   },
+   "原文片段": "购买“国六”标准7座（含7座）以下家用乘用车（含新能源车）……发票金额5万以上10万元（含）以下的，享4000元补贴……20万元以上40万元（含）以下的，享10000元补贴",
+   "抽取": {
+    "energy": [
+     "新能源",
+     "燃油"
+    ],
+    "displacement": "未限定",
+    "price_tiers": [
+     {
+      "min": 5,
+      "max": 10,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 4000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 10,
+      "max": 15,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 6000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 15,
+      "max": 20,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 8000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     },
+     {
+      "min": 20,
+      "max": 40,
+      "min_inclusive": true,
+      "max_inclusive": true,
+      "amount": 10000,
+      "alt": null,
+      "amount_range": null,
+      "kind": "现金",
+      "basis": "发票含税价"
+     }
+    ],
+    "price_cap": "40万元（含）为最高档，40万元以上无补贴",
+    "age_scrap": {
+     "required": false,
+     "detail": ""
+    },
+    "trade_in": {
+     "required": false,
+     "detail": ""
+    },
+    "region": "黑龙江省黑河市嫩江市",
+    "subject": [
+     "未明确"
+    ],
+    "policy_type": [
+     "购车补贴"
+    ],
+    "exclusions": [],
+    "other_conditions": [
+     "国六标准",
+     "7座（含）以下家用乘用车或3.5吨以下货车",
+     "按发票金额"
+    ]
+   },
+   "价格还原": "5万元（含）至10万元（含）补4000元；10万元（含）至15万元（含）补6000元；15万元（含）至20万元（含）补8000元；20万元（含）至40万元（含）补10000元",
+   "可判定字段": [
+    "能源类型",
+    "价格上限",
+    "适用地域",
+    "政策类型"
+   ],
+   "可判定字段数": 3,
+   "是否≥3": true,
+   "置换报废关键词": [],
+   "置换报废判定": "未提及",
+   "校验问题": [],
+   "校验通过": true,
+   "backfill": null,
+   "notes": "",
+   "复核结论": "一致",
+   "修正记录": ""
+  }
+ ]
+}

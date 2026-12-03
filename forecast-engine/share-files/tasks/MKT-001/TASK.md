@@ -1,5 +1,7 @@
 # MKT-001 市场板块 · 竞品对标能力
 
+> **归属标注（2026-11-30）**：本文件中历史「用户确认 / 用户要求」类表述未逐字留档原话；按 AGENTS.md 硬性守则，引用前须补来源，不得直接当作用户口径。
+
 **任务目标**：为市场板块新增【竞品对标】能力——围绕上市新车与发布会竞对态势，自主识别目标车型并建立多维竞品池，融合工信部官方申报（P0）、汽车情报知识库（P2）、联网实时抓取（P1/P2）三大数据底座，经交叉校验后交付精准对标矩阵与战略 So What。
 
 **方法论依据**：deep-research-assistant 插件（研究指挥官四段工作流），2026-11-02 已完成 L2 实测验证，证据存档 `temp/20261102-deep-research-eval/`。
@@ -30,7 +32,7 @@
 
 | # | 级别 | 适配项 | 要求 | 核对 |
 |---|---|---|---|---|
-| 1 | 🔴 | 失败判定正则（原 :207） | 覆盖 benchmark 链路全部 web 工具的失败文本；错误回执不得记 completed | 已核对（`FAILURE_PATTERN` 覆盖 `web_search_*`/`web_reader_*`；真实失败文本 S4/S6 dry-run 校准） |
+| 1 | 🔴 | 失败判定正则（原 :207） | 覆盖 benchmark 链路全部 web 工具的失败文本；错误回执不得记 completed | 已核对（`FAILURE_PATTERN` 覆盖 `any_search`/`tavily_search`/`agent_reach_search`/`web_fetch`/`playwright_scraper`；真实失败文本 S4/S6 dry-run 校准） |
 | 2 | 🔴 | `domain()` / `DOMAINS`（原 :23, :33-37） | `miit_*` 归内部结构化域；白名单与工具前缀一一对应 | 已核对（`miit`/`reputation` 内部域 + `internet` 兜底；前缀匹配） |
 | 3 | 🔴 | fallback/gap 硬编码工具名（原 :251, :423-424, :470） | 逐处替换为 benchmark 工具集；工具不存在时不得静默跳过 | 已核对（`miit_search_declaration`/`reputation_search_source_reviews`/`web_search_*`，dry-run 验证命中） |
 | 4 | 🔴 | 回执目录（原 :199 `research-receipts/`） | 改 benchmark 专用目录；节点 ID 规则核查，防双引擎互覆 | 已核对（`benchmark-receipts/`） |
@@ -76,7 +78,7 @@ Phase 2/3 已获批准立项，立项材料见 [Phase2-3-立项卡.md](Phase2-3-
 2026-11-27 交付（详见 [交付报告](Phase2-3-交付报告.md)）：
 - Phase 2：`knowledge/` 采集器接通盖世/42号车库/EET 三源，入库 20 篇（10/9/1），字段完整率 100%，第二次增量去重后新增 0；`knowledge_search` 只读工具已挂入竞品对标 agent。PostgreSQL `knowledge` schema 的 DDL 未授权，按 B-01 落文件存储并台账 `db_skipped=true`。（2026-11-29 B-01 已解除，主存切至 PostgreSQL，见执行记录）
 - Phase 3：`automation/` 事件扫描（miit `create_time` + 知识库上市文章）、幂等指纹、日配额/冷却、dry-run、无头执行器与调度器落地；真实跑通 1 个自动任务（阿维塔06T），矩阵 45 格、4 条 So What、8 条缺口，`validate_matrix` 0 失败，报告 So What 检查 4/4 通过。
-- 阻塞：B-01 DB DDL/写权限、B-02 调度器部署/启用待授权；B-04 EET 汽车电子入口部分打通（40 条命中 1 条）。
+- 阻塞：B-02 调度器部署/启用待授权；B-04 EET 汽车电子入口部分打通（40 条命中 1 条）。B-01 DB DDL/写权限已于 2026-11-29 解除，知识库切 PostgreSQL 主存（24 篇），不再列为阻塞。
 - 未达标：知识库在真实任务中仅提供 1 条证据（目标 ≥5），需扩语料后复跑；7 天生产观察未完成。
 
 ## S8 方案：Phase 2 知识库爬虫 + Phase 3 事件触发自动化

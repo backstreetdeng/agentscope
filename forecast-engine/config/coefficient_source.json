@@ -1,0 +1,9 @@
+{
+  "active_version": "p1-2026-11-23",
+  "source_table": "external_data.exo_event_multiplier",
+  "coefficient_table": "external_data.exo_event_coefficient",
+  "events_csv": "data/events.csv",
+  "snapshot_csv": "share-files/tasks/CHRONOS-009/outputs/p1/multiplier_snapshot.csv",
+  "coefficient_snapshot_csv": "share-files/tasks/CHRONOS-009/outputs/p1/coefficient_snapshot.csv",
+  "gate_meta": "data/events.gate.json"
+}

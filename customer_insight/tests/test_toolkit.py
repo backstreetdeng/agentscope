@@ -24,7 +24,7 @@ class TestUserInsightToolkit(unittest.TestCase):
     def test_toolkit_contains_all_tools(self):
         tools = build_user_insight_toolkit()
         names = {t.name for t in tools}
-        self.assertEqual(len(tools), 13)
+        self.assertEqual(len(tools), 14)
         self.assertEqual(
             names,
             {
@@ -37,6 +37,7 @@ class TestUserInsightToolkit(unittest.TestCase):
                 "satisfaction_painpoints",
                 "repurchase_intent",
                 "demand_config_matrix",
+                "choose_reason_matrix",
                 "config_detail",
                 "competitor_compare",
                 "web_search",

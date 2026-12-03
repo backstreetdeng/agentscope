@@ -1,0 +1,3032 @@
+{
+  "records": [
+    {
+      "year": 2012,
+      "month": 1,
+      "total": 138.2406,
+      "nev": 0.0604,
+      "penetration": 0.043691939994473405,
+      "source_cells": {
+        "total": "Sheet1!C4",
+        "nev": "Sheet1!C22"
+      },
+      "source_values": {
+        "total": 1382406,
+        "nev": 604
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 2,
+      "total": 105.4725,
+      "nev": 0.0318,
+      "penetration": 0.030150039109720545,
+      "source_cells": {
+        "total": "Sheet1!C5",
+        "nev": "Sheet1!C23"
+      },
+      "source_values": {
+        "total": 1054725,
+        "nev": 318
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 3,
+      "total": 120.8185,
+      "nev": 0.0407,
+      "penetration": 0.033686893977329636,
+      "source_cells": {
+        "total": "Sheet1!C6",
+        "nev": "Sheet1!C24"
+      },
+      "source_values": {
+        "total": 1208185,
+        "nev": 407
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 4,
+      "total": 108.2705,
+      "nev": 0.0457,
+      "penetration": 0.042209096660678576,
+      "source_cells": {
+        "total": "Sheet1!C7",
+        "nev": "Sheet1!C25"
+      },
+      "source_values": {
+        "total": 1082705,
+        "nev": 457
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 5,
+      "total": 119.3144,
+      "nev": 0.0265,
+      "penetration": 0.022210227767981063,
+      "source_cells": {
+        "total": "Sheet1!C8",
+        "nev": "Sheet1!C26"
+      },
+      "source_values": {
+        "total": 1193144,
+        "nev": 265
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 6,
+      "total": 107.0312,
+      "nev": 0.0613,
+      "penetration": 0.05727301945600909,
+      "source_cells": {
+        "total": "Sheet1!C9",
+        "nev": "Sheet1!C27"
+      },
+      "source_values": {
+        "total": 1070312,
+        "nev": 613
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 7,
+      "total": 116.45,
+      "nev": 0.0198,
+      "penetration": 0.017003005581794763,
+      "source_cells": {
+        "total": "Sheet1!C10",
+        "nev": "Sheet1!C28"
+      },
+      "source_values": {
+        "total": 1164500,
+        "nev": 198
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 8,
+      "total": 124.6332,
+      "nev": 0.015,
+      "penetration": 0.012035316432539644,
+      "source_cells": {
+        "total": "Sheet1!C11",
+        "nev": "Sheet1!C29"
+      },
+      "source_values": {
+        "total": 1246332,
+        "nev": 150
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 9,
+      "total": 137.6074,
+      "nev": 0.0323,
+      "penetration": 0.023472574876060442,
+      "source_cells": {
+        "total": "Sheet1!C12",
+        "nev": "Sheet1!C30"
+      },
+      "source_values": {
+        "total": 1376074,
+        "nev": 323
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 10,
+      "total": 128.6862,
+      "nev": 0.042,
+      "penetration": 0.032637532229563074,
+      "source_cells": {
+        "total": "Sheet1!C13",
+        "nev": "Sheet1!C31"
+      },
+      "source_values": {
+        "total": 1286862,
+        "nev": 420
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 11,
+      "total": 144.0857,
+      "nev": 0.1038,
+      "penetration": 0.0720404592544576,
+      "source_cells": {
+        "total": "Sheet1!C14",
+        "nev": "Sheet1!C32"
+      },
+      "source_values": {
+        "total": 1440857,
+        "nev": 1038
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2012,
+      "month": 12,
+      "total": 173.7471,
+      "nev": 0.1519,
+      "penetration": 0.08742591962685997,
+      "source_cells": {
+        "total": "Sheet1!C15",
+        "nev": "Sheet1!C33"
+      },
+      "source_values": {
+        "total": 1737471,
+        "nev": 1519
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 1,
+      "total": 195.3796,
+      "nev": 0.1212,
+      "penetration": 0.06203308840841111,
+      "source_cells": {
+        "total": "Sheet1!D4",
+        "nev": "Sheet1!D22"
+      },
+      "source_values": {
+        "total": 1953796,
+        "nev": 1212
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 2,
+      "total": 96.5269,
+      "nev": 0.0225,
+      "penetration": 0.02330956448409718,
+      "source_cells": {
+        "total": "Sheet1!D5",
+        "nev": "Sheet1!D23"
+      },
+      "source_values": {
+        "total": 965269,
+        "nev": 225
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 3,
+      "total": 126.5132,
+      "nev": 0.137,
+      "penetration": 0.10828909552521003,
+      "source_cells": {
+        "total": "Sheet1!D6",
+        "nev": "Sheet1!D24"
+      },
+      "source_values": {
+        "total": 1265132,
+        "nev": 1370
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 4,
+      "total": 130.2134,
+      "nev": 0.0488,
+      "penetration": 0.03747694169724468,
+      "source_cells": {
+        "total": "Sheet1!D7",
+        "nev": "Sheet1!D25"
+      },
+      "source_values": {
+        "total": 1302134,
+        "nev": 488
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 5,
+      "total": 135.6682,
+      "nev": 0.0392,
+      "penetration": 0.028894022328003168,
+      "source_cells": {
+        "total": "Sheet1!D8",
+        "nev": "Sheet1!D26"
+      },
+      "source_values": {
+        "total": 1356682,
+        "nev": 392
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 6,
+      "total": 119.7204,
+      "nev": 0.043,
+      "penetration": 0.03591701998990982,
+      "source_cells": {
+        "total": "Sheet1!D9",
+        "nev": "Sheet1!D27"
+      },
+      "source_values": {
+        "total": 1197204,
+        "nev": 430
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 7,
+      "total": 132.041,
+      "nev": 0.0382,
+      "penetration": 0.028930407979339753,
+      "source_cells": {
+        "total": "Sheet1!D10",
+        "nev": "Sheet1!D28"
+      },
+      "source_values": {
+        "total": 1320410,
+        "nev": 382
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 8,
+      "total": 136.4331,
+      "nev": 0.0352,
+      "penetration": 0.025800190716182517,
+      "source_cells": {
+        "total": "Sheet1!D11",
+        "nev": "Sheet1!D29"
+      },
+      "source_values": {
+        "total": 1364331,
+        "nev": 352
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 9,
+      "total": 157.6963,
+      "nev": 0.0492,
+      "penetration": 0.031199210127314338,
+      "source_cells": {
+        "total": "Sheet1!D12",
+        "nev": "Sheet1!D30"
+      },
+      "source_values": {
+        "total": 1576963,
+        "nev": 492
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 10,
+      "total": 152.0516,
+      "nev": 0.0327,
+      "penetration": 0.02150585722215353,
+      "source_cells": {
+        "total": "Sheet1!D13",
+        "nev": "Sheet1!D31"
+      },
+      "source_values": {
+        "total": 1520516,
+        "nev": 327
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 11,
+      "total": 161.7218,
+      "nev": 0.0404,
+      "penetration": 0.024981171369598903,
+      "source_cells": {
+        "total": "Sheet1!D14",
+        "nev": "Sheet1!D32"
+      },
+      "source_values": {
+        "total": 1617218,
+        "nev": 404
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2013,
+      "month": 12,
+      "total": 200.1637,
+      "nev": 0.624,
+      "penetration": 0.31174483685103743,
+      "source_cells": {
+        "total": "Sheet1!D15",
+        "nev": "Sheet1!D33"
+      },
+      "source_values": {
+        "total": 2001637,
+        "nev": 6240
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 1,
+      "total": 234.8295,
+      "nev": 0.0948,
+      "penetration": 0.040369715048577795,
+      "source_cells": {
+        "total": "Sheet1!E4",
+        "nev": "Sheet1!E22"
+      },
+      "source_values": {
+        "total": 2348295,
+        "nev": 948
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 2,
+      "total": 91.086,
+      "nev": 0.031,
+      "penetration": 0.03403377028302922,
+      "source_cells": {
+        "total": "Sheet1!E5",
+        "nev": "Sheet1!E23"
+      },
+      "source_values": {
+        "total": 910860,
+        "nev": 310
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 3,
+      "total": 148.7149,
+      "nev": 0.0745,
+      "penetration": 0.05009585455122519,
+      "source_cells": {
+        "total": "Sheet1!E6",
+        "nev": "Sheet1!E24"
+      },
+      "source_values": {
+        "total": 1487149,
+        "nev": 745
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 4,
+      "total": 156.0939,
+      "nev": 0.121,
+      "penetration": 0.07751744302628097,
+      "source_cells": {
+        "total": "Sheet1!E7",
+        "nev": "Sheet1!E25"
+      },
+      "source_values": {
+        "total": 1560939,
+        "nev": 1210
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 5,
+      "total": 158.0119,
+      "nev": 0.1442,
+      "penetration": 0.09125894948418442,
+      "source_cells": {
+        "total": "Sheet1!E8",
+        "nev": "Sheet1!E26"
+      },
+      "source_values": {
+        "total": 1580119,
+        "nev": 1442
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 6,
+      "total": 134.8177,
+      "nev": 0.4882,
+      "penetration": 0.3621186238898898,
+      "source_cells": {
+        "total": "Sheet1!E9",
+        "nev": "Sheet1!E27"
+      },
+      "source_values": {
+        "total": 1348177,
+        "nev": 4882
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 7,
+      "total": 150.5848,
+      "nev": 0.1847,
+      "penetration": 0.12265514182042278,
+      "source_cells": {
+        "total": "Sheet1!E10",
+        "nev": "Sheet1!E28"
+      },
+      "source_values": {
+        "total": 1505848,
+        "nev": 1847
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 8,
+      "total": 146.4129,
+      "nev": 0.1328,
+      "penetration": 0.09070239029484423,
+      "source_cells": {
+        "total": "Sheet1!E11",
+        "nev": "Sheet1!E29"
+      },
+      "source_values": {
+        "total": 1464129,
+        "nev": 1328
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 9,
+      "total": 176.8412,
+      "nev": 0.5366,
+      "penetration": 0.3034360771132519,
+      "source_cells": {
+        "total": "Sheet1!E12",
+        "nev": "Sheet1!E30"
+      },
+      "source_values": {
+        "total": 1768412,
+        "nev": 5366
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 10,
+      "total": 166.6168,
+      "nev": 0.4557,
+      "penetration": 0.27350183174805903,
+      "source_cells": {
+        "total": "Sheet1!E13",
+        "nev": "Sheet1!E31"
+      },
+      "source_values": {
+        "total": 1666168,
+        "nev": 4557
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 11,
+      "total": 169.9089,
+      "nev": 0.4978,
+      "penetration": 0.29298053250889156,
+      "source_cells": {
+        "total": "Sheet1!E14",
+        "nev": "Sheet1!E32"
+      },
+      "source_values": {
+        "total": 1699089,
+        "nev": 4978
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2014,
+      "month": 12,
+      "total": 222.9607,
+      "nev": 2.4091,
+      "penetration": 1.080504322062139,
+      "source_cells": {
+        "total": "Sheet1!E15",
+        "nev": "Sheet1!E33"
+      },
+      "source_values": {
+        "total": 2229607,
+        "nev": 24091
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 1,
+      "total": 232.0609,
+      "nev": 0.4188,
+      "penetration": 0.18046986803895013,
+      "source_cells": {
+        "total": "Sheet1!F4",
+        "nev": "Sheet1!F22"
+      },
+      "source_values": {
+        "total": 2320609,
+        "nev": 4188
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 2,
+      "total": 165.2337,
+      "nev": 0.3535,
+      "penetration": 0.213939408244202,
+      "source_cells": {
+        "total": "Sheet1!F5",
+        "nev": "Sheet1!F23"
+      },
+      "source_values": {
+        "total": 1652337,
+        "nev": 3535
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 3,
+      "total": 142.957,
+      "nev": 0.584,
+      "penetration": 0.408514448400568,
+      "source_cells": {
+        "total": "Sheet1!F6",
+        "nev": "Sheet1!F24"
+      },
+      "source_values": {
+        "total": 1429570,
+        "nev": 5840
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 4,
+      "total": 154.1911,
+      "nev": 0.5265,
+      "penetration": 0.3414593968134347,
+      "source_cells": {
+        "total": "Sheet1!F7",
+        "nev": "Sheet1!F25"
+      },
+      "source_values": {
+        "total": 1541911,
+        "nev": 5265
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 5,
+      "total": 155.9017,
+      "nev": 0.8138,
+      "penetration": 0.5219955908113894,
+      "source_cells": {
+        "total": "Sheet1!F8",
+        "nev": "Sheet1!F26"
+      },
+      "source_values": {
+        "total": 1559017,
+        "nev": 8138
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 6,
+      "total": 139.7122,
+      "nev": 1.3509,
+      "penetration": 0.9669162750282366,
+      "source_cells": {
+        "total": "Sheet1!F9",
+        "nev": "Sheet1!F27"
+      },
+      "source_values": {
+        "total": 1397122,
+        "nev": 13509
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 7,
+      "total": 151.742,
+      "nev": 1.1497,
+      "penetration": 0.7576676200392772,
+      "source_cells": {
+        "total": "Sheet1!F10",
+        "nev": "Sheet1!F28"
+      },
+      "source_values": {
+        "total": 1517420,
+        "nev": 11497
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 8,
+      "total": 156.3639,
+      "nev": 1.0932,
+      "penetration": 0.6991383561039345,
+      "source_cells": {
+        "total": "Sheet1!F11",
+        "nev": "Sheet1!F29"
+      },
+      "source_values": {
+        "total": 1563639,
+        "nev": 10932
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 9,
+      "total": 181.0359,
+      "nev": 1.5939,
+      "penetration": 0.8804331074665303,
+      "source_cells": {
+        "total": "Sheet1!F12",
+        "nev": "Sheet1!F30"
+      },
+      "source_values": {
+        "total": 1810359,
+        "nev": 15939
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 10,
+      "total": 185.8534,
+      "nev": 1.71,
+      "penetration": 0.9200800200588206,
+      "source_cells": {
+        "total": "Sheet1!F13",
+        "nev": "Sheet1!F31"
+      },
+      "source_values": {
+        "total": 1858534,
+        "nev": 17100
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 11,
+      "total": 194.3954,
+      "nev": 2.9935,
+      "penetration": 1.5399026931707231,
+      "source_cells": {
+        "total": "Sheet1!F14",
+        "nev": "Sheet1!F32"
+      },
+      "source_values": {
+        "total": 1943954,
+        "nev": 29935
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2015,
+      "month": 12,
+      "total": 272.218,
+      "nev": 7.5513,
+      "penetration": 2.773989963925971,
+      "source_cells": {
+        "total": "Sheet1!F15",
+        "nev": "Sheet1!F33"
+      },
+      "source_values": {
+        "total": 2722180,
+        "nev": 75513
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 1,
+      "total": 263.2181,
+      "nev": 0.7858,
+      "penetration": 0.29853570100232474,
+      "source_cells": {
+        "total": "Sheet1!G4",
+        "nev": "Sheet1!G22"
+      },
+      "source_values": {
+        "total": 2632181,
+        "nev": 7858
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 2,
+      "total": 126.5146,
+      "nev": 0.5325,
+      "penetration": 0.42090003841453866,
+      "source_cells": {
+        "total": "Sheet1!G5",
+        "nev": "Sheet1!G23"
+      },
+      "source_values": {
+        "total": 1265146,
+        "nev": 5325
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 3,
+      "total": 175.0272,
+      "nev": 1.3477,
+      "penetration": 0.7699946065525815,
+      "source_cells": {
+        "total": "Sheet1!G6",
+        "nev": "Sheet1!G24"
+      },
+      "source_values": {
+        "total": 1750272,
+        "nev": 13477
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 4,
+      "total": 162.7221,
+      "nev": 1.5805,
+      "penetration": 0.9712878582564998,
+      "source_cells": {
+        "total": "Sheet1!G7",
+        "nev": "Sheet1!G25"
+      },
+      "source_values": {
+        "total": 1627221,
+        "nev": 15805
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 5,
+      "total": 177.7766,
+      "nev": 2.016,
+      "penetration": 1.1340075127997724,
+      "source_cells": {
+        "total": "Sheet1!G8",
+        "nev": "Sheet1!G26"
+      },
+      "source_values": {
+        "total": 1777766,
+        "nev": 20160
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 6,
+      "total": 165.4455,
+      "nev": 2.3333,
+      "penetration": 1.410313366032923,
+      "source_cells": {
+        "total": "Sheet1!G9",
+        "nev": "Sheet1!G27"
+      },
+      "source_values": {
+        "total": 1654455,
+        "nev": 23333
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 7,
+      "total": 176.632,
+      "nev": 2.1895,
+      "penetration": 1.239582861542642,
+      "source_cells": {
+        "total": "Sheet1!G10",
+        "nev": "Sheet1!G28"
+      },
+      "source_values": {
+        "total": 1766320,
+        "nev": 21895
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 8,
+      "total": 197.8366,
+      "nev": 2.0995,
+      "penetration": 1.061229317527697,
+      "source_cells": {
+        "total": "Sheet1!G11",
+        "nev": "Sheet1!G29"
+      },
+      "source_values": {
+        "total": 1978366,
+        "nev": 20995
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 9,
+      "total": 222.3855,
+      "nev": 2.9609,
+      "penetration": 1.3314267342070414,
+      "source_cells": {
+        "total": "Sheet1!G12",
+        "nev": "Sheet1!G30"
+      },
+      "source_values": {
+        "total": 2223855,
+        "nev": 29609
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 10,
+      "total": 209.0536,
+      "nev": 2.4119,
+      "penetration": 1.1537232556626627,
+      "source_cells": {
+        "total": "Sheet1!G13",
+        "nev": "Sheet1!G31"
+      },
+      "source_values": {
+        "total": 2090536,
+        "nev": 24119
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 11,
+      "total": 243.4054,
+      "nev": 3.5193,
+      "penetration": 1.4458594591574387,
+      "source_cells": {
+        "total": "Sheet1!G14",
+        "nev": "Sheet1!G32"
+      },
+      "source_values": {
+        "total": 2434054,
+        "nev": 35193
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2016,
+      "month": 12,
+      "total": 339.7232,
+      "nev": 9.963,
+      "penetration": 2.932681665544184,
+      "source_cells": {
+        "total": "Sheet1!G15",
+        "nev": "Sheet1!G33"
+      },
+      "source_values": {
+        "total": 3397232,
+        "nev": 99630
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 1,
+      "total": 199.8743,
+      "nev": 0.4615,
+      "penetration": 0.23089511758139994,
+      "source_cells": {
+        "total": "Sheet1!H4",
+        "nev": "Sheet1!H22"
+      },
+      "source_values": {
+        "total": 1998743,
+        "nev": 4615
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 2,
+      "total": 118.3042,
+      "nev": 0.3555,
+      "penetration": 0.30049651660718724,
+      "source_cells": {
+        "total": "Sheet1!H5",
+        "nev": "Sheet1!H23"
+      },
+      "source_values": {
+        "total": 1183042,
+        "nev": 3555
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 3,
+      "total": 177.589,
+      "nev": 1.7413,
+      "penetration": 0.9805224422683837,
+      "source_cells": {
+        "total": "Sheet1!H6",
+        "nev": "Sheet1!H24"
+      },
+      "source_values": {
+        "total": 1775890,
+        "nev": 17413
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 4,
+      "total": 168.3108,
+      "nev": 1.7256,
+      "penetration": 1.0252461517620972,
+      "source_cells": {
+        "total": "Sheet1!H7",
+        "nev": "Sheet1!H25"
+      },
+      "source_values": {
+        "total": 1683108,
+        "nev": 17256
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 5,
+      "total": 182.1581,
+      "nev": 2.4719,
+      "penetration": 1.3570080056829756,
+      "source_cells": {
+        "total": "Sheet1!H8",
+        "nev": "Sheet1!H26"
+      },
+      "source_values": {
+        "total": 1821581,
+        "nev": 24719
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 6,
+      "total": 177.9206,
+      "nev": 3.0886,
+      "penetration": 1.7359428868832503,
+      "source_cells": {
+        "total": "Sheet1!H9",
+        "nev": "Sheet1!H27"
+      },
+      "source_values": {
+        "total": 1779206,
+        "nev": 30886
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 7,
+      "total": 186.7532,
+      "nev": 3.0963,
+      "penetration": 1.6579635583218924,
+      "source_cells": {
+        "total": "Sheet1!H10",
+        "nev": "Sheet1!H28"
+      },
+      "source_values": {
+        "total": 1867532,
+        "nev": 30963
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 8,
+      "total": 210.2734,
+      "nev": 4.0239,
+      "penetration": 1.9136514651877032,
+      "source_cells": {
+        "total": "Sheet1!H11",
+        "nev": "Sheet1!H29"
+      },
+      "source_values": {
+        "total": 2102734,
+        "nev": 40239
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 9,
+      "total": 229.0241,
+      "nev": 4.4222,
+      "penetration": 1.930888496014175,
+      "source_cells": {
+        "total": "Sheet1!H12",
+        "nev": "Sheet1!H30"
+      },
+      "source_values": {
+        "total": 2290241,
+        "nev": 44222
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 10,
+      "total": 219.531,
+      "nev": 4.422,
+      "penetration": 2.014294108804679,
+      "source_cells": {
+        "total": "Sheet1!H13",
+        "nev": "Sheet1!H31"
+      },
+      "source_values": {
+        "total": 2195310,
+        "nev": 44220
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 11,
+      "total": 248.4244,
+      "nev": 8.6508,
+      "penetration": 3.4822666372546336,
+      "source_cells": {
+        "total": "Sheet1!H14",
+        "nev": "Sheet1!H32"
+      },
+      "source_values": {
+        "total": 2484244,
+        "nev": 86508
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2017,
+      "month": 12,
+      "total": 334.9752,
+      "nev": 21.0758,
+      "penetration": 6.291749359355558,
+      "source_cells": {
+        "total": "Sheet1!H15",
+        "nev": "Sheet1!H33"
+      },
+      "source_values": {
+        "total": 3349752,
+        "nev": 210758
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 1,
+      "total": 224.021,
+      "nev": 2.2975,
+      "penetration": 1.0255734953419546,
+      "source_cells": {
+        "total": "Sheet1!I4",
+        "nev": "Sheet1!I22"
+      },
+      "source_values": {
+        "total": 2240210,
+        "nev": 22975
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 2,
+      "total": 162.6935,
+      "nev": 1.7146,
+      "penetration": 1.0538835294587676,
+      "source_cells": {
+        "total": "Sheet1!I5",
+        "nev": "Sheet1!I23"
+      },
+      "source_values": {
+        "total": 1626935,
+        "nev": 17146
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 3,
+      "total": 173.303,
+      "nev": 3.7122,
+      "penetration": 2.142028701176552,
+      "source_cells": {
+        "total": "Sheet1!I6",
+        "nev": "Sheet1!I24"
+      },
+      "source_values": {
+        "total": 1733030,
+        "nev": 37122
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 4,
+      "total": 165.5499,
+      "nev": 4.4385,
+      "penetration": 2.6810647424130125,
+      "source_cells": {
+        "total": "Sheet1!I7",
+        "nev": "Sheet1!I25"
+      },
+      "source_values": {
+        "total": 1655499,
+        "nev": 44385
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 5,
+      "total": 178.5901,
+      "nev": 9.4297,
+      "penetration": 5.280079914844104,
+      "source_cells": {
+        "total": "Sheet1!I8",
+        "nev": "Sheet1!I26"
+      },
+      "source_values": {
+        "total": 1785901,
+        "nev": 94297
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 6,
+      "total": 158.6359,
+      "nev": 6.5977,
+      "penetration": 4.15902075129274,
+      "source_cells": {
+        "total": "Sheet1!I9",
+        "nev": "Sheet1!I27"
+      },
+      "source_values": {
+        "total": 1586359,
+        "nev": 65977
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 7,
+      "total": 175.6438,
+      "nev": 5.0457,
+      "penetration": 2.872688930665358,
+      "source_cells": {
+        "total": "Sheet1!I10",
+        "nev": "Sheet1!I28"
+      },
+      "source_values": {
+        "total": 1756438,
+        "nev": 50457
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 8,
+      "total": 186.7727,
+      "nev": 6.2937,
+      "penetration": 3.3697108838711443,
+      "source_cells": {
+        "total": "Sheet1!I11",
+        "nev": "Sheet1!I29"
+      },
+      "source_values": {
+        "total": 1867727,
+        "nev": 62937
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 9,
+      "total": 192.0905,
+      "nev": 7.1828,
+      "penetration": 3.7392791418628204,
+      "source_cells": {
+        "total": "Sheet1!I12",
+        "nev": "Sheet1!I30"
+      },
+      "source_values": {
+        "total": 1920905,
+        "nev": 71828
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 10,
+      "total": 185.7107,
+      "nev": 7.5962,
+      "penetration": 4.0903405134976065,
+      "source_cells": {
+        "total": "Sheet1!I13",
+        "nev": "Sheet1!I31"
+      },
+      "source_values": {
+        "total": 1857107,
+        "nev": 75962
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 11,
+      "total": 189.8662,
+      "nev": 11.3261,
+      "penetration": 5.965306094502339,
+      "source_cells": {
+        "total": "Sheet1!I14",
+        "nev": "Sheet1!I32"
+      },
+      "source_values": {
+        "total": 1898662,
+        "nev": 113261
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2018,
+      "month": 12,
+      "total": 259.8983,
+      "nev": 28.6666,
+      "penetration": 11.02992978407323,
+      "source_cells": {
+        "total": "Sheet1!I15",
+        "nev": "Sheet1!I33"
+      },
+      "source_values": {
+        "total": 2598983,
+        "nev": 286666
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 1,
+      "total": 276.4236,
+      "nev": 10.1342,
+      "penetration": 3.6661847975353767,
+      "source_cells": {
+        "total": "Sheet1!J4",
+        "nev": "Sheet1!J22"
+      },
+      "source_values": {
+        "total": 2764236,
+        "nev": 101342
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 2,
+      "total": 94.5717,
+      "nev": 2.7455,
+      "penetration": 2.903088344610491,
+      "source_cells": {
+        "total": "Sheet1!J5",
+        "nev": "Sheet1!J23"
+      },
+      "source_values": {
+        "total": 945717,
+        "nev": 27455
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 3,
+      "total": 157.8197,
+      "nev": 9.2859,
+      "penetration": 5.883866209351557,
+      "source_cells": {
+        "total": "Sheet1!J6",
+        "nev": "Sheet1!J24"
+      },
+      "source_values": {
+        "total": 1578197,
+        "nev": 92859
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 4,
+      "total": 156.1204,
+      "nev": 6.0783,
+      "penetration": 3.893341293002068,
+      "source_cells": {
+        "total": "Sheet1!J7",
+        "nev": "Sheet1!J25"
+      },
+      "source_values": {
+        "total": 1561204,
+        "nev": 60783
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 5,
+      "total": 174.9864,
+      "nev": 8.5383,
+      "penetration": 4.8794077711182124,
+      "source_cells": {
+        "total": "Sheet1!J8",
+        "nev": "Sheet1!J26"
+      },
+      "source_values": {
+        "total": 1749864,
+        "nev": 85383
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 6,
+      "total": 222.9785,
+      "nev": 19.853,
+      "penetration": 8.903548996876381,
+      "source_cells": {
+        "total": "Sheet1!J9",
+        "nev": "Sheet1!J27"
+      },
+      "source_values": {
+        "total": 2229785,
+        "nev": 198530
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 7,
+      "total": 146.8635,
+      "nev": 3.6943,
+      "penetration": 2.5154650406670145,
+      "source_cells": {
+        "total": "Sheet1!J10",
+        "nev": "Sheet1!J28"
+      },
+      "source_values": {
+        "total": 1468635,
+        "nev": 36943
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 8,
+      "total": 153.2766,
+      "nev": 4.5227,
+      "penetration": 2.950678707643567,
+      "source_cells": {
+        "total": "Sheet1!J11",
+        "nev": "Sheet1!J29"
+      },
+      "source_values": {
+        "total": 1532766,
+        "nev": 45227
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 9,
+      "total": 178.3591,
+      "nev": 5.963,
+      "penetration": 3.3432552642393913,
+      "source_cells": {
+        "total": "Sheet1!J12",
+        "nev": "Sheet1!J30"
+      },
+      "source_values": {
+        "total": 1783591,
+        "nev": 59630
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 10,
+      "total": 173.1699,
+      "nev": 5.0895,
+      "penetration": 2.9390211578340115,
+      "source_cells": {
+        "total": "Sheet1!J13",
+        "nev": "Sheet1!J31"
+      },
+      "source_values": {
+        "total": 1731699,
+        "nev": 50895
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 11,
+      "total": 184.5085,
+      "nev": 7.0278,
+      "penetration": 3.8089302118872572,
+      "source_cells": {
+        "total": "Sheet1!J14",
+        "nev": "Sheet1!J32"
+      },
+      "source_values": {
+        "total": 1845085,
+        "nev": 70278
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2019,
+      "month": 12,
+      "total": 247.2345,
+      "nev": 9.4038,
+      "penetration": 3.803595372005121,
+      "source_cells": {
+        "total": "Sheet1!J15",
+        "nev": "Sheet1!J33"
+      },
+      "source_values": {
+        "total": 2472345,
+        "nev": 94038
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 1,
+      "total": 194.0901,
+      "nev": 4.5886,
+      "penetration": 2.3641597381834516,
+      "source_cells": {
+        "total": "Sheet1!K4",
+        "nev": "Sheet1!K22"
+      },
+      "source_values": {
+        "total": 1940901,
+        "nev": 45886
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 2,
+      "total": 20.7644,
+      "nev": 1.0295,
+      "penetration": 4.958005047099845,
+      "source_cells": {
+        "total": "Sheet1!K5",
+        "nev": "Sheet1!K23"
+      },
+      "source_values": {
+        "total": 207644,
+        "nev": 10295
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 3,
+      "total": 109.5478,
+      "nev": 5.0335,
+      "penetration": 4.594797887314944,
+      "source_cells": {
+        "total": "Sheet1!K6",
+        "nev": "Sheet1!K24"
+      },
+      "source_values": {
+        "total": 1095478,
+        "nev": 50335
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 4,
+      "total": 143.4192,
+      "nev": 5.5472,
+      "penetration": 3.8678224393944474,
+      "source_cells": {
+        "total": "Sheet1!K7",
+        "nev": "Sheet1!K25"
+      },
+      "source_values": {
+        "total": 1434192,
+        "nev": 55472
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 5,
+      "total": 160.716,
+      "nev": 6.7408,
+      "penetration": 4.194230817093506,
+      "source_cells": {
+        "total": "Sheet1!K8",
+        "nev": "Sheet1!K26"
+      },
+      "source_values": {
+        "total": 1607160,
+        "nev": 67408
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 6,
+      "total": 165.9368,
+      "nev": 7.9449,
+      "penetration": 4.78790720322436,
+      "source_cells": {
+        "total": "Sheet1!K9",
+        "nev": "Sheet1!K27"
+      },
+      "source_values": {
+        "total": 1659368,
+        "nev": 79449
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 7,
+      "total": 166.2943,
+      "nev": 9.0487,
+      "penetration": 5.441377124772166,
+      "source_cells": {
+        "total": "Sheet1!K10",
+        "nev": "Sheet1!K28"
+      },
+      "source_values": {
+        "total": 1662943,
+        "nev": 90487
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 8,
+      "total": 175.5763,
+      "nev": 9.4374,
+      "penetration": 5.3750990310195625,
+      "source_cells": {
+        "total": "Sheet1!K11",
+        "nev": "Sheet1!K29"
+      },
+      "source_values": {
+        "total": 1755763,
+        "nev": 94374
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 9,
+      "total": 201.5203,
+      "nev": 11.6845,
+      "penetration": 5.798175171434342,
+      "source_cells": {
+        "total": "Sheet1!K12",
+        "nev": "Sheet1!K30"
+      },
+      "source_values": {
+        "total": 2015203,
+        "nev": 116845
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 10,
+      "total": 195.9115,
+      "nev": 12.7124,
+      "penetration": 6.4888482809840164,
+      "source_cells": {
+        "total": "Sheet1!K13",
+        "nev": "Sheet1!K31"
+      },
+      "source_values": {
+        "total": 1959115,
+        "nev": 127124
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 11,
+      "total": 204.4552,
+      "nev": 18.0271,
+      "penetration": 8.817139402666209,
+      "source_cells": {
+        "total": "Sheet1!K14",
+        "nev": "Sheet1!K32"
+      },
+      "source_values": {
+        "total": 2044552,
+        "nev": 180271
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2020,
+      "month": 12,
+      "total": 269.679,
+      "nev": 23.0462,
+      "penetration": 8.545789623960339,
+      "source_cells": {
+        "total": "Sheet1!K15",
+        "nev": "Sheet1!K33"
+      },
+      "source_values": {
+        "total": 2696790,
+        "nev": 230462
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 1,
+      "total": 237.5293,
+      "nev": 14.9207,
+      "penetration": 6.28162504583645,
+      "source_cells": {
+        "total": "Sheet1!L4",
+        "nev": "Sheet1!L22"
+      },
+      "source_values": {
+        "total": 2375293,
+        "nev": 149207
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 2,
+      "total": 131.1111,
+      "nev": 9.5669,
+      "penetration": 7.29678875396515,
+      "source_cells": {
+        "total": "Sheet1!L5",
+        "nev": "Sheet1!L23"
+      },
+      "source_values": {
+        "total": 1311111,
+        "nev": 95669
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 3,
+      "total": 177.9995,
+      "nev": 19.0135,
+      "penetration": 10.68177157801005,
+      "source_cells": {
+        "total": "Sheet1!L6",
+        "nev": "Sheet1!L24"
+      },
+      "source_values": {
+        "total": 1779995,
+        "nev": 190135
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 4,
+      "total": 166.7586,
+      "nev": 16.8639,
+      "penetration": 10.112761800590794,
+      "source_cells": {
+        "total": "Sheet1!L7",
+        "nev": "Sheet1!L25"
+      },
+      "source_values": {
+        "total": 1667586,
+        "nev": 168639
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 5,
+      "total": 170.932,
+      "nev": 17.9987,
+      "penetration": 10.529742821706877,
+      "source_cells": {
+        "total": "Sheet1!L8",
+        "nev": "Sheet1!L26"
+      },
+      "source_values": {
+        "total": 1709320,
+        "nev": 179987
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 6,
+      "total": 171.1351,
+      "nev": 22.0806,
+      "penetration": 12.902437898479038,
+      "source_cells": {
+        "total": "Sheet1!L9",
+        "nev": "Sheet1!L27"
+      },
+      "source_values": {
+        "total": 1711351,
+        "nev": 220806
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 7,
+      "total": 166.726,
+      "nev": 21.7596,
+      "penetration": 13.051113803485958,
+      "source_cells": {
+        "total": "Sheet1!L10",
+        "nev": "Sheet1!L28"
+      },
+      "source_values": {
+        "total": 1667260,
+        "nev": 217596
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 8,
+      "total": 162.4762,
+      "nev": 24.1716,
+      "penetration": 14.877009678956057,
+      "source_cells": {
+        "total": "Sheet1!L11",
+        "nev": "Sheet1!L29"
+      },
+      "source_values": {
+        "total": 1624762,
+        "nev": 241716
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 9,
+      "total": 173.7528,
+      "nev": 32.8074,
+      "penetration": 18.881652554663866,
+      "source_cells": {
+        "total": "Sheet1!L12",
+        "nev": "Sheet1!L30"
+      },
+      "source_values": {
+        "total": 1737528,
+        "nev": 328074
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 10,
+      "total": 169.7433,
+      "nev": 29.4143,
+      "penetration": 17.328695742335633,
+      "source_cells": {
+        "total": "Sheet1!L13",
+        "nev": "Sheet1!L31"
+      },
+      "source_values": {
+        "total": 1697433,
+        "nev": 294143
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 11,
+      "total": 177.7696,
+      "nev": 36.8249,
+      "penetration": 20.714959138120353,
+      "source_cells": {
+        "total": "Sheet1!L14",
+        "nev": "Sheet1!L32"
+      },
+      "source_values": {
+        "total": 1777696,
+        "nev": 368249
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2021,
+      "month": 12,
+      "total": 228.4296,
+      "nev": 48.5581,
+      "penetration": 21.257358941223032,
+      "source_cells": {
+        "total": "Sheet1!L15",
+        "nev": "Sheet1!L33"
+      },
+      "source_values": {
+        "total": 2284296,
+        "nev": 485581
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 1,
+      "total": 227.8122,
+      "nev": 31.57,
+      "penetration": 13.85790576624079,
+      "source_cells": {
+        "total": "Sheet1!M4",
+        "nev": "Sheet1!M22"
+      },
+      "source_values": {
+        "total": 2278122,
+        "nev": 315700
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 2,
+      "total": 117.9398,
+      "nev": 24.7517,
+      "penetration": 20.98672373532938,
+      "source_cells": {
+        "total": "Sheet1!M5",
+        "nev": "Sheet1!M23"
+      },
+      "source_values": {
+        "total": 1179398,
+        "nev": 247517
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 3,
+      "total": 149.9271,
+      "nev": 44.7341,
+      "penetration": 29.837234229168708,
+      "source_cells": {
+        "total": "Sheet1!M6",
+        "nev": "Sheet1!M24"
+      },
+      "source_values": {
+        "total": 1499271,
+        "nev": 447341
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 4,
+      "total": 101.9322,
+      "nev": 26.4669,
+      "penetration": 25.965200397911552,
+      "source_cells": {
+        "total": "Sheet1!M7",
+        "nev": "Sheet1!M25"
+      },
+      "source_values": {
+        "total": 1019322,
+        "nev": 264669
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 5,
+      "total": 133.7926,
+      "nev": 32.6417,
+      "penetration": 24.39723871125907,
+      "source_cells": {
+        "total": "Sheet1!M8",
+        "nev": "Sheet1!M26"
+      },
+      "source_values": {
+        "total": 1337926,
+        "nev": 326417
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 6,
+      "total": 195.2349,
+      "nev": 50.3771,
+      "penetration": 25.80332717152517,
+      "source_cells": {
+        "total": "Sheet1!M9",
+        "nev": "Sheet1!M27"
+      },
+      "source_values": {
+        "total": 1952349,
+        "nev": 503771
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 7,
+      "total": 181.0041,
+      "nev": 44.2528,
+      "penetration": 24.448506967521734,
+      "source_cells": {
+        "total": "Sheet1!M10",
+        "nev": "Sheet1!M28"
+      },
+      "source_values": {
+        "total": 1810041,
+        "nev": 442528
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 8,
+      "total": 190.4575,
+      "nev": 48.2154,
+      "penetration": 25.31556909021698,
+      "source_cells": {
+        "total": "Sheet1!M11",
+        "nev": "Sheet1!M29"
+      },
+      "source_values": {
+        "total": 1904575,
+        "nev": 482154
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 9,
+      "total": 187.9548,
+      "nev": 54.1551,
+      "penetration": 28.812831595681516,
+      "source_cells": {
+        "total": "Sheet1!M12",
+        "nev": "Sheet1!M30"
+      },
+      "source_values": {
+        "total": 1879548,
+        "nev": 541551
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 10,
+      "total": 167.0851,
+      "nev": 44.8529,
+      "penetration": 26.844344588476172,
+      "source_cells": {
+        "total": "Sheet1!M13",
+        "nev": "Sheet1!M31"
+      },
+      "source_values": {
+        "total": 1670851,
+        "nev": 448529
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 11,
+      "total": 163.162,
+      "nev": 53.6379,
+      "penetration": 32.87401478285385,
+      "source_cells": {
+        "total": "Sheet1!M14",
+        "nev": "Sheet1!M32"
+      },
+      "source_values": {
+        "total": 1631620,
+        "nev": 536379
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2022,
+      "month": 12,
+      "total": 253.9759,
+      "nev": 70.9374,
+      "penetration": 27.930760359545925,
+      "source_cells": {
+        "total": "Sheet1!M15",
+        "nev": "Sheet1!M33"
+      },
+      "source_values": {
+        "total": 2539759,
+        "nev": 709374
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 1,
+      "total": 130.3199,
+      "nev": 29.385,
+      "penetration": 22.54835984373837,
+      "source_cells": {
+        "total": "Sheet1!N4",
+        "nev": "Sheet1!N22"
+      },
+      "source_values": {
+        "total": 1303199,
+        "nev": 293850
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 2,
+      "total": 130.8075,
+      "nev": 39.738,
+      "penetration": 30.378992030273494,
+      "source_cells": {
+        "total": "Sheet1!N5",
+        "nev": "Sheet1!N23"
+      },
+      "source_values": {
+        "total": 1308075,
+        "nev": 397380
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 3,
+      "total": 166.6461,
+      "nev": 54.2985,
+      "penetration": 32.583120757101426,
+      "source_cells": {
+        "total": "Sheet1!N6",
+        "nev": "Sheet1!N24"
+      },
+      "source_values": {
+        "total": 1666461,
+        "nev": 542985
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 4,
+      "total": 162.0554,
+      "nev": 49.4301,
+      "penetration": 30.5019764845849,
+      "source_cells": {
+        "total": "Sheet1!N7",
+        "nev": "Sheet1!N25"
+      },
+      "source_values": {
+        "total": 1620554,
+        "nev": 494301
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 5,
+      "total": 177.1593,
+      "nev": 56.2141,
+      "penetration": 31.73082079236032,
+      "source_cells": {
+        "total": "Sheet1!N8",
+        "nev": "Sheet1!N26"
+      },
+      "source_values": {
+        "total": 1771593,
+        "nev": 562141
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 6,
+      "total": 198.3115,
+      "nev": 65.433,
+      "penetration": 32.99506080081085,
+      "source_cells": {
+        "total": "Sheet1!N9",
+        "nev": "Sheet1!N27"
+      },
+      "source_values": {
+        "total": 1983115,
+        "nev": 654330
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 7,
+      "total": 179.4964,
+      "nev": 61.0698,
+      "penetration": 34.02285505447463,
+      "source_cells": {
+        "total": "Sheet1!N10",
+        "nev": "Sheet1!N28"
+      },
+      "source_values": {
+        "total": 1794964,
+        "nev": 610698
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 8,
+      "total": 193.5456,
+      "nev": 68.1968,
+      "penetration": 35.235520724831765,
+      "source_cells": {
+        "total": "Sheet1!N11",
+        "nev": "Sheet1!N29"
+      },
+      "source_values": {
+        "total": 1935456,
+        "nev": 681968
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 9,
+      "total": 198.5283,
+      "nev": 70.1704,
+      "penetration": 35.34528830398487,
+      "source_cells": {
+        "total": "Sheet1!N12",
+        "nev": "Sheet1!N30"
+      },
+      "source_values": {
+        "total": 1985283,
+        "nev": 701704
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 10,
+      "total": 197.2276,
+      "nev": 71.9237,
+      "penetration": 36.46736055197143,
+      "source_cells": {
+        "total": "Sheet1!N13",
+        "nev": "Sheet1!N31"
+      },
+      "source_values": {
+        "total": 1972276,
+        "nev": 719237
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 11,
+      "total": 198.7025,
+      "nev": 77.1469,
+      "penetration": 38.82532932398938,
+      "source_cells": {
+        "total": "Sheet1!N14",
+        "nev": "Sheet1!N32"
+      },
+      "source_values": {
+        "total": 1987025,
+        "nev": 771469
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2023,
+      "month": 12,
+      "total": 254.2035,
+      "nev": 89.1642,
+      "penetration": 35.07591358891597,
+      "source_cells": {
+        "total": "Sheet1!N15",
+        "nev": "Sheet1!N33"
+      },
+      "source_values": {
+        "total": 2542035,
+        "nev": 891642
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 1,
+      "total": 222.7076,
+      "nev": 66.1463,
+      "penetration": 29.700962158453503,
+      "source_cells": {
+        "total": "Sheet1!O4",
+        "nev": "Sheet1!O22"
+      },
+      "source_values": {
+        "total": 2227076,
+        "nev": 661463
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 2,
+      "total": 110.7512,
+      "nev": 37.226,
+      "penetration": 33.61227688729332,
+      "source_cells": {
+        "total": "Sheet1!O5",
+        "nev": "Sheet1!O23"
+      },
+      "source_values": {
+        "total": 1107512,
+        "nev": 372260
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 3,
+      "total": 159.9815,
+      "nev": 70.7135,
+      "penetration": 44.20104824620346,
+      "source_cells": {
+        "total": "Sheet1!O6",
+        "nev": "Sheet1!O24"
+      },
+      "source_values": {
+        "total": 1599815,
+        "nev": 707135
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 4,
+      "total": 156.6872,
+      "nev": 68.687,
+      "penetration": 43.837020509652355,
+      "source_cells": {
+        "total": "Sheet1!O7",
+        "nev": "Sheet1!O25"
+      },
+      "source_values": {
+        "total": 1566872,
+        "nev": 686870
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 5,
+      "total": 171.821,
+      "nev": 78.6102,
+      "penetration": 45.75121783716776,
+      "source_cells": {
+        "total": "Sheet1!O8",
+        "nev": "Sheet1!O26"
+      },
+      "source_values": {
+        "total": 1718210,
+        "nev": 786102
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 6,
+      "total": 178.1108,
+      "nev": 83.1327,
+      "penetration": 46.674710348839035,
+      "source_cells": {
+        "total": "Sheet1!O9",
+        "nev": "Sheet1!O27"
+      },
+      "source_values": {
+        "total": 1781108,
+        "nev": 831327
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 7,
+      "total": 182.7725,
+      "nev": 88.4354,
+      "penetration": 48.385506572378226,
+      "source_cells": {
+        "total": "Sheet1!O10",
+        "nev": "Sheet1!O28"
+      },
+      "source_values": {
+        "total": 1827725,
+        "nev": 884354
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 8,
+      "total": 198.8932,
+      "nev": 101.4231,
+      "penetration": 50.99374940923068,
+      "source_cells": {
+        "total": "Sheet1!O11",
+        "nev": "Sheet1!O29"
+      },
+      "source_values": {
+        "total": 1988932,
+        "nev": 1014231
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 9,
+      "total": 218.3996,
+      "nev": 110.8443,
+      "penetration": 50.75297756955599,
+      "source_cells": {
+        "total": "Sheet1!O12",
+        "nev": "Sheet1!O30"
+      },
+      "source_values": {
+        "total": 2183996,
+        "nev": 1108443
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 10,
+      "total": 233.7944,
+      "nev": 118.2405,
+      "penetration": 50.57456466023138,
+      "source_cells": {
+        "total": "Sheet1!O13",
+        "nev": "Sheet1!O31"
+      },
+      "source_values": {
+        "total": 2337944,
+        "nev": 1182405
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 11,
+      "total": 244.0613,
+      "nev": 124.3366,
+      "penetration": 50.94482410771393,
+      "source_cells": {
+        "total": "Sheet1!O14",
+        "nev": "Sheet1!O32"
+      },
+      "source_values": {
+        "total": 2440613,
+        "nev": 1243366
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2024,
+      "month": 12,
+      "total": 278.9228,
+      "nev": 129.5096,
+      "penetration": 46.432059336848766,
+      "source_cells": {
+        "total": "Sheet1!O15",
+        "nev": "Sheet1!O33"
+      },
+      "source_values": {
+        "total": 2789228,
+        "nev": 1295096
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 1,
+      "total": 184.0683,
+      "nev": 70.4851,
+      "penetration": 38.292905405221866,
+      "source_cells": {
+        "total": "Sheet1!P4",
+        "nev": "Sheet1!P22"
+      },
+      "source_values": {
+        "total": 1840683,
+        "nev": 704851
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 2,
+      "total": 133.6165,
+      "nev": 66.0435,
+      "penetration": 49.42765302189475,
+      "source_cells": {
+        "total": "Sheet1!P5",
+        "nev": "Sheet1!P23"
+      },
+      "source_values": {
+        "total": 1336165,
+        "nev": 660435
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 3,
+      "total": 190.292,
+      "nev": 97.6148,
+      "penetration": 51.297374561200684,
+      "source_cells": {
+        "total": "Sheet1!P6",
+        "nev": "Sheet1!P24"
+      },
+      "source_values": {
+        "total": 1902920,
+        "nev": 976148
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 4,
+      "total": 172.0161,
+      "nev": 87.6977,
+      "penetration": 50.98226270680477,
+      "source_cells": {
+        "total": "Sheet1!P7",
+        "nev": "Sheet1!P25"
+      },
+      "source_values": {
+        "total": 1720161,
+        "nev": 876977
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 5,
+      "total": 188.844,
+      "nev": 97.102,
+      "penetration": 51.419160788799225,
+      "source_cells": {
+        "total": "Sheet1!P8",
+        "nev": "Sheet1!P26"
+      },
+      "source_values": {
+        "total": 1888440,
+        "nev": 971020
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 6,
+      "total": 216.4977,
+      "nev": 111.6636,
+      "penetration": 51.57726848830264,
+      "source_cells": {
+        "total": "Sheet1!P9",
+        "nev": "Sheet1!P27"
+      },
+      "source_values": {
+        "total": 2164977,
+        "nev": 1116636
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 7,
+      "total": 186.5514,
+      "nev": 98.3378,
+      "penetration": 52.7135148811534,
+      "source_cells": {
+        "total": "Sheet1!P10",
+        "nev": "Sheet1!P28"
+      },
+      "source_values": {
+        "total": 1865514,
+        "nev": 983378
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 8,
+      "total": 200.7958,
+      "nev": 110.5176,
+      "penetration": 55.0397966491331,
+      "source_cells": {
+        "total": "Sheet1!P11",
+        "nev": "Sheet1!P29"
+      },
+      "source_values": {
+        "total": 2007958,
+        "nev": 1105176
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 9,
+      "total": 227.444,
+      "nev": 129.5737,
+      "penetration": 56.96949578797419,
+      "source_cells": {
+        "total": "Sheet1!P12",
+        "nev": "Sheet1!P30"
+      },
+      "source_values": {
+        "total": 2274440,
+        "nev": 1295737
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 10,
+      "total": 212.3957,
+      "nev": 119.5968,
+      "penetration": 56.30848458796483,
+      "source_cells": {
+        "total": "Sheet1!P13",
+        "nev": "Sheet1!P31"
+      },
+      "source_values": {
+        "total": 2123957,
+        "nev": 1195968
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 11,
+      "total": 204.4961,
+      "nev": 122.3886,
+      "penetration": 59.84886753341506,
+      "source_cells": {
+        "total": "Sheet1!P14",
+        "nev": "Sheet1!P32"
+      },
+      "source_values": {
+        "total": 2044961,
+        "nev": 1223886
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2025,
+      "month": 12,
+      "total": 232.8504,
+      "nev": 133.539,
+      "penetration": 57.34969748817266,
+      "source_cells": {
+        "total": "Sheet1!P15",
+        "nev": "Sheet1!P33"
+      },
+      "source_values": {
+        "total": 2328504,
+        "nev": 1335390
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 1,
+      "total": 156.4062,
+      "nev": 56.6113,
+      "penetration": 36.195048533881646,
+      "source_cells": {
+        "total": "Sheet1!Q4",
+        "nev": "Sheet1!Q22"
+      },
+      "source_values": {
+        "total": 1564062,
+        "nev": 566113
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "total": 114.9328,
+      "nev": 43.1268,
+      "penetration": 37.5234919883619,
+      "source_cells": {
+        "total": "Sheet1!Q5",
+        "nev": "Sheet1!Q23"
+      },
+      "source_values": {
+        "total": 1149328,
+        "nev": 431268
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "total": 148.7792,
+      "nev": 80.4272,
+      "penetration": 54.05809414219191,
+      "source_cells": {
+        "total": "Sheet1!Q6",
+        "nev": "Sheet1!Q24"
+      },
+      "source_values": {
+        "total": 1487792,
+        "nev": 804272
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "total": 138.3665,
+      "nev": 82.5788,
+      "penetration": 59.68120896315221,
+      "source_cells": {
+        "total": "Sheet1!Q7",
+        "nev": "Sheet1!Q25"
+      },
+      "source_values": {
+        "total": 1383665,
+        "nev": 825788
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "total": 151.1151,
+      "nev": 92.1791,
+      "penetration": 60.999264798818906,
+      "source_cells": {
+        "total": "Sheet1!Q8",
+        "nev": "Sheet1!Q26"
+      },
+      "source_values": {
+        "total": 1511151,
+        "nev": 921791
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "total": 170.2179,
+      "nev": 100.7313,
+      "penetration": 59.177853797984824,
+      "source_cells": {
+        "total": "Sheet1!Q9",
+        "nev": "Sheet1!Q27"
+      },
+      "source_values": {
+        "total": 1702179,
+        "nev": 1007313
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 7,
+      "total": 148.4983,
+      "nev": 92.5455,
+      "penetration": 62.320915458291445,
+      "source_cells": {
+        "total": "Sheet1!Q10",
+        "nev": "Sheet1!Q28"
+      },
+      "source_values": {
+        "total": 1484983,
+        "nev": 925455
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    },
+    {
+      "year": 2026,
+      "month": 8,
+      "total": 155.5628,
+      "nev": 98.2401,
+      "penetration": 63.15140894866895,
+      "source_cells": {
+        "total": "Sheet1!Q11",
+        "nev": "Sheet1!Q29"
+      },
+      "source_values": {
+        "total": 1555628,
+        "nev": 982401
+      },
+      "source_status": "未注明",
+      "status": "provided"
+    }
+  ],
+  "filename": "2012起分月PC+NEV销量.xlsx",
+  "sha256": "b7a05839ef2b8606ed71839cf31f6b3c20c7caa23a7fd840877ac7eacdc48955",
+  "input_unit": "vehicle",
+  "unit": "万辆",
+  "summary": {
+    "count": 176,
+    "complete_years": [
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "latest_period": "2026-08",
+    "missing_periods": [
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ]
+  },
+  "warnings": [
+    "输入单位按本次选择的辆解析，业务文件单位与统计口径尚待确认。",
+    "源文件提供的值不自动认定为已核实实际；来源、完整月份、实际/估计性质及历史口径需业务确认。",
+    "历史数据没有逐条发布时间/版本，历史回测仅作日期截断试算，不能视为严格实时可得数据回测。"
+  ],
+  "source_sha256": "b7a05839ef2b8606ed71839cf31f6b3c20c7caa23a7fd840877ac7eacdc48955"
+}

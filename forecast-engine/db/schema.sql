@@ -1,7 +1,13 @@
 -- 乘用车市场预测引擎 数据模型 v0.1
--- 口径铁律：indicators 只插入不更新（point-in-time），修订值新开 series_id
+-- 口径铁律：indicators_raw 只插入不更新（point-in-time），修订值新开 series_id
+--
+-- 防污染约定（雷二）：
+--   物理表是 indicators_raw；对外同名视图 indicators 只要被直接查询就会报错
+--   （no such function: _forbidden_direct_indicators_query__use_ingest_load_wide）。
+--   读取必须走 ingest.ingest:load_wide() / ingest.ingest_province:load_province_wide()，
+--   由它们在 SQL 里显式按 source 过滤，避免真实数据与 SAMPLE_* 模拟行静默混读。
 
-CREATE TABLE IF NOT EXISTS indicators (
+CREATE TABLE IF NOT EXISTS indicators_raw (
   series_id   TEXT NOT NULL,        -- 'retail.bev' / 'retail.phev' / ...
   metric      TEXT NOT NULL,        -- retail / wholesale / insurance
   powertrain  TEXT NOT NULL,        -- bev / phev / hev / ice / total
@@ -14,7 +20,13 @@ CREATE TABLE IF NOT EXISTS indicators (
   PRIMARY KEY (series_id, ym, collected_at)
 );
 
-CREATE INDEX IF NOT EXISTS idx_ind_series_ym ON indicators(series_id, ym);
+CREATE INDEX IF NOT EXISTS idx_ind_series_ym ON indicators_raw(series_id, ym);
+
+DROP VIEW IF EXISTS indicators;
+CREATE VIEW indicators AS
+SELECT series_id, metric, powertrain, province, ym, value, source, source_url, collected_at
+FROM indicators_raw
+WHERE _forbidden_direct_indicators_query__use_ingest_load_wide(1) = 1;
 
 -- 事件库：预测的灵魂。mult_* = 乘法系数（1.05 即 +5%）
 CREATE TABLE IF NOT EXISTS events (

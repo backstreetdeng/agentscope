@@ -87,6 +87,14 @@ DEFAULT_PLUGINS: dict[str, dict[str, Any]] = {
         "timeout": 60.0,
         "agents": ["market_strategy", "user_insight_config"],
     },
+    "social": {
+        "display_name": "社媒口碑数据插件",
+        "client_name": "social_media_data_mcp",
+        "path": "/mcp/social",
+        # 社媒为关键字检索 + 逐篇评论采集，一次车型报告需 1~3 分钟，超时给足。
+        "timeout": 180.0,
+        "agents": ["market_strategy", "user_insight_config"],
+    },
 }
 
 

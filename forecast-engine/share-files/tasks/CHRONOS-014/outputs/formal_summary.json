@@ -1,20 +1,22 @@
 {
-  "task": "CHRONOS-014 系别份额预测（正式版）",
+  "task": "CHRONOS-014 系别份额预测（两窗版）",
   "frozen_protocol": "outputs/formal_protocol.md",
+  "match_feasibility": true,
   "origin_ym": "2026-10",
-  "included_series": [
-    "自主",
-    "德系",
-    "日系",
-    "美系"
-  ],
-  "excluded_series": [
-    "韩系",
-    "其他",
-    "合资自主",
-    "英系",
-    "法系"
-  ],
+  "window_definition": {
+    "main": {
+      "key": "full58",
+      "label": "长窗（2022-01~2026-10，58个月，主窗）",
+      "definition": "2022-01~2026-10，58个月（实际可用全历史）",
+      "rationale": "按真实口径用近五年全部可用月份；h12 可回测。跨 2022-02→03 -4.05pp 断点，数字需带断点口径阅读。"
+    },
+    "comparison": {
+      "key": "recent28",
+      "label": "政策稳定窗（2024-07~2026-10，28个月，对照）",
+      "definition": "2024-07~2026-10，28个月",
+      "rationale": "政策稳定窗，避开 2022-06 减半、2023 恢复、2024 NEV 税制变化；h12 起点不足不可用。不是用户口径。"
+    }
+  },
   "baseline_by_h": {
     "1": "naive",
     "3": "seasonal",
@@ -22,8 +24,14 @@
     "12": "seasonal"
   },
   "horizon_cap": {
-    "recent28": "h1/h3/h6（h12 起点约4<6，不可用，不输出）",
-    "full58": "h12（仅参考，非当前结构窗）"
+    "full58": "h1/h3/h6/h12（主窗）",
+    "recent28": "h1/h3/h6（政策稳定窗；h12 起点约4<6，不可用）"
+  },
+  "h12_limitation": "h12 冻结季节基线 = s_t，与 h1 naive 同值；过门槛只说明回测起点足够，不等于具备一年期预测能力",
+  "breakpoint_2022_03": {
+    "value": "2022-02 63.57% → 2022-03 59.52%，-4.05pp",
+    "source": "CHRONOS-012/outputs/new_displacement_qc.md L107-L117",
+    "rule": "禁止跨 2022-03 拼接；长窗跨该断点，2022-01/02 与 2022-03 后不按同一水平序列读；h1/h3 回测与 h6/h12 季节滞后会被断点影响。"
   },
   "gates": {
     "MIN_SAMPLE": {
@@ -41,171 +49,237 @@
     }
   },
   "certification": {
-    "recent28": {
-      "1": 116,
-      "3": 122,
-      "6": 123,
-      "12": 0
-    },
-    "full58": {
-      "12": 123
-    },
-    "expected": {
+    "counts": {
+      "full58": {
+        "1": 122,
+        "3": 117,
+        "6": 123,
+        "12": 123
+      },
       "recent28": {
         "1": 116,
         "3": 122,
         "6": 123,
         "12": 0
-      },
-      "full58": {
-        "12": 123
       }
     },
-    "match_feasibility": true
+    "detail_source": "feasibility_cells.csv"
   },
-  "reconciliation_with_five_class": {
-    "province_months_matched": 1798,
-    "national_csv_total": 104756346,
-    "national_db_total": 104756346,
-    "max_abs_pct": 0.0,
-    "verdict": "同一总量，偏离 0.000%"
-  },
-  "forward_by_series_h": {
-    "自主": {
-      "h1": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 72.7076
+  "window_comparison": {
+    "dimension": "系别",
+    "cells_total": 496,
+    "by_horizon": {
+      "1": {
+        "stable_usable": 116,
+        "long_usable": 122,
+        "both": 116,
+        "long_only": 6,
+        "stable_only": 0,
+        "neither": 2,
+        "long_only_cells": [
+          "上海/美系",
+          "吉林/美系",
+          "天津/美系",
+          "广东/美系",
+          "广西/美系",
+          "浙江/美系"
+        ],
+        "stable_only_cells": [],
+        "wape_diff_median_pp": -1.5675,
+        "forecast_diff_max_abs": 0.0
       },
-      "h3": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 54.728
+      "3": {
+        "stable_usable": 122,
+        "long_usable": 117,
+        "both": 116,
+        "long_only": 1,
+        "stable_only": 6,
+        "neither": 1,
+        "long_only_cells": [
+          "福建/日系"
+        ],
+        "stable_only_cells": [
+          "天津/美系",
+          "宁夏/日系",
+          "宁夏/美系",
+          "海南/美系",
+          "贵州/美系",
+          "陕西/美系"
+        ],
+        "wape_diff_median_pp": 3.9642,
+        "forecast_diff_max_abs": 0.0
       },
-      "h6": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 68.0694
+      "6": {
+        "stable_usable": 123,
+        "long_usable": 123,
+        "both": 123,
+        "long_only": 0,
+        "stable_only": 0,
+        "neither": 1,
+        "long_only_cells": [],
+        "stable_only_cells": [],
+        "wape_diff_median_pp": 4.151,
+        "forecast_diff_max_abs": 0.0
       },
-      "h12_full58": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 72.7076
-      }
-    },
-    "德系": {
-      "h1": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 12.839
-      },
-      "h3": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 21.5407
-      },
-      "h6": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 13.8173
-      },
-      "h12_full58": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 12.839
-      }
-    },
-    "日系": {
-      "h1": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 10.002
-      },
-      "h3": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 30,
-        "national_share": 16.292
-      },
-      "h6": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 11.7056
-      },
-      "h12_full58": {
-        "n_forecast": 31,
-        "n_in_scope": 31,
-        "n_fallback": 0,
-        "n_backtest_usable": 31,
-        "national_share": 10.002
-      }
-    },
-    "美系": {
-      "h1": {
-        "n_forecast": 31,
-        "n_in_scope": 30,
-        "n_fallback": 1,
-        "n_backtest_usable": 23,
-        "national_share": 2.7343
-      },
-      "h3": {
-        "n_forecast": 31,
-        "n_in_scope": 30,
-        "n_fallback": 1,
-        "n_backtest_usable": 30,
-        "national_share": 5.1293
-      },
-      "h6": {
-        "n_forecast": 31,
-        "n_in_scope": 30,
-        "n_fallback": 1,
-        "n_backtest_usable": 30,
-        "national_share": 4.3461
-      },
-      "h12_full58": {
-        "n_forecast": 31,
-        "n_in_scope": 30,
-        "n_fallback": 1,
-        "n_backtest_usable": 30,
-        "national_share": 2.7343
+      "12": {
+        "stable_usable": 0,
+        "long_usable": 123,
+        "both": 0,
+        "long_only": 123,
+        "stable_only": 0,
+        "neither": 1,
+        "long_only_cells": [
+          "上海/德系",
+          "上海/日系",
+          "上海/美系",
+          "上海/自主",
+          "云南/德系",
+          "云南/日系",
+          "云南/美系",
+          "云南/自主",
+          "内蒙古/德系",
+          "内蒙古/日系",
+          "内蒙古/美系",
+          "内蒙古/自主",
+          "北京/德系",
+          "北京/日系",
+          "北京/美系",
+          "北京/自主",
+          "吉林/德系",
+          "吉林/日系",
+          "吉林/美系",
+          "吉林/自主",
+          "四川/德系",
+          "四川/日系",
+          "四川/美系",
+          "四川/自主",
+          "天津/德系",
+          "天津/日系",
+          "天津/美系",
+          "天津/自主",
+          "宁夏/德系",
+          "宁夏/日系",
+          "宁夏/美系",
+          "宁夏/自主",
+          "安徽/德系",
+          "安徽/日系",
+          "安徽/美系",
+          "安徽/自主",
+          "山东/德系",
+          "山东/日系",
+          "山东/美系",
+          "山东/自主",
+          "山西/德系",
+          "山西/日系",
+          "山西/美系",
+          "山西/自主",
+          "广东/德系",
+          "广东/日系",
+          "广东/美系",
+          "广东/自主",
+          "广西/德系",
+          "广西/日系",
+          "广西/美系",
+          "广西/自主",
+          "新疆/德系",
+          "新疆/日系",
+          "新疆/美系",
+          "新疆/自主",
+          "江苏/德系",
+          "江苏/日系",
+          "江苏/美系",
+          "江苏/自主",
+          "江西/德系",
+          "江西/日系",
+          "江西/美系",
+          "江西/自主",
+          "河北/德系",
+          "河北/日系",
+          "河北/美系",
+          "河北/自主",
+          "河南/德系",
+          "河南/日系",
+          "河南/美系",
+          "河南/自主",
+          "浙江/德系",
+          "浙江/日系",
+          "浙江/美系",
+          "浙江/自主",
+          "海南/德系",
+          "海南/日系",
+          "海南/美系",
+          "海南/自主",
+          "湖北/德系",
+          "湖北/日系",
+          "湖北/美系",
+          "湖北/自主",
+          "湖南/德系",
+          "湖南/日系",
+          "湖南/美系",
+          "湖南/自主",
+          "甘肃/德系",
+          "甘肃/日系",
+          "甘肃/美系",
+          "甘肃/自主",
+          "福建/德系",
+          "福建/日系",
+          "福建/美系",
+          "福建/自主",
+          "西藏/德系",
+          "西藏/日系",
+          "西藏/自主",
+          "贵州/德系",
+          "贵州/日系",
+          "贵州/美系",
+          "贵州/自主",
+          "辽宁/德系",
+          "辽宁/日系",
+          "辽宁/美系",
+          "辽宁/自主",
+          "重庆/德系",
+          "重庆/日系",
+          "重庆/美系",
+          "重庆/自主",
+          "陕西/德系",
+          "陕西/日系",
+          "陕西/美系",
+          "陕西/自主",
+          "青海/德系",
+          "青海/日系",
+          "青海/美系",
+          "青海/自主",
+          "黑龙江/德系",
+          "黑龙江/日系",
+          "黑龙江/美系",
+          "黑龙江/自主"
+        ],
+        "stable_only_cells": [],
+        "wape_diff_median_pp": null,
+        "forecast_diff_max_abs": null
       }
     }
   },
   "coherence_projection": {
     "n_groups_adjusted": 0,
-    "n_groups_total_non_national": 128,
     "detail": [],
-    "note": "4 系别独立外推和>100 时按比例下压到 100；保留 raw 与 coherent_adjusted。"
-  },
-  "residual_check": {
-    "min": 1.0699,
-    "max": 7.6811,
-    "n_negative": 0,
-    "note": "残差 = 100 − 四系别预测份额和 = 未建模的 5 类合计（投影后恒非负）"
+    "note": "逐档/逐系独立外推和>100时按比例下压；保留 raw 与 coherent_adjusted。"
   },
   "outputs": [
     "province_forecast_series_share.csv",
-    "forward_share_residual.csv"
+    "forward_share_residual.csv",
+    "window_comparison.csv"
+  ],
+  "included_series": [
+    "自主",
+    "德系",
+    "日系",
+    "美系"
+  ],
+  "excluded_series": [
+    "韩系",
+    "其他",
+    "合资自主",
+    "英系",
+    "法系"
   ]
 }

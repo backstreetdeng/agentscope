@@ -60,6 +60,46 @@ def _find_section_body(text: str, title: str) -> str:
     return rest[: next_heading.start()] if next_heading else rest
 
 
+_TRUNC_TERMINATOR = re.compile(r"[。！？；：…」』”）)】|]\s*$")
+
+
+def check_model_body_truncated(body: str) -> list[str]:
+    """模型正文截断检测（max_tokens 耗尽时输出会在章节中间被硬切）。
+
+    2026-11-20 实测案例：L3 报告在「行动建议」第 5 条句子中间被切断，而
+    监测表/信息缺口由引擎兜底补写，导致组装后的报告通过验收却带截断硬伤。
+    本检查针对**模型原始正文**（兜底追加之前）：
+
+    1. 正文缺少「行动建议/判断与建议」章节 → 视为截断；
+    2. 正文无「监测表」章节时，检查最后一行——既无句读终止符、又不是表格行
+       或含 URL 的行 → 视为截断（监测表可由引擎兜底，不强制模型输出）。
+
+    纯启发式，只用于编排内触发重写，不做最终验收。
+    """
+    text = (body or "").strip()
+    if not text:
+        return ["模型正文为空。"]
+    headings = [item.strip() for item in _SECTION_PATTERN.findall(text)]
+    has_action = any(("行动建议" in h) or ("判断与建议" in h) for h in headings)
+    if not has_action:
+        return [
+            "模型正文缺少「行动建议/判断与建议」章节，疑似输出被 max_tokens 截断，"
+            "必须完整输出全部章节。"
+        ]
+    if any("监测" in h for h in headings):
+        return []
+    lines = [line for line in text.splitlines() if line.strip()]
+    last_line = lines[-1].strip() if lines else ""
+    if not last_line or last_line.startswith("|") or "http" in last_line:
+        return []
+    if _TRUNC_TERMINATOR.search(last_line):
+        return []
+    return [
+        f"模型正文在章节中间戛然而止（最后一行「{last_line[:40]}」无句读终止），"
+        "疑似输出被 max_tokens 截断，必须完整输出全部章节。"
+    ]
+
+
 def validate_research_report(text: str, quality: dict[str, Any] | None = None) -> list[str]:
     text = text or ""
     failures: list[str] = []

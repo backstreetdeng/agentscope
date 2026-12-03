@@ -951,16 +951,19 @@ class UserInsightTaggerTool(ReadOnlyBusinessTool):
         return [part.strip() for part in parts if len(part.strip()) >= 8][:5]
 
 
-def build_business_toolkit(include_monthly_report_tools: bool = False) -> list[ToolBase]:
+def build_business_toolkit(
+    include_monthly_report_tools: bool = False,
+    evidence_trace_path: str | None = None,
+) -> list[ToolBase]:
     """统一生成两个业务 Agent 可复用的工具列表。"""
 
     tools: list[ToolBase] = [
-        AnySearchTool(),
-        WebFetchTool(),
+        AnySearchTool(evidence_trace_path=evidence_trace_path),
+        WebFetchTool(evidence_trace_path=evidence_trace_path),
         WeatherLookupTool(),
-        TavilySearchTool(),
-        PlaywrightScraperTool(),
-        AgentReachDecoratedTool(),
+        TavilySearchTool(evidence_trace_path=evidence_trace_path),
+        PlaywrightScraperTool(evidence_trace_path=evidence_trace_path),
+        AgentReachDecoratedTool(evidence_trace_path=evidence_trace_path),
         UserInsightTaggerTool(),
     ]
     # 延迟导入，避免 customer_insight.tool 与 tools.custom_tools 循环引用。

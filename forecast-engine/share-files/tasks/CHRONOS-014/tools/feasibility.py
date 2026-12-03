@@ -45,6 +45,10 @@ tot = cell[SERIES].sum(axis=1)
 print("share-sum per prov-month: min %.4f max %.4f" % ((100 * cell[SERIES].div(tot, axis=0)).sum(axis=1).min(),
                                                          (100 * cell[SERIES].div(tot, axis=0)).sum(axis=1).max()))
 
+# 2026-11-30 口径更正：主窗 full58（2022-01~2026-10，58个月，近五年实际可用全历史）；
+# recent28 仅政策稳定窗对照，不是用户口径。
+MAIN_WINDOW = "full58"
+STABLE_WINDOW = "recent28"
 WINDOWS = {"full58": months_all, "recent28": months_all[-28:]}
 
 

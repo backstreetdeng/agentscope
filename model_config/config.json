@@ -128,6 +128,19 @@
       "max_iters": 12
     }
   },
+  "benchmark_timeouts": {
+    "total_seconds": 1800,
+    "dag_seconds": 600,
+    "report_seconds": 900,
+    "validate_seconds": 120,
+    "repair_round_seconds": 300,
+    "empty_retry_seconds": 180,
+    "dag_tool_seconds": 70,
+    "dag_planner_seconds": 60,
+    "react_node_seconds": 90,
+    "react_decision_seconds": 90,
+    "react_decision_retries": 2
+  },
   "skills": {
     "market_analysis": {
       "enabled": true,
@@ -189,6 +202,19 @@
         "display_name": "口碑数据插件",
         "path": "/mcp/reputation",
         "timeout": 60,
+        "enabled": true,
+        "agents": [
+          "market_strategy",
+          "user_insight_config"
+        ]
+      },
+      "social": {
+        "display_name": "社媒口碑数据插件",
+        "client_name": "social_media_data_mcp",
+        "path": "/mcp/social",
+        "url_env": "MARKET_MCP_SOCIAL_URL",
+        "token_env": "MARKET_MCP_SOCIAL_API_TOKEN",
+        "timeout": 180,
         "enabled": true,
         "agents": [
           "market_strategy",

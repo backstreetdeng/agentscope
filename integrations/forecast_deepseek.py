@@ -42,7 +42,7 @@ UNSUPPORTED_CLAIMS = re.compile(r'[0-9０-９%％]|春节|节假日|节日|季�
 def validate_request(payload):
     if not isinstance(payload, dict) or set(payload) != {'run_id', 'intent', 'model'}:
         raise ValueError('外部分析仅接受任务编号、固定分析类型和模型选项。')
-    if not isinstance(payload['run_id'], str) or not re.fullmatch(r'chronos-[a-f0-9]{32}', payload['run_id']):
+    if not isinstance(payload['run_id'], str) or not re.fullmatch(r'(?:chronos|sarimax)-[a-f0-9]{32}', payload['run_id']):
         raise ValueError('请先运行销量预测。')
     if (not isinstance(payload['intent'], str) or not isinstance(payload['model'], str)
             or payload['intent'] not in INTENTS or payload['model'] not in MODELS):
@@ -63,7 +63,9 @@ def build_forecast_projection(job, checked_result):
         raise ValueError('预测范围未通过枚举校验。')
     if result.get('metric') != '零售' or result.get('unit') != '辆':
         raise ValueError('预测口径或单位无效。')
-    if result.get('model') != 'amazon/chronos-2' or result.get('scenario') != '基准（未叠加事件系数）':
+    from integrations.sarimax_forecast import MODEL_NAME
+    allowed = {'amazon/chronos-2': '基准（未叠加事件系数）', MODEL_NAME: '基准（无外部变量）'}
+    if result.get('model') not in allowed or result.get('scenario') != allowed[result['model']]:
         raise ValueError('预测模型或情景未通过校验。')
     cutoff = result.get('data_cutoff')
     if not isinstance(cutoff, str) or not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', cutoff):
@@ -73,7 +75,7 @@ def build_forecast_projection(job, checked_result):
         raise ValueError('预测序列无效。')
     safe = []
     for index, row in enumerate(rows, 1):
-        if not isinstance(row, dict) or set(row) != {'month', 'p10', 'p50', 'p90'}:
+        if not isinstance(row, dict) or set(row) != ({'month', 'p10', 'p50', 'p90', 'lower_clipped'} if result['model'] == MODEL_NAME else {'month', 'p10', 'p50', 'p90'}):
             raise ValueError('预测行包含未知字段或缺少必要字段。')
         if row['month'] != next_month(cutoff, index):
             raise ValueError('预测月份不是截止后的连续未来月份。')
@@ -83,12 +85,14 @@ def build_forecast_projection(job, checked_result):
             raise ValueError('预测分位数无效。')
         safe.append({'month': row['month'], 'p10': vals[0], 'p50': vals[1], 'p90': vals[2]})
     return {'region': region, 'energy': energy, 'metric': '零售预测', 'unit': '辆',
-            'scenario': '基准（未叠加事件系数）', 'forecast': safe}
+            'scenario': result['scenario'], 'forecast': safe}
 
 
 def answer(payload):
     args = validate_request(payload)
-    job = CHRONOS_JOBS.get(args['run_id'])
+    from integrations.sarimax_forecast import SARIMAX_JOBS
+    store = SARIMAX_JOBS if args['run_id'].startswith('sarimax-') else CHRONOS_JOBS
+    job = store.get(args['run_id'])
     # load_result checks that the source workbook still matches this receipt;
     # its history and workbook remain on the local side of the boundary.
     checked = load_result(args['run_id'])
@@ -107,7 +111,7 @@ def _send_validated(job, checked_result, intent, model):
         raise ValueError('出域质量门拒绝了未知字段。')
     if (projection['region'] not in REGIONS or projection['energy'] not in FORECAST_ENERGIES + (FOUR_TYPES,)
             or projection['metric'] != '零售预测' or projection['unit'] != '辆'
-            or projection['scenario'] != '基准（未叠加事件系数）'
+            or projection['scenario'] not in ('基准（未叠加事件系数）', '基准（无外部变量）')
             or intent not in INTENTS or model not in MODELS):
         raise ValueError('出域质量门拒绝了不允许的内容。')
     for row in projection['forecast']:

@@ -1,0 +1,20 @@
+﻿event_id,scope,method,effective_start,effective_end,usable,is_primary,overlap_group,policy_tier,overlap_note,version
+class3_restriction,total,not_calibrated,2011-01-01,,unset,True,grp_city_restrict,mandatory,人群=限购城市全市场，区间=长期，口径=总量；与其他组人群/区间均不重叠，单独成组；本轮未标定。,p1-2026-11-23
+cn_nev_subsidy_retreat_2014_2019,nev_level,not_calibrated,2014-09-01,2019-12-31,unset,True,grp_nev_subsidy_2014_2019,subsidy,人群=新能源购车者，区间=2014-09..2019-12，口径=NEV 水平量；历史区间与现行政策无重叠，单独成组；本轮未标定。,p1-2026-11-23
+cn_purchase_tax_nev_exempt_final_month_202512,nev_vs_ice,adjacent_month_did,2025-12-01,2025-12-31,no,True,grp_nev_tax_202512,mandatory,人群=新能源购车者，区间=2025-12，口径=NEV 相对燃油；同组只有主口径与稳健性两条，主口径为代表。,p1-2026-11-23
+cn_purchase_tax_nev_exempt_final_month_202512,nev_vs_ice,adjacent_month_did_robust,2025-12-01,2025-12-31,no,False,grp_nev_tax_202512,mandatory,同事件同区间同口径，只换了基线年份，属组内稳健性重复度量，不代表本组。,p1-2026-11-23
+cn_purchase_tax_nev_half_2026,nev_vs_ice,adjacent_month_did,2026-01-01,2027-12-31,no,False,grp_nev_tax_2026on,mandatory,同事件同区间，只把对照换成燃油；因 2026 燃油序列断点已判 no，组内优先级最低。,p1-2026-11-23
+cn_purchase_tax_nev_half_2026,nev_vs_total,adjacent_month_did_robust,2026-01-01,2027-12-31,conditional,False,grp_nev_tax_2026on,mandatory,同事件同区间同口径的稳健性重复度量（剔除 2022），组内不单独生效。,p1-2026-11-23
+cn_purchase_tax_nev_half_2026,nev_vs_total,adjacent_month_did,2026-01-01,2027-12-31,conditional,True,grp_nev_tax_2026on,mandatory,人群=新能源购车者，区间=2026-01..2027-12，口径=NEV 相对总量；与 2026 以旧换新同池，按强制性>补贴性排在前面。,p1-2026-11-23
+cn_tradein_2026,total,not_calibrated,2026-01-01,2026-12-31,unset,True,grp_nev_tax_2026on,subsidy,人群=全市场，区间=2026，口径=总量；主作用面与购置税减半同池（新能源到手价），按强制性>补贴性让位于减半。,p1-2026-11-23
+cn_tradein_scrappage_boost_202407,ice,yoy_growth_break,2024-08-01,2024-11-30,yes,True,grp_all_tradein_2024h2,subsidy,同事件同区间，人群=燃油车购车者，口径=燃油分量；与 NEV 分量集合不重叠。,p1-2026-11-23
+cn_tradein_scrappage_boost_202407,nev,yoy_growth_break,2024-08-01,2024-11-30,yes,True,grp_all_tradein_2024h2,subsidy,同事件同区间，人群=新能源购车者，口径=NEV 分量；与燃油分量集合不重叠，可各打各的。,p1-2026-11-23
+cn_tradein_scrappage_boost_202407,total,yoy_growth_break,2024-08-01,2024-11-30,yes,True,grp_all_tradein_2024h2,subsidy,人群=全市场，区间=2024-08..11，口径=总量；总量是 NEV+燃油的加总，同组有分量口径时按 R2 让位。,p1-2026-11-23
+oil_price_ndrc,ice,level_ma12_lag06_level,2013-04-01,2025-11-30,no,False,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+oil_price_ndrc,ice,event_study_window_level,2013-04-01,2025-11-30,no,False,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+oil_price_ndrc,ice,iv_brent_lag_level,2013-04-01,2025-11-30,no,False,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+oil_price_ndrc,ice,event_study_window_share,2013-04-01,2025-11-30,no,True,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+oil_price_ndrc,ice,iv_brent_lag_share,2013-04-01,2025-11-30,no,False,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+oil_price_ndrc,ice,level_ma12_lag06_share,2013-04-01,2025-11-30,no,False,grp_oil_continuous,market,人群=燃油车购车者；区间=连续（2013-04 起）；口径=燃油分量（ice）。非政策工具，按 market 层级参与组内互斥；本轮判 no，不生成乘数。,p1-2026-11-23
+prov_tradein_replace_cut_2025h2,nev_share,staggered_did_twfe,2025-08-01,2026-10-31,no,True,grp_prov_tradein_2025h2,subsidy,同组同区间，但口径=NEV 份额（非水平量），与总量口径不同源，不参与水平量互斥。,p1-2026-11-23
+prov_tradein_replace_cut_2025h2,total,staggered_did_twfe,2025-08-01,2026-10-31,no,True,grp_prov_tradein_2025h2,subsidy,人群=省域全市场，区间=2025-08..2026-10，口径=总量；判不可用，仅留档。,p1-2026-11-23

@@ -1,4 +1,5 @@
 """Bounded read-only supplement for PPT rows missing from a saved BI package."""
+# browser-rule-exception: 通过 CDP 复用月报已登录会话取 PPT 网格，不新开窗口、不改登录态。
 import asyncio
 from datetime import datetime
 import json

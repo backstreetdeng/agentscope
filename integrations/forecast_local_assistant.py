@@ -114,7 +114,7 @@ def factual_summary(data, question):
             action = '可将预测区间与现有排产、库存及区域资源计划对照'
         lines.append(f'决策参考：{action}，并核查区间上下沿的应对空间；结果未经过业务验收，不宜单独作为经营决策依据。')
     if SCENARIO.search(question):
-        lines.append('当前 Chronos-2 尚无假设变量重算接口，不能估算该情景影响；本次不会调用模拟数据代替。')
+        lines.append('当前任务尚未提供可用的假设变量重算结果，不能估算该情景影响；本次不会调用模拟数据代替。')
     lines.append('结果与精度尚待业务验收，不应对外引用。')
     return lines
 
@@ -123,10 +123,11 @@ def validate_request(payload):
     if not isinstance(payload, dict) or set(payload) - {'run_id','related_run_id','question','prior_questions'}:
         raise ValueError('分析请求参数不正确。')
     run_id = payload.get('run_id')
-    if not isinstance(run_id, str) or not re.fullmatch(r'chronos-[a-f0-9]{32}', run_id):
+    if not isinstance(run_id, str) or not re.fullmatch(r'(?:chronos|sarimax)-[a-f0-9]{32}', run_id):
         raise ValueError('请先在本页面运行一次销量预测或历史回测。')
     related = payload.get('related_run_id') or None
-    if related is not None and (not isinstance(related, str) or not re.fullmatch(r'chronos-[a-f0-9]{32}', related)):
+    if related is not None and (not isinstance(related, str) or not re.fullmatch(r'(?:chronos|sarimax)-[a-f0-9]{32}', related)
+                                or related.split('-', 1)[0] != run_id.split('-', 1)[0]):
         raise ValueError('关联任务编号无效。')
     question = payload.get('question')
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:

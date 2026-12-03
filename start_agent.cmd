@@ -1,6 +1,8 @@
 @echo off
 setlocal
 chcp 65001 >nul
+rem MKT-004: after boot / desktop launch, collect today's hot lists only if missing (idempotent, background).
+start "" /b "%~dp0scripts\run_hotsearch_catchup.cmd"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start_agent.ps1" %*
 if errorlevel 1 (
   echo.

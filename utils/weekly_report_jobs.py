@@ -117,7 +117,7 @@ class WeeklyReportJobs:
         first,last=date.fromisoformat(start),date.fromisoformat(end)
         if first>last or (last-first).days>30:raise ValueError('开始日期应不晚于结束日期，单次范围最多31天。')
         if last>datetime.now(TZ).date():raise ValueError('结束日期不能晚于当前上海日期；请等待实际事件发生后生成。')
-        provider=str(payload.get('model_provider') or 'minimax');self.config_loader(provider)
+        provider=str(payload.get('model_provider') or 'deepseek_flash');self.config_loader(provider)
         with self.lock:
             # A retry after a lost HTTP response cannot launch duplicate research.
             for path in sorted(self.root.glob('weekly-*/inputs/request.json'),reverse=True):

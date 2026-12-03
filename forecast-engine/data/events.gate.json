@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-03T00:18:58",
+  "table": "data/events.csv",
+  "active_version": "p1-2026-11-23",
+  "total_rows": 59,
+  "passed_rows": 57,
+  "skipped_count": 2,
+  "skipped": [
+    {
+      "table": "data/events.csv",
+      "row_id": "cn_purchase_tax_nev_exempt_final_month_202512|nev||p1-2026-11-23",
+      "event_id": "cn_purchase_tax_nev_exempt_final_month_202512",
+      "version": "p1-2026-11-23",
+      "usable": "no",
+      "reason": "usable=no 不在 (yes,conditional)"
+    },
+    {
+      "table": "data/events.csv",
+      "row_id": "prov_tradein_replace_cut_2025h2|all||p1-2026-11-23",
+      "event_id": "prov_tradein_replace_cut_2025h2",
+      "version": "p1-2026-11-23",
+      "usable": "no",
+      "reason": "usable=no 不在 (yes,conditional)"
+    }
+  ]
+}

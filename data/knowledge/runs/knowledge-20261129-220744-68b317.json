@@ -1,0 +1,63 @@
+{
+  "run_id": "knowledge-20261129-220744-68b317",
+  "version": "mkt001-knowledge-v1",
+  "started_at": "2026-11-29T22:07:44",
+  "finished_at": "2026-11-29T22:07:53",
+  "status": "success",
+  "dry_run": false,
+  "limit": 4,
+  "since_days": 14,
+  "db_skipped": false,
+  "db_status": "ok",
+  "db_error": "",
+  "sources": [
+    {
+      "id": "42how",
+      "name": "42号车库",
+      "status": "success",
+      "robots": {
+        "robots_url": "https://www.42how.com/robots.txt",
+        "status": "ok",
+        "allowed": true,
+        "crawl_delay": 0.0
+      },
+      "discovered": 4,
+      "attempted": 4,
+      "added": 4,
+      "duplicate_url": 0,
+      "duplicate_hash": 0,
+      "skipped_old": 0,
+      "skipped_irrelevant": 0,
+      "undated": 0,
+      "errors": [],
+      "samples": [
+        {
+          "title": "魏牌广州车展三车齐发：纯电旗舰开启预订，二代蓝山11月30日上市",
+          "published_at": "2026-11-27T00:00:00"
+        },
+        {
+          "title": "理想三季度营收回升，四季度或将恢复盈利，改款却要慢下来",
+          "published_at": "2026-11-27T00:00:00"
+        },
+        {
+          "title": "Jeep 秀出全新产品矩阵，要把专业 SUV 做给更多人",
+          "published_at": "2026-11-27T00:00:00"
+        },
+        {
+          "title": "华为智驾第二品牌来了，定名「星驰」，明年还要和宁德时代搞换电！",
+          "published_at": "2026-11-28T00:00:00"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "discovered": 4,
+    "attempted": 4,
+    "added": 4,
+    "duplicate_url": 0,
+    "duplicate_hash": 0,
+    "skipped_old": 0,
+    "skipped_irrelevant": 0,
+    "errors": 0
+  }
+}

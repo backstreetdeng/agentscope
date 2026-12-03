@@ -1,0 +1,2 @@
+﻿event_id,status,tier,title,doc_no,issuer,publish_date,publish_date_src,url,geo_level,geo_codes,powertrain_scope,direction,vehicle_limited,vehicle_note,effective_start,start_rule,effective_end,end_rule,source_id,quant_level,quant_note,pending_problems,note
+evt_aeefcd34a06a,pending,L2,北京市智慧城市基础设施与智能网联汽车协同发展工作办公室关于延长经开区2026年数据券补贴申报时间的通知,,北京市人民政府及市属部门,2026-11-03,list_page,https://www.beijing.gov.cn/zhengce/zhengcefagui/202611/t20261103_4931062.html,province,110000,all,mixed,false,,,,,,l2_beijing,unquantifiable,仅方向/目标，无连续参数,生效日期未在原文中明确,采集自动生成，未评审

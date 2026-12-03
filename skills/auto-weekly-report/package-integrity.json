@@ -23,6 +23,6 @@
   "scripts/gen_visual_html.py": "c707b2549da410761a39040efa141a159a6e3060d437ea206d52d2d91b9a283d",
   "scripts/render_word.ps1": "0fd37d56abad7aa4a8a7115ebccefd99e3bdcaaff0c45c33858fb4daff1ab102",
   "scripts/validate_weekly.py": "c607ecc862a2fbb8e4470f518f31ad8126c9541bd58da0c588a562e12be7c9b7",
-  "scripts/web_runtime/weekly_report_jobs.py": "ff077032650748461284754e7740856cc40bcb4dca8581db9ef458f5bfd74f4e",
+  "scripts/web_runtime/weekly_report_jobs.py": "56de1f2a895e6aaf79774d1d81adb6407e23e9676e91a2d427f5f7336b2a6bcd",
   "scripts/web_runtime/weekly_report_research.py": "fa4dc5a2100f829bfd92159609f032f760faa6d9ce274846fb696c9ef117965c"
 }

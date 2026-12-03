@@ -1,0 +1,661 @@
+{
+  "task": "CHRONOS-015 phase1",
+  "protocol": "diag-140-1",
+  "origins": 34,
+  "month_range": [
+    "2022-01",
+    "2026-10"
+  ],
+  "n_cells": 140,
+  "wape_reproduce_max_diff": 0.0,
+  "overall": {
+    "n": 140,
+    "n_fam": 121,
+    "share_fam_cells": 0.8643,
+    "median_med_fam": 0.248,
+    "median_med_split": 0.1274,
+    "median_med_total": 0.117,
+    "median_med_fam_share": 0.2238,
+    "median_share_fam": 0.679,
+    "o_family_usable": 136,
+    "o_split_usable": 44,
+    "o_total_usable": 46,
+    "o_fam_share_usable": 129
+  },
+  "by_powertrain": {
+    "phev": {
+      "n": 49,
+      "n_fam": 49,
+      "share_fam_cells": 1.0,
+      "median_med_fam": 0.3182,
+      "median_med_split": 0.0485,
+      "median_med_total": 0.1236,
+      "median_med_fam_share": 0.2686,
+      "median_share_fam": 0.8708,
+      "o_family_usable": 49,
+      "o_split_usable": 2,
+      "o_total_usable": 31,
+      "o_fam_share_usable": 49
+    },
+    "erev": {
+      "n": 91,
+      "n_fam": 72,
+      "share_fam_cells": 0.7912,
+      "median_med_fam": 0.2289,
+      "median_med_split": 0.1474,
+      "median_med_total": 0.1098,
+      "median_med_fam_share": 0.1984,
+      "median_share_fam": 0.5942,
+      "o_family_usable": 87,
+      "o_split_usable": 42,
+      "o_total_usable": 15,
+      "o_fam_share_usable": 80
+    }
+  },
+  "by_horizon": {
+    "h1": {
+      "n": 29,
+      "n_fam": 22,
+      "share_fam_cells": 0.7586,
+      "median_med_fam": 0.1934,
+      "median_med_split": 0.1415,
+      "median_med_total": 0.0987,
+      "median_med_fam_share": 0.1629,
+      "median_share_fam": 0.5848,
+      "o_family_usable": 28,
+      "o_split_usable": 21,
+      "o_total_usable": 9,
+      "o_fam_share_usable": 26
+    },
+    "h3": {
+      "n": 50,
+      "n_fam": 43,
+      "share_fam_cells": 0.86,
+      "median_med_fam": 0.2326,
+      "median_med_split": 0.1225,
+      "median_med_total": 0.1094,
+      "median_med_fam_share": 0.1882,
+      "median_share_fam": 0.6602,
+      "o_family_usable": 49,
+      "o_split_usable": 8,
+      "o_total_usable": 13,
+      "o_fam_share_usable": 45
+    },
+    "h6": {
+      "n": 46,
+      "n_fam": 41,
+      "share_fam_cells": 0.8913,
+      "median_med_fam": 0.2902,
+      "median_med_split": 0.1247,
+      "median_med_total": 0.1205,
+      "median_med_fam_share": 0.2709,
+      "median_share_fam": 0.7078,
+      "o_family_usable": 45,
+      "o_split_usable": 10,
+      "o_total_usable": 11,
+      "o_fam_share_usable": 44
+    },
+    "h12": {
+      "n": 15,
+      "n_fam": 15,
+      "share_fam_cells": 1.0,
+      "median_med_fam": 0.5756,
+      "median_med_split": 0.1275,
+      "median_med_total": 0.1234,
+      "median_med_fam_share": 0.4219,
+      "median_share_fam": 0.8113,
+      "o_family_usable": 14,
+      "o_split_usable": 5,
+      "o_total_usable": 13,
+      "o_fam_share_usable": 14
+    }
+  },
+  "by_powertrain_horizon": {
+    "phev": {
+      "h1": {
+        "n": 4,
+        "n_fam": 4,
+        "share_fam_cells": 1.0,
+        "median_med_fam": 0.3639,
+        "median_med_split": 0.0554,
+        "median_med_total": 0.141,
+        "median_med_fam_share": 0.2793,
+        "median_share_fam": 0.8606,
+        "o_family_usable": 4,
+        "o_split_usable": 0,
+        "o_total_usable": 2,
+        "o_fam_share_usable": 4
+      },
+      "h3": {
+        "n": 20,
+        "n_fam": 20,
+        "share_fam_cells": 1.0,
+        "median_med_fam": 0.25,
+        "median_med_split": 0.0425,
+        "median_med_total": 0.1167,
+        "median_med_fam_share": 0.1923,
+        "median_share_fam": 0.8487,
+        "o_family_usable": 20,
+        "o_split_usable": 0,
+        "o_total_usable": 12,
+        "o_fam_share_usable": 20
+      },
+      "h6": {
+        "n": 17,
+        "n_fam": 17,
+        "share_fam_cells": 1.0,
+        "median_med_fam": 0.3259,
+        "median_med_split": 0.0473,
+        "median_med_total": 0.1285,
+        "median_med_fam_share": 0.299,
+        "median_share_fam": 0.8812,
+        "o_family_usable": 17,
+        "o_split_usable": 0,
+        "o_total_usable": 10,
+        "o_fam_share_usable": 17
+      },
+      "h12": {
+        "n": 8,
+        "n_fam": 8,
+        "share_fam_cells": 1.0,
+        "median_med_fam": 0.5815,
+        "median_med_split": 0.0606,
+        "median_med_total": 0.1217,
+        "median_med_fam_share": 0.4509,
+        "median_share_fam": 0.9124,
+        "o_family_usable": 8,
+        "o_split_usable": 2,
+        "o_total_usable": 7,
+        "o_fam_share_usable": 8
+      }
+    },
+    "erev": {
+      "h1": {
+        "n": 25,
+        "n_fam": 18,
+        "share_fam_cells": 0.72,
+        "median_med_fam": 0.1736,
+        "median_med_split": 0.1439,
+        "median_med_total": 0.0894,
+        "median_med_fam_share": 0.1557,
+        "median_share_fam": 0.5568,
+        "o_family_usable": 24,
+        "o_split_usable": 21,
+        "o_total_usable": 7,
+        "o_fam_share_usable": 22
+      },
+      "h3": {
+        "n": 30,
+        "n_fam": 23,
+        "share_fam_cells": 0.7667,
+        "median_med_fam": 0.2184,
+        "median_med_split": 0.1624,
+        "median_med_total": 0.1084,
+        "median_med_fam_share": 0.1855,
+        "median_share_fam": 0.5726,
+        "o_family_usable": 29,
+        "o_split_usable": 8,
+        "o_total_usable": 1,
+        "o_fam_share_usable": 25
+      },
+      "h6": {
+        "n": 29,
+        "n_fam": 24,
+        "share_fam_cells": 0.8276,
+        "median_med_fam": 0.2686,
+        "median_med_split": 0.1567,
+        "median_med_total": 0.1173,
+        "median_med_fam_share": 0.2599,
+        "median_share_fam": 0.6271,
+        "o_family_usable": 28,
+        "o_split_usable": 10,
+        "o_total_usable": 1,
+        "o_fam_share_usable": 27
+      },
+      "h12": {
+        "n": 7,
+        "n_fam": 7,
+        "share_fam_cells": 1.0,
+        "median_med_fam": 0.4811,
+        "median_med_split": 0.1409,
+        "median_med_total": 0.1373,
+        "median_med_fam_share": 0.4219,
+        "median_share_fam": 0.7735,
+        "o_family_usable": 6,
+        "o_split_usable": 3,
+        "o_total_usable": 6,
+        "o_fam_share_usable": 6
+      }
+    }
+  },
+  "by_category": {
+    "样本不足": {
+      "n": 4,
+      "n_fam": 4,
+      "share_fam_cells": 1.0,
+      "median_med_fam": 0.4274,
+      "median_med_split": 0.2002,
+      "median_med_total": 0.1281,
+      "median_med_fam_share": 0.3875,
+      "median_share_fam": 0.6805,
+      "o_family_usable": 0,
+      "o_split_usable": 0,
+      "o_total_usable": 0,
+      "o_fam_share_usable": 0
+    },
+    "归一化位移": {
+      "n": 22,
+      "n_fam": 22,
+      "share_fam_cells": 1.0,
+      "median_med_fam": 0.3111,
+      "median_med_split": 0.0568,
+      "median_med_total": 0.1194,
+      "median_med_fam_share": 0.2709,
+      "median_share_fam": 0.831,
+      "o_family_usable": 22,
+      "o_split_usable": 5,
+      "o_total_usable": 19,
+      "o_fam_share_usable": 22
+    },
+    "锚误差": {
+      "n": 27,
+      "n_fam": 25,
+      "share_fam_cells": 0.9259,
+      "median_med_fam": 0.2839,
+      "median_med_split": 0.056,
+      "median_med_total": 0.1531,
+      "median_med_fam_share": 0.2255,
+      "median_share_fam": 0.8567,
+      "o_family_usable": 27,
+      "o_split_usable": 6,
+      "o_total_usable": 27,
+      "o_fam_share_usable": 26
+    },
+    "精度不达标": {
+      "n": 87,
+      "n_fam": 70,
+      "share_fam_cells": 0.8046,
+      "median_med_fam": 0.2356,
+      "median_med_split": 0.1434,
+      "median_med_total": 0.1072,
+      "median_med_fam_share": 0.2118,
+      "median_share_fam": 0.6105,
+      "o_family_usable": 87,
+      "o_split_usable": 33,
+      "o_total_usable": 0,
+      "o_fam_share_usable": 81
+    }
+  },
+  "by_province": [
+    {
+      "province": "江西",
+      "n": 7,
+      "n_fam": 6,
+      "median_share_fam": 0.7675,
+      "median_med_fam": 0.2411,
+      "median_med_split": 0.1297,
+      "median_med_total": 0.12,
+      "median_med_fam_share": 0.2551
+    },
+    {
+      "province": "海南",
+      "n": 7,
+      "n_fam": 7,
+      "median_share_fam": 0.8113,
+      "median_med_fam": 0.3165,
+      "median_med_split": 0.0939,
+      "median_med_total": 0.1622,
+      "median_med_fam_share": 0.1743
+    },
+    {
+      "province": "西藏",
+      "n": 7,
+      "n_fam": 7,
+      "median_share_fam": 0.7772,
+      "median_med_fam": 0.4097,
+      "median_med_split": 0.1275,
+      "median_med_total": 0.1278,
+      "median_med_fam_share": 0.3642
+    },
+    {
+      "province": "黑龙江",
+      "n": 7,
+      "n_fam": 7,
+      "median_share_fam": 0.8504,
+      "median_med_fam": 0.3474,
+      "median_med_split": 0.0646,
+      "median_med_total": 0.1542,
+      "median_med_fam_share": 0.2751
+    },
+    {
+      "province": "安徽",
+      "n": 6,
+      "n_fam": 3,
+      "median_share_fam": 0.5833,
+      "median_med_fam": 0.2061,
+      "median_med_split": 0.1457,
+      "median_med_total": 0.0888,
+      "median_med_fam_share": 0.2164
+    },
+    {
+      "province": "湖北",
+      "n": 6,
+      "n_fam": 5,
+      "median_share_fam": 0.7268,
+      "median_med_fam": 0.2106,
+      "median_med_split": 0.1101,
+      "median_med_total": 0.0684,
+      "median_med_fam_share": 0.2658
+    },
+    {
+      "province": "辽宁",
+      "n": 6,
+      "n_fam": 6,
+      "median_share_fam": 0.7679,
+      "median_med_fam": 0.248,
+      "median_med_split": 0.0853,
+      "median_med_total": 0.1581,
+      "median_med_fam_share": 0.1905
+    },
+    {
+      "province": "青海",
+      "n": 6,
+      "n_fam": 6,
+      "median_share_fam": 0.7693,
+      "median_med_fam": 0.3095,
+      "median_med_split": 0.1082,
+      "median_med_total": 0.1278,
+      "median_med_fam_share": 0.2425
+    },
+    {
+      "province": "云南",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.7405,
+      "median_med_fam": 0.2519,
+      "median_med_split": 0.1249,
+      "median_med_total": 0.0817,
+      "median_med_fam_share": 0.2144
+    },
+    {
+      "province": "内蒙古",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.7362,
+      "median_med_fam": 0.3349,
+      "median_med_split": 0.1245,
+      "median_med_total": 0.1762,
+      "median_med_fam_share": 0.254
+    },
+    {
+      "province": "山东",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.7278,
+      "median_med_fam": 0.2426,
+      "median_med_split": 0.1219,
+      "median_med_total": 0.1274,
+      "median_med_fam_share": 0.1879
+    },
+    {
+      "province": "山西",
+      "n": 5,
+      "n_fam": 4,
+      "median_share_fam": 0.5583,
+      "median_med_fam": 0.21,
+      "median_med_split": 0.1609,
+      "median_med_total": 0.1291,
+      "median_med_fam_share": 0.1842
+    },
+    {
+      "province": "河北",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.725,
+      "median_med_fam": 0.2597,
+      "median_med_split": 0.1248,
+      "median_med_total": 0.1014,
+      "median_med_fam_share": 0.1941
+    },
+    {
+      "province": "河南",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.6438,
+      "median_med_fam": 0.2226,
+      "median_med_split": 0.129,
+      "median_med_total": 0.1372,
+      "median_med_fam_share": 0.2104
+    },
+    {
+      "province": "湖南",
+      "n": 5,
+      "n_fam": 5,
+      "median_share_fam": 0.7123,
+      "median_med_fam": 0.1933,
+      "median_med_split": 0.0961,
+      "median_med_total": 0.0935,
+      "median_med_fam_share": 0.1884
+    },
+    {
+      "province": "上海",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.6826,
+      "median_med_fam": 0.4923,
+      "median_med_split": 0.2314,
+      "median_med_total": 0.1043,
+      "median_med_fam_share": 0.4501
+    },
+    {
+      "province": "吉林",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.6001,
+      "median_med_fam": 0.2204,
+      "median_med_split": 0.1497,
+      "median_med_total": 0.1001,
+      "median_med_fam_share": 0.1843
+    },
+    {
+      "province": "天津",
+      "n": 4,
+      "n_fam": 2,
+      "median_share_fam": 0.4992,
+      "median_med_fam": 0.2605,
+      "median_med_split": 0.2659,
+      "median_med_total": 0.1618,
+      "median_med_fam_share": 0.1406
+    },
+    {
+      "province": "广西",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.7798,
+      "median_med_fam": 0.2867,
+      "median_med_split": 0.0866,
+      "median_med_total": 0.1074,
+      "median_med_fam_share": 0.2916
+    },
+    {
+      "province": "新疆",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.6826,
+      "median_med_fam": 0.4099,
+      "median_med_split": 0.1907,
+      "median_med_total": 0.153,
+      "median_med_fam_share": 0.2569
+    },
+    {
+      "province": "江苏",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.6291,
+      "median_med_fam": 0.2196,
+      "median_med_split": 0.1191,
+      "median_med_total": 0.09,
+      "median_med_fam_share": 0.2523
+    },
+    {
+      "province": "浙江",
+      "n": 4,
+      "n_fam": 1,
+      "median_share_fam": 0.468,
+      "median_med_fam": 0.1653,
+      "median_med_split": 0.1855,
+      "median_med_total": 0.0837,
+      "median_med_fam_share": 0.1699
+    },
+    {
+      "province": "重庆",
+      "n": 4,
+      "n_fam": 4,
+      "median_share_fam": 0.5864,
+      "median_med_fam": 0.1665,
+      "median_med_split": 0.1157,
+      "median_med_total": 0.0714,
+      "median_med_fam_share": 0.1754
+    },
+    {
+      "province": "北京",
+      "n": 3,
+      "n_fam": 3,
+      "median_share_fam": 0.5531,
+      "median_med_fam": 0.2176,
+      "median_med_split": 0.1758,
+      "median_med_total": 0.1105,
+      "median_med_fam_share": 0.176
+    },
+    {
+      "province": "四川",
+      "n": 3,
+      "n_fam": 3,
+      "median_share_fam": 0.5286,
+      "median_med_fam": 0.1481,
+      "median_med_split": 0.1374,
+      "median_med_total": 0.0737,
+      "median_med_fam_share": 0.1527
+    },
+    {
+      "province": "宁夏",
+      "n": 3,
+      "n_fam": 2,
+      "median_share_fam": 0.5172,
+      "median_med_fam": 0.2192,
+      "median_med_split": 0.2046,
+      "median_med_total": 0.1428,
+      "median_med_fam_share": 0.1271
+    },
+    {
+      "province": "福建",
+      "n": 3,
+      "n_fam": 1,
+      "median_share_fam": 0.474,
+      "median_med_fam": 0.1478,
+      "median_med_split": 0.1447,
+      "median_med_total": 0.0921,
+      "median_med_fam_share": 0.1182
+    },
+    {
+      "province": "贵州",
+      "n": 3,
+      "n_fam": 3,
+      "median_share_fam": 0.6623,
+      "median_med_fam": 0.2166,
+      "median_med_split": 0.1004,
+      "median_med_total": 0.1364,
+      "median_med_fam_share": 0.3053
+    },
+    {
+      "province": "陕西",
+      "n": 3,
+      "n_fam": 0,
+      "median_share_fam": 0.3381,
+      "median_med_fam": 0.1016,
+      "median_med_split": 0.1862,
+      "median_med_total": 0.1034,
+      "median_med_fam_share": 0.1553
+    },
+    {
+      "province": "广东",
+      "n": 2,
+      "n_fam": 0,
+      "median_share_fam": 0.4572,
+      "median_med_fam": 0.1706,
+      "median_med_split": 0.2017,
+      "median_med_total": 0.0922,
+      "median_med_fam_share": 0.1659
+    },
+    {
+      "province": "甘肃",
+      "n": 1,
+      "n_fam": 1,
+      "median_share_fam": 0.5346,
+      "median_med_fam": 0.2204,
+      "median_med_split": 0.1919,
+      "median_med_total": 0.108,
+      "median_med_fam_share": 0.2163
+    }
+  ],
+  "renorm": {
+    "median_med_abs_log_f": 0.037,
+    "cells_abs_log_f_gt_005": 47,
+    "median_med_fam_minus_raw": -0.0007
+  },
+  "oracle": {
+    "o_family_usable": 136,
+    "o_split_usable": 44,
+    "o_total_usable": 46,
+    "o_fam_share_usable": 129,
+    "o_family_by_pt": {
+      "phev": 49,
+      "erev": 87
+    },
+    "o_split_by_pt": {
+      "phev": 2,
+      "erev": 42
+    },
+    "o_family_by_h": {
+      "h1": 28,
+      "h3": 49,
+      "h6": 45,
+      "h12": 14
+    },
+    "o_split_by_h": {
+      "h1": 21,
+      "h3": 8,
+      "h6": 10,
+      "h12": 5
+    },
+    "o_total_by_h": {
+      "h1": 9,
+      "h3": 13,
+      "h6": 11,
+      "h12": 13
+    },
+    "o_fam_share_by_h": {
+      "h1": 26,
+      "h3": 45,
+      "h6": 44,
+      "h12": 14
+    },
+    "o_total_by_pt": {
+      "phev": 31,
+      "erev": 15
+    },
+    "o_fam_share_by_pt": {
+      "phev": 49,
+      "erev": 80
+    }
+  },
+  "verdict": {
+    "rule": "D>=60% 且 M_fam>M_split → 总量主导；D<=40% 且 M_split>M_fam → 拆分主导；否则分层分裂",
+    "D_family_dominant": 0.8643,
+    "M_fam": 0.248,
+    "M_split": 0.1274,
+    "verdict": "总量主导（族层）",
+    "robust_by_powertrain": true,
+    "oracle_direction_ok": true
+  }
+}

@@ -11,7 +11,7 @@
 
 SCENARIO_MODE = "policy_sensitivity"
 SCENARIO_MODE_TEXT = "政策敏感性工具（不是政策预测）"
-NO_VERIFIED_COEF_NOTE = "当前无经核验的政策系数，情景差异需由使用者指定假设。"
+NO_VERIFIED_COEF_NOTE = "当前无经核验的政策系数，三情景同值（差异需由使用者指定假设）。"
 ASSUMPTION_DISCLAIMER = "假设推演，非预测输出"
 SCENARIO_KEYS = ("base", "bull", "bear")
 SCENARIO_DEFINITIONS = {

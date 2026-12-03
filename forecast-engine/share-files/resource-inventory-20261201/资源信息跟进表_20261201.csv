@@ -1,0 +1,6 @@
+﻿序号,环境,系统/工具,位置,概要,存储,库/schema,表,表说明,定时/任务,端口/看板,文档路径,创建时间,核对备注
+1,旧电脑,codex,腾讯云,中汽数智云-腾讯云服务,腾讯云,mysql,-,服务启停和应用,未见定时,未给,E:\AI\data\envs\dicp\project\handover,2026-11-18,无数据表
+2,旧电脑,codex,腾讯云,品牌价格权益,腾讯云,mysql/price_monitor,"ledger；search_log；keyword_dict","品牌价格权益主台账；每次搜索的词/引擎/结果/时间；品牌权益关键词配置",08:30 启动采集；12:30 结果核对,http://82.157.138.187/price/,http://82.157.138.187/price/,2026-11-18,未登记
+3,旧电脑,workbuddy,本地,数据看板,3.146,external_data,12 个表,已维护各种看板数据,未写明,127.0.0.1:8777/index.html,127.0.0.1:8777/index.html,2026-11-18,部分登记（3/12 可对上）
+4,旧电脑,workbuddy,本地,"抖音、小红书、微博口碑；采集指定公众号文章",192.168.3.146,bci（库名 vectordb）,"comment_item；comment_task；daily_plan；report",评论表；任务表；计划表；日报表,08:30 采集；09:00/10:00 巡检；16:00 总结,http://192.168.3.146:8002/；http://192.168.3.146:8020/,抖音-小红书-评论采集,2026-11-18,未登记
+5,旧电脑,workbuddy,本地,公众号采集,腾讯云 mysql；192.168.3.146,"mysql：mp_backfill_task；SQLite：articles；bci：mp_article","mp_backfill_task；articles(SQLite)；mp_article","任务表；正文 SQLite；同步结果",RPA 上午 9 点/中午 12 点,未给,微信公众号订阅,2026-11-30,未登记

@@ -319,7 +319,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--since-days", type=int, default=14, help="只保留最近 N 天")
     parser.add_argument("--dry-run", action="store_true", help="只发现与抽取，不写库")
     parser.add_argument("--backfill-jsonl", action="store_true", help="把本地 JSONL 存量文档灌入 PostgreSQL")
+    parser.add_argument(
+        "--force-deprecated",
+        action="store_true",
+        help="确认写入已弃用的 knowledge schema（2026-12-01 起停用；仅一次性迁移/回灌用）",
+    )
     args = parser.parse_args(argv)
+    if not args.force_deprecated:
+        print(json.dumps({
+            "status": "refused",
+            "message": "knowledge schema 已于 2026-12-01 停用（知识库迁至 WeKnora）。"
+                       "默认拒绝写入；如确需一次性迁移/回灌，请显式加 --force-deprecated。",
+        }, ensure_ascii=False, indent=2))
+        return 2
     if args.backfill_jsonl:
         ledger = backfill_from_jsonl()
         print(json.dumps(ledger, ensure_ascii=False, indent=2))

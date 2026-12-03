@@ -1,0 +1,617 @@
+{
+  "data": {
+    "national_months": 178,
+    "national_first": "2012-01",
+    "national_last": "2026-10",
+    "province_months": 178,
+    "province_first": "2012-01",
+    "province_last": "2026-10"
+  },
+  "E1_national": [
+    {
+      "target": "全国总量",
+      "h": 1,
+      "n": 70,
+      "wape_base": 10.15,
+      "wape_echo": 9.63,
+      "delta_pp": -0.52,
+      "blocks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "target": "全国纯电份额(%)",
+      "h": 1,
+      "n": 70,
+      "wape_base": 14.34,
+      "wape_echo": 14.18,
+      "delta_pp": -0.16,
+      "blocks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "target": "全国总量",
+      "h": 3,
+      "n": 70,
+      "wape_base": 11.61,
+      "wape_echo": 11.65,
+      "delta_pp": 0.04,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "target": "全国纯电份额(%)",
+      "h": 3,
+      "n": 70,
+      "wape_base": 18.74,
+      "wape_echo": 18.66,
+      "delta_pp": -0.08,
+      "blocks": [
+        1,
+        1,
+        -1
+      ]
+    },
+    {
+      "target": "全国总量",
+      "h": 6,
+      "n": 70,
+      "wape_base": 12.71,
+      "wape_echo": 12.96,
+      "delta_pp": 0.25,
+      "blocks": [
+        -1,
+        1,
+        1
+      ]
+    },
+    {
+      "target": "全国纯电份额(%)",
+      "h": 6,
+      "n": 70,
+      "wape_base": 23.12,
+      "wape_echo": 22.72,
+      "delta_pp": -0.4,
+      "blocks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "target": "全国总量",
+      "h": 12,
+      "n": 70,
+      "wape_base": 13.51,
+      "wape_echo": 14.28,
+      "delta_pp": 0.77,
+      "blocks": [
+        -1,
+        1,
+        1
+      ]
+    },
+    {
+      "target": "全国纯电份额(%)",
+      "h": 12,
+      "n": 70,
+      "wape_base": 30.33,
+      "wape_echo": 30.13,
+      "delta_pp": -0.2,
+      "blocks": [
+        -1,
+        1,
+        1
+      ]
+    }
+  ],
+  "E2_province": [
+    {
+      "province": "广东",
+      "h": 1,
+      "n": 70,
+      "avg_monthly_24m": 200235.4,
+      "wape_base": 9.35,
+      "wape_echo": 10.18,
+      "delta_pp": 0.83,
+      "blocks": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "province": "广东",
+      "h": 3,
+      "n": 70,
+      "avg_monthly_24m": 200235.4,
+      "wape_base": 9.67,
+      "wape_echo": 9.39,
+      "delta_pp": -0.28,
+      "blocks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "province": "广东",
+      "h": 6,
+      "n": 70,
+      "avg_monthly_24m": 200235.4,
+      "wape_base": 9.57,
+      "wape_echo": 9.31,
+      "delta_pp": -0.26,
+      "blocks": [
+        1,
+        -1,
+        1
+      ]
+    },
+    {
+      "province": "广东",
+      "h": 12,
+      "n": 70,
+      "avg_monthly_24m": 200235.4,
+      "wape_base": 10.17,
+      "wape_echo": 10.66,
+      "delta_pp": 0.49,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "山东",
+      "h": 1,
+      "n": 70,
+      "avg_monthly_24m": 144934.0,
+      "wape_base": 12.72,
+      "wape_echo": 13.22,
+      "delta_pp": 0.5,
+      "blocks": [
+        1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "province": "山东",
+      "h": 3,
+      "n": 70,
+      "avg_monthly_24m": 144934.0,
+      "wape_base": 13.81,
+      "wape_echo": 14.78,
+      "delta_pp": 0.97,
+      "blocks": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "province": "山东",
+      "h": 6,
+      "n": 70,
+      "avg_monthly_24m": 144934.0,
+      "wape_base": 15.57,
+      "wape_echo": 16.1,
+      "delta_pp": 0.53,
+      "blocks": [
+        1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "province": "山东",
+      "h": 12,
+      "n": 70,
+      "avg_monthly_24m": 144934.0,
+      "wape_base": 18.95,
+      "wape_echo": 18.71,
+      "delta_pp": -0.24,
+      "blocks": [
+        -1,
+        -1,
+        1
+      ]
+    },
+    {
+      "province": "上海",
+      "h": 1,
+      "n": 70,
+      "avg_monthly_24m": 49276.4,
+      "wape_base": 17.98,
+      "wape_echo": 17.69,
+      "delta_pp": -0.29,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "上海",
+      "h": 3,
+      "n": 70,
+      "avg_monthly_24m": 49276.4,
+      "wape_base": 20.74,
+      "wape_echo": 20.75,
+      "delta_pp": 0.01,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "上海",
+      "h": 6,
+      "n": 70,
+      "avg_monthly_24m": 49276.4,
+      "wape_base": 22.65,
+      "wape_echo": 22.04,
+      "delta_pp": -0.61,
+      "blocks": [
+        -1,
+        1,
+        1
+      ]
+    },
+    {
+      "province": "上海",
+      "h": 12,
+      "n": 70,
+      "avg_monthly_24m": 49276.4,
+      "wape_base": 24.81,
+      "wape_echo": 22.73,
+      "delta_pp": -2.08,
+      "blocks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "province": "陕西",
+      "h": 1,
+      "n": 70,
+      "avg_monthly_24m": 51098.7,
+      "wape_base": 12.08,
+      "wape_echo": 12.13,
+      "delta_pp": 0.05,
+      "blocks": [
+        -1,
+        -1,
+        1
+      ]
+    },
+    {
+      "province": "陕西",
+      "h": 3,
+      "n": 70,
+      "avg_monthly_24m": 51098.7,
+      "wape_base": 13.25,
+      "wape_echo": 13.75,
+      "delta_pp": 0.5,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "陕西",
+      "h": 6,
+      "n": 70,
+      "avg_monthly_24m": 51098.7,
+      "wape_base": 14.36,
+      "wape_echo": 14.46,
+      "delta_pp": 0.1,
+      "blocks": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "陕西",
+      "h": 12,
+      "n": 70,
+      "avg_monthly_24m": 51098.7,
+      "wape_base": 16.9,
+      "wape_echo": 17.24,
+      "delta_pp": 0.34,
+      "blocks": [
+        -1,
+        -1,
+        1
+      ]
+    },
+    {
+      "province": "宁夏",
+      "h": 1,
+      "n": 70,
+      "avg_monthly_24m": 10637.7,
+      "wape_base": 15.23,
+      "wape_echo": 15.37,
+      "delta_pp": 0.14,
+      "blocks": [
+        1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "宁夏",
+      "h": 3,
+      "n": 70,
+      "avg_monthly_24m": 10637.7,
+      "wape_base": 17.23,
+      "wape_echo": 17.88,
+      "delta_pp": 0.65,
+      "blocks": [
+        1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "province": "宁夏",
+      "h": 6,
+      "n": 70,
+      "avg_monthly_24m": 10637.7,
+      "wape_base": 20.05,
+      "wape_echo": 20.69,
+      "delta_pp": 0.64,
+      "blocks": [
+        1,
+        1,
+        -1
+      ]
+    },
+    {
+      "province": "宁夏",
+      "h": 12,
+      "n": 70,
+      "avg_monthly_24m": 10637.7,
+      "wape_base": 21.33,
+      "wape_echo": 24.75,
+      "delta_pp": 3.42,
+      "blocks": [
+        -1,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "E5_class_split": [
+    {
+      "scope": "全国",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 10.15,
+      "wape_sum_of_classes": 12.36,
+      "delta_pp": 2.21
+    },
+    {
+      "scope": "全国",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 11.61,
+      "wape_sum_of_classes": 12.0,
+      "delta_pp": 0.39
+    },
+    {
+      "scope": "全国",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 12.71,
+      "wape_sum_of_classes": 13.35,
+      "delta_pp": 0.64
+    },
+    {
+      "scope": "全国",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 13.51,
+      "wape_sum_of_classes": 14.83,
+      "delta_pp": 1.32
+    },
+    {
+      "scope": "广东",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 9.35,
+      "wape_sum_of_classes": 10.59,
+      "delta_pp": 1.24
+    },
+    {
+      "scope": "广东",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 9.67,
+      "wape_sum_of_classes": 11.59,
+      "delta_pp": 1.92
+    },
+    {
+      "scope": "广东",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 9.57,
+      "wape_sum_of_classes": 11.71,
+      "delta_pp": 2.14
+    },
+    {
+      "scope": "广东",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 10.17,
+      "wape_sum_of_classes": 13.24,
+      "delta_pp": 3.07
+    },
+    {
+      "scope": "山东",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 12.72,
+      "wape_sum_of_classes": 14.29,
+      "delta_pp": 1.57
+    },
+    {
+      "scope": "山东",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 13.81,
+      "wape_sum_of_classes": 16.01,
+      "delta_pp": 2.2
+    },
+    {
+      "scope": "山东",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 15.57,
+      "wape_sum_of_classes": 16.58,
+      "delta_pp": 1.01
+    },
+    {
+      "scope": "山东",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 18.95,
+      "wape_sum_of_classes": 19.63,
+      "delta_pp": 0.68
+    },
+    {
+      "scope": "上海",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 17.98,
+      "wape_sum_of_classes": 20.47,
+      "delta_pp": 2.49
+    },
+    {
+      "scope": "上海",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 20.74,
+      "wape_sum_of_classes": 24.48,
+      "delta_pp": 3.74
+    },
+    {
+      "scope": "上海",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 22.65,
+      "wape_sum_of_classes": 23.39,
+      "delta_pp": 0.74
+    },
+    {
+      "scope": "上海",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 24.81,
+      "wape_sum_of_classes": 23.99,
+      "delta_pp": -0.82
+    },
+    {
+      "scope": "陕西",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 12.08,
+      "wape_sum_of_classes": 12.98,
+      "delta_pp": 0.9
+    },
+    {
+      "scope": "陕西",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 13.25,
+      "wape_sum_of_classes": 15.31,
+      "delta_pp": 2.06
+    },
+    {
+      "scope": "陕西",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 14.36,
+      "wape_sum_of_classes": 16.08,
+      "delta_pp": 1.72
+    },
+    {
+      "scope": "陕西",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 16.9,
+      "wape_sum_of_classes": 16.84,
+      "delta_pp": -0.06
+    },
+    {
+      "scope": "宁夏",
+      "h": 1,
+      "n": 70,
+      "wape_direct": 15.23,
+      "wape_sum_of_classes": 15.27,
+      "delta_pp": 0.04
+    },
+    {
+      "scope": "宁夏",
+      "h": 3,
+      "n": 70,
+      "wape_direct": 17.23,
+      "wape_sum_of_classes": 15.8,
+      "delta_pp": -1.43
+    },
+    {
+      "scope": "宁夏",
+      "h": 6,
+      "n": 70,
+      "wape_direct": 20.05,
+      "wape_sum_of_classes": 19.46,
+      "delta_pp": -0.59
+    },
+    {
+      "scope": "宁夏",
+      "h": 12,
+      "n": 70,
+      "wape_direct": 21.33,
+      "wape_sum_of_classes": 23.0,
+      "delta_pp": 1.67
+    }
+  ],
+  "redundancy_r2_short_to_long": {
+    "全国总量": [
+      0.428,
+      0.481,
+      0.552,
+      0.551
+    ],
+    "列顺序": [
+      "lag60",
+      "lag72",
+      "lag84",
+      "lag96"
+    ],
+    "说明": "用 lag1/2/3/6/12+roll3/12 线性解释 5-8 年前同月销量的 R²"
+  },
+  "lag_vs_ahead12_corr": {
+    "lag12": 0.717,
+    "lag24": 0.605,
+    "lag36": 0.567,
+    "lag48": 0.454,
+    "lag60": 0.46,
+    "lag72": 0.588,
+    "lag84": 0.593,
+    "lag96": 0.623
+  }
+}

@@ -31,8 +31,22 @@ create table if not exists external_data.policy_document (
     geo_codes        text[] not null default '{}',
     first_seen       date not null default current_date,
     last_seen        date not null default current_date,
+    source_line      text not null default 'self_collected'
+                     check (source_line in ('self_collected', 'business_ledger')),
+    doc_no_status    text not null default 'unknown'
+                     check (doc_no_status in ('source_api', 'detail_page', 'no_doc_no', 'unknown')),
     note             text
 );
+
+alter table external_data.policy_document
+    add column if not exists source_line text not null default 'self_collected';
+alter table external_data.policy_document
+    add column if not exists doc_no_status text not null default 'unknown';
+
+comment on column external_data.policy_document.source_line is
+    '来源线：self_collected=本采集流水线自采；business_ledger=业务台账导入（policy_record 并行线）';
+comment on column external_data.policy_document.doc_no_status is
+    '文号状态：source_api=检索接口字段；detail_page=详情页补抓；no_doc_no=原文确无发文字号；unknown=未核';
 
 comment on table external_data.policy_document is
     '政策文档级去重表：url_key 唯一；doc_key 为文号规范化哈希（非唯一，冲突标记待人工）';

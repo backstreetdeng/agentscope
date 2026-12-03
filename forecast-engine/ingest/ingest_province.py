@@ -41,7 +41,7 @@ DATA, SOURCE, SOURCE_URL = _active()
 def ingest_province(df, source=SOURCE, source_url=SOURCE_URL):
     conn = init_db()
     now = datetime.now().isoformat(timespec="seconds")
-    conn.executemany("DELETE FROM indicators WHERE source=?", [(source,)])
+    conn.executemany("DELETE FROM indicators_raw WHERE source=?", [(source,)])
     rows = []
     for _, r in df.iterrows():
         total = r["bev"] + r["phev"] + r["hev"] + r["ice"]
@@ -55,7 +55,7 @@ def ingest_province(df, source=SOURCE, source_url=SOURCE_URL):
             rows.append((sid, "retail", pt, r["province"], r["ym"], float(val),
                          source, source_url, now))
     conn.executemany(
-        "INSERT OR REPLACE INTO indicators(series_id,metric,powertrain,province,"
+        "INSERT OR REPLACE INTO indicators_raw(series_id,metric,powertrain,province,"
         "ym,value,source,source_url,collected_at) VALUES (?,?,?,?,?,?,?,?,?)", rows)
     conn.commit()
     conn.close()
@@ -66,7 +66,7 @@ def validate_vs_national(df):
     from ingest.ingest import SOURCE as NATIONAL_SOURCE
     conn = init_db()
     nat = pd.read_sql_query(
-        "SELECT ym, value FROM indicators WHERE series_id='retail.total' "
+        "SELECT ym, value FROM indicators_raw WHERE series_id='retail.total' "
         "AND province='national' AND source=?", conn, params=(NATIONAL_SOURCE,))
     conn.close()
     nat = nat.set_index("ym")["value"]
@@ -80,7 +80,7 @@ def load_province_wide(powertrain="total"):
     """返回 DataFrame(index=ym, columns=province)。"""
     conn = init_db()
     df = pd.read_sql_query(
-        "SELECT ym, province, value FROM indicators WHERE powertrain=? AND "
+        "SELECT ym, province, value FROM indicators_raw WHERE powertrain=? AND "
         "metric='retail' AND province != 'national' AND source=?",
         conn, params=(powertrain, SOURCE))
     conn.close()

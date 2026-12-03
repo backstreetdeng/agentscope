@@ -1,0 +1,205 @@
+{
+  "generated_at": "2026-11-17T18:14:55+08:00",
+  "data": {
+    "source": "PROVINCE_WORKBOOK_V1",
+    "source_sha256": "078af48f4bd7acc43528f41528532f2f4776b2f7d0e580d721e93fb964746bb1",
+    "data_cutoff": "2026-09",
+    "months": 177,
+    "national_series": "31省份合计 / 四类合计（不含燃料电池）"
+  },
+  "protocol": {
+    "origins": 12,
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "selection_policy": "只并列展示，不自动选优、不切换默认模型",
+    "acceptance": "real_unvalidated，未通过业务验收，禁止对外引用"
+  },
+  "alignment": {
+    "checked_months": 177,
+    "last_24_max_abs_diff": 0.0
+  },
+  "models": [
+    {
+      "model": "M1 季节基线",
+      "scope": "全国零售总量",
+      "status": "ok",
+      "metrics": {
+        "by_horizon": {
+          "1": {
+            "observations": 12,
+            "wape_pct": 10.46,
+            "mape_pct": 10.68,
+            "n_effective": 12,
+            "mae": 212278.2
+          },
+          "3": {
+            "observations": 12,
+            "wape_pct": 11.77,
+            "mape_pct": 11.82,
+            "n_effective": 12,
+            "mae": 230387.0
+          },
+          "6": {
+            "observations": 12,
+            "wape_pct": 12.48,
+            "mape_pct": 12.87,
+            "n_effective": 12,
+            "mae": 235157.0
+          },
+          "12": {
+            "observations": 12,
+            "wape_pct": 23.78,
+            "mape_pct": 24.14,
+            "n_effective": 12,
+            "mae": 396434.3
+          }
+        },
+        "overall": {
+          "observations": 144,
+          "wape_pct": 14.29,
+          "mape_pct": 15.03,
+          "n_effective": 144,
+          "mae": 265976.9
+        }
+      },
+      "reference_1_6": {
+        "label": "最新 12 起点 × 6 个月（T003 页面口径）",
+        "metrics": {
+          "observations": 72,
+          "wape_pct": 16.3,
+          "mape_pct": 17.09,
+          "n_effective": 72,
+          "mae": 288263.2
+        }
+      }
+    },
+    {
+      "model": "M2 LightGBM 分位数",
+      "scope": "全国零售总量",
+      "status": "ok",
+      "metrics": {
+        "by_horizon": {
+          "1": {
+            "observations": 12,
+            "wape_pct": 8.5,
+            "mape_pct": 8.51,
+            "n_effective": 12,
+            "mae": 172518.4,
+            "coverage_pct": 100.0
+          },
+          "3": {
+            "observations": 12,
+            "wape_pct": 8.89,
+            "mape_pct": 8.72,
+            "n_effective": 12,
+            "mae": 174023.1,
+            "coverage_pct": 100.0
+          },
+          "6": {
+            "observations": 12,
+            "wape_pct": 11.11,
+            "mape_pct": 11.96,
+            "n_effective": 12,
+            "mae": 209516.6,
+            "coverage_pct": 100.0
+          },
+          "12": {
+            "observations": 12,
+            "wape_pct": 23.3,
+            "mape_pct": 24.35,
+            "n_effective": 12,
+            "mae": 388480.0,
+            "coverage_pct": 100.0
+          }
+        },
+        "overall": {
+          "observations": 144,
+          "wape_pct": 13.62,
+          "mape_pct": 14.71,
+          "n_effective": 144,
+          "mae": 253402.8,
+          "coverage_pct": 100.0
+        }
+      },
+      "reference_1_6": {
+        "label": "最新 12 起点 × 6 个月（T003 页面口径）",
+        "metrics": {
+          "observations": 72,
+          "wape_pct": 16.84,
+          "mape_pct": 18.46,
+          "n_effective": 72,
+          "mae": 297713.5,
+          "coverage_pct": 98.6
+        }
+      }
+    },
+    {
+      "model": "分省份额法",
+      "scope": "31 省，h=1，最近 6 个月",
+      "status": "ok",
+      "metrics": {
+        "overall": {
+          "observations": 186,
+          "share_wape_pct": 7.24,
+          "share_mape_pct": 7.27,
+          "naive_wape_pct": 29.41,
+          "naive_mape_pct": 29.39
+        }
+      },
+      "tier_summary": [
+        {
+          "tier": "大省(>=5%)",
+          "provinces": 7,
+          "share_mape_pct": 4.06,
+          "naive_mape_pct": 27.62,
+          "share_wape_pct": 3.99,
+          "naive_wape_pct": 27.74
+        },
+        {
+          "tier": "中部(2-5%)",
+          "provinces": 14,
+          "share_mape_pct": 7.65,
+          "naive_mape_pct": 31.56,
+          "share_wape_pct": 7.62,
+          "naive_wape_pct": 31.54
+        },
+        {
+          "tier": "小省(<2%)",
+          "provinces": 10,
+          "share_mape_pct": 8.97,
+          "naive_mape_pct": 27.59,
+          "share_wape_pct": 8.98,
+          "naive_wape_pct": 27.6
+        }
+      ]
+    },
+    {
+      "model": "SARIMAX(0,1,1)(0,1,1,12)",
+      "scope": "全国零售总量",
+      "status": "skipped",
+      "error": "未选择"
+    },
+    {
+      "model": "Chronos-2（零样本）",
+      "scope": "全国零售总量",
+      "status": "skipped",
+      "error": "未选择"
+    }
+  ],
+  "notes": [
+    "分省份额法以全国实际值作锚，只定义 h=1（最近 6 个月），不参与 h=3/6/12 比较。",
+    "Chronos-2 与 SARIMAX 使用工作簿 31 省份四类合计；M1/M2 使用同一工作簿派生的全国零售总量。",
+    "WAPE=Σ|误差|/Σ|真实值|，零真实值不计入分母；MAPE 只统计真实值为正的观测点。",
+    "本表只并列展示，不自动选优、不切换默认模型，也不代表业务验收通过（real_unvalidated）。",
+    "2026-11-17 T003 对照：SARIMAX 13.43、Chronos 12.72、naive 14.21 为 12 起点×12 个月整体 WAPE；M1 17.09、M2 18.46 为 12 起点×6 个月 MAPE。口径不同处按本表协议列示。"
+  ],
+  "run_id": "20261117-181420",
+  "models_requested": [
+    "engine",
+    "province"
+  ]
+}

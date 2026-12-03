@@ -26,6 +26,9 @@ def _change(value, previous):
 
 
 def load_result(run_id, related_run_id=None, *, job_store=CHRONOS_JOBS, workbook_loader=read_workbook):
+    if job_store is CHRONOS_JOBS and isinstance(run_id, str) and run_id.startswith("sarimax-"):
+        from integrations.sarimax_forecast import SARIMAX_JOBS
+        job_store = SARIMAX_JOBS
     job = job_store.get(run_id)
     if job.get('status') != 'completed' or not isinstance(job.get('data'), dict):
         raise ValueError('预测任务尚未完成或没有有效结果，请先运行预测或回测。')

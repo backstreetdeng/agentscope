@@ -363,5 +363,7 @@
 - 方案：过滤分两层。新增 `_is_definite_question`（访谈员前缀 / 清洗后无受访者发言 / 整段为题干复述，三类确定性信号）继续整条丢弃；`_looks_like_question` 中仅问句线索命中（如「感觉也不怎么样」）的条目不再过滤，`_segment_score` 对其扣 0.5 降权（确定性信号仍扣 1.0），排序靠后但证据池不足时仍可入选。
 - 已知教训保留：不把「也就是说/就是说」加回线索（此前实测误杀「主要就是说。」）。
 - 测试：`test_toolkit` 新增 `TestQuestionFilterLayering` 6 例（前缀判提问、纯提问判提问、受访者口语不判 definite、软线索降权、软线索可入选、确定性提问永不入选），15 例全过。
-- 全库统计与浏览器端到端复测：2026-11-04 执行时 146 数据库/Ollama/Reranker 整机不可达（TCP 可建连、服务无响应，疑似采集任务高负载），`verify_leak_v2.py`（已更新为 definite/soft 分层口径）与浏览器复测待 146 恢复后补跑。
+- 全库统计与浏览器端到端复测（2026-11-04 补跑完成，146 恢复后）：
+  - `verify_leak_v2.py`（definite/soft 分层口径）：带前缀 1389 条 100% 判提问；无前缀 80048 条中旧版误杀 17502 条（21.9%）→ 现硬过滤 14919 条，2583 条受访者口语（如「感觉也不怎么样」）降权救回；唐L 实跑 8 条证据全部 OK（零 definite 泄漏、零软信号入选，均为受访者原话）。
+  - 浏览器复测：思考过程与底部「工具调用」清单条数一致——「增换购」问题 2=2（demand_config_matrix/config_detail）；「唐L最不满意」问题 6=6（satisfaction_painpoints、interview_evidence_search×3、demand_config_matrix、mcp__reputation_data_mcp__reputation_get_model_summary），MCP 口碑工具已进清单且 success；证据原话无访谈员发言混入。第 1 项交付物 8 个诊断问题至此全部闭环。
 

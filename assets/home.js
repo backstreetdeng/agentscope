@@ -224,6 +224,41 @@
   })();
 
   // ────────────────────────────────────────────────────────────────────
+  //  Model-spec (款型配置信息库, miit schema): read-only business API.
+  const MiitSpec = (() => {
+    let pending = null;
+    const set = (id, value) => { const el = utils.qs('#' + id); if (el) el.textContent = value == null ? '—' : String(value); };
+    async function load() {
+      if (pending) return pending;
+      pending = (async () => {
+        try {
+          const response = await fetch('/api/model-spec/status', { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok || !data.success) throw new Error('款型配置库查询失败');
+          set('miit-plugin-source', data.source_name + ' · ' + (data.storage_tables || []).join('、'));
+          set('miit-plugin-coverage', utils.formatThousands(data.base_car_count) + ' 个款型 / ' + utils.formatThousands(data.param_item_count) + ' 项参数');
+          set('miit-plugin-fields', '按车型/款型检索；核心硬参数 + 全量配置明细');
+          set('miit-plugin-last', '最新入库 ' + (data.latest_record_update || '暂无记录'));
+          set('miit-plugin-note', '2026 年上市款型的配置及参数 · 共 ' + utils.formatThousands(data.base_car_count) + ' 个款型');
+          const badge = utils.qs('.plugin-card[data-plugin="model-spec"] .plugin-card__status');
+          if (badge) { badge.textContent = '数据可查询'; badge.classList.add('plugin-card__status--live'); }
+          return data;
+        } catch (error) {
+          ['miit-plugin-source', 'miit-plugin-coverage', 'miit-plugin-fields'].forEach(id => set(id, '—'));
+          set('miit-plugin-last', '款型配置查询失败，请刷新重试');
+          set('miit-plugin-note', '不使用本地看板或演示数据回退');
+          const badge = utils.qs('.plugin-card[data-plugin="model-spec"] .plugin-card__status');
+          if (badge) { badge.textContent = '数据查询异常'; badge.classList.remove('plugin-card__status--live'); }
+          throw error;
+        }
+      })();
+      try { return await pending; } finally { pending = null; }
+    }
+    function init() { load().catch(() => {}); }
+    return { init, load };
+  })();
+
+  // ────────────────────────────────────────────────────────────────────
   //  Policy & rights snapshot — generated from the three reference files.
   //  Static HTML remains a complete fallback when the snapshot is offline.
   // ────────────────────────────────────────────────────────────────────
@@ -400,7 +435,7 @@
           refresh.disabled = true;
           refresh.setAttribute('aria-busy', 'true');
           try {
-            await Promise.all([load(true), loadPolicy(), NewCarMonitor.load(), KouBei.load()]);
+            await Promise.all([load(true), loadPolicy(), NewCarMonitor.load(), KouBei.load(), MiitSpec.load()]);
             Toast.show('四组数据已刷新', 'success');
           } catch (error) {
             Toast.show('刷新失败；不回退静态快照', 'error');
@@ -1668,6 +1703,178 @@
   // ────────────────────────────────────────────────────────────────────────
   //  Plugin cards — visual toggle hook
   // ────────────────────────────────────────────────────────────────────────
+  // ────────────────────────────────────────────────────────────────────────
+  //  Social media (Douyin / Xiaohongshu) data base: local social-media-data MCP.
+  //  Only probes this one plugin so a slow peer MCP cannot block the page.
+  const SocialMCP = (() => {
+    let pending = null;
+    const set = (id, value) => {
+      const el = utils.qs('#' + id);
+      if (el) el.textContent = value == null ? '—' : String(value);
+    };
+
+    async function load() {
+      if (pending) return pending;
+      pending = (async () => {
+        const badge = utils.qs(".plugin-card[data-plugin='social'] .plugin-card__status");
+        try {
+          const response = await fetch('/api/social-mcp/status', { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || '社媒 MCP 状态查询失败');
+          const ready = !!data.ready;
+          if (badge) {
+            badge.textContent = ready ? '数据可查询'
+              : (data.status === 'disabled' ? '未启用' : '数据查询异常');
+            badge.classList.toggle('plugin-card__status--live', ready);
+          }
+          const tools = data.tools || [];
+          set('social-plugin-last', ready
+            ? '已发现 ' + data.tool_count + ' 个工具：' + tools.slice(0, 3).join('、')
+              + (data.tool_count > 3 ? ' 等' : '')
+            : String(data.detail || '查询失败').slice(0, 80));
+          return data;
+        } catch (error) {
+          if (badge) {
+            badge.textContent = '数据查询异常';
+            badge.classList.remove('plugin-card__status--live');
+          }
+          set('social-plugin-last', '社媒 MCP 未连接：需先启动本地服务（127.0.0.1:8765）');
+          throw error;
+        }
+      })();
+      try { return await pending; } finally { pending = null; }
+    }
+
+    function init() { load().catch(() => {}); }
+    return { load, init };
+  })();
+
+  // ────────────────────────────────────────────────────────────────────────
+  //  Data source status — same source as DATA-STATUS.md (/api/data-status)
+  //  判表看口径与覆盖，不看时间戳新旧；状态分 健康/过期/归属待定/无人使用。
+  // ────────────────────────────────────────────────────────────────────────
+  const DataSourceStatus = (() => {
+    let pending = null;
+    const STATE_CLASS = {
+      '健康': 'is-ok', '过期': 'is-stale', '归属待定': 'is-undetermined', '无人使用': 'is-unused',
+    };
+    const CHIPS = [
+      ['健康', 'is-ok'], ['过期', 'is-stale'], ['归属待定', 'is-undetermined'], ['无人使用', 'is-unused'],
+    ];
+
+    function text(value) {
+      return value == null || value === '' ? '-' : String(value);
+    }
+
+    function render(data) {
+      const body = utils.qs('#data-status-body');
+      const summary = utils.qs('#data-status-summary');
+      if (!body || !summary) return;
+      body.textContent = '';
+      (data.rows || []).forEach((row) => {
+        const tr = document.createElement('tr');
+        const span = row.month_range
+          ? `${row.month_range[0] || '?'}~${row.month_range[1] || '?'}`
+          : '-';
+        const values = [
+          row.name, row.caliber, text(row.models), span, text(row.latest_data_month),
+          text(row.expected_month), text(row.lag_months),
+        ];
+        values.forEach((value, index) => {
+          const td = document.createElement('td');
+          td.textContent = text(value);
+          if (index >= 2 && index <= 6) td.className = 'is-num';
+          tr.appendChild(td);
+        });
+        const stateTd = document.createElement('td');
+        const state = document.createElement('span');
+        state.className = 'data-source-status__state ' + (STATE_CLASS[row.state] || '');
+        state.textContent = text(row.state);
+        state.title = row.state_reason || '';
+        stateTd.appendChild(state);
+        tr.appendChild(stateTd);
+        const consumerTd = document.createElement('td');
+        consumerTd.textContent = (row.consumed_by || []).join('、') || '无';
+        tr.appendChild(consumerTd);
+        const updatedTd = document.createElement('td');
+        updatedTd.textContent = text(String(row.updated_at || '').replace('T', ' ').slice(0, 16));
+        tr.appendChild(updatedTd);
+        body.appendChild(tr);
+      });
+
+      summary.textContent = '';
+      const counts = data.summary || {};
+      CHIPS.forEach(([label, cls]) => {
+        const chip = document.createElement('span');
+        chip.className = 'data-source-status__chip ' + cls;
+        chip.textContent = `${label} ${counts[label] == null ? 0 : counts[label]}`;
+        summary.appendChild(chip);
+      });
+      const button = document.createElement('button');
+      button.className = 'btn btn--ghost';
+      button.type = 'button';
+      button.setAttribute('data-data-status-refresh', '');
+      button.setAttribute('aria-label', '刷新数据源状态');
+      button.textContent = '刷新数据源状态';
+      summary.appendChild(button);
+    }
+
+    function fail(error) {
+      const body = utils.qs('#data-status-body');
+      if (body) {
+        body.textContent = '';
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 10;
+        td.textContent = '数据源状态读取失败：' + ((error && error.message) || '未知错误');
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+      const summary = utils.qs('#data-status-summary');
+      if (summary) summary.textContent = '数据源状态读取失败';
+    }
+
+    async function load(force) {
+      if (pending) return pending;
+      pending = (async () => {
+        const summary = utils.qs('#data-status-summary');
+        if (summary) summary.textContent = '正在读取数据源状态…';
+        try {
+          const response = await fetch('/api/data-status' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || '数据源状态读取失败');
+          render(data);
+          return data;
+        } catch (error) {
+          fail(error);
+          throw error;
+        }
+      })();
+      try { return await pending; } finally { pending = null; }
+    }
+
+    function bind() {
+      const summary = utils.qs('#data-status-summary');
+      if (!summary) return;
+      utils.on(summary, 'click', (ev) => {
+        const button = ev.target.closest('[data-data-status-refresh]');
+        if (!button || button.disabled) return;
+        button.disabled = true;
+        load(true).catch(() => {}).finally(() => { button.disabled = false; });
+      });
+    }
+
+    function init() {
+      bind();
+      load(false).catch(() => {});
+      document.addEventListener('view:enter', (event) => {
+        if (event.detail && event.detail.view === 'plugins') load(false).catch(() => {});
+      });
+    }
+
+    return { init, load };
+  })();
+
   const Plugins = (() => {
     let refreshTimer = null;
     let transientRetryCount = 0;
@@ -1685,7 +1892,7 @@
 
     async function refresh() {
       try {
-        await Promise.all([IntelligenceData.loadPolicy(), IntelligenceData.load(true), NewCarMonitor.load(), KouBei.load()]);
+        await Promise.all([IntelligenceData.loadPolicy(), IntelligenceData.load(true), NewCarMonitor.load(), KouBei.load(), SocialMCP.load(), MiitSpec.load()]);
         transientRetryCount = 0;
         scheduleRefresh(60000);
       } catch (err) {
@@ -3441,7 +3648,7 @@
         const runInfo = data.skill_run || {};
         const validationStatus = (runInfo.state?.validation || {}).status;
         if (status) status.textContent = validationStatus === 'passed' ? '完成 · 全部引用已核验' : '完成 · 部分引用未能核验，请下载报告查看说明';
-        if (report) report.innerHTML = renderMarkdown(data.answer || '（无回答）');
+        if (report) report.innerHTML = renderMarkdown(data.report_markdown || data.answer || '（无回答）');
         if (download && runInfo.delivery_url) {
           download.href = runInfo.delivery_url;
           download.hidden = false;
@@ -3497,6 +3704,186 @@
 
 
   // ────────────────────────────────────────────────────────────────────────
+  //  SocialReport 车型声量与评论报告（#skills 页内工作台）
+  //  确定性调用：POST /api/social/comments-report -> 抖音/小红书/微博采集 + Excel。
+  //  口径红线：评论为头部作品的热评抽样，不是全量；采集失败不得渲染成 0 条。
+  // ────────────────────────────────────────────────────────────────────────
+  const SocialReport = (() => {
+    const PANEL_ID = 'social-report-panel';
+
+    function esc(value) {
+      return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function setBusy(busy) {
+      const runBtn = utils.qs('#sr-run');
+      if (runBtn) runBtn.disabled = busy;
+    }
+
+    // 自定义区间：接受 2026-10-01 ~ 2026-11-10（也认 ～ / 至 / 到 作分隔）。
+    function parseDates(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return { start_date: '', end_date: '' };
+      const matched = text.match(/(\d{4}-\d{2}-\d{2})\D+(\d{4}-\d{2}-\d{2})/);
+      if (!matched) throw new Error('自定义区间格式应为 2026-10-01 ~ 2026-11-10');
+      return { start_date: matched[1], end_date: matched[2] };
+    }
+
+    function renderResult(data) {
+      const summary = data.summary || {};
+      const meta = data.meta || {};
+      const text = (value, fallback) => (value === null || value === undefined || value === '' ? (fallback ?? '-') : String(value));
+      const kpi = [
+        ['命中作品', text(summary.posts_found)],
+        ['相关作品', text(summary.posts_relevant)],
+        ['深采作品', text(summary.posts_collected)],
+        ['采集评论', text(summary.comments_collected)],
+      ].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('');
+      const rows = [
+        ['监测窗口', `${esc(text(meta.window_start))} ~ ${esc(text(meta.window_end))}`],
+        ['时间档位', esc(text(meta.time_range_label, meta.time_range))],
+        ['数据源', esc(text((summary.providers || []).join(' / ')))],
+        ['增量跳过作品', esc(text(summary.posts_skipped, 0))],
+        ['报告文件', `${esc(text(data.excel_name))}（${esc(text(data.file_size_kb))} KB）`],
+      ].map(([label, value]) => `<tr><th>${label}</th><td>${value}</td></tr>`).join('');
+      const caveats = Array.isArray(data.caveats) && data.caveats.length
+        ? `<ul>${data.caveats.map((item) => `<li class='dr-li'>${esc(item)}</li>`).join('')}</ul>`
+        : '';
+      return [
+        `<div class='sr-kpi'>${kpi}</div>`,
+        `<table class='dr-table'><tbody>${rows}</tbody></table>`,
+        data.coverage_note ? `<p class='sr-note'>口径：${esc(data.coverage_note)}</p>` : '',
+        caveats,
+        data.mock ? `<p class='sr-warn'>当前为 mock 测试数据，禁止用于业务结论。</p>` : '',
+      ].join('');
+    }
+
+    // 任务制阶段文案：stage -> 展示名；detail 由后端实时下发（如「深采评论 · 微博 第 2/3 篇」）
+    const STAGE_LABEL = {
+      queued:  '排队中',
+      search:  '① 关键词检索（抖音/小红书/微博）',
+      enrich:  '② 微博补详情（按热度排序）',
+      collect: '③ 头部作品深采评论',
+      report:  '④ 汇总并生成 Excel',
+      done:    '✔ 完成',
+      error:   '✘ 失败',
+    };
+
+    function renderProgress(st) {
+      const order = ['queued', 'search', 'enrich', 'collect', 'report', 'done'];
+      const idx = (s) => order.indexOf(s);
+      const cur = idx(st.stage);
+      const label = STAGE_LABEL[st.stage] || st.stage || '执行中';
+      const count = (st.total > 0) ? `（${st.done}/${st.total}）` : '';
+      const detail = st.detail ? `：${st.detail}` : '';
+      const rows = ['search', 'enrich', 'collect', 'report'].map((s) => {
+        const cls = (st.stage === s) ? 'dr-p sr-stage-active'
+          : (cur > idx(s) ? 'dr-p sr-stage-done' : 'dr-p sr-stage-todo');
+        return `<p class='${cls}'>${STAGE_LABEL[s]}</p>`;
+      });
+      return rows.join('') + `<p class='dr-p'><b>当前：${label}${count}${detail}</b></p>`;
+    }
+
+    async function pollJob(jobId, status, result, download) {
+      // 每 2 秒查一次任务状态；running/queued 继续轮询，done/error 终止。
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 2000));
+        let st;
+        try {
+          const response = await fetch('/api/social/comments-job?job_id=' + encodeURIComponent(jobId));
+          st = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(st.error || ('HTTP ' + response.status));
+        } catch (error) {
+          if (status) status.textContent = '进度查询失败，仍在重试…';
+          continue;                     // 网络/服务抖动不终止任务，下轮再试
+        }
+        if (st.state === 'done' && st.result) {
+          if (status) status.textContent = '完成 · 报告已生成';
+          if (result) result.innerHTML = renderResult(st.result);
+          if (download && st.result.download_path) {
+            download.href = st.result.download_path; download.hidden = false;
+          }
+          Toast.show('评论报告已生成', 'success');
+          return;
+        }
+        if (st.state === 'error') {
+          throw new Error(st.message || st.error || '采集失败');
+        }
+        if (status) status.textContent = '任务执行中，请勿关闭页面…';
+        if (result) result.innerHTML = renderProgress(st);
+      }
+    }
+
+    async function run() {
+      const brand = (utils.qs('#sr-brand')?.value || '').trim();
+      const model = (utils.qs('#sr-model')?.value || '').trim();
+      const timeRange = utils.qs('#sr-range')?.value || 'month';
+      const status = utils.qs('#sr-status');
+      const result = utils.qs('#sr-result');
+      const download = utils.qs('#sr-download');
+      if (!brand || !model) { Toast.show('请先填写品牌和车型', 'warning'); return; }
+      let dates;
+      try {
+        dates = parseDates(utils.qs('#sr-dates')?.value);
+      } catch (error) {
+        Toast.show(error.message, 'warning');
+        return;
+      }
+      setBusy(true);
+      if (status) status.textContent = '正在创建采集任务…';
+      if (download) download.hidden = true;
+      if (result) {
+        result.hidden = false;
+        result.innerHTML = "<p class='dr-p'>任务已提交，等待数据底座开始执行…</p>";
+      }
+      try {
+        const response = await fetch('/api/social/comments-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            brand,
+            model,
+            time_range: timeRange,
+            start_date: dates.start_date,
+            end_date: dates.end_date,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + response.status));
+        if (!data.job_id) throw new Error('后端未返回任务 id，请刷新页面重试');
+        // 任务制：POST 只创建任务，进度与结果全部走 job 轮询
+        await pollJob(data.job_id, status, result, download);
+      } catch (error) {
+        if (status) status.textContent = '失败 · 未生成报告';
+        if (result) result.innerHTML = `<p class='dr-p dr-error'>生成失败：${esc(error.message || error)}</p>`;
+        Toast.show('评论报告生成失败', 'error');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function init() {
+      // 单通道绑定（与 DeepResearch 同一条经验）：不要再加 document 级委托，
+      // 双通道会让同一次点击触发两次 hidden 切换而互相抵消。
+      const toggle = utils.qs('[data-sr-toggle]');
+      if (toggle && !toggle.__srBound) {
+        toggle.addEventListener('click', () => {
+          const panel = utils.qs('#' + PANEL_ID);
+          if (!panel) return;
+          panel.hidden = !panel.hidden;
+          if (!panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        toggle.__srBound = true;
+      }
+      const runBtn = utils.qs('#sr-run');
+      if (runBtn && !runBtn.__srBound) { runBtn.addEventListener('click', run); runBtn.__srBound = true; }
+    }
+
+    return { init };
+  })();
+
+
+  // ────────────────────────────────────────────────────────────────────────
   //  Bootstrap
   // ────────────────────────────────────────────────────────────────────────
   function initializeNewAnalysisLinks() {
@@ -3541,9 +3928,11 @@
     Projects.init();
     Skills.init();
     Plugins.init();
+    DataSourceStatus.init();
     Agents.init();
     InsightQA.init();
     DeepResearch.init();
+    SocialReport.init();
     BciWorkspace.init();
     ForecastView.init();
     Shortcuts.init();
@@ -3551,6 +3940,8 @@
     Health.init();
     KouBei.init();
     NewCarMonitor.init();
+    MiitSpec.init();
+    SocialMCP.init();
     IntelligenceData.init();
     IntelligenceDetails.init();
 

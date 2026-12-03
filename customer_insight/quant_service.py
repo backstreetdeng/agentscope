@@ -22,6 +22,24 @@ DIMENSIONS: dict[str, str] = {
     "purchase_model": "车型",
 }
 
+# 权威题号分组：让模型直接从工具输出读到题号语义，避免关键词试错或自拼占位符。
+# Q3_13_1__ 前缀必须排在 Q3_13__ 之前，否则会被短前缀误判。
+AUTHORITATIVE_GROUPS: list[tuple[str, str]] = [
+    ("Q3_13_1__", "购车关注·具体配置项（明细层，勾选率=勾选人数/群体总样本）"),
+    ("Q3_13__", "购车关注因素（16 产品维度，勾选率=勾选人数/群体总样本）"),
+    ("Q3_23__", "选择最终购买车型的原因（战胜原因，16 产品维度；不等于 Q3_13 购车关注）"),
+    ("Q5_2__", "使用后满意度打分（1-10 分，低分=打分≤6）"),
+]
+
+
+def authoritative_label(question_id: str) -> str:
+    """返回题号所属权威分组的语义标签；非权威分组返回空串。"""
+    qid = (question_id or "").strip()
+    for prefix, label in AUTHORITATIVE_GROUPS:
+        if qid.startswith(prefix):
+            return label
+    return ""
+
 
 def _load_env() -> dict[str, str]:
     cfg: dict[str, str] = {}
@@ -73,7 +91,10 @@ class QuantStatService:
                         "ORDER BY question_id LIMIT %s",
                         (limit,),
                     )
-                return cur.fetchall()
+                rows = [dict(r) for r in cur.fetchall()]
+                for row in rows:
+                    row["authoritative"] = authoritative_label(row["question_id"])
+                return rows
         finally:
             conn.close()
 

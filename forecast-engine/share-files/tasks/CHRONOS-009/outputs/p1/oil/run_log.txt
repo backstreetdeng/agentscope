@@ -1,0 +1,171 @@
+﻿e:\AI\data\envs\helloagent\Scripts\python.exe : E:\AI\data\envs\helloagent\myproject\forecast-engine\share-files\tasks\
+CHRONOS-009\outputs\p1\oil\calibrate_oil.py:78: UserWarning: pandas only supports SQLAlchemy connectable (engine/connec
+tion) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using S
+QLAlchemy.
+所在位置 行:15 字符: 1831
++ ... uts\p1\oil; e:\AI\data\envs\helloagent\Scripts\python.exe calibrate_o ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:\AI\data\envs...ing SQLAlchemy.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  df = pd.read_sql("""
+{
+  "threshold_yuan_per_ton": 350.0,
+  "threshold_rule": "非零月度净调价 |Δ| 的 75 分位，四舍五入到 50 元/吨；低于此幅度的冲击在月度噪声内不可识别",
+  "n_events": 12,
+  "n_hit_months": 70,
+  "sample": [
+    "2013-04",
+    "2025-11"
+  ],
+  "n_obs": 152,
+  "event_study_share": {
+    "cum": 0.14761439130271015,
+    "ci": [
+      -4.434794332060159,
+      4.730023114665579
+    ],
+    "lead_F": 0.49402589789155726,
+    "lead_p": 0.6111608447357313,
+    "lead_mean": 0.40195851828164386
+  },
+  "event_study_logice": {
+    "cum": 0.16120902371618584,
+    "ci": [
+      -0.2520366883656381,
+      0.5744547357980098
+    ],
+    "lead_F": 0.05112857461337786,
+    "lead_p": 0.9501731592219564
+  },
+  "iv_share": {
+    "coef": -0.0009996653737664115,
+    "ci": [
+      -0.002724149875219155,
+      0.0007248191276863318
+    ],
+    "F": 68.59710081557003,
+    "p": 0.2558852843221473,
+    "n": 151
+  },
+  "iv_logice": {
+    "coef": -0.0001809047428225081,
+    "ci": [
+      -0.00038280090229077354,
+      2.0991416645757354e-05
+    ],
+    "F": 68.59710081557003,
+    "p": 0.07905701637166862,
+    "n": 151
+  },
+  "level_share": {
+    "total": -0.07942031355341897,
+    "ci": [
+      -0.2539936515487061,
+      0.09515302444186816
+    ],
+    "n": 135
+  },
+  "level_logice": {
+    "total": -0.004476523616467602,
+    "ci": [
+      -0.012017640573888476,
+      0.0030645933409532717
+    ]
+  },
+  "gd_case": {
+    "rows": [
+      {
+        "lag": 0,
+        "coef": 0.0066775901212098865,
+        "se": 0.03940431314719127,
+        "ci_low": -0.07055344448282315,
+        "ci_high": 0.08390862472524292,
+        "p": 0.8654321337619149
+      },
+      {
+        "lag": 1,
+        "coef": 0.06174798943417453,
+        "se": 0.1195510290082323,
+        "ci_low": -0.17256772173666404,
+        "ci_high": 0.2960637006050131,
+        "p": 0.6055059225753259
+      },
+      {
+        "lag": 2,
+        "coef": -0.1794880179682377,
+        "se": 0.22707474808099976,
+        "ci_low": -0.624546346005503,
+        "ci_high": 0.26557031006902754,
+        "p": 0.4292732815708207
+      },
+      {
+        "lag": 3,
+        "coef": 0.21979324036692954,
+        "se": 0.17374852312382025,
+        "ci_low": -0.12074760732278289,
+        "ci_high": 0.560334088056642,
+        "p": 0.20586852483208884
+      }
+    ],
+    "n": 66,
+    "period": [
+      "2020-08",
+      "2026-02"
+    ]
+  },
+  "robustness_2026": {
+    "events_n": 12,
+    "cum": 0.26709910211658894,
+    "ci": [
+      -4.272051102915113,
+      4.806249307148291
+    ],
+    "lead_p": 0.5859890252055129
+  },
+  "failed_criteria": [
+    "F3 符号与经济含义相反",
+    "F4 CI 覆盖 0 且过宽"
+  ],
+  "usable": "no",
+  "method_level_usable": {
+    "event_study": "no",
+    "iv": "conditional",
+    "level": "conditional"
+  },
+  "mean_abs_event": 671.6666666666666,
+  "criteria": {
+    "F1_parallel_p": 0.05,
+    "F1_lead_ratio": 0.5,
+    "F2_first_stage_F": 10.0,
+    "F4_ci_covers_zero": true,
+    "F4_share_halfwidth_pp": 5.0,
+    "F4_relative_halfwidth": 0.5
+  }
+}
+
+== 事件研究路径（份额, pp）==
+       dv  rel_k      coef       se    ci_low  ci_high        p
+ice_share     -3 -0.150466 0.576055 -1.279513 0.978581 0.793938
+ice_share     -2  0.954383 0.966109 -0.939156 2.847922 0.323220
+ice_share      0 -0.647129 0.821607 -2.257448 0.963190 0.430908
+ice_share      1 -1.240860 1.010881 -3.222151 0.740430 0.219633
+ice_share      2  0.534897 0.856805 -1.144410 2.214205 0.532435
+ice_share      3  1.500706 0.811272 -0.089358 3.090771 0.064340
+
+== IV ==
+        y      coef       se    ci_low  ci_high        p  first_stage_F  first_stage_p   n  pi_brent  pi_brent_l1
+  d_share -0.001000 0.000880 -0.002724 0.000725 0.255885      68.597101            0.0 151 24.073423    25.434202
+d_log_ice -0.000181 0.000103 -0.000383 0.000021 0.079057      68.597101            0.0 151 24.073423    25.434202
+
+== 水平效应 ==
+       dv     total       se    ci_low  ci_high   n
+ice_share -0.079420 0.089068 -0.253994 0.095153 135
+  log_ice -0.004477 0.003848 -0.012018 0.003065 135
+
+== 广东案例 ==
+ lag      coef       se    ci_low  ci_high        p
+   0  0.006678 0.039404 -0.070553 0.083909 0.865432
+   1  0.061748 0.119551 -0.172568 0.296064 0.605506
+   2 -0.179488 0.227075 -0.624546 0.265570 0.429273
+   3  0.219793 0.173749 -0.120748 0.560334 0.205869

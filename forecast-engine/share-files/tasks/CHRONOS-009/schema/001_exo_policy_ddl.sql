@@ -1,5 +1,5 @@
 -- CHRONOS-009：外因第一批三类 + 油价序列（全部落 external_data，前缀 exo_）
--- 可重复执行；不碰 public.policy_event / policy_event_coefficient / policy_event_feed，
+-- 可重复执行；不碰 external_data.policy_event / policy_event_coefficient / policy_event_feed（2026-11-23 已迁至 external_data），
 -- 也不碰 external_data 下任何既有表。
 --
 -- 设计：事件主表（measure）+ 参数表（value）+ 分省适用性（region）+ 连续变量（series_point）

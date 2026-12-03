@@ -15,7 +15,7 @@ async def test():
     shots.mkdir(parents=True, exist_ok=True)
     (output / 'README.md').write_text('Purpose: homepage reputation card capture.\nSource: http://127.0.0.1:7860/\nReproduce: ../Scripts/python.exe scripts/capture_reputation_cards.py\nRetention: reproducible; review after task acceptance and before cleanup.\n', encoding='utf-8')
     async with async_playwright() as p:
-        browser = await p.chromium.launch()
+        browser = await p.chromium.launch(headless=True)
         context = await browser.new_context(viewport={'width': 1440, 'height': 900})
         page = await context.new_page()
         await page.goto('http://127.0.0.1:7860/', wait_until='networkidle', timeout=15000)

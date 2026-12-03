@@ -27,7 +27,7 @@ ANNUAL_INTERVAL_NOTE = '年度区间未校准，暂不提供；年度预测仅�
 # 规范文本在 forecast-engine/events/scenario_semantics.py，此处为展示层副本，单测保证一致。
 SCENARIO_MODE = 'policy_sensitivity'
 SCENARIO_MODE_TEXT = '政策敏感性工具（不是政策预测）'
-NO_VERIFIED_COEF_NOTE = '当前无经核验的政策系数，情景差异需由使用者指定假设。'
+NO_VERIFIED_COEF_NOTE = '当前无经核验的政策系数，三情景同值（差异需由使用者指定假设）。'
 ASSUMPTION_DISCLAIMER = '假设推演，非预测输出'
 SCENARIO_DEFINITIONS = {
     'base': '基准：政策按使用者设定（或已核验）的系数落地',

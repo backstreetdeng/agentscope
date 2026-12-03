@@ -1,7 +1,7 @@
 # CHRONOS-009 数据字典
 
 范围：外因第一批（购置税与新能源补贴退坡、以旧换新与地方置换补贴、限购/牌照/路权）+ 发改委成品油调价连续变量。
-全部对象在 `external_data` schema，前缀 `exo_`；**不含** `public.policy_event*` 与 `external_data.policy_event*` 三张迁移中表。
+全部对象在 `external_data` schema，前缀 `exo_`；**不含** `external_data.policy_event*` 三张政策表（2026-11-23 已从 public 迁入）。
 
 ---
 

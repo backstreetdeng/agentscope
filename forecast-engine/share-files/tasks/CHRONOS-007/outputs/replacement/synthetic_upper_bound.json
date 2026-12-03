@@ -1,0 +1,245 @@
+{
+  "note": "特征=真实值+噪声，含前视；上限估计，非实测；起点 35 个（96..164 隔月）",
+  "rows": [
+    {
+      "target": "全国",
+      "h": 1,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 11.0,
+      "wape_syn": 10.56,
+      "delta_pp": -0.44,
+      "resolved_share": 0.04
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 15.03,
+      "wape_syn": 13.58,
+      "delta_pp": -1.45,
+      "resolved_share": 0.0965
+    },
+    {
+      "target": "全国",
+      "h": 1,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 11.0,
+      "wape_syn": 9.56,
+      "delta_pp": -1.44,
+      "resolved_share": 0.1309
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 15.03,
+      "wape_syn": 11.81,
+      "delta_pp": -3.22,
+      "resolved_share": 0.2142
+    },
+    {
+      "target": "全国",
+      "h": 1,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 11.0,
+      "wape_syn": 8.49,
+      "delta_pp": -2.51,
+      "resolved_share": 0.2282
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 15.03,
+      "wape_syn": 10.22,
+      "delta_pp": -4.81,
+      "resolved_share": 0.32
+    },
+    {
+      "target": "全国",
+      "h": 1,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 11.0,
+      "wape_syn": 6.94,
+      "delta_pp": -4.06,
+      "resolved_share": 0.3691
+    },
+    {
+      "target": "全国",
+      "h": 12,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 15.03,
+      "wape_syn": 7.52,
+      "delta_pp": -7.51,
+      "resolved_share": 0.4997
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 8.58,
+      "wape_syn": 8.21,
+      "delta_pp": -0.37,
+      "resolved_share": 0.0431
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 11.01,
+      "wape_syn": 11.23,
+      "delta_pp": 0.22,
+      "resolved_share": -0.02
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 8.58,
+      "wape_syn": 8.19,
+      "delta_pp": -0.39,
+      "resolved_share": 0.0455
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 11.01,
+      "wape_syn": 10.73,
+      "delta_pp": -0.28,
+      "resolved_share": 0.0254
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 8.58,
+      "wape_syn": 8.02,
+      "delta_pp": -0.56,
+      "resolved_share": 0.0653
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 11.01,
+      "wape_syn": 9.87,
+      "delta_pp": -1.14,
+      "resolved_share": 0.1035
+    },
+    {
+      "target": "广东",
+      "h": 1,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 8.58,
+      "wape_syn": 6.97,
+      "delta_pp": -1.61,
+      "resolved_share": 0.1876
+    },
+    {
+      "target": "广东",
+      "h": 12,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 11.01,
+      "wape_syn": 8.31,
+      "delta_pp": -2.7,
+      "resolved_share": 0.2452
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 15.81,
+      "wape_syn": 15.19,
+      "delta_pp": -0.62,
+      "resolved_share": 0.0392
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "n": 35,
+      "rho": 0.3,
+      "wape_base": 25.43,
+      "wape_syn": 23.36,
+      "delta_pp": -2.07,
+      "resolved_share": 0.0814
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 15.81,
+      "wape_syn": 15.19,
+      "delta_pp": -0.62,
+      "resolved_share": 0.0392
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "n": 35,
+      "rho": 0.5,
+      "wape_base": 25.43,
+      "wape_syn": 21.23,
+      "delta_pp": -4.2,
+      "resolved_share": 0.1652
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 15.81,
+      "wape_syn": 13.53,
+      "delta_pp": -2.28,
+      "resolved_share": 0.1442
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "n": 35,
+      "rho": 0.7,
+      "wape_base": 25.43,
+      "wape_syn": 17.83,
+      "delta_pp": -7.6,
+      "resolved_share": 0.2989
+    },
+    {
+      "target": "上海",
+      "h": 1,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 15.81,
+      "wape_syn": 11.78,
+      "delta_pp": -4.03,
+      "resolved_share": 0.2549
+    },
+    {
+      "target": "上海",
+      "h": 12,
+      "n": 35,
+      "rho": 0.9,
+      "wape_base": 25.43,
+      "wape_syn": 12.87,
+      "delta_pp": -12.56,
+      "resolved_share": 0.4939
+    }
+  ]
+}

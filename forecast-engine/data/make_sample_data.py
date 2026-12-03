@@ -4,15 +4,33 @@
 结构按真实市场特征构造（趋势/季节/春节/政策冲击），数值为模拟，
 替换乘联会真实数据时保持相同列结构即可。
 列：ym,total,bev,phev,hev,ice （单位：辆）
+
+安全约定（防污染）：
+- 默认只写 temp/sample_simulated/，绝不碰生产路径 data/retail_monthly.csv。
+- 目标目录是生产 data/ 时，必须显式 --force-overwrite，否则拒绝执行。
+- 目标文件 meta 带生产标记（source=PROVINCE_WORKBOOK_V1 等）时，默认拒绝。
+- 允许覆盖时，先把原 CSV 与 meta 备份到 temp/backup/ 并打印警告。
 """
+import argparse
 import json
 import os
+import shutil
+import sys
 from datetime import datetime
 
 import numpy as np
 import pandas as pd
 
 RNG = np.random.default_rng(42)
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+DEFAULT_OUT_DIR = os.path.join(BASE_DIR, "temp", "sample_simulated")
+BACKUP_DIR = os.path.join(BASE_DIR, "temp", "backup")
+CSV_NAME = "retail_monthly.csv"
+META_NAME = "retail_monthly.meta.json"
+# 带这些 source 标记的 meta 视为生产数据，默认不允许被模拟数据覆盖
+PROD_MARKERS = {"PROVINCE_WORKBOOK_V1"}
 
 # 年度锚点：月均零售总量(辆)、NEV渗透率、NEV中BEV占比、HEV占总比
 ANCHORS = {
@@ -40,7 +58,28 @@ def year_interp(year, month):
     return tuple(a + (b - a) * t for a, b in zip(y0, y1))
 
 
-def main():
+def _read_meta(path):
+    try:
+        with open(path, encoding="utf-8-sig") as stream:
+            return json.load(stream)
+    except (OSError, ValueError):
+        return {}
+
+
+def _backup(target_csv, target_meta):
+    """覆盖前把原 CSV 与 meta 备份到 temp/backup/，返回备份路径列表。"""
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    saved = []
+    for src, suffix in ((target_csv, ".csv"), (target_meta, ".meta.json")):
+        if os.path.isfile(src):
+            dst = os.path.join(BACKUP_DIR, "retail_monthly.%s%s" % (stamp, suffix))
+            shutil.copy2(src, dst)
+            saved.append(dst)
+    return saved
+
+
+def build_frame():
     rows = []
     for year in range(2021, 2027):
         months = range(1, 13) if year < 2026 else range(1, 10)  # 2026截至9月
@@ -84,27 +123,71 @@ def main():
 
     df = pd.DataFrame(rows)
     df["ice"] = df["total"] - df[["bev", "phev", "hev"]].sum(axis=1)
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                       "retail_monthly.csv")
-    df.to_csv(out, index=False, encoding="utf-8")
+    return df
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="生成模拟零售占位数据（默认写入 temp/，不碰生产）")
+    parser.add_argument("--out", default=DEFAULT_OUT_DIR,
+                        help="输出目录，默认 temp/sample_simulated")
+    parser.add_argument("--force-overwrite", action="store_true",
+                        help="允许覆盖生产路径或带生产标记的目标（覆盖前自动备份到 temp/backup/）")
+    args = parser.parse_args(argv)
+
+    out_dir = os.path.abspath(args.out)
+    target_csv = os.path.join(out_dir, CSV_NAME)
+    target_meta = os.path.join(out_dir, META_NAME)
+
+    # 自检1：目标目录就是生产 data/ -> 默认拒绝
+    if os.path.normcase(out_dir) == os.path.normcase(DATA_DIR):
+        if not args.force_overwrite:
+            print("[拒绝] 目标目录是生产数据目录 data/：%s" % out_dir)
+            print("       模拟数据不得覆盖生产序列。默认输出请用 --out %s" % DEFAULT_OUT_DIR)
+            print("       确有需要请显式加 --force-overwrite（会自动备份原文件）。")
+            return 2
+
+    # 自检2：目标文件带生产标记 -> 默认拒绝
+    existing = _read_meta(target_meta)
+    marker = existing.get("source")
+    if marker in PROD_MARKERS and not args.force_overwrite:
+        print("[拒绝] %s 带生产标记 source=%s，拒绝用模拟数据覆盖。" % (target_meta, marker))
+        print("       确认要覆盖请显式加 --force-overwrite（会自动备份）。")
+        return 2
+
+    if args.force_overwrite and (os.path.isfile(target_csv) or os.path.isfile(target_meta)):
+        backups = _backup(target_csv, target_meta)
+        print("[警告] --force-overwrite 已启用，正在覆盖 %s" % out_dir)
+        for b in backups:
+            print("[警告] 原文件已备份: %s" % b)
+    elif os.path.isfile(target_csv):
+        backups = _backup(target_csv, target_meta)
+        for b in backups:
+            print("[提示] 旧文件已备份: %s" % b)
+
+    os.makedirs(out_dir, exist_ok=True)
+    df = build_frame()
+    df.to_csv(target_csv, index=False, encoding="utf-8")
     meta = {
         "source": "SAMPLE_PLACEHOLDER",
+        "simulated": True,
         "source_url": None,
         "built_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "rows": len(df),
         "first_month": df.ym.iloc[0],
         "last_month": df.ym.iloc[-1],
     }
-    with open(os.path.join(os.path.dirname(out), "retail_monthly.meta.json"), "w",
-              encoding="utf-8") as stream:
+    with open(target_meta, "w", encoding="utf-8") as stream:
         json.dump(meta, stream, ensure_ascii=False, indent=2)
-    print(f"OK: {len(df)} rows -> {out}")
-    print(f"范围: {df.ym.iloc[0]} ~ {df.ym.iloc[-1]}")
-    d25 = df.loc[df.ym == '2025-12'].iloc[0]
-    d26 = df.loc[df.ym == '2026-09'].iloc[0]
+
+    print("[模拟数据] 以下为模拟占位，非真实市场数据")
+    print("OK: %d rows -> %s" % (len(df), target_csv))
+    print("范围: %s ~ %s" % (df.ym.iloc[0], df.ym.iloc[-1]))
+    d25 = df.loc[df.ym == "2025-12"].iloc[0]
+    d26 = df.loc[df.ym == "2026-09"].iloc[0]
     print("2025-12 NEV渗透率: %.1f%%" % (100 * (d25.bev + d25.phev) / d25.total))
     print("2026-09 NEV渗透率: %.1f%%" % (100 * (d26.bev + d26.phev) / d26.total))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

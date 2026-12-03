@@ -1,4 +1,4 @@
-﻿measure_id,param_key,param_value,unit,qualifier,apply_from,apply_to,source_note,verify_token,value_basis
+﻿﻿﻿﻿﻿﻿measure_id,param_key,param_value,unit,qualifier,apply_from,apply_to,source_note,verify_token,value_basis
 cn_purchase_tax_ice_half_2009,vehicle_purchase_tax_rate,5,percent,per_vehicle,2009-01-20,2009-12-31,财税〔2009〕12号：暂减按5%税率,减按5%,official
 cn_purchase_tax_ice_75_2010,vehicle_purchase_tax_rate,7.5,percent,per_vehicle,2010-01-01,2010-12-31,财税〔2009〕154号：暂减按7.5%税率,7.5%,official
 cn_purchase_tax_nev_exempt_2014,vehicle_purchase_tax_rate,0,percent,per_vehicle,2014-09-01,2017-12-31,2014年第53号第一条：免征车辆购置税,免征车辆购置税,official

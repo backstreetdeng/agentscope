@@ -102,11 +102,16 @@ def report_quality_requirements(depth: str) -> str:
     return f"深度档位：{depth}。{length}；定量结论只引用笔记中标为 P0/P1 的来源。"
 
 
-def _light_agent(config: dict[str, Any], name: str, prompt: str) -> Agent:
+def _light_agent(
+    config: dict[str, Any],
+    name: str,
+    prompt: str,
+    max_tokens_override: int | None = None,
+) -> Agent:
     return Agent(
         name=name,
         system_prompt=prompt,
-        model=build_model(config),
+        model=build_model(config, max_tokens_override=max_tokens_override),
         toolkit=Toolkit(tools=[]),
         react_config=ReActConfig(max_iters=1),
     )
@@ -122,6 +127,13 @@ def build_research_notes_agent(config: dict[str, Any]) -> Agent:
     return _light_agent(config, "深度调研证据整理员", RESEARCH_NOTES_PROMPT)
 
 
-def build_research_report_agent(config: dict[str, Any]) -> Agent:
-    """创建报告撰写 Agent：无工具单轮，只基于证据笔记写正文。"""
-    return _light_agent(config, "深度调研撰写器", RESEARCH_REPORT_PROMPT)
+def build_research_report_agent(
+    config: dict[str, Any],
+    max_tokens_override: int | None = None,
+) -> Agent:
+    """创建报告撰写 Agent：无工具单轮，只基于证据笔记写正文。
+
+    max_tokens_override：L3 档要求 4000-7000 字，provider 默认 max_tokens（4096）
+    会在长报告末尾截断（2026-11-20 实测：行动建议第 5 条被硬切），故按档位单独提高。
+    """
+    return _light_agent(config, "深度调研撰写器", RESEARCH_REPORT_PROMPT, max_tokens_override)

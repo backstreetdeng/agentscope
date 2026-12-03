@@ -60,7 +60,6 @@ def execute_task(task: dict[str, Any], mode: str = "dry-run") -> dict[str, Any]:
             run_agent_once("competitor_benchmark", task["question"], trigger="scheduler"),
         )
         answer = str(payload.get("answer") or "")
-        (task_dir / "answer.md").write_text(answer, encoding="utf-8")
         matrix_check: dict[str, Any] = {"found": False, "failures": []}
         skill_run = payload.get("skill_run") or {}
         workspace = skill_run.get("workspace") or ""
@@ -78,10 +77,24 @@ def execute_task(task: dict[str, Any], mode: str = "dry-run") -> dict[str, Any]:
                                     "failures": [f"矩阵读取失败：{type(exc).__name__}: {exc}"]}
         report_check = payload.get("report_check") or {}
         passed = (
-            matrix_check.get("found")
+            not payload.get("blocked")
+            and matrix_check.get("found")
             and not matrix_check.get("failures")
             and bool(report_check.get("passed"))
         )
+        # 门禁不通过时只留诊断，不产出 answer.md；同时清掉上一轮可能残留的交付文件。
+        answer_file = task_dir / "answer.md"
+        diagnostics_file = task_dir / "diagnostics.md"
+        if passed:
+            answer_file.write_text(answer, encoding="utf-8")
+            if diagnostics_file.exists():
+                diagnostics_file.unlink()
+            delivery = {"answer_file": str(answer_file)}
+        else:
+            if answer_file.exists():
+                answer_file.unlink()
+            diagnostics_file.write_text(answer or "未通过交付门禁。", encoding="utf-8")
+            delivery = {"diagnostics_file": str(diagnostics_file)}
         result = {
             "task_id": task_id,
             "status": "success" if passed else "failed_acceptance",
@@ -91,8 +104,9 @@ def execute_task(task: dict[str, Any], mode: str = "dry-run") -> dict[str, Any]:
             "workspace": workspace,
             "matrix_check": matrix_check,
             "report_check": report_check,
+            "blocked": bool(payload.get("blocked")),
             "tool_event_count": len(payload.get("tool_events") or []),
-            "answer_file": str(task_dir / "answer.md"),
+            **delivery,
         }
     except Exception as exc:  # noqa: BLE001 - 失败写台账，由调度器决定重试
         result = {

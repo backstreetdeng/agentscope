@@ -1,6 +1,6 @@
 # CHRONOS-007：外生变量数据线（阶段 1：数据字典与采集）
 
-状态：T001 已完成（2026-11-18，含解释力验证）；T002/T006 本轮完成规划文本；T003–T005 可独立开工；T008 政策台账、T009 有/无外因回测开关已完成（2026-11-19）。**本轮不改生产模型**。
+状态：T001 已完成（2026-11-18，含解释力验证）；T002/T006 本轮完成规划文本；T003–T005 可独立开工；T008 政策台账、T009 有/无外因回测开关、T010 政策事件库重建已完成（2026-11-19，T010 于 2026-11-23 迁至 `external_data`）。**本轮不改生产模型**。
 建立：2026-11-18，承接 D001「外生变量作为独立线路推进，不作为年度区间前置条件」。
 前置：CHRONOS-005（分省×动力数据）、CHRONOS-006（D001 口径与事件体系）。
 允许写入：本任务目录、`competitor_insight/docs/exogenous-variable-data-sources.md`、`forecast-engine/data/events.csv`（仅新增来源列，不改系数、不改 `evidence_url`）、`forecast-engine/data/events-review.md`。
@@ -112,3 +112,24 @@
   - 历史政策一律以**真实发布日期**切分；派生窗口（5 条）与发布日期不可考（19 条）单独标出，不参与回测。
 - 产物：`policy/collect/{policy_collect.py,evaluate_density.py,sources.json,sql/*}`、
   `policy/outputs/weekly/20261119T170233/`、`policy/outputs/evaluation/`、`policy/policy-event-spec.md` 第 1/7/8/9 节。
+
+## T010 附：政策三表迁移 public → external_data（2026-11-23，已完成）
+
+- 前置（用户/postgres 执行，共两条元数据操作）：
+  `ALTER TABLE external_data.policy_event RENAME TO policy_event_legacy_anysearch;`（2026-11-20 前后完成，104 行完好）
+  `ALTER INDEX external_data.policy_event_pkey RENAME TO policy_event_legacy_anysearch_pkey;`
+  （第二次冲突点：表改名不连带索引，同名索引阻塞 SET SCHEMA，首次执行已整体回滚、未留半套）
+- 迁移执行（事务内一次提交，脚本见 `policy/backup/20261119_pre_migration/` 旁的 mig_exec 临时脚本，校验逐项留痕）：
+  1) `policy_event` / `policy_event_coefficient` SET SCHEMA external_data；2) `policy_event_feed` 视图在 external_data 重建；
+  3) 行数 3/9/0 与指纹逐项一致（event md5=bbb9cb9577bdc1977ba75b662a274bba、coef md5=92093c0f824bcd99575fa057be04fc5d）；
+  4) 索引 2=2、约束 24=24 与迁移前留底逐条一致；5) 7 类非法行 CHECK 回归 7/7 拦截；
+  6) 临时置 reviewed 后新旧 feed 逐行一致（比对后回滚）；7) 视图定义语义一致；8) `GRANT SELECT` 授 vectordb。
+- 收尾：核对全过后删除 `public.policy_event_feed` 旧视图（定义原文在留底可重建）；public 已无任何 policy_event 对象；
+  legacy 表 104 行未动；vectordb 只读验证通过。
+- 留底与回滚路径：`policy/backup/20261119_pre_migration/`（4 份 CSV、视图定义原文、结构与约束清单、行指纹）；
+  反向恢复 = 用留底 CSV 在 public 重建 + 视图定义执行。
+- 引用更新：`policy/001_policy_event_ddl.sql`、`policy/load_policy_event.py`、
+  `CHRONOS-009/collect/verify_exo.py` 及 CHRONOS-009 三个 DDL/注释、`exog-roadmap.md`、`TASKS.md`、
+  本文件第 43 行步骤 6、`data-dictionary.md` 均已改为 `external_data.`；
+  `sql/010_migrate_public_to_external_data.sql` 标记作废（其 public 前缀为自身逻辑，保留仅作历史参考）；
+  带日期的历史执行记录按口径不回改。

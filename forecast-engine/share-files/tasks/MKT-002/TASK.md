@@ -1,5 +1,7 @@
 # MKT-002 · 深度调研能力（deep-research Skill）
 
+> **归属标注（2026-11-30）**：本文件中历史「用户确认 / 用户要求」类表述未逐字留档原话；按 AGENTS.md 硬性守则，引用前须补来源，不得直接当作用户口径。
+
 - 任务归属：市场板块；执行：TRAE（2026-11-06 用户确认立项，编号合法化）。
 - 代码落点：`skills/deep-research/`、`agents/deep_research_agent.py`、`utils/deep_research_engine.py`、`utils/research_report_validation.py`、`app.py`（`run_deep_research_skill`）、`legacy_workbench.html`（智能体入口）、`home.html`（技能页卡片）。
 - 方法论来源：deep-research-assistant research-guide，按汽车行业数据边界本地化。

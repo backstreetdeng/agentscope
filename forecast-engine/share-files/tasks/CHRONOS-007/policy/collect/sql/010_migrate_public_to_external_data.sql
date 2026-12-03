@@ -1,4 +1,7 @@
 -- CHRONOS-007 T011：把 public 下的 3 个政策对象迁到 external_data，迁完删除 public 副本。
+-- 【2026-11-23 已作废】迁移已由 mig_exec.py（事务内 SET SCHEMA + 视图重建 + 逐项校验）完成并提交：
+-- 三表现位于 external_data，public 旧视图已删，留底在 policy/backup/20261119_pre_migration/。
+-- 本脚本保留仅作历史参考，不要再执行（前缀 public. 为其自身逻辑的一部分）。
 -- 前提：用户已执行 000_authorize_external_data.sql。
 -- 可重复执行；整个过程在一个事务里，任一步失败全部回滚，不会留半套。
 --

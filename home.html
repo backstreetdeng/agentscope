@@ -15,8 +15,8 @@
   <link rel='stylesheet' href='/assets/home-workspace.css?v=20261012'>
   <link rel='icon' type='image/svg+xml' href='/assets/brand-mark.svg?v=20261012'>
   <link rel='stylesheet' href='/assets/intel-overview.css'>
-  <link rel='stylesheet' href='/assets/forecast-engine.css'>
-  <link rel='stylesheet' href='/assets/benchmark.css?v=20261116'>
+  <link rel='stylesheet' href='/assets/forecast-engine.css?v=20261203a'>
+  <link rel='stylesheet' href='/assets/benchmark.css?v=20261203a'>
 </head>
 <body class='workspace-page'>
   <a class='skip-link' href='#main-content' aria-label='跳到主内容，跳过左侧导航'>跳到主内容</a>
@@ -1478,7 +1478,7 @@
               <h2 id='skills-title' class='section-head__title'>技能</h2>
               <p class='section-head__desc'>选择已开放的技能，进入对应工作台开始任务。</p>
             </div>
-            <div class='section-head__actions'><span class='skills-catalog__count'>5 项已开放 · 3 项暂未开放</span></div>
+            <div class='section-head__actions'><span class='skills-catalog__count'>6 项已开放 · 3 项暂未开放</span></div>
           </header>
 
           <div class='skills-catalog__section-head'><h3>已开放</h3><span>已安装 · 可直接使用</span></div>
@@ -1513,6 +1513,47 @@
               <p class='skill-catalog-card__desc'>在确认年度总量后，生成可核验的月度销量与新能源渗透率预测。</p>
               <div class='skill-catalog-card__footer'><span>年度约束 · 月度明细</span><a class='skill-catalog-card__action' href='#forecast' data-view-trigger='forecast'>应用此技能 →</a></div>
             </article>
+            <article class='skill-catalog-card' data-skill='model_comments_report'>
+              <div class='skill-catalog-card__head'><h4>车型声量与评论报告</h4><span class='skill-catalog-card__status'>已安装</span></div>
+              <p class='skill-catalog-card__meta'>用户洞察 · skill_model_comments_report</p>
+              <p class='skill-catalog-card__desc'>输入车型与时间范围，抓取抖音/小红书/微博头部内容与热门评论，产出可下载 Excel 报告。覆盖视频、图文等不同形式；评论按点赞取热评，非全量。</p>
+              <div class='skill-catalog-card__footer'><span>车型 + 时间范围 · 可下载 Excel 报告</span><button class='skill-catalog-card__action' type='button' data-sr-toggle aria-label='展开车型声量与评论报告工作台'>应用此技能 →</button></div>
+            </article>
+          </div>
+
+          <div class='deep-research-panel social-report-panel' id='social-report-panel' hidden>
+            <div class='deep-research-panel__head'>
+              <h3>车型声量与评论报告</h3>
+              <span class='deep-research-panel__hint'>抖音 + 小红书 + 微博 · 作品检索 + 热评抽样 · 输出可下载 Excel 报告。</span>
+            </div>
+            <div class='sr-form'>
+              <label class='sr-field'>
+                <span>品牌</span>
+                <input id='sr-brand' type='text' placeholder='如 埃安' autocomplete='off'>
+              </label>
+              <label class='sr-field'>
+                <span>车型</span>
+                <input id='sr-model' type='text' placeholder='如 RAY7' autocomplete='off'>
+              </label>
+              <label class='sr-field'>
+                <span>时间范围</span>
+                <select id='sr-range'>
+                  <option value='day'>近 24 小时</option>
+                  <option value='week'>近 7 天</option>
+                  <option value='month' selected>近 30 天</option>
+                </select>
+              </label>
+              <label class='sr-field'>
+                <span>指定区间（可选）</span>
+                <input id='sr-dates' type='text' placeholder='2026-10-01 ~ 2026-11-10'>
+              </label>
+            </div>
+            <div class='deep-research-panel__actions'>
+              <button type='button' class='btn btn--primary' id='sr-run'>开始生成</button>
+              <span class='deep-research-panel__status' id='sr-status'>待命</span>
+              <a class='deep-research-panel__download' id='sr-download' href='#' hidden target='_blank' rel='noopener noreferrer'>下载 Excel 报告 →</a>
+            </div>
+            <div class='deep-research-panel__report' id='sr-result' hidden></div>
           </div>
 
           <div class='skills-catalog__section-head skills-catalog__section-head--later'><h3>暂未开放</h3><span>开放后可在这里直接启动</span></div>
@@ -1535,10 +1576,10 @@
             <div class='section-head__text'>
               <p class='connector-page__eyebrow'>PLUGINS &amp; DATA SOURCES</p>
               <h2 id='plugins-title' class='section-head__title'>数据底座</h2>
-              <p class='section-head__desc'>政策、权益、新车与口碑的正式数据入口。页面直接查询数据；智能体按需通过 MCP 检索与分析。</p>
+              <p class='section-head__desc'>政策、权益、新车、口碑与社媒的正式数据入口。页面直接查询数据；智能体按需通过 MCP 检索与分析。</p>
             </div>
             <div class='section-head__actions'>
-              <span class='connector-page__status'><span aria-hidden='true'></span>4 类数据底座</span>
+              <span class='connector-page__status'><span aria-hidden='true'></span>5 类数据底座</span>
               <button class='btn btn--ghost connector-page__refresh' type='button' data-plugin-refresh aria-label='刷新数据底座状态'>刷新状态</button>
             </div>
           </header>
@@ -1679,19 +1720,86 @@
                 <a class='btn btn--ghost connector-card__action' href='/reputation-detail' aria-label='查看口碑数据'>查看数据</a>
               </div>
             </article>
+
+            <article class='plugin-card plugin-card--social' data-plugin='social'>
+              <header class='plugin-card__head'>
+                <div class='plugin-card__title-stack'>
+                  <h3 class='plugin-card__title'>社媒口碑数据底座</h3>
+                </div>
+                <span class='plugin-card__status'>
+                  <span class='plugin-card__dot' aria-hidden='true'></span>等待社媒 MCP 查询
+                </span>
+              </header>
+              <p class='plugin-card__desc' id='social-plugin-note'>抖音、小红书、微博的评论采集；按车型 + 时间范围由业务按需触发。</p>
+              <dl class='plugin-card__meta'>
+                <div><dt>来源</dt><dd id='social-plugin-source'>Qovia / EveryInfra 社媒 API</dd></div>
+                <div><dt>覆盖范围</dt><dd id='social-plugin-coverage'>抖音 · 小红书 · 微博（视频 / 图文 / 博文）</dd></div>
+                <div><dt>字段能力</dt><dd id='social-plugin-fields'>作品、评论、二级回复、点赞 TopN 热评</dd></div>
+                <div><dt>更新方式</dt><dd>业务按需触发，不做定时采集</dd></div>
+              </dl>
+              <div class='plugin-card__foot'>
+                <span class='plugin-card__last' id='social-plugin-last'>等待社媒 MCP 查询</span>
+                <button class='btn btn--ghost connector-card__action' type='button' data-plugin-refresh aria-label='检查社媒数据底座连接'>检查连接</button>
+              </div>
+            </article>
+
+            <article class='plugin-card' data-plugin='model-spec'>
+              <header class='plugin-card__head'>
+                <div class='plugin-card__title-stack'>
+                  <h3 class='plugin-card__title'>车型配置参数查询</h3>
+                </div>
+                <span class='plugin-card__status'>
+                  <span class='plugin-card__dot' aria-hidden='true'></span>等待款型配置查询
+                </span>
+              </header>
+              <p class='plugin-card__desc' id='miit-plugin-note'>2026 年上市款型的配置及参数（款型配置信息库）。</p>
+              <dl class='plugin-card__meta'>
+                <div><dt>来源</dt><dd id='miit-plugin-source'>—</dd></div>
+                <div><dt>覆盖范围</dt><dd id='miit-plugin-coverage'>—</dd></div>
+                <div><dt>参数能力</dt><dd id='miit-plugin-fields'>—</dd></div>
+                <div><dt>更新方式</dt><dd>维护端入库后通过业务 API 读取；不运行采集</dd></div>
+              </dl>
+              <div class='plugin-card__foot'>
+                <span class='plugin-card__last' id='miit-plugin-last'>等待款型配置查询</span>
+                <a class='btn btn--ghost connector-card__action' href='/model-spec-detail' aria-label='查看车型配置参数'>查看数据</a>
+              </div>
+            </article>
+          </div>
+
+          <div class='connector-registry__head' style='margin-top: 32px'>
+            <h3>数据源状态</h3>
+            <p>与根目录 DATA-STATUS.md 同源：数据源卡 + 实际表探测 + 消费方登记，服务端实时读取</p>
+          </div>
+
+          <div class='data-source-status'>
+            <div class='data-source-status__summary' id='data-status-summary'>
+              <span class='data-source-status__chip'>正在读取数据源状态…</span>
+              <button class='btn btn--ghost' type='button' data-data-status-refresh aria-label='刷新数据源状态'>刷新数据源状态</button>
+            </div>
+            <div class='data-source-status__table-wrap'>
+              <table class='data-source-status__table'>
+                <thead>
+                  <tr>
+                    <th>名称</th><th>口径</th><th>覆盖车型</th><th>时间范围</th>
+                    <th>最新月</th><th>应到月</th><th>落后</th><th>状态</th>
+                    <th>被谁消费</th><th>最后更新</th>
+                  </tr>
+                </thead>
+                <tbody id='data-status-body'>
+                  <tr><td colspan='10'>正在读取…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class='data-source-status__note'>
+              判表看口径与覆盖，不看谁的时间戳更新：8 月截止的 8 款车表不能替代 5 月截止的 1,580 款明细表；
+              批发口径不可当零售/上险使用。状态为「过期 / 归属待定 / 无人使用」时，开工说明必须先点出。
+            </p>
           </div>
 
           <div class='connector-registry__head' style='margin-top: 28px'>
             <h3>暂未开放</h3>
           </div>
           <div class='plugins__grid connector-grid' aria-label='暂未开放的插件'>
-            <article class='plugin-card'>
-              <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>车型配置参数查询</h3></div>
-                <span class='plugin-card__status' style='background: var(--bg-muted, #F1F5F9); color: var(--text-secondary, #64748B)'>暂未开放</span>
-              </header>
-              <p class='plugin-card__desc'>查询车型配置及参数。</p>
-            </article>
             <article class='plugin-card'>
               <header class='plugin-card__head'>
                 <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>汽车热榜查询</h3></div>
@@ -1710,51 +1818,51 @@
 
           <header class='section-head plugins__legacy-search' style='margin-top: 32px'>
             <div class='section-head__text'>
-              <h3 class='section-head__title' style='font-size: 18px'>联网检索 MCP 服务 · 4 源搜索 + 精读调度</h3>
-              <p class='section-head__desc'>搜索优先级：SearXNG → Exa → Tavily；精读优先级：本地 web-reader → Firecrawl 兜底。服务端 82.157.138.187。</p>
+              <h3 class='section-head__title' style='font-size: 18px'>联网检索与精读工具 · 服务端已注册</h3>
+              <p class='section-head__desc'>搜索链路：any_search → agent_reach_search → tavily_search；精读链路：web_fetch → playwright_scraper。以下均为服务端实际注册的工具名。</p>
             </div>
           </header>
 
           <div class='plugins__grid plugins__legacy-search' style='grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 12px'>
             <article class='plugin-card plugin-card--policy'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_search_local</h3></div>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>any_search</h3></div>
                 <span class='plugin-card__status plugin-card__status--live'><span class='plugin-card__dot'></span>主搜索</span>
               </header>
-              <p class='plugin-card__desc'>SearXNG 本地元搜索，免费优先调用。</p>
-              <dl class='plugin-card__meta'><div><dt>端点</dt><dd>/mcp/search-local</dd></div><div><dt>状态</dt><dd>在线</dd></div></dl>
+              <p class='plugin-card__desc'>聚合搜索（SearXNG/多源），免费优先调用。</p>
+              <dl class='plugin-card__meta'><div><dt>工具</dt><dd>any_search</dd></div><div><dt>状态</dt><dd>已注册</dd></div></dl>
             </article>
             <article class='plugin-card plugin-card--rights'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_search_exa</h3></div>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>agent_reach_search</h3></div>
                 <span class='plugin-card__status'><span class='plugin-card__dot'></span>备用 1</span>
               </header>
-              <p class='plugin-card__desc'>Exa 深度检索，适合研报 / 政策 / 市场情报。</p>
-              <dl class='plugin-card__meta'><div><dt>端点</dt><dd>/mcp/search-exa</dd></div><div><dt>状态</dt><dd>在线</dd></div></dl>
+              <p class='plugin-card__desc'>外部检索服务，适合研报 / 政策 / 市场情报。</p>
+              <dl class='plugin-card__meta'><div><dt>工具</dt><dd>agent_reach_search</dd></div><div><dt>状态</dt><dd>已注册</dd></div></dl>
             </article>
             <article class='plugin-card plugin-card--newcar'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_search_tavily</h3></div>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>tavily_search</h3></div>
                 <span class='plugin-card__status'><span class='plugin-card__dot'></span>备用 2</span>
               </header>
               <p class='plugin-card__desc'>Tavily 轻量搜索，简单事实与快讯兜底。</p>
-              <dl class='plugin-card__meta'><div><dt>端点</dt><dd>/mcp/search-tavily</dd></div><div><dt>状态</dt><dd>在线</dd></div></dl>
+              <dl class='plugin-card__meta'><div><dt>工具</dt><dd>tavily_search</dd></div><div><dt>状态</dt><dd>已注册</dd></div></dl>
             </article>
             <article class='plugin-card plugin-card--wom'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_reader_local</h3></div>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_fetch</h3></div>
                 <span class='plugin-card__status plugin-card__status--live'><span class='plugin-card__dot'></span>主精读</span>
               </header>
-              <p class='plugin-card__desc'>本地网页正文提取，URL 转 Markdown。</p>
-              <dl class='plugin-card__meta'><div><dt>端点</dt><dd>/mcp/reader-local</dd></div><div><dt>状态</dt><dd>在线</dd></div></dl>
+              <p class='plugin-card__desc'>静态网页正文提取，URL 转 Markdown。</p>
+              <dl class='plugin-card__meta'><div><dt>工具</dt><dd>web_fetch</dd></div><div><dt>状态</dt><dd>已注册</dd></div></dl>
             </article>
             <article class='plugin-card plugin-card--policy'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>web_reader_firecrawl</h3></div>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title' style='font-size: 14px'>playwright_scraper</h3></div>
                 <span class='plugin-card__status'><span class='plugin-card__dot'></span>精读兜底</span>
               </header>
-              <p class='plugin-card__desc'>Firecrawl 抓取兜底，本地精读失败时调用。</p>
-              <dl class='plugin-card__meta'><div><dt>端点</dt><dd>/mcp/reader-firecrawl</dd></div><div><dt>状态</dt><dd>在线</dd></div></dl>
+              <p class='plugin-card__desc'>浏览器渲染抓取，静态精读失败时调用。</p>
+              <dl class='plugin-card__meta'><div><dt>工具</dt><dd>playwright_scraper</dd></div><div><dt>状态</dt><dd>已注册</dd></div></dl>
             </article>
           </div>
 
@@ -1826,9 +1934,9 @@
   <script src='/competitor-insight/bci-report.js?v=20261112d' defer></script>
   <script src='/competitor-insight/bci-templates.js?v=20261109' defer></script>
   <script src='/competitor-insight/bci.js?v=20261111d' defer></script>
-  <script src='/assets/home.js?v=20261116d' defer></script>
+  <script src='/assets/home.js?v=20261130a' defer></script>
   <script src='/assets/intel-overview.js' defer></script>
-  <script src='/assets/forecast-engine.js' defer></script>
-  <script src='/assets/benchmark.js?v=20261116' defer></script>
+  <script src='/assets/forecast-engine.js?v=20261203a' defer></script>
+  <script src='/assets/benchmark.js?v=20261203a' defer></script>
 </body>
 </html>

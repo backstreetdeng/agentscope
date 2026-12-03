@@ -1,4 +1,4 @@
-﻿run_id,phase,measure_id,url,result,http_status,detail
+﻿﻿﻿﻿﻿﻿run_id,phase,measure_id,url,result,http_status,detail
 verify_20261120T000507,fetch,cn_purchase_tax_ice_half_2009,https://guangdong.chinatax.gov.cn/gdsw/zjfg/2011-02/23/content_81963829999741f1ac9db3d267c8d08e.shtml,ok,200,len=2252
 verify_20261120T000507,fetch,cn_purchase_tax_ice_75_2010,https://www.mof.gov.cn/gkml/caizhengwengao/2010nianwengao/2010niandierqi/201004/t20100426_289108.htm,ok,200,len=1774
 verify_20261120T000507,fetch,cn_purchase_tax_nev_exempt_2014,https://www.mof.gov.cn/gp/xxgkml/szs/201408/t20140806_2510429.htm,ok,200,len=2034

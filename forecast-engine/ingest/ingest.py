@@ -45,14 +45,14 @@ def ingest(df, source=SOURCE, source_url=SOURCE_URL):
     now = datetime.now().isoformat(timespec="seconds")
     yms = list(df["ym"])
     conn.executemany(
-        "DELETE FROM indicators WHERE source=? AND ym=?", [(source, y) for y in yms])
+        "DELETE FROM indicators_raw WHERE source=? AND ym=?", [(source, y) for y in yms])
     rows = []
     for _, r in df.iterrows():
         for pt in ["total", "bev", "phev", "hev", "ice"]:
             rows.append(("retail.%s" % pt, "retail", pt, "national", r["ym"],
                          float(r[pt]), source, source_url, now))
     conn.executemany(
-        "INSERT INTO indicators(series_id,metric,powertrain,province,ym,value,"
+        "INSERT INTO indicators_raw(series_id,metric,powertrain,province,ym,value,"
         "source,source_url,collected_at) VALUES (?,?,?,?,?,?,?,?,?)", rows)
     conn.executemany("INSERT OR REPLACE INTO metric_dict VALUES (?,?,?)", [
         ("NEV渗透率", "retail.(bev+phev)/retail.total", "乘联会零售口径，PHEV含增程"),
@@ -87,7 +87,7 @@ def _load_selected(source):
     conn = init_db()
     try:
         df = pd.read_sql_query(
-            "SELECT series_id, ym, value, source, collected_at FROM indicators "
+            "SELECT series_id, ym, value, source, collected_at FROM indicators_raw "
             "WHERE metric='retail' AND province='national'", conn)
     finally:
         conn.close()

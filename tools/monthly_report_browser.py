@@ -7,6 +7,8 @@ registered on the business agent; this module exposes only constrained status
 and snapshot operations.
 """
 
+# browser-rule-exception: 月报 BI 必须使用真实登录态；持久 profile 在 runtime/monthly-report-browser-profile，不碰用户日常 Chrome。
+
 from __future__ import annotations
 
 import asyncio

@@ -8,7 +8,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../assets/forecast-engine.js'), 'utf8')
   .replace("  document.addEventListener('view:enter'", "  globalThis.testApi = { state, compareModels, rememberRun };\n  document.addEventListener('view:enter'");
 
-function setup() {
+function setup(response) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) elements.set(id, { value:'', hidden:false, textContent:'', innerHTML:'', style:{} });
@@ -18,7 +18,8 @@ function setup() {
   get('nf-chronos-cutoff').value = '2026-09'; get('nf-chronos-horizon').value = '1';
   const storage = new Map();
   const ctx = { document:{ getElementById:get, addEventListener(){}, readyState:'loading' },
-    localStorage:{setItem:(k,v)=>storage.set(k,v)}, setTimeout, clearTimeout, AbortController, Intl, URL };
+    localStorage:{setItem:(k,v)=>storage.set(k,v)}, setTimeout, clearTimeout, AbortController, Intl, URL,
+    fetch: async () => ({ok:true,json:async()=>response}) };
   vm.runInNewContext(source, ctx);
   ctx.testApi.state.chronos = { source_sha256:'hash-1' };
   const job = (model, overrides={}) => ({ run_id:model+'-'+(model==='chronos'?'a':'b').repeat(32), status:'completed', operation:'forecast', data:{
@@ -52,4 +53,23 @@ test('browser storage contains task IDs but no forecast or historical data', () 
   const saved = JSON.parse([...storage.values()][0]);
   assert.match(saved.ids.forecast.chronos, /^chronos-[a-f0-9]{32}$/);
   assert.doesNotMatch(JSON.stringify(saved), /广东|插混|p50|2026-10/);
+});
+
+test('backtest scorecard shows sample limits and baseline leader without changing selected model', async () => {
+  const metric = {mae:12,wape_pct:8,interval_coverage_pct:75};
+  const response = {province:'广东',energy:'插混',data_cutoff:'2026-09',origins:12,
+    note:'共同窗口',horizon_note:'第3个月，不是累计误差；基线无区间',selection_policy:'开发窗口，不自动切换模型',
+    rows:[{horizon:3,observations:12,chronos:metric,sarimax:metric,seasonal_naive_mae:6,
+      seasonal_naive_wape_pct:4,lowest_wape_models:['季节性基线']}]};
+  const {api,get,job}=setup(response);
+  api.state.mode='chronos-backtest'; get('nf-forecast-model').value='sarimax';
+  for (const model of ['chronos','sarimax']) {
+    const run=job(model);run.operation='backtest';api.state.modelRuns.backtest[model]=run;
+  }
+  await api.compareModels();
+  assert.match(get('nf-comparison').innerHTML,/同口径回测记分卡/);
+  assert.match(get('nf-comparison').innerHTML,/12 个共同起点/);
+  assert.match(get('nf-comparison').innerHTML,/季节性基线/);
+  assert.match(get('nf-comparison').innerHTML,/不自动切换模型/);
+  assert.equal(get('nf-forecast-model').value,'sarimax');
 });

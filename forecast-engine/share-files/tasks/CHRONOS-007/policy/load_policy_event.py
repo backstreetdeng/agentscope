@@ -18,7 +18,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]  # .../myproject（.env 所在）
 DDL = HERE / "001_policy_event_ddl.sql"
 EVENT_CSV = HERE / "policy_event_sample.csv"
-COEF_CSV = HERE / "policy_event_coefficient_sample.csv"
 
 EVENT_COLS = ["event_id", "tier", "title", "doc_no", "issuer", "publish_date", "url",
               "geo_level", "geo_codes", "powertrain_scope", "vehicle_limited",
@@ -56,7 +55,7 @@ def main():
     cur.execute(DDL.read_text(encoding="utf-8"))
 
     events = list(csv.DictReader(EVENT_CSV.open(encoding="utf-8-sig")))
-    sql = "insert into public.policy_event ({cols}) values ({ph}) ".format(
+    sql = "insert into external_data.policy_event ({cols}) values ({ph}) ".format(
         cols=", ".join(EVENT_COLS), ph=", ".join(["%s"] * len(EVENT_COLS)))
     sql += ("on conflict (event_id) do update set "
             + ", ".join("{c} = excluded.{c}".format(c=c) for c in EVENT_COLS[1:])
@@ -65,39 +64,27 @@ def main():
         vals = [norm(c, row[c]) for c in EVENT_COLS]
         cur.execute(sql, vals)
 
-    coefs = list(csv.DictReader(COEF_CSV.open(encoding="utf-8-sig")))
-    cur.executemany("""
-        insert into public.policy_event_coefficient
-            (event_id, scenario, layer, multiplier, strength_status, basis)
-        values (%s, %s, %s, %s, %s, %s)
-        on conflict (event_id, scenario) do update set
-            layer = excluded.layer, multiplier = excluded.multiplier,
-            strength_status = excluded.strength_status, basis = excluded.basis,
-            updated_at = now()
-    """, [(c["event_id"], c["scenario"], c["layer"],
-           float(c["multiplier"]) if c["multiplier"].strip() else None,
-           c["strength_status"], c["basis"] or None) for c in coefs])
+    # 2026-11-26 系数唯一真值源收口：老表系数列已弃用，不再写入系数。
+    # 系数唯一真值源为 external_data.exo_event_coefficient / exo_event_multiplier，
+    # 由 CHRONOS-009 管道维护；本脚本只载入政策事实。
 
-    cur.execute("select count(*) from public.policy_event")
+    cur.execute("select count(*) from external_data.policy_event")
     n_events = cur.fetchone()[0]
-    cur.execute("select count(*) from public.policy_event_coefficient")
+    cur.execute("select count(*) from external_data.policy_event_coefficient")
     n_coefs = cur.fetchone()[0]
-    cur.execute("select count(*) from public.policy_event_feed")
+    cur.execute("select count(*) from external_data.policy_event_fact")
     n_feed = cur.fetchone()[0]
     cur.execute("""select event_id, tier, review_status, included_in_forecast,
                           coalesce(effective_start::text, '-'), coalesce(effective_end::text, '-')
-                   from public.policy_event order by event_id""")
+                   from external_data.policy_event order by event_id""")
     rows = cur.fetchall()
     conn.commit()
     conn.close()
 
-    print("policy_event: %d 行，policy_event_coefficient: %d 行，policy_event_feed: %d 行"
+    print("policy_event: %d 行，policy_event_coefficient（系数列已弃用）: %d 行，policy_event_fact: %d 行"
           % (n_events, n_coefs, n_feed))
     for r in rows:
         print("  ", r)
-    if n_feed == 0:
-        print("feed 为空属预期：样例全部 review_status=unreviewed / included_in_forecast=false，"
-              "评审并纳入后才会出现在视图里。")
     print("今天：", date.today().isoformat())
 
 
