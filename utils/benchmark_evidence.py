@@ -26,6 +26,50 @@ _TARGET_PROMPT = (
 
 _JSON_SPLIT = re.compile(r"\{.*\}", re.DOTALL)
 
+# 题面解析防误切：诉求/指标词不是车型。候选名命中任一即剔除；
+# 「海狮05的价格权益」这类先剥「的+诉求词」后缀，还原真实车名。
+_TOPIC_WORDS = re.compile(
+    r"价格|权益|动力|续航|快充|充电|电池|油耗|能耗|配置|空间|销量|口碑|对比|对标|"
+    r"平台|驱动|电机|扭矩|功率|底盘|智驾|座舱|版本|区别|差异|优缺点|怎么样|如何|"
+    r"哪款|推荐|落地|优惠|保值|行情|重点|分析|总结|诊断")
+_LEAD_WORDS = re.compile(
+    r"^(?:请|帮我|帮忙|分析|对比|对标|比较|研究|看看|重点看|重点关注|重点|关注|"
+    r"包括|以及|还有|顺便|另外|和|与|同|跟)+")
+_SCOPE_DESCRIPTOR = re.compile(
+    r"(?:的|之)(?:价格|权益|动力|续航|快充|充电|电池|油耗|能耗|配置|空间|销量|口碑|"
+    r"版本|区别|差异|优缺点|产品力|替代逻辑|性价比|表现|情况).*$")
+
+
+def clean_vehicle_candidate(name: str) -> str | None:
+    """清洗单个候选车型名；不是车型（诉求短语/指标词）返回 None。"""
+    cur = str(name or "").strip()
+    cur = _LEAD_WORDS.sub("", cur).strip()
+    cur = _SCOPE_DESCRIPTOR.sub("", cur).strip()
+    cur = _LEAD_WORDS.sub("", cur).strip()
+    if not cur or _TOPIC_WORDS.search(cur):
+        return None
+    if not (2 <= len(cur) <= 24) or not re.search(r"[\u4e00-\u9fa5A-Za-z0-9]", cur):
+        return None
+    return cur
+
+
+def _clean_scope(target: str, competitors: list[str]) -> tuple[str, list[str], list[str]]:
+    """清洗 target 与竞品候选，返回 (target, competitors, 剔除记录)。"""
+    notes: list[str] = []
+    clean_target = _SCOPE_DESCRIPTOR.sub("", str(target or "").strip()).strip()
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for item in competitors:
+        name = clean_vehicle_candidate(item)
+        if not name:
+            notes.append(str(item).strip())
+            continue
+        if name in seen:
+            continue
+        seen.add(name)
+        cleaned.append(name)
+    return clean_target, cleaned, notes
+
 
 def _parse_json_object(text: str) -> dict:
     match = _JSON_SPLIT.search(str(text or ""))
@@ -35,21 +79,26 @@ def _parse_json_object(text: str) -> dict:
 
 
 def _fallback_entities(question: str) -> tuple[str, list[str]]:
-    """模型不可用时的确定性兜底：从问题文本切出候选车型名。"""
+    """模型不可用时的确定性兜底：从问题文本切出候选车型名（含诉求词清洗）。"""
     head = re.split(r"[：:]", question, maxsplit=1)[0]
     parts = re.split(r"(?:\s*(?:对标|对比|vs|VS|与|和)\s*)|[，,、;；/|]+", head)
     names = []
     for part in parts:
         name = re.sub(r"^(?:分析|对标|比较|研究|请|帮我)", "", part.strip()).strip()
         name = re.sub(r"(?:的|之)?(?:替代逻辑|性价比|产品力).*$", "", name).strip()
-        if 2 <= len(name) <= 24 and re.search(r"[\u4e00-\u9fa5A-Za-z0-9]", name):
+        name = clean_vehicle_candidate(name) or ""
+        if name:
             names.append(name)
     target = names[0] if names else question[:40]
     return target, names[1:]
 
 
-async def extract_scope(config: dict, question: str) -> tuple[str, list[str]]:
-    """用一次轻量模型调用识别目标车型与竞品；失败时回退到文本切分。"""
+async def extract_scope(config: dict, question: str) -> tuple[str, list[str], list[str]]:
+    """用一次轻量模型调用识别目标车型与竞品；失败时回退到文本切分。
+
+    返回 (target, competitors, scope_notes)：scope_notes 是被防误切清洗
+    剔除的候选原文（诉求短语/指标词），供数据边界声明留痕。
+    """
     try:
         from agentscope.agent import Agent
         from agentscope.message import UserMsg
@@ -64,10 +113,12 @@ async def extract_scope(config: dict, question: str) -> tuple[str, list[str]]:
         target = str(data.get("target") or "").strip()
         competitors = [str(item).strip() for item in data.get("competitors", []) if str(item).strip()]
         if target:
-            return target, competitors
+            return _clean_scope(target, competitors)
     except Exception:  # noqa: BLE001 - 识别失败回退确定性切分，不阻断取证
         pass
-    return _fallback_entities(question)
+    target, competitors = _fallback_entities(question)
+    clean_target, cleaned, notes = _clean_scope(target, competitors)
+    return (clean_target or target), cleaned, notes
 
 
 def make_planner(config: dict) -> Callable[[str], Any]:
@@ -258,7 +309,7 @@ async def run_benchmark_evidence(
         return {"evidence": [], "evidence_gaps": ["本次未启用任何 DAG 取证数据源"],
                 "ledger": [], "target": "", "competitors": [], "context": "",
                 "degraded": False, "degradation_reason": ""}
-    target, competitors = await extract_scope(config, question)
+    target, competitors, scope_notes = await extract_scope(config, question)
     questions = benchmark_questions(target, extra_entities=competitors)
     # 板块适用性由题面关键词判定；ReAct 深挖只对 required 板块生效。
     from utils.benchmark_board_plan import infer_board_applicability
@@ -306,6 +357,11 @@ async def run_benchmark_evidence(
     )
     result["target"] = target
     result["competitors"] = competitors
+    if scope_notes:
+        result["scope_notes"] = scope_notes
+        result["evidence_gaps"] = [
+            "题面解析剔除疑似非车型短语（防误切清洗，未参与取证）：" + "、".join(scope_notes)
+        ] + list(result.get("evidence_gaps") or [])
     result["context"] = evidence_context(result)
     result["planner_model"] = route_model(config, complex_task=True)["active_provider"]
     result["planner_max_tokens"] = 8192

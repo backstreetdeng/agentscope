@@ -180,5 +180,57 @@ class RetrievalChainTest(unittest.TestCase):
             self.assertEqual(saved["nodes"][0]["record_id"], chain["records"][0]["id"])
 
 
+class ScopeCleaningTest(unittest.TestCase):
+    """题面解析防误切：诉求短语/指标词不得成为竞品对象（2026-12-03 实测教训）。"""
+
+    def test_real_question_garbage_objects_are_rejected(self):
+        # 端到端 run skill-20261203-112012 实测暴露的 5 个垃圾对象：
+        # 4 个纯诉求短语被剔除留痕；「海狮05的价格权益」还原为海狮05并去重。
+        from utils.benchmark_evidence import _clean_scope
+        garbage = ["海狮05的价格权益", "动力续航", "重点看快充功率",
+                   "充电时间", "800V高压平台"]
+        target, competitors, notes = _clean_scope("零跑B10", ["铂智3X", "海狮05"] + garbage)
+        self.assertEqual(competitors, ["铂智3X", "海狮05"])
+        self.assertEqual(target, "零跑B10")
+        self.assertEqual(notes, ["动力续航", "重点看快充功率", "充电时间", "800V高压平台"])
+
+    def test_descriptor_suffix_is_stripped_not_dropped(self):
+        # 「海狮05的价格权益」应还原为海狮05，而不是整条丢弃。
+        from utils.benchmark_evidence import clean_vehicle_candidate
+        self.assertEqual(clean_vehicle_candidate("海狮05的价格权益"), "海狮05")
+        self.assertEqual(clean_vehicle_candidate("铂智3X的动力续航表现"), "铂智3X")
+
+    def test_topic_words_and_lead_words_are_removed(self):
+        from utils.benchmark_evidence import clean_vehicle_candidate
+        self.assertIsNone(clean_vehicle_candidate("重点看快充功率"))
+        self.assertIsNone(clean_vehicle_candidate("动力续航"))
+        self.assertIsNone(clean_vehicle_candidate("充电时间"))
+        self.assertIsNone(clean_vehicle_candidate("800V高压平台"))
+        self.assertIsNone(clean_vehicle_candidate("价格与权益"))
+        self.assertIsNone(clean_vehicle_candidate(""))
+        self.assertIsNone(clean_vehicle_candidate(None))
+
+    def test_real_car_names_survive(self):
+        from utils.benchmark_evidence import clean_vehicle_candidate
+        for name in ["零跑B10", "铂智3X", "海狮05", "iCAR 超级V23", "海鸥", "元PLUS"]:
+            self.assertEqual(clean_vehicle_candidate(name), name)
+
+    def test_fallback_entities_with_real_question(self):
+        from utils.benchmark_evidence import _fallback_entities
+        question = ("对比零跑B10、铂智3X、海狮05的价格权益和动力续航，"
+                    "重点看快充功率、充电时间和800V高压平台")
+        target, competitors = _fallback_entities(question)
+        self.assertEqual(target, "零跑B10")
+        self.assertEqual(competitors, ["铂智3X", "海狮05"])
+
+    def test_clean_scope_dedupes_and_keeps_notes_order(self):
+        from utils.benchmark_evidence import _clean_scope
+        target, competitors, notes = _clean_scope(
+            "零跑B10的价格", ["海狮05", "海狮05", "快充功率", "铂智3X"])
+        self.assertEqual(target, "零跑B10")
+        self.assertEqual(competitors, ["海狮05", "铂智3X"])
+        self.assertEqual(notes, ["快充功率"])
+
+
 if __name__ == "__main__":
     unittest.main()
