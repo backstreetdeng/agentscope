@@ -1,0 +1,30 @@
+{
+  "sources": {
+    "recall": {
+      "enabled": true,
+      "freq": "daily",
+      "clean": true,
+      "ingest": true
+    },
+    "intel": {
+      "enabled": true,
+      "freq": "daily",
+      "clean": false,
+      "ingest": false
+    },
+    "policy": {
+      "enabled": true,
+      "freq": "weekly",
+      "clean": false,
+      "ingest": false
+    },
+    "export": {
+      "enabled": true,
+      "freq": "weekly",
+      "clean": false,
+      "ingest": false
+    }
+  },
+  "retries": 2,
+  "retry_wait_s": 20
+}

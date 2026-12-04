@@ -1,0 +1,270 @@
+{
+  "run_id": "20261204T114632",
+  "ran_at": "2026-12-04 11:47:43",
+  "kind": "read_only_probe",
+  "engine": "curl.exe",
+  "results": [
+    {
+      "id": "dpac",
+      "name": "召回中心 dpac.samr.gov.cn",
+      "theme": "召回",
+      "verdict": "未验证/不可用",
+      "note": "curl: (6) Could not resolve host: dpac.samr.gov.cn；curl: (6) Could not resolve host: www.dpac.samr.gov.cn",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://dpac.samr.gov.cn/",
+          "status_code": 0,
+          "bytes": 0,
+          "error": "curl: (6) Could not resolve host: dpac.samr.gov.cn"
+        },
+        {
+          "url": "https://www.dpac.samr.gov.cn/",
+          "status_code": 0,
+          "bytes": 0,
+          "error": "curl: (6) Could not resolve host: www.dpac.samr.gov.cn"
+        }
+      ]
+    },
+    {
+      "id": "dpac_tls12",
+      "name": "召回中心 dpac（强制 TLS1.2）",
+      "theme": "召回",
+      "verdict": "未验证/不可用",
+      "note": "curl: (6) Could not resolve host: dpac.samr.gov.cn",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://dpac.samr.gov.cn/",
+          "status_code": 0,
+          "bytes": 0,
+          "error": "curl: (6) Could not resolve host: dpac.samr.gov.cn"
+        }
+      ]
+    },
+    {
+      "id": "samr_main",
+      "name": "市场监管总局主站（召回栏目入口）",
+      "theme": "召回",
+      "verdict": "可用（只读探测）",
+      "note": "可访问且命中判定条件；字段结构需人工确认后建采集",
+      "evidence": {
+        "https://www.samr.gov.cn/": {
+          "matched_links": 5
+        }
+      },
+      "attempts": [
+        {
+          "url": "https://www.samr.gov.cn/",
+          "status_code": 200,
+          "bytes": 95614,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "samr_recall_col",
+      "name": "市场监管总局 召回栏目页",
+      "theme": "召回",
+      "verdict": "未验证/不可用",
+      "note": "HTTP 200",
+      "evidence": {
+        "https://www.samr.gov.cn/zw/zh/index.html": {
+          "matched_links": 0
+        }
+      },
+      "attempts": [
+        {
+          "url": "https://www.samr.gov.cn/zw/zh/index.html",
+          "status_code": 200,
+          "bytes": 3341,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "samr_recall_detail",
+      "name": "市场监管总局 召回公告详情",
+      "theme": "召回",
+      "verdict": "可用（只读探测）",
+      "note": "可访问且命中判定条件；字段结构需人工确认后建采集",
+      "evidence": {
+        "https://www.samr.gov.cn/zw/zh/art/2026/art_cd1946c0413f44c9ae968ba2aa58b014.html": {
+          "keyword_hits": [
+            "召回编号",
+            "发布时间"
+          ],
+          "recall_no": "E2026M0148V",
+          "publish": "2026-11-20 11:50",
+          "quantity": "54"
+        }
+      },
+      "attempts": [
+        {
+          "url": "https://www.samr.gov.cn/zw/zh/art/2026/art_cd1946c0413f44c9ae968ba2aa58b014.html",
+          "status_code": 200,
+          "bytes": 9335,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "samrdprc_home",
+      "name": "召回中心新域名 samrdprc.org.cn",
+      "theme": "召回",
+      "verdict": "可用（只读探测）",
+      "note": "可访问且命中判定条件；字段结构需人工确认后建采集",
+      "evidence": {
+        "https://www.samrdprc.org.cn/": {
+          "keyword_hits": [
+            "召回"
+          ]
+        }
+      },
+      "attempts": [
+        {
+          "url": "https://www.samrdprc.org.cn/",
+          "status_code": 200,
+          "bytes": 54153,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "samrdprc_qczh",
+      "name": "召回中心 汽车召回栏目",
+      "theme": "召回",
+      "verdict": "不可用（无列表）",
+      "note": "页面为 VIN 查询 + 滑块验证码，无公开召回列表；不绕验证码",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://www.samrdprc.org.cn/qczh/index.html",
+          "status_code": 200,
+          "bytes": 9290,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "qxzh",
+      "name": "缺陷产品召回查询 qxzh.samr.gov.cn",
+      "theme": "召回",
+      "verdict": "未验证/不可用",
+      "note": "HTTP 301",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "http://qxzh.samr.gov.cn/qxzh/qxxxcx/web.jsp",
+          "status_code": 301,
+          "bytes": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "caam",
+      "name": "中汽协 caam.org.cn",
+      "theme": "出海",
+      "verdict": "未验证/不可用",
+      "note": "curl: (28) Operation timed out after 20001 milliseconds with 0 bytes received；curl: (28) Connection timed out after 20014 milliseconds",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "http://www.caam.org.cn/",
+          "status_code": 0,
+          "bytes": 0,
+          "error": "curl: (28) Operation timed out after 20001 milliseconds with 0 bytes received"
+        },
+        {
+          "url": "https://www.caam.org.cn/",
+          "status_code": 0,
+          "bytes": 0,
+          "error": "curl: (28) Connection timed out after 20014 milliseconds"
+        }
+      ]
+    },
+    {
+      "id": "acea",
+      "name": "ACEA 欧洲汽车制造商协会",
+      "theme": "出海",
+      "verdict": "未验证/不可用",
+      "note": "HTTP 520",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://www.acea.auto/",
+          "status_code": 520,
+          "bytes": 16,
+          "error": ""
+        },
+        {
+          "url": "https://www.acea.auto/fact/eu-car-exports/",
+          "status_code": 520,
+          "bytes": 16,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "eafo",
+      "name": "EAFO 欧洲替代燃料观察站",
+      "theme": "出海",
+      "verdict": "页面可访问，结构化未验证",
+      "note": "200 且有数据栏目，但未发现 CSV/API 直链；数据在交互看板",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://alternative-fuels-observatory.ec.europa.eu/",
+          "status_code": 200,
+          "bytes": 72984,
+          "error": ""
+        },
+        {
+          "url": "https://alternative-fuels-observatory.ec.europa.eu/general-information/vehicle-types",
+          "status_code": 200,
+          "bytes": 65003,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "eu_sg_page",
+      "name": "EU Safety Gate 检索页",
+      "theme": "出海",
+      "verdict": "页面可访问，列表未取得",
+      "note": "200 但返回前端壳（约 2KB），未渲染出结构化列表",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+          "status_code": 200,
+          "bytes": 1958,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "eu_sg_api",
+      "name": "EU Safety Gate 公开接口",
+      "theme": "出海",
+      "verdict": "未验证/不可用",
+      "note": "HTTP 460",
+      "evidence": {},
+      "attempts": [
+        {
+          "url": "https://ec.europa.eu/safety-gate-alerts/public/api/notification/list",
+          "status_code": 460,
+          "bytes": 29,
+          "error": ""
+        },
+        {
+          "url": "https://ec.europa.eu/safety-gate-alerts/public/api/notification/search?page=0&size=5",
+          "status_code": 460,
+          "bytes": 29,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1463,6 +1463,11 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
             # 依赖抖动不应让页面误报「服务不可用」；深度依赖检查由各自 /status 接口负责。
             self._send_json({'status': 'ok', 'service': 'helloagent-web', 'server_version': self.server_version})
             return
+        if request_path == '/api/intel-workflow/status':
+            # INTEL-001 产业情报工作流监控：读 state.json + config + daemon 进程状态，只读。
+            from integrations.intel_workflow_web import payload as intel_wf_payload
+            self._send_json(intel_wf_payload())
+            return
         if request_path == '/api/data-status':
             # 数据源状态：与根目录 DATA-STATUS.md 同源，实时读数据源卡 + 实际表 + 消费方登记。
             try:
@@ -1978,6 +1983,30 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == '/api/intel-workflow/toggle':
+            # INTEL-001 监控弹窗：启停信源 / 立即执行 / 启停调度。只动工作流配置，不写库。
+            from integrations.intel_workflow_web import daemon_start, daemon_stop, run_now, toggle
+            try:
+                length = int(self.headers.get('Content-Length', '0') or 0)
+                if not 0 < length <= 1000:
+                    raise ValueError('请求为空或过大。')
+                payload = json.loads(self.rfile.read(length).decode('utf-8'))
+                action = payload.get('action')
+                if action == 'toggle':
+                    result = toggle(str(payload.get('source', '')),
+                                    bool(payload.get('enabled')))
+                elif action == 'run':
+                    result = run_now(str(payload.get('source', '')))
+                elif action == 'daemon_start':
+                    result = daemon_start()
+                elif action == 'daemon_stop':
+                    result = daemon_stop()
+                else:
+                    raise ValueError(f'未知 action：{action}')
+                self._send_json(result)
+            except (ValueError, OSError) as exc:
+                self._send_json({'ok': False, 'error': str(exc)}, status=400)
+            return
         if parsed.path == '/api/social/comments-report':
             # 技能「车型声量与评论报告」（任务制 2026-11-19）：点击后立即返回 job_id，
             # 后台线程执行采集，页面按 job_id 轮询阶段进度；不做队列/不定时，

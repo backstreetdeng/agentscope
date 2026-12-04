@@ -1,0 +1,160 @@
+{
+  "run_id": "20261204T113346",
+  "ran_at": "2026-12-04 11:33:46",
+  "kind": "read_only_probe",
+  "results": [
+    {
+      "id": "dpac",
+      "name": "市场监管总局缺陷产品召回中心",
+      "theme": "召回（T8 必做）",
+      "verdict": "未验证/不可用",
+      "note": "SSLError: HTTPSConnectionPool(host='dpac.samr.gov.cn', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1006)')))",
+      "attempts": [
+        {
+          "url": "https://dpac.samr.gov.cn/",
+          "status_code": 0,
+          "final_url": "",
+          "content_type": "",
+          "bytes": 0,
+          "elapsed_s": 0.0,
+          "title": "",
+          "keyword_hits": [],
+          "excerpt": "",
+          "ok": false,
+          "error": "SSLError: HTTPSConnectionPool(host='dpac.samr.gov.cn', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1006)')))"
+        },
+        {
+          "url": "https://www.dpac.samr.gov.cn/",
+          "status_code": 0,
+          "final_url": "",
+          "content_type": "",
+          "bytes": 0,
+          "elapsed_s": 0.0,
+          "title": "",
+          "keyword_hits": [],
+          "excerpt": "",
+          "ok": false,
+          "error": "ConnectionError: ('Connection aborted.', ConnectionResetError(10054, '远程主机强迫关闭了一个现有的连接。', None, 10054, None))"
+        }
+      ]
+    },
+    {
+      "id": "customs",
+      "name": "海关总署统计查询平台",
+      "theme": "出海（T7 必做）",
+      "verdict": "未验证/不可用",
+      "note": "HTTP 412",
+      "attempts": [
+        {
+          "url": "http://stats.customs.gov.cn/",
+          "status_code": 412,
+          "final_url": "http://stats.customs.gov.cn/",
+          "content_type": "text/html; charset=utf-8",
+          "bytes": 2395,
+          "elapsed_s": 0.22,
+          "title": "",
+          "keyword_hits": [],
+          "excerpt": "",
+          "ok": false,
+          "error": "HTTP 412"
+        },
+        {
+          "url": "http://www.customs.gov.cn/",
+          "status_code": 412,
+          "final_url": "http://www.customs.gov.cn/",
+          "content_type": "text/html; charset=utf-8",
+          "bytes": 1974,
+          "elapsed_s": 0.34,
+          "title": "",
+          "keyword_hits": [],
+          "excerpt": "",
+          "ok": false,
+          "error": "HTTP 412"
+        }
+      ]
+    },
+    {
+      "id": "nhtsa",
+      "name": "美国 NHTSA 召回数据",
+      "theme": "出海（T7 必做）",
+      "verdict": "可用（只读探测）",
+      "note": "可访问且命中关键字；字段结构仍需人工确认后再建采集",
+      "attempts": [
+        {
+          "url": "https://api.nhtsa.gov/recalls/recallsByVehicle?make=tesla&model=model%203&modelYear=2024",
+          "status_code": 200,
+          "final_url": "https://api.nhtsa.gov/recalls/recallsByVehicle?make=tesla&model=model%203&modelYear=2024",
+          "content_type": "application/json;charset=UTF-8",
+          "bytes": 5839,
+          "elapsed_s": 1.11,
+          "title": "",
+          "keyword_hits": [
+            "recall",
+            "Recall",
+            "summary"
+          ],
+          "excerpt": "{\"Count\": 5, \"Message\": \"Results returned successfully\", \"results\": [{\"Manufacturer\": \"Tesla, Inc.\", \"NHTSACampaignNumber\": \"24V284000\", \"parkIt\": false, \"parkOutSide\": false, \"overTheAirUpdate\": false, \"ReportReceivedDate\": \"19/04/2024\", \"",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "url": "https://www.nhtsa.gov/recalls",
+          "status_code": 403,
+          "final_url": "https://www.nhtsa.gov/recalls",
+          "content_type": "text/html",
+          "bytes": 374,
+          "elapsed_s": 0.82,
+          "title": "Access Denied",
+          "keyword_hits": [
+            "recall",
+            "Recall"
+          ],
+          "excerpt": "Access Denied Access Denied You don't have permission to access \"http://www.nhtsa.gov/recalls\" on this server. Reference #18.630ed217.1796355224.a563e4a2 https://errors.edgesuite.net/18.630ed217.1796355224.a563e4a2",
+          "ok": false,
+          "error": "HTTP 403"
+        }
+      ]
+    },
+    {
+      "id": "eu_safety_gate",
+      "name": "欧盟 Safety Gate",
+      "theme": "出海（T7 必做）",
+      "verdict": "可用（只读探测）",
+      "note": "可访问且命中关键字；字段结构仍需人工确认后再建采集",
+      "attempts": [
+        {
+          "url": "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+          "status_code": 200,
+          "final_url": "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+          "content_type": "text/html;charset=UTF-8",
+          "bytes": 1977,
+          "elapsed_s": 1.24,
+          "title": "Safety Gate: the EU rapid alert system for dangerous non-food products",
+          "keyword_hits": [
+            "Safety Gate",
+            "alert"
+          ],
+          "excerpt": "Safety Gate: the EU rapid alert system for dangerous non-food products",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "url": "https://ec.europa.eu/safety-gate/",
+          "status_code": 200,
+          "final_url": "https://ec.europa.eu/safety-gate/",
+          "content_type": "text/html",
+          "bytes": 111819,
+          "elapsed_s": 1.41,
+          "title": "Safety Gate: the EU rapid alert system for dangerous non-food products",
+          "keyword_hits": [
+            "Safety Gate",
+            "alert"
+          ],
+          "excerpt": "Safety Gate: the EU rapid alert system for dangerous non-food products",
+          "ok": true,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

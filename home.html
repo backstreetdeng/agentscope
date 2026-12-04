@@ -1807,12 +1807,19 @@
               </header>
               <p class='plugin-card__desc'>查询汽车相关热榜。</p>
             </article>
-            <article class='plugin-card'>
+<article class='plugin-card'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>汽车情报知识库检索</h3></div>
-                <span class='plugin-card__status' style='background: var(--bg-muted, #F1F5F9); color: var(--text-secondary, #64748B)'>暂未开放</span>
+                <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>产业情报数据底座</h3></div>
+                <span class='plugin-card__status' style='background: var(--bg-muted, #F1F5F9); color: var(--text-secondary, #64748B)'>待启动 / 未开始</span>
               </header>
-              <p class='plugin-card__desc'>检索汽车行业情报资料。</p>
+              <p class='plugin-card__desc'>新增插件「产业情报数据底座」。理由：竞品情报采集链路已经跑通，把范围从竞品情报扩大到产业情报级别；这一步只先把页面和数据底座占上（目录结构、栏目、字段定义），不做实际采集。排期：等【竞品对标】与【市场预测】两个模块收尾后再启动。</p>
+              <dl class='plugin-card__meta'>
+                <div><dt>优先级</dt><dd>中（不插队到当前在做的两个模块前面）</dd></div>
+                <div><dt>依据</dt><dd>竞品情报采集范围与方案</dd></div>
+              </dl>
+              <div style='display:flex;justify-content:flex-end;margin-top:12px'>
+                <button type='button' id='intel-monitor-btn' class='chip-btn' style='border:1px solid var(--border-muted, #CBD5E1);background:var(--bg-surface, #fff);border-radius:8px;padding:4px 14px;cursor:pointer;font-size:13px'>监控</button>
+              </div>
             </article>
           </div>
 
@@ -1929,6 +1936,34 @@
 
   <div class='toast-container' id='toast-container' aria-live='polite' aria-atomic='true'></div>
 
+  <div id='intel-wf-modal' style='display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;align-items:center;justify-content:center'>
+    <div style='background:#fff;border-radius:14px;width:min(860px,92vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)'>
+      <header style='display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EEF2F7'>
+        <div>
+          <h3 style='margin:0;font-size:16px'>产业情报工作流监控</h3>
+          <p id='intel-wf-meta' style='margin:4px 0 0;font-size:12px;color:#64748B'>加载中…</p>
+        </div>
+        <div style='display:flex;gap:8px;align-items:center'>
+          <button type='button' id='intel-wf-daemon' style='border:1px solid #CBD5E1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:13px'>启停调度</button>
+          <button type='button' id='intel-wf-close' style='border:none;background:#F1F5F9;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:13px'>关闭</button>
+        </div>
+      </header>
+      <div style='overflow:auto;padding:0 20px 16px'>
+        <table style='width:100%;border-collapse:collapse;font-size:13px'>
+          <thead>
+            <tr style='color:#64748B;text-align:left'>
+              <th style='padding:10px 6px'>信源</th><th style='padding:10px 6px'>频次</th>
+              <th style='padding:10px 6px'>最近执行</th>
+              <th style='padding:10px 6px'>结果</th><th style='padding:10px 6px'>产出条数</th>
+              <th style='padding:10px 6px'>失败原因</th><th style='padding:10px 6px'>操作</th>
+            </tr>
+          </thead>
+          <tbody id='intel-wf-body'><tr><td colspan='7' style='padding:16px 6px;color:#64748B'>加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script src='/competitor-insight/bci-profile.js?v=20261107' defer></script>
   <script src='/competitor-insight/bci-analysis.js?v=20261111f' defer></script>
   <script src='/competitor-insight/bci-report.js?v=20261112d' defer></script>
@@ -1936,6 +1971,7 @@
   <script src='/competitor-insight/bci.js?v=20261111d' defer></script>
   <script src='/assets/home.js?v=20261130a' defer></script>
   <script src='/assets/intel-overview.js' defer></script>
+  <script src='/assets/intel-workflow-monitor.js?v=20261204b' defer></script>
   <script src='/assets/forecast-engine.js?v=20261203a' defer></script>
   <script src='/assets/benchmark.js?v=20261203a' defer></script>
 </body>
