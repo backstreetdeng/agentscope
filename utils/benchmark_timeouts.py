@@ -20,6 +20,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Awaitable, Iterable
 
+from skill_runtime.harness_state import canonical_state, transition_state
+
 DEFAULTS: dict[str, int] = {
     "total_seconds": 1800,
     "dag_seconds": 600,
@@ -157,7 +159,12 @@ def mark_benchmark_interrupted(
 
     completed = [str(item) for item in (completed_stages or [])]
     state = context.load_state()
-    state["status"] = "needs_repair"
+    transition_state(
+        state, "needs_repair", scope="run", who="mark_benchmark_interrupted",
+        why=reason or f"{stage} 阶段超时",
+        evidence=[{"stage": stage, "timeout_seconds": int(timeout_seconds)}],
+        run_id=context.run_id,
+    )
     state["run_id"] = context.run_id
     resume = dict(state.get("resume") or {})
     attempt = int(resume.get("attempts") or 0) + 1
@@ -174,6 +181,7 @@ def mark_benchmark_interrupted(
     })
     state["resume"] = resume
     context.save_state(state)
+    _sync_manifest(context, state)
     context.checkpoint(
         f"阶段超时：{stage}（{timeout_seconds}s）；已完成阶段："
         f"{('、'.join(completed) if completed else '无')}；可凭 run_id 续跑。",
@@ -211,7 +219,16 @@ def _advance_state(state: dict[str, Any], stage: str, status: str) -> list[str]:
     ordered = [item for item in STAGES if item in completed]
     state["completed_stages"] = ordered
     state.pop("resume", None)
-    state["status"] = status
+    current = canonical_state(state.get("status"))
+    target = canonical_state(status)
+    if current == "delivered" and target == "completed":
+        # delivered 已包含 completed；后续阶段收口不再降级状态机。
+        return ordered
+    transition_state(
+        state, status, scope="run", who="mark_benchmark_stage_completed",
+        why=f"{stage} 阶段收口", evidence=[{"stage": stage, "status": status}],
+        run_id=str(state.get("run_id") or ""),
+    )
     return ordered
 
 
@@ -228,6 +245,15 @@ def _reject_completed(state: dict[str, Any], final_blocked: bool | None, where: 
         f"{where} 拒绝写入 completed：只有 validation=passed 且 final.blocked=false 才允许；"
         f"当前 validation={validation.get('status')!r}, final_blocked={final_blocked!r}"
     )
+
+
+def _sync_manifest(context: Any, state: dict[str, Any]) -> None:
+    try:
+        from skill_runtime.run_manifest import finalize_manifest
+
+        finalize_manifest(context, state)
+    except Exception:  # noqa: BLE001 - manifest 同步失败不阻断状态收口
+        pass
 
 
 def mark_benchmark_stage_completed(
@@ -251,6 +277,7 @@ def mark_benchmark_stage_completed(
     ordered = _advance_state(state, stage, status)
     state["run_id"] = context.run_id
     context.save_state(state)
+    _sync_manifest(context, state)
     context.checkpoint(
         f"阶段完成：{stage}；已完成阶段：{'、'.join(ordered)}；运行状态：{status}。",
         {"stage": stage, "completed_stages": ordered, "status": status, "run_id": context.run_id},

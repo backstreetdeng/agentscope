@@ -20,6 +20,14 @@ from uuid import uuid4
 
 import yaml
 
+from skill_runtime.harness_state import (
+    STATE_MACHINE_VERSION,
+    IllegalStateTransition,
+    canonical_state,
+    legacy_status,
+    transition_state,
+)
+
 
 class SkillRuntimeError(RuntimeError):
     """Raised when a Skill package or run violates the runtime contract."""
@@ -27,6 +35,15 @@ class SkillRuntimeError(RuntimeError):
 
 def _now_iso() -> str:
     return datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
+
+
+def _sync_run_manifest(context: Any) -> None:
+    try:
+        from skill_runtime.run_manifest import finalize_manifest
+
+        finalize_manifest(context)
+    except Exception:  # noqa: BLE001 - manifest 同步失败不阻断运行主流程
+        pass
 
 
 def _safe_relative_path(value: str) -> Path:
@@ -320,7 +337,15 @@ class SkillRegistry:
 class SkillRunContext:
     """Persistent state and isolated workspace for one Skill execution."""
 
-    def __init__(self, package: SkillPackage, runtime_root: Path, run_id: str | None = None) -> None:
+    def __init__(
+        self,
+        package: SkillPackage,
+        runtime_root: Path,
+        run_id: str | None = None,
+        *,
+        parent_run_id: str | None = None,
+        relation: str = "",
+    ) -> None:
         self.package = package
         self.run_id = run_id or (
             "skill-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8]
@@ -335,32 +360,149 @@ class SkillRunContext:
         self.checkpoints_path = self.root / "checkpoints.jsonl"
         for path in (self.inputs_dir, self.working_dir, self.outputs_dir):
             path.mkdir(parents=True, exist_ok=True)
-        if not self.state_path.is_file():
-            self.save_state(
-                {
-                    "schema_version": 1,
-                    "run_id": self.run_id,
-                    "skill_id": package.skill_id,
-                    "skill_name": package.name,
-                    "package_hash": package.package_hash,
-                    "status": "created",
-                    "created_at": _now_iso(),
-                    "updated_at": _now_iso(),
-                    "plan": [],
-                    "artifacts": [],
-                    "artifact_validations": [],
-                    "validation": {"status": "pending", "checks": []},
-                }
-            )
+        if self.state_path.is_file():
+            existing = self.load_state()
+            existing_parent = existing.get("parent_run_id")
+            if parent_run_id and existing_parent not in (None, "", parent_run_id):
+                raise SkillRuntimeError(
+                    f"运行 {self.run_id} 已有父运行 {existing_parent}，拒绝改写为 {parent_run_id}"
+                )
+        else:
+            state = {
+                "schema_version": 1,
+                "run_id": self.run_id,
+                "skill_id": package.skill_id,
+                "skill_name": package.name,
+                "package_hash": package.package_hash,
+                "parent_run_id": parent_run_id,
+                "relation": str(relation or ""),
+                "status": "created",
+                "created_at": _now_iso(),
+                "updated_at": _now_iso(),
+                "state_machine": {
+                    "version": STATE_MACHINE_VERSION,
+                    "state": "created",
+                    "history": [],
+                    "rejected": [],
+                },
+                "plan": [],
+                "artifacts": [],
+                "artifact_validations": [],
+                "validation": {"status": "pending", "checks": []},
+            }
+            self.save_state(state)
+        try:
+            from skill_runtime.run_manifest import write_initial_manifest
+
+            write_initial_manifest(self)
+        except Exception:  # noqa: BLE001 - manifest 失败不阻断旧运行可读
+            pass
 
     def load_state(self) -> dict[str, Any]:
         return json.loads(self.state_path.read_text(encoding="utf-8"))
 
     def save_state(self, state: dict[str, Any]) -> None:
+        """状态唯一落盘入口：status 变化必须由 harness_state.transition 产生。
+
+        旧 run-state 没有 state_machine 时，只要 status 不变仍可正常保存，
+        不批量迁移、不补写历史文件。
+        """
+        if self.state_path.is_file():
+            try:
+                previous = self.load_state()
+            except Exception:  # noqa: BLE001 - 损坏态交给上层报错
+                previous = {}
+            old_status = str(previous.get("status") or "")
+            new_status = str(state.get("status") or "")
+            if old_status != new_status:
+                machine = state.get("state_machine") if isinstance(state.get("state_machine"), dict) else {}
+                projected = legacy_status(str(machine.get("state") or ""))
+                if not machine or projected != new_status:
+                    raise SkillRuntimeError(
+                        "运行状态只能通过 harness_state.transition 写入："
+                        f"{old_status!r} -> {new_status!r}"
+                    )
         state["updated_at"] = _now_iso()
         temp = self.state_path.with_suffix(".tmp")
         temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(self.state_path)
+
+    def transition(
+        self,
+        to_state: str,
+        *,
+        who: str = "",
+        why: str = "",
+        evidence: list[Any] | None = None,
+        can_deliver: bool | None = None,
+    ) -> dict[str, Any]:
+        """运行状态的唯一写入入口；非法转移先留痕再抛出。"""
+        state = self.load_state()
+        before = canonical_state(
+            (state.get("state_machine") or {}).get("state") or state.get("status")
+        )
+        try:
+            transition_state(
+                state,
+                to_state,
+                scope="run",
+                who=who,
+                why=why,
+                evidence=evidence,
+                can_deliver=can_deliver,
+                run_id=self.run_id,
+            )
+        except IllegalStateTransition:
+            self.save_state(state)
+            raise
+        target = canonical_state(to_state)
+        if before != target:
+            self.save_state(state)
+            self.checkpoint(
+                f"状态转移 {before} -> {target}",
+                {
+                    "who": who,
+                    "why": why,
+                    "evidence": list(evidence or []),
+                },
+            )
+            try:
+                from skill_runtime.run_manifest import finalize_manifest
+
+                finalize_manifest(self, state)
+            except Exception:  # noqa: BLE001 - manifest 同步失败不阻断状态转移
+                pass
+        return state
+
+    @classmethod
+    def create_child_run(
+        cls,
+        parent: "SkillRunContext",
+        *,
+        relation: str = "repair",
+        reason: str = "",
+        run_id: str | None = None,
+    ) -> "SkillRunContext":
+        """创建一个显式关联父运行的子运行（续跑/补证/修复）。"""
+        child = cls(
+            parent.package,
+            parent.root.parent,
+            run_id=run_id,
+            parent_run_id=parent.run_id,
+            relation=relation,
+        )
+        source = Path(parent.inputs_dir) / "request.json"
+        if source.is_file():
+            (Path(child.inputs_dir) / "request.json").write_text(
+                source.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+        child.transition(
+            "running",
+            who="create_child_run",
+            why=reason or f"relation={relation}",
+            evidence=[{"parent_run_id": parent.run_id, "relation": relation}],
+        )
+        return child
 
     def _stage_map(self) -> dict[str, Any]:
         policy = self.package.policy if isinstance(self.package.policy, dict) else {}
@@ -416,8 +558,16 @@ class SkillRunContext:
                 entry["summary"] = f"调度器回填：上游 {failed_stage} 阶段未完成"
             normalized.append(entry)
         state["plan"] = normalized
-        state["status"] = "running"
+        transition_state(
+            state,
+            "running",
+            who="set_plan",
+            why="任务图已建立",
+            evidence=[{"task_count": len(normalized)}],
+            run_id=self.run_id,
+        )
         self.save_state(state)
+        _sync_run_manifest(self)
         self.checkpoint("任务图已建立", {"task_count": len(normalized)})
         return state
 
@@ -695,12 +845,38 @@ class SkillRunContext:
             "checks": checks,
         }
         if finalize_status:
-            state["status"] = "completed" if passed else "needs_repair"
+            if passed:
+                if canonical_state(state.get("status")) == "created":
+                    transition_state(
+                        state, "running", who="validate", why="验收前启动运行",
+                        evidence=[{"check": "package_acceptance", "result": "passed"}],
+                        run_id=self.run_id,
+                    )
+                transition_state(
+                    state, "completed", who="validate", why="独立验收通过并收口执行",
+                    evidence=[{"validation": state["validation"]}],
+                    run_id=self.run_id,
+                )
+            else:
+                transition_state(
+                    state, "needs_repair", who="validate", why="独立验收未通过",
+                    evidence=[{"validation": state["validation"]}],
+                    run_id=self.run_id,
+                )
         elif not passed:
-            state["status"] = "needs_repair"
-        elif state.get("status") != "completed":
-            # 验收通过不等于交付完成；保持 running，等交付门禁写 completed。
-            state["status"] = "running"
+            transition_state(
+                state, "needs_repair", who="validate", why="独立验收未通过",
+                evidence=[{"validation": state["validation"]}],
+                run_id=self.run_id,
+            )
+        elif canonical_state(state.get("status")) != "completed":
+            # 验收通过不等于交付完成；保持/回到 running，等交付门禁写 completed。
+            transition_state(
+                state, "running", who="validate", why="独立验收通过，等待交付门禁",
+                evidence=[{"validation": state["validation"]}],
+                run_id=self.run_id,
+            )
         self.save_state(state)
+        _sync_run_manifest(self)
         self.checkpoint("运行验收完成", state["validation"])
         return state["validation"]

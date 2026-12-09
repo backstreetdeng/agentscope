@@ -290,6 +290,7 @@ from skills.market_analysis_skill.runtime import (
 from tools.custom_tools import clear_evidence_registry, clear_tool_call_events, get_collected_evidence, get_tool_call_events, record_tool_call
 from tools.monthly_report_browser import MONTHLY_REPORT_BROWSER, MonthlyReportBrowserConnector, _page_card_codes, _card_has_current_period
 from skill_runtime import SkillRegistry, SkillRunContext, build_skill_runtime_tools
+from skill_runtime.harness_state import IllegalStateTransition, transition_state
 from utils.research_report_validation import (
     check_model_body_truncated,
     quality_profile,
@@ -382,24 +383,43 @@ def activate_skill_runtime(
     skill_id: str,
     run_id: str | None = None,
     resume: bool = False,
+    *,
+    parent_run_id: str | None = None,
+    relation: str = "",
 ) -> tuple[SkillRunContext, str, list[Any]]:
     """Mount a complete Skill package and expose its generic runtime tools.
 
     ``run_id`` 用于按上次中止的运行续跑：只允许复用同一个 Skill 且状态为
-    ``needs_repair``/``running`` 的工作区，避免把不同任务混进同一目录。
+    ``needs_repair``/``running``/``partial`` 的工作区，避免把不同任务混进同一目录。
     """
 
     package = SKILL_REGISTRY.get(skill_id)
     if resume and run_id and not (Path(SKILL_RUNTIME_ROOT) / run_id / "run-state.json").is_file():
         raise RuntimeError(f"run_id {run_id} 不存在运行记录，无法续跑。")
-    context = SkillRunContext(package, SKILL_RUNTIME_ROOT, run_id=run_id or None)
+    context = SkillRunContext(
+        package,
+        SKILL_RUNTIME_ROOT,
+        run_id=run_id or None,
+        parent_run_id=parent_run_id,
+        relation=relation,
+    )
+    if not resume:
+        # 激活即视为开始执行：否则 DAG 直接取证的运行会一直停在 created，
+        # 前端断线重连触发 resume 时会被“只有 needs_repair/running 可续跑”误杀。
+        state = context.load_state()
+        if str(state.get("status") or "") == "created":
+            context.transition("running", who="activate_skill_runtime", why="运行激活")
     if resume:
         state = context.load_state()
         if str(state.get("skill_id") or "") != skill_id:
             raise RuntimeError(f"run_id {context.run_id} 不属于 Skill {skill_id}，不能续跑。")
-        if str(state.get("status") or "") not in {"needs_repair", "running"}:
+        if str(state.get("status") or "") == "created":
+            # 与新建路径对齐：已创建但尚未写任务图的运行可以续跑，并补记为 running。
+            context.transition("running", who="activate_skill_runtime", why="续跑激活")
+        state = context.load_state()
+        if str(state.get("status") or "") not in {"needs_repair", "running", "partial"}:
             raise RuntimeError(
-                f"run_id {context.run_id} 当前状态为 {state.get('status')}，只有 needs_repair/running 可续跑。"
+                f"run_id {context.run_id} 当前状态为 {state.get('status')}，只有 needs_repair/running/partial 可续跑。"
             )
     instruction = package.runtime_prompt(context.run_id)
     if skill_id == "macro-monthly-report":
@@ -5239,11 +5259,27 @@ def mark_benchmark_final_decision(
     }
     state["final"] = final
     state["delivery"] = final["delivery"]
-    if decision["can_deliver"]:
-        state["status"] = "completed"
-    elif str(state.get("status") or "") in {"completed", "running", ""}:
-        # 执行可以结束，但交付不成立：不得保留 completed。
-        state["status"] = "needs_repair"
+    try:
+        if decision["can_deliver"]:
+            # 两步转移：running -> completed -> delivered；直接 executing->delivered 非法。
+            transition_state(
+                state, "completed", scope="run", who="mark_benchmark_final_decision",
+                why=reason, evidence=[final], can_deliver=True, run_id=context.run_id,
+            )
+            transition_state(
+                state, "delivered", scope="run", who="mark_benchmark_final_decision",
+                why=reason, evidence=[final], can_deliver=True, run_id=context.run_id,
+            )
+        else:
+            target = "blocked" if not decision["gate_passed"] else "partial"
+            transition_state(
+                state, target, scope="run", who="mark_benchmark_final_decision",
+                why=reason, evidence=[final], can_deliver=False, run_id=context.run_id,
+            )
+    except IllegalStateTransition:
+        # 非法转移留痕后向上抛，由调用方如实记录；绝不静默写 delivered/completed。
+        context.save_state(state)
+        raise
     context.save_state(state)
     context.checkpoint(
         "交付门禁最终判定："
@@ -5251,6 +5287,12 @@ def mark_benchmark_final_decision(
         f"delivery={final['delivery']}；blocked={'true' if final['blocked'] else 'false'}",
         dict(final),
     )
+    try:
+        from skill_runtime.run_manifest import finalize_manifest
+
+        finalize_manifest(context, state)
+    except Exception:  # noqa: BLE001 - manifest 同步失败不回滚门禁判定
+        pass
     return state
 
 
@@ -5278,10 +5320,23 @@ def mark_benchmark_delivery_failed(
         "reason": reason,
         "failed_at": datetime.now().isoformat(timespec="seconds"),
     }
-    state["status"] = "failed"
+    try:
+        transition_state(
+            state, "failed", scope="run", who="mark_benchmark_delivery_failed",
+            why=reason, evidence=[failure], can_deliver=False, run_id=context.run_id,
+        )
+    except IllegalStateTransition:
+        context.save_state(state)
+        raise
     state["failure"] = failure
     context.save_state(state)
     context.checkpoint("交付门禁未通过，运行状态写为 failed", dict(failure))
+    try:
+        from skill_runtime.run_manifest import finalize_manifest
+
+        finalize_manifest(context, state)
+    except Exception:  # noqa: BLE001 - manifest 同步失败不回滚阻断判定
+        pass
     # 门禁阻断同样由调度器收口：验收节点记 failed，下游不留 pending。
     reconcile_benchmark_plan(
         context, stage="validate", status="failed",
@@ -6296,6 +6351,7 @@ async def stream_benchmark_query(
     emit: Any,
     sources: list[str] | None = None,
     resume_run_id: str | None = None,
+    job_id: str = "",
 ) -> None:
     """竞品对标流式执行：DAG 取证 + ReAct 撰写报告，全过程 NDJSON 推送。
 
@@ -6394,6 +6450,26 @@ async def stream_benchmark_query(
     # 判定不到时回退 {"powertrain"}，与裁剪前行为一致。
     from utils.benchmark_board_plan import infer_board_applicability
     board_applicability = infer_board_applicability(question)["board_applicability"]
+    try:
+        from skill_runtime.run_manifest import write_benchmark_manifest
+
+        write_benchmark_manifest(
+            skill_run_context,
+            question=question,
+            sources=sources,
+            trigger="job" if job_id else "manual",
+            config=config,
+            timeouts=timeouts,
+            instruction=skill_instruction,
+            tools=[getattr(tool, "name", "") for tool in dag_tools],
+            job_id=job_id,
+            params={"enabled_sources": sorted(enabled_sources)},
+            board_applicability=board_applicability,
+        )
+    except Exception as exc:  # noqa: BLE001 - manifest 失败不阻断取证
+        record_tool_call(
+            "benchmark_manifest", "warning", f"{type(exc).__name__}: {str(exc)[:160]}",
+        )
     react_boards = ({"powertrain"}
                     if board_applicability.get("powertrain", "required") == "required"
                     else set())
@@ -6449,6 +6525,17 @@ async def stream_benchmark_query(
     except Exception as exc:  # noqa: BLE001 - DAG 失败不阻断报告链路，缺口如实保留
         dag_result["evidence_gaps"] = [f"DAG 取证失败：{type(exc).__name__}: {str(exc)[:300]}"]
         record_tool_call("benchmark_dag", "error", f"{type(exc).__name__}: {str(exc)[:160]}")
+    try:
+        from skill_runtime.run_manifest import update_benchmark_manifest_from_dag
+
+        update_benchmark_manifest_from_dag(
+            skill_run_context, dag_result=dag_result,
+            board_applicability=board_applicability,
+        )
+    except Exception as exc:  # noqa: BLE001 - manifest 失败不回滚已取证产物
+        record_tool_call(
+            "benchmark_manifest", "warning", f"{type(exc).__name__}: {str(exc)[:160]}",
+        )
     research = dag_result.get("research", {})
     dag_degraded = bool(dag_result.get("degraded"))
     emit({
@@ -7120,6 +7207,25 @@ async def run_agent_once(
         )
         # 板块适用性从计划判定；判定不到时回退 {"powertrain"}，与裁剪前一致。
         board_applicability = infer_board_applicability(question)["board_applicability"]
+        try:
+            from skill_runtime.run_manifest import write_benchmark_manifest
+
+            write_benchmark_manifest(
+                skill_run_context,
+                question=question,
+                sources=None,
+                trigger=str(trigger or "manual"),
+                config=config,
+                timeouts=timeouts,
+                instruction=skill_instruction,
+                tools=[getattr(tool, "name", "") for tool in dag_tools],
+                params={"entry": "run_agent_once"},
+                board_applicability=board_applicability,
+            )
+        except Exception as exc:  # noqa: BLE001 - manifest 失败不阻断取证
+            record_tool_call(
+                "benchmark_manifest", "warning", f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
         react_boards = ({"powertrain"}
                         if board_applicability.get("powertrain", "required") == "required"
                         else set())
@@ -7157,6 +7263,18 @@ async def run_agent_once(
                         f"节点 {dag_node_count} 个）"
                     ),
                     evidence=["benchmark-dag.json"],
+                )
+            try:
+                from skill_runtime.run_manifest import update_benchmark_manifest_from_dag
+
+                update_benchmark_manifest_from_dag(
+                    skill_run_context, dag_result=dag_result,
+                    board_applicability=board_applicability,
+                )
+            except Exception as exc:  # noqa: BLE001 - manifest 失败不回滚已取证产物
+                record_tool_call(
+                    "benchmark_manifest", "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
                 )
         except BenchmarkStageTimeout as exc:
             mark_benchmark_interrupted(
@@ -7273,9 +7391,15 @@ async def run_agent_once(
                 f"{skill_run_context.run_id} 续跑。"
             ) from exc
         if skill_run_context:
-            state = skill_run_context.load_state()
-            state["status"] = "needs_repair"
-            skill_run_context.save_state(state)
+            try:
+                skill_run_context.transition(
+                    "needs_repair", who="run_agent_once",
+                    why="报告阶段超时，保留任务图和产物",
+                    evidence=[{"timeout_seconds": report_timeout,
+                               "run_id": skill_run_context.run_id}],
+                )
+            except Exception:  # noqa: BLE001 - 状态已是终态时不覆盖
+                pass
             skill_run_context.checkpoint(
                 "智能体执行超时，保留当前任务图和产物以便恢复。",
                 {"timeout_seconds": report_timeout, "run_id": skill_run_context.run_id},

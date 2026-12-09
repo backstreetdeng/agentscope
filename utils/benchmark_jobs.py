@@ -26,6 +26,8 @@ import time
 from typing import Any, Callable
 from uuid import uuid4
 
+from skill_runtime.harness_state import transition_state
+
 JOB_ID_RE = re.compile(r"^bm-\d{8}-\d{6}-[a-f0-9]{8}$")
 
 # 事件量大且前端不渲染的类型：仍然落 events.jsonl，但合并写 job.json。
@@ -166,6 +168,20 @@ class BenchmarkJobManager:
         self._apply_progress(state, enriched)
         self._append_jsonl(state["job_id"], enriched)
         return enriched
+
+    @staticmethod
+    def _transition(
+        state: dict[str, Any],
+        to_state: str,
+        *,
+        who: str,
+        why: str,
+        evidence: list[Any] | None = None,
+    ) -> None:
+        transition_state(
+            state, to_state, scope="job", who=who, why=why,
+            evidence=evidence, job_id=str(state.get("job_id") or ""),
+        )
 
     @staticmethod
     def _apply_progress(state: dict[str, Any], event: dict[str, Any]) -> None:
@@ -379,7 +395,8 @@ class BenchmarkJobManager:
                 cancelled = True
             else:
                 cancelled = False
-                state["status"] = "running"
+                self._transition(state, "running", who="BenchmarkJobManager._execute",
+                                 why="后台 worker 开始执行")
                 state["phase"] = "starting"
                 state["updated_at"] = _now()
                 self._append_locked(state, {
@@ -425,8 +442,13 @@ class BenchmarkJobManager:
                         "stage": "job",
                         "message": f"{type(error).__name__}: {error}"[:500],
                     })
-                    state.update(status="failed", phase="failed", updated_at=_now(),
+                    state.update(phase="failed", updated_at=_now(),
                                  error={"type": type(error).__name__, "message": str(error)})
+                    self._transition(
+                        state, "failed", who="BenchmarkJobManager._execute",
+                        why=f"worker 异常：{type(error).__name__}",
+                        evidence=[{"error": str(error)[:300]}],
+                    )
                     self._write(state)
             self._notify_terminal(run_id)
             return
@@ -475,7 +497,17 @@ class BenchmarkJobManager:
                 final["duration_ms"] = max(0, int((time.monotonic() - started) * 1000))
                 # final 已带门禁判定时不再凭 blocked=false 直接 completed：
                 # validation 未通过或 can_deliver=false 一律按 blocked 收口。
-                state["status"] = "completed" if (deliverable and not blocked) else "blocked"
+                target = "completed" if (deliverable and not blocked) else "blocked"
+                self._transition(
+                    state, target, who="BenchmarkJobManager._finalize_from_events",
+                    why="final 事件收口",
+                    evidence=[{
+                        "blocked": blocked,
+                        "delivery": delivery,
+                        "can_deliver": can_deliver,
+                        "validation": (validation or {}).get("status") if has_validation else None,
+                    }],
+                )
                 state["phase"] = "final"
                 state["progress"] = 100
                 state["result"] = final
@@ -486,9 +518,12 @@ class BenchmarkJobManager:
                     (last_error or {}).get("message")
                     or "任务结束但未产生 final 事件（可能阶段超时），检查点已保留，可凭 run_id 续跑。"
                 )
-                state["status"] = "needs_repair"
                 state["phase"] = str((last_error or {}).get("stage") or "needs_repair")
                 state["error"] = {"type": "needs_repair", "message": message}
+                self._transition(
+                    state, "needs_repair", who="BenchmarkJobManager._finalize_from_events",
+                    why=message, evidence=[{"last_error": last_error}],
+                )
             state["updated_at"] = _now()
             self._write(state)
         self._notify_terminal(run_id)
@@ -537,7 +572,11 @@ class BenchmarkJobManager:
                 "cancelled": True,
                 "message": message,
             })
-            state.update(status="cancelled", phase="cancelled", updated_at=_now(),
+            self._transition(
+                state, "cancelled", who="BenchmarkJobManager._finalize_cancelled",
+                why=message, evidence=[{"cancel_requested": True}],
+            )
+            state.update(phase="cancelled", updated_at=_now(),
                          error={"type": "cancelled", "message": message})
             self._write(state)
         self._notify_terminal(run_id)
@@ -590,7 +629,12 @@ class BenchmarkJobManager:
             payload["resume_run_id"] = (
                 state.get("skill_run_id") or payload.get("resume_run_id") or ""
             )
-            state.update(status="queued", phase="queued", cancel_requested=False,
+            self._transition(
+                state, "queued", who="BenchmarkJobManager.resume",
+                why="按原 run_id 重新入队续跑",
+                evidence=[{"resume_run_id": payload.get("resume_run_id")}],
+            )
+            state.update(phase="queued", cancel_requested=False,
                          error=None, updated_at=_now())
             self._cancel_events[run_id] = Event()
             self._append_locked(state, {
@@ -616,7 +660,12 @@ class BenchmarkJobManager:
                 payload["resume_run_id"] = (
                     state.get("skill_run_id") or payload.get("resume_run_id") or ""
                 )
-                state.update(status="queued", phase="queued",
+                self._transition(
+                    state, "queued", who="BenchmarkJobManager.recover_pending",
+                    why="服务重启后自动恢复未完成任务",
+                    evidence=[{"resume_run_id": payload.get("resume_run_id")}],
+                )
+                state.update(phase="queued",
                              cancel_requested=False, updated_at=_now())
                 self._cancel_events[run_id] = Event()
                 self._append_locked(state, {
