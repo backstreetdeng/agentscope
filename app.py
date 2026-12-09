@@ -8176,6 +8176,22 @@ def assemble_benchmark_report(
     result.setdefault("matrix_build", matrix_build)
     path = context.workspace_path("outputs/benchmark-report.md", must_exist=True)
     text = path.read_text(encoding="utf-8")
+    # 退役派生指标（重复倒数/异质合计）从报告表格删除；记录被删项，便于事后核对。
+    try:
+        from utils.benchmark_derived import strip_retired_metric_rows
+
+        text, retired_rows = strip_retired_metric_rows(text)
+        if retired_rows:
+            path.write_text(text, encoding="utf-8")
+            record_tool_call(
+                "benchmark_report_derived_cleanup", "info",
+                "已删除退役派生指标行：" + "、".join(sorted(set(retired_rows)))[:280],
+            )
+    except Exception as exc:  # noqa: BLE001 - 清洗失败不阻断装配
+        record_tool_call(
+            "benchmark_report_derived_cleanup", "warning",
+            f"{type(exc).__name__}: {str(exc)[:200]}",
+        )
     # 装配阶段确定性补齐结论断链：有回执的事实回写矩阵，缺回执的结论补矩阵内
     # 回执，非结论性缺口说明归入数据边界；门禁规则保持不变，仍由 report_check 复核。
     try:

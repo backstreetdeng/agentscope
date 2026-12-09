@@ -1856,6 +1856,11 @@ def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dic
                 metric = cells[0] if cells else ""
                 expected = _eval_formula(cells[formula_col])
                 if expected is None:
+                    # 算式不可解析不得静默跳过，否则白名单外指标可借括号/文字绕过。
+                    derived_rows += 1
+                    derived_failures.append(
+                        f"第 {index} 行派生算式不可复算：{cells[formula_col][:40]}"
+                    )
                     continue
                 try:
                     actual = float(re.sub(r"[^\d.\-]", "", cells[value_col]))

@@ -487,6 +487,9 @@ class DerivedMetricTests(unittest.TestCase):
         self.assertAlmostEqual(eval_formula("60.8/1690*1000"), 35.9763, places=3)
         self.assertIsNone(eval_formula("60.8/0"))
         self.assertIsNone(eval_formula("abc"))
+        self.assertAlmostEqual(eval_formula("(0.0792-0.0588)*10000"), 204.0, places=6)
+        self.assertAlmostEqual(eval_formula("(13.2/9.8-1)*100"), 34.6939, places=3)
+        self.assertEqual(eval_formula("2+3*4"), 14.0)
 
 
 class PoolScopeTests(unittest.TestCase):
