@@ -11,8 +11,11 @@
 输出字段：预测量 point、区间 interval、口径说明 caliber（模型/版本、训练窗口、
 样本是否满足判据、回测误差、是否属参考值）。数据全部读自既有产物，不重跑模型：
   产出预测  forecast-engine/outputs/province_forecast_{scenario}.csv(+.meta.json)
-  可用性    CHRONOS-010/outputs/availability_production_five_class.csv
-  区间带    CHRONOS-010/outputs/interval_bands_five_class.json
+  可用性    CHRONOS-010/outputs/availability_production_four_class.csv
+  区间带    CHRONOS-010/outputs/interval_bands_four_class.json
+
+口径（2026-12-04）：四类 ice/bev/phev(含增程)/hev，与全国 M2 一致；
+不再提供 erev 独立查询（增程并入插混）。
 """
 from __future__ import annotations
 
@@ -26,14 +29,15 @@ FE = Path(__file__).resolve().parents[1]
 OUT = FE / "outputs"
 TASK_OUT = FE / "share-files" / "tasks" / "CHRONOS-010" / "outputs"
 
-PTS = ["ice", "bev", "phev", "hev", "erev"]
-LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(不含增程)",
-         "hev": "油电混动", "erev": "增程"}
+PTS = ["ice", "bev", "phev", "hev"]
+LABEL = {"ice": "传统燃料", "bev": "纯电", "phev": "插混(含增程)",
+         "hev": "油电混动"}
 ALIAS = {"ice": "ice", "燃油": "ice", "传统燃料": "ice", "燃油车": "ice",
          "bev": "bev", "纯电": "bev", "纯电动": "bev", "bev纯电": "bev",
-         "phev": "phev", "插混": "phev", "插电混动": "phev", "插混(不含增程)": "phev",
+         "phev": "phev", "插混": "phev", "插电混动": "phev", "插混(含增程)": "phev",
+         "插电式混合动力": "phev",
          "hev": "hev", "油电混动": "hev", "混动": "hev", "hev混动": "hev",
-         "erev": "erev", "增程": "erev", "增程式": "erev"}
+         "普通混动": "hev"}
 
 EVAL_H = [1, 3, 6, 12]
 WAPE_LIMIT = {1: 30.0, 3: 30.0, 6: 40.0, 12: 50.0}
@@ -54,7 +58,9 @@ def normalize_powertrain(value: str) -> str:
     low = key.lower()
     if low in ALIAS:
         return ALIAS[low]
-    raise ForecastError("无法识别的动力类型：%s（可用：%s）" % (value, "、".join(PTS)))
+    raise ForecastError(
+        "无法识别的动力类型：%s（可用：%s；当前为四类口径，"
+        "增程已并入插混(含增程)，不再单独提供）" % (value, "、".join(PTS)))
 
 
 @lru_cache(maxsize=4)
@@ -65,10 +71,10 @@ def _state(scenario: str):
         raise ForecastError("缺少场景 %s 的预测产物：%s" % (scenario, csv_path))
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     fc = pd.read_csv(csv_path)
-    # 生产 M2 P50 锚 + 方案 F_C（h12 混合锚/省份额拆分），对外 444 格口径
-    avail = pd.read_csv(TASK_OUT / "availability_production_five_class_fc.csv")
+    # 四类口径（four_class_v2）：生产 M2 P50 锚 + h12 F_C 混合锚，对外四类清单
+    avail = pd.read_csv(TASK_OUT / "availability_production_four_class.csv")
     bands = json.loads(
-        (TASK_OUT / "interval_bands_five_class.json").read_text(encoding="utf-8"))["bands"]
+        (TASK_OUT / "interval_bands_four_class.json").read_text(encoding="utf-8"))["bands"]
     return meta, fc, avail, bands
 
 

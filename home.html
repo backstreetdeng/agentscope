@@ -6,7 +6,7 @@
   <meta name='description' content='乘用车市场战略决策AI智能体系统 — 战略驾驶舱，把情报和决策交给我们'>
   <meta name='color-scheme' content='light'>
   <title>乘用车市场战略决策AI智能体系统 · Strategy Cockpit</title>
-  <link rel='stylesheet' href='/assets/home.css?v=20261116d'>
+  <link rel='stylesheet' href='/assets/home.css?v=20261206d'>
   <link rel='stylesheet' href='/competitor-insight/bci.css?v=20261106'>
   <link rel='stylesheet' href='/competitor-insight/bci-profile.css?v=20261107'>
   <link rel='stylesheet' href='/competitor-insight/bci-analysis.css?v=20261111f'>
@@ -741,7 +741,7 @@
               <p class='skill-catalog-card__desc'>按指定报告月份，读取并核验权威公开宏观数据，更新固定模板中的可编辑图表、表格与结论。数据缺失或口径不一致时明确提示，不以模板旧值替代。</p>
               <div class='skill-catalog-card__footer'>
                 <span>宏观指标核验 · 33 页可编辑月报</span>
-                <a class='skill-catalog-card__action' href='/strategy-analysis.html?new=1&amp;skills=macro_monthly_report&amp;model_provider=deepseek_pro' target='_blank' rel='noopener noreferrer' aria-label='启动宏观经济月报生成'>启动生成 →</a>
+                <a class='skill-catalog-card__action' href='/strategy-analysis.html?new=1&amp;skills=macro_monthly_report&amp;model_provider=bailian_token_plan' target='_blank' rel='noopener noreferrer' aria-label='启动宏观经济月报生成'>启动生成 →</a>
               </div>
             </article>
 
@@ -1487,7 +1487,7 @@
               <div class='skill-catalog-card__head'><h4>宏观经济月报</h4><span class='skill-catalog-card__status'>已安装</span></div>
               <p class='skill-catalog-card__meta'>市场分析 · skill_macro_monthly_report</p>
               <p class='skill-catalog-card__desc'>选择报告月份，读取宏观数据并更新可编辑月报。</p>
-              <div class='skill-catalog-card__footer'><span>33 页月报 · 月份选择</span><a class='skill-catalog-card__action' href='/strategy-analysis.html?skills=macro_monthly_report&amp;model_provider=deepseek_pro' target='_blank' rel='noopener noreferrer'>应用此技能 →</a></div>
+              <div class='skill-catalog-card__footer'><span>33 页月报 · 月份选择</span><a class='skill-catalog-card__action' href='/strategy-analysis.html?skills=macro_monthly_report&amp;model_provider=bailian_token_plan' target='_blank' rel='noopener noreferrer'>应用此技能 →</a></div>
             </article>
             <article class='skill-catalog-card' data-skill='passenger_car_monthly_report'>
               <div class='skill-catalog-card__head'><h4>乘用车月报智能生成</h4><span class='skill-catalog-card__status'>已安装</span></div>
@@ -1579,7 +1579,7 @@
               <p class='section-head__desc'>政策、权益、新车、口碑与社媒的正式数据入口。页面直接查询数据；智能体按需通过 MCP 检索与分析。</p>
             </div>
             <div class='section-head__actions'>
-              <span class='connector-page__status'><span aria-hidden='true'></span>5 类数据底座</span>
+              <span class='connector-page__status'><span aria-hidden='true'></span>6 类数据底座</span>
               <button class='btn btn--ghost connector-page__refresh' type='button' data-plugin-refresh aria-label='刷新数据底座状态'>刷新状态</button>
             </div>
           </header>
@@ -1764,61 +1764,68 @@
                 <a class='btn btn--ghost connector-card__action' href='/model-spec-detail' aria-label='查看车型配置参数'>查看数据</a>
               </div>
             </article>
-          </div>
 
-          <div class='connector-registry__head' style='margin-top: 32px'>
-            <h3>数据源状态</h3>
-            <p>与根目录 DATA-STATUS.md 同源：数据源卡 + 实际表探测 + 消费方登记，服务端实时读取</p>
-          </div>
-
-          <div class='data-source-status'>
-            <div class='data-source-status__summary' id='data-status-summary'>
-              <span class='data-source-status__chip'>正在读取数据源状态…</span>
-              <button class='btn btn--ghost' type='button' data-data-status-refresh aria-label='刷新数据源状态'>刷新数据源状态</button>
-            </div>
-            <div class='data-source-status__table-wrap'>
-              <table class='data-source-status__table'>
-                <thead>
-                  <tr>
-                    <th>名称</th><th>口径</th><th>覆盖车型</th><th>时间范围</th>
-                    <th>最新月</th><th>应到月</th><th>落后</th><th>状态</th>
-                    <th>被谁消费</th><th>最后更新</th>
-                  </tr>
-                </thead>
-                <tbody id='data-status-body'>
-                  <tr><td colspan='10'>正在读取…</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class='data-source-status__note'>
-              判表看口径与覆盖，不看谁的时间戳更新：8 月截止的 8 款车表不能替代 5 月截止的 1,580 款明细表；
-              批发口径不可当零售/上险使用。状态为「过期 / 归属待定 / 无人使用」时，开工说明必须先点出。
-            </p>
-          </div>
-
-          <div class='connector-registry__head' style='margin-top: 28px'>
-            <h3>暂未开放</h3>
-          </div>
-          <div class='plugins__grid connector-grid' aria-label='暂未开放的插件'>
-            <article class='plugin-card'>
+            <article class='plugin-card plugin-card--wechat' data-wechat-card='true'>
               <header class='plugin-card__head'>
-                <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>汽车热榜查询</h3></div>
-                <span class='plugin-card__status' style='background: var(--bg-muted, #F1F5F9); color: var(--text-secondary, #64748B)'>暂未开放</span>
+                <div class='plugin-card__title-stack'>
+                  <h3 class='plugin-card__title'>公众号内容底座</h3>
+                </div>
+                <span class='plugin-card__status' aria-live='polite'>
+                  <span class='plugin-card__dot' aria-hidden='true'></span>等待连接检查
+                </span>
               </header>
-              <p class='plugin-card__desc'>查询汽车相关热榜。</p>
+              <p class='plugin-card__desc' id='wechat-plugin-note'>工具 wechat_articles：按公众号 / 关键词 / 时间窗取文章；AK-SK 鉴权，密钥在 .env 不回显。</p>
+              <dl class='plugin-card__meta'>
+                <div><dt>来源</dt><dd id='wechat-plugin-source'>8002 WeRSS 管理 API（/api/v1/wx/articles 分页 + /{id}?content=true）</dd></div>
+                <div><dt>返回字段</dt><dd>标题、公众号、发布时间、原文链接、正文、sha256、回执</dd></div>
+                <div><dt>覆盖</dt><dd id='wechat-plugin-coverage'>52 个订阅号；实测正文最多个号 72 篇。8020 列表仅最近 200 篇（列表上限，与正文无关）。</dd></div>
+                <div><dt>边界</dt><dd id='wechat-plugin-limit'>正文覆盖取决于公众号是否订阅、采集时是否落正文；取不到标 body_unavailable 并附原因（未订阅 werss_mp_not_subscribed；库内未命中沿用 werss_not_in_recent_400）。max_pages 默认 4、上限 20，仅为扫描页数，不解决缺库。</dd></div>
+              </dl>
+              <div class='plugin-card__foot'>
+                <span class='plugin-card__last' id='wechat-plugin-last'>尚未检查</span>
+                <button class='btn btn--ghost connector-card__action' type='button' data-wechat-check aria-label='检查公众号内容底座连接'>检查连接</button>
+              </div>
             </article>
-<article class='plugin-card'>
+
+            <article class='plugin-card plugin-card--policy' data-hotlist-card='true'>
+              <header class='plugin-card__head'>
+                <div class='plugin-card__title-stack'>
+                  <h3 class='plugin-card__title'>汽车热榜查询</h3>
+                </div>
+                <span class='plugin-card__status plugin-card__status--live' aria-live='polite'>
+                  <span class='plugin-card__dot' aria-hidden='true'></span>数据可查询
+                </span>
+              </header>
+              <p class='plugin-card__desc' id='hotlist-plugin-note'>工具 rsh_hotlist_query：今日热榜 / 指定日期 / 来源过滤 / 关键词检索 / 今日新增 / 热度 TopN，均带 standard-v1 回执。</p>
+              <dl class='plugin-card__meta'>
+                <div><dt>来源</dt><dd id='hotlist-plugin-source'>内网热榜数据库 external_data（rsh_hot_snapshot / rsh_collect_run）</dd></div>
+                <div><dt>字段能力</dt><dd>来源名、标题、原文链接、热度（万，缺失置后）、名次、日期、今日新增</dd></div>
+                <div><dt>覆盖</dt><dd id='hotlist-plugin-coverage'>auto 237 条（2026-12-07 今日起累积）· hot 3089 条（历史归档至 2026-12-06）</dd></div>
+                <div><dt>更新方式</dt><dd>每日 08:30 自动采集（采集侧由 WorkBuddy 负责，本页只读）</dd></div>
+              </dl>
+              <div class='plugin-card__foot'>
+                <span class='plugin-card__last' id='hotlist-plugin-last'>等待检查连接</span>
+                <button class='btn btn--ghost connector-card__action' type='button' data-hotlist-check aria-label='检查汽车热榜数据连接'>检查连接</button>
+              </div>
+            </article>
+
+            <article class='plugin-card' data-intel-card='true'>
               <header class='plugin-card__head'>
                 <div class='plugin-card__title-stack'><h3 class='plugin-card__title'>产业情报数据底座</h3></div>
-                <span class='plugin-card__status' style='background: var(--bg-muted, #F1F5F9); color: var(--text-secondary, #64748B)'>待启动 / 未开始</span>
+                <span class='plugin-card__status plugin-card__status--live' id='intel-card-status' aria-live='polite'>
+                  <span class='plugin-card__dot' aria-hidden='true'></span>四线可查询 · 4/4
+                </span>
               </header>
-              <p class='plugin-card__desc'>新增插件「产业情报数据底座」。理由：竞品情报采集链路已经跑通，把范围从竞品情报扩大到产业情报级别；这一步只先把页面和数据底座占上（目录结构、栏目、字段定义），不做实际采集。排期：等【竞品对标】与【市场预测】两个模块收尾后再启动。</p>
+              <p class='plugin-card__desc'>四线可查询：召回 / 政策 / 出海 / 质量情报。政策线只读消费 WorkBuddy 政策库（policycrawlerdb），不自采；召回 / 出海 / 质量情报走清洗入库与 sha256 回读。每日 08:30 由 Windows 计划任务执行，监控弹窗可看四源状态、立即执行，并支持一句话查情报（每条带来源 URL、sha256 回读状态与 tier）。</p>
               <dl class='plugin-card__meta'>
-                <div><dt>优先级</dt><dd>中（不插队到当前在做的两个模块前面）</dd></div>
-                <div><dt>依据</dt><dd>竞品情报采集范围与方案</dd></div>
+                <div><dt>来源</dt><dd>召回中心 · policycrawlerdb（只读）· NHTSA · 车质网 + CnEVPost</dd></div>
+                <div><dt>数据与入库</dt><dd>召回 30 条（2026-12-04 已入库）· 政策 475 条结构化 + 1,026 条政策文章（截至 2026-10-09）· 出海 9 条（2026-12-06）· 质量情报 24 条（2026-12-07）</dd></div>
+                <div><dt>回读</dt><dd>sha256 回读 PASS：召回 30/30 · 出海 9/9 · 质量情报 24/24；政策 DB 回读 200/200</dd></div>
+                <div><dt>更新方式</dt><dd>每日 08:30 计划任务；政策线只读，不采集</dd></div>
               </dl>
-              <div style='display:flex;justify-content:flex-end;margin-top:12px'>
-                <button type='button' id='intel-monitor-btn' class='chip-btn' style='border:1px solid var(--border-muted, #CBD5E1);background:var(--bg-surface, #fff);border-radius:8px;padding:4px 14px;cursor:pointer;font-size:13px'>监控</button>
+              <div class='plugin-card__foot'>
+                <span class='plugin-card__last'>四线入库 / 只读回读已核验</span>
+                <button type='button' id='intel-monitor-btn' class='btn btn--ghost connector-card__action'>监控</button>
               </div>
             </article>
           </div>
@@ -1873,6 +1880,33 @@
             </article>
           </div>
 
+          <div class='section-head' style='margin-top: 24px'>
+            <div class='section-head__text'>
+              <h3 class='section-head__title' style='font-size: 18px'>数据源状态台账</h3>
+              <p class='section-head__desc'>与根目录 DATA-STATUS.md 同源，实时读取数据源卡、实际表与消费方登记；判表看口径与覆盖。</p>
+            </div>
+          </div>
+          <div class='data-source-status'>
+            <div id='data-status-summary' class='data-source-status__summary'>
+              <span class='data-source-status__chip'>正在读取数据源状态…</span>
+            </div>
+            <div class='data-source-status__table-wrap'>
+              <table class='data-source-status__table'>
+                <thead>
+                  <tr>
+                    <th>数据源</th><th>口径</th><th>车型数</th><th>覆盖</th>
+                    <th>最新月</th><th>应到月</th><th>落后</th><th>状态</th>
+                    <th>消费方</th><th>更新</th>
+                  </tr>
+                </thead>
+                <tbody id='data-status-body'>
+                  <tr><td colspan='10'>正在读取数据源状态…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class='data-source-status__note'>口径为推断值时在卡片注明依据；「过期」按应到月计算，「无人使用」表示未登记消费方。</p>
+          </div>
+
             <div class='section-head__text plugins__legacy-timeline'>
               <h3 class='section-head__title' style='font-size: 18px'>同步活动时间线 · 近 7 天</h3>
               <p class='section-head__desc'>数据底座的更新频率与状态一目了然。</p>
@@ -1923,7 +1957,7 @@
           <span class='footer__sep' aria-hidden='true'>·</span>
           <span class='footer__usage'>仅限企业内部业务使用</span>
           <span class='footer__sep' aria-hidden='true'>·</span>
-          <span class='footer__model'>默认：DeepSeek V4 Flash · 复杂任务：V4 Pro</span>
+          <span class='footer__model'>默认：DeepSeek V4.1 Flash · 复杂任务：V4 Pro</span>
         </div>
         <div class='footer__right'>
           <span class='footer__mode' aria-label='当前运行模式：实时'>
@@ -1961,6 +1995,17 @@
           <tbody id='intel-wf-body'><tr><td colspan='7' style='padding:16px 6px;color:#64748B'>加载中…</td></tr></tbody>
         </table>
       </div>
+      <div style='padding:0 20px 18px;border-top:1px solid #EEF2F7'>
+        <p style='margin:14px 0 8px;font-size:13px;font-weight:600;color:#0F172A'>一句话查情报</p>
+        <div style='display:flex;gap:8px'>
+          <input id='intel-query-input' type='text' placeholder='例如：最近 90 天有哪些汽车召回？'
+            style='flex:1;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;font-size:13px'>
+          <button type='button' id='intel-query-btn'
+            style='border:1px solid #1D4ED8;background:#1D4ED8;color:#fff;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:13px'>查询</button>
+        </div>
+        <p id='intel-query-meta' style='margin:8px 0 0;font-size:12px;color:#64748B'>语义 → DAG → 门禁；语义不明确会先回问。</p>
+        <div id='intel-query-result' style='max-height:34vh;overflow:auto;margin-top:8px;font-size:12px'></div>
+      </div>
     </div>
   </div>
 
@@ -1969,9 +2014,9 @@
   <script src='/competitor-insight/bci-report.js?v=20261112d' defer></script>
   <script src='/competitor-insight/bci-templates.js?v=20261109' defer></script>
   <script src='/competitor-insight/bci.js?v=20261111d' defer></script>
-  <script src='/assets/home.js?v=20261130a' defer></script>
+  <script src='/assets/home.js?v=20261206d' defer></script>
   <script src='/assets/intel-overview.js' defer></script>
-  <script src='/assets/intel-workflow-monitor.js?v=20261204b' defer></script>
+  <script src='/assets/intel-workflow-monitor.js?v=20261206a' defer></script>
   <script src='/assets/forecast-engine.js?v=20261203a' defer></script>
   <script src='/assets/benchmark.js?v=20261203a' defer></script>
 </body>

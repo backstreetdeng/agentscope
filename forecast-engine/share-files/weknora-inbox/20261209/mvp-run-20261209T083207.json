@@ -1,0 +1,84 @@
+{
+  "run_id": "20261209T083207",
+  "source": "scripts/industry_intel_mvp.py",
+  "policy": {
+    "error": "已跳过（--skip-policy）"
+  },
+  "policy_rows": 0,
+  "intel": {
+    "returncode": 0,
+    "run_json": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\temp\\weknora-intel\\run-20261209-083208.json",
+    "stats": {
+      "run_id": "20261209-083208",
+      "run_kind": "mvp",
+      "ran_at": "2026-12-09 08:45:00",
+      "window_days": 7,
+      "cutoff": "2026-12-02",
+      "watchlist_source": "config",
+      "watchlist": [],
+      "candidates": 51,
+      "fetched": 51,
+      "qualified": 4,
+      "tiers": {
+        "wp_api": 3,
+        "web_fetch": 0,
+        "playwright": 1,
+        "firecrawl": 0,
+        "failed": 29
+      },
+      "inbox_dir": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261209",
+      "stats": {
+        "cnevpost": {
+          "name": "CnEVPost",
+          "grade": "industry",
+          "discovered": 21,
+          "qualified": 3,
+          "rejected": {
+            "duplicate_url": 18
+          },
+          "fetch_tier": {
+            "wp_api": 3
+          },
+          "with_table": 1,
+          "date_months": {
+            "2026-12": 3
+          }
+        },
+        "12365auto": {
+          "name": "车质网",
+          "grade": "industry",
+          "discovered": 30,
+          "qualified": 1,
+          "rejected": {
+            "body_too_short": 26,
+            "nav_heavy": 3
+          },
+          "fetch_tier": {
+            "playwright": 1
+          },
+          "with_table": 0,
+          "date_months": {
+            "2026-12": 1
+          }
+        }
+      }
+    },
+    "error": ""
+  },
+  "intel_leads": 4,
+  "recall": {
+    "error": "已跳过（--skip-recall）"
+  },
+  "recall_rows": 0,
+  "export": {
+    "error": "已跳过（--skip-export）"
+  },
+  "export_rows": 0,
+  "outputs": {
+    "index": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261209\\mvp-index.md",
+    "policy_review": "",
+    "leads": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261209\\leads.csv",
+    "recall": "",
+    "export": ""
+  }
+}

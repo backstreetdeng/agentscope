@@ -1,0 +1,241 @@
+{
+  "line": "recall",
+  "date": "20261209",
+  "before": 30,
+  "kept": 0,
+  "removed_or_dedup": 30,
+  "removals": [
+    {
+      "seq": 1,
+      "recall_no": "E2026M0148V",
+      "title": "福特汽车（中国）有限公司召回部分进口福特F-150汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：E2026M0148V"
+    },
+    {
+      "seq": 2,
+      "recall_no": "S2026M0151V",
+      "title": "捷豹路虎（中国）投资有限公司、捷豹路虎（宁波）贸易有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0151V"
+    },
+    {
+      "seq": 3,
+      "recall_no": "S2026M0149V",
+      "title": "梅赛德斯-奔驰（中国）汽车销售有限公司、北京奔驰汽车有限公司召回部分进口和国产汽",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0149V"
+    },
+    {
+      "seq": 4,
+      "recall_no": "S2026M0144V",
+      "title": "丰田汽车（中国）投资有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0144V"
+    },
+    {
+      "seq": 5,
+      "recall_no": "S2026M0147V",
+      "title": "福特汽车（中国）有限公司召回部分林肯领航员汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0147V"
+    },
+    {
+      "seq": 6,
+      "recall_no": "S2026M0145V",
+      "title": "宝马（中国）汽车贸易有限公司扩大召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0145V"
+    },
+    {
+      "seq": 7,
+      "recall_no": "S2026M0143V",
+      "title": "斯泰兰蒂斯（上海）汽车有限公司扩大召回部分进口朱丽叶、斯坦维汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0143V"
+    },
+    {
+      "seq": 8,
+      "recall_no": "S2026M0142V",
+      "title": "斯泰兰蒂斯（上海）汽车有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0142V"
+    },
+    {
+      "seq": 9,
+      "recall_no": "S2026M0127V",
+      "title": "北京奔驰汽车有限公司召回部分国产汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0127V"
+    },
+    {
+      "seq": 10,
+      "recall_no": "S2026M0146V",
+      "title": "奇瑞汽车股份有限公司召回部分奇瑞瑞虎5x、欧萌达汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0146V"
+    },
+    {
+      "seq": 11,
+      "recall_no": "S2026M0136I",
+      "title": "保时捷（中国）汽车销售有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0136I"
+    },
+    {
+      "seq": 12,
+      "recall_no": "S2026M0135I",
+      "title": "斯巴鲁汽车（中国）有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0135I"
+    },
+    {
+      "seq": 13,
+      "recall_no": "S2026M0128V",
+      "title": "北京奔驰汽车有限公司、梅赛德斯-奔驰（中国）汽车销售有限公司召回部分国产和进口汽",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0128V"
+    },
+    {
+      "seq": 14,
+      "recall_no": "S2026M0133I",
+      "title": "一汽丰田汽车（成都）有限公司、丰田汽车（中国）投资有限公司召回部分国产及进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0133I"
+    },
+    {
+      "seq": 15,
+      "recall_no": "S2026M0138V",
+      "title": "大众汽车（中国）销售有限公司、上汽大众汽车有限公司、一汽-大众汽车有限公司召回部",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0138V"
+    },
+    {
+      "seq": 16,
+      "recall_no": "S2026M0113V",
+      "title": "光束汽车有限公司召回部分MINI纯电动汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0113V"
+    },
+    {
+      "seq": 17,
+      "recall_no": "S2026M0124V",
+      "title": "广汽丰田汽车有限公司召回部分国产汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0124V"
+    },
+    {
+      "seq": 18,
+      "recall_no": "S2026M0122V",
+      "title": "克莱斯勒（中国）汽车销售有限公司、斯泰兰蒂斯（上海）汽车有限公司召回部分进口牧马",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0122V"
+    },
+    {
+      "seq": 19,
+      "recall_no": "S2026M0121V",
+      "title": "武汉路特斯汽车销售有限公司召回部分进口莲花汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0121V"
+    },
+    {
+      "seq": 20,
+      "recall_no": "E2026M0088V",
+      "title": "广汽本田汽车有限公司召回部分进口和国产讴歌汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：E2026M0088V"
+    },
+    {
+      "seq": 21,
+      "recall_no": "E2026M0086V",
+      "title": "梅赛德斯-奔驰（中国）汽车销售有限公司召回部分进口AMG GT汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：E2026M0086V"
+    },
+    {
+      "seq": 22,
+      "recall_no": "S2026M0120V",
+      "title": "捷豹路虎（宁波）贸易有限公司召回部分进口路虎卫士插电式混合动力汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0120V"
+    },
+    {
+      "seq": 23,
+      "recall_no": "S2026M0119V",
+      "title": "宝马（中国）汽车贸易有限公司召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0119V"
+    },
+    {
+      "seq": 24,
+      "recall_no": "S2026M0115V",
+      "title": "斯泰兰蒂斯（上海）汽车有限公司召回部分进口混合动力汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0115V"
+    },
+    {
+      "seq": 25,
+      "recall_no": "S2026M0116V",
+      "title": "比亚迪汽车工业有限公司、比亚迪汽车有限公司召回部分国产汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0116V"
+    },
+    {
+      "seq": 26,
+      "recall_no": "S2026M0114V",
+      "title": "蔚来汽车科技（安徽）有限公司召回部分萤火虫纯电动汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0114V"
+    },
+    {
+      "seq": 27,
+      "recall_no": "S2026M0107V",
+      "title": "中国重汽集团济南商用车有限公司召回部分仓栅式运输车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0107V"
+    },
+    {
+      "seq": 28,
+      "recall_no": "S2026M0075V",
+      "title": "上汽通用汽车销售有限公司召回部分进口凯迪拉克SRX汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0075V"
+    },
+    {
+      "seq": 29,
+      "recall_no": "S2026M0091V",
+      "title": "宝马（中国）汽车贸易有限公司、华晨宝马汽车有限公司召回部分进口及国产汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0091V"
+    },
+    {
+      "seq": 30,
+      "recall_no": "S2026M0090V",
+      "title": "丰田汽车（中国）投资有限公司扩大召回部分进口汽车",
+      "action": "dedup_removed",
+      "reason": "跨日已入库：S2026M0090V"
+    }
+  ],
+  "field_completeness": {
+    "recall_no": "0/0",
+    "publish_time": "0/0",
+    "quantity": "0/0",
+    "producer": "0/0",
+    "defect": "0/0",
+    "measure": "0/0"
+  },
+  "noise_strip_counts": {
+    "R1a_面包屑_samr": 0,
+    "R1b_面包屑_samrdprc": 30,
+    "R2a_字体打印_samr": 0,
+    "R2b_字体_samrdprc": 30,
+    "R2c_功能挂件": 90,
+    "R3a_信息来源行": 0,
+    "R3b_发布时间行": 30,
+    "R4_尾部套话": 30,
+    "R5_重复标题与注释残留": 2910,
+    "R6_空白收敛": 30
+  },
+  "samples": [],
+  "output_dir": "upload-ready\\产业情报\\召回\\2026-12"
+}

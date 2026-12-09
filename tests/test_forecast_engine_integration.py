@@ -99,7 +99,18 @@ class ForecastContractTests(unittest.TestCase):
         from utils.model_factory import build_model
         cfg=json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
         self.assertEqual(route_model(cfg)['active_provider'],'deepseek_flash')
-        self.assertEqual(route_model(cfg,question='多情景对比')['active_provider'],'deepseek_pro')
+        # 默认不自动升 Pro：复杂关键词/复杂任务标签都落 Flash。
+        self.assertEqual(route_model(cfg,question='多情景对比')['active_provider'],'deepseek_flash')
+        self.assertEqual(route_model(cfg,complex_task=True)['active_provider'],'deepseek_flash')
+        # 自动升级不得跨端点：允许复杂升级也不能把 678api Flash 切到官方 Pro。
+        upgraded=json.loads(json.dumps(cfg))
+        upgraded['model_routing']['allow_complex_upgrade']=True
+        self.assertEqual(route_model(upgraded,complex_task=True)['active_provider'],'deepseek_flash')
+        # 用户显式选直连时保持 deepseek_pro。
+        direct=json.loads(json.dumps(cfg))
+        direct['active_provider']='deepseek_pro'
+        self.assertEqual(route_model(direct,complex_task=True)['active_provider'],'deepseek_pro')
+        self.assertEqual(route_model(cfg,requested='deepseek_pro')['active_provider'],'deepseek_pro')
         self.assertFalse(cfg['providers']['minimax']['enabled'])
         wrong={'active_provider':'wrong','providers':{'wrong':{'model':'test','type':'openai_compatible','base_url':'https://dashscope.aliyuncs.com','api_key_env':'DASHSCOPE_API_KEY'}}}
         with self.assertRaisesRegex(RuntimeError,'DeepSeek'): build_model(wrong)

@@ -187,6 +187,15 @@ class DetailTests(unittest.TestCase):
         matched, conflicts, missing, new = detail._compare_cells(file_cells, db_cells)
         self.assertEqual((matched, conflicts, missing, new), (2, [], [], []))
 
+    def test_compare_incremental_after_db_max_ignores_history(self):
+        file_cells = {("车A", "2026-06"): 10, ("车A", "2026-07"): 20}
+        db_cells = {("车A", "2026-05"): 30}
+        matched, conflicts, missing, new = detail._compare_cells(file_cells, db_cells)
+        self.assertEqual(matched, 0)
+        self.assertEqual(conflicts, [])
+        self.assertEqual(missing, [])
+        self.assertEqual(new, [("车A", "2026-06"), ("车A", "2026-07")])
+
     def test_aggregate_excludes_month_with_missing_energy(self):
         records = [
             {"model": "车A", "energy_type": "纯电动", "sales_volume": 10, "_month": "2025-01"},

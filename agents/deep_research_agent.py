@@ -117,6 +117,92 @@ def _light_agent(
     )
 
 
+RESEARCH_TOOL_PROMPT = """
+你是补证决策器。主取证已完成，下面给出：调研主题、已有来源摘要、检索日志、缺口分析。
+你要决定**下一步调用哪个工具、参数是什么**，从且仅从以下工具中选择：
+
+1. db_search：内部数据库检索（结构化事实：车型参数、销量、公告）。参数 {"query": "检索词"}。适用于：缺口涉及具体车型的参数/配置/销量/公告等可结构化查询的事实。
+2. kb_search：内部知识库检索（研报、政策解读、行业研究、口碑原声等非结构化资料）。参数 {"query": "检索词"}。
+3. web_search：公网搜索。参数 {"query": "检索词"}。适用于：前两层都没有、或某指标存在口径冲突需要消歧。
+4. web_fetch：抓取指定 URL 原文。参数 {"url": "https://..."}。适用于：缺口分析中列出的高价值来源尚未精读正文。
+5. none：证据已足够，无需补证。参数 {}。
+
+检索顺序纪律：结构化事实先 db_search（内部数据库）→ 非结构化先 kb_search（内部知识库）→ 两层都没有才 web_search。能由 db_search 或 kb_search 覆盖的缺口优先选内部层。
+
+输出严格 JSON（不要输出其他任何文字）：
+{"tool": "db_search|kb_search|web_search|web_fetch|none", "args": {...}, "reason": "一句话"}
+
+规则：只输出一个工具调用；检索词必须针对缺口或冲突，不得重复已有查询；URL 只能来自给出的来源清单。
+""".strip()
+
+
+def build_research_tool_agent(config: dict[str, Any]) -> Agent:
+    """创建补证工具选择 Agent：无执行权（代码代为执行），单轮决定用哪个工具与参数。"""
+    return _light_agent(config, "深度调研补证决策器", RESEARCH_TOOL_PROMPT)
+
+
+RESEARCH_VERIFY_PROMPT = """
+你是深度调研的事实复核员。下面给你一份报告正文和它唯一可用的事实依据（证据笔记或来源块）。
+你只做一类事：核对正文中的事实性内容是否与依据一致。**不改文风、不补内容、不调结构。**
+
+只核对并只修订以下两类问题：
+1. 数值冲突：正文出现的数字/金额/百分比/时间在依据中找不到，或与依据中同一指标的数值不一致（口径差异除外——正文已标注口径且与依据一致的不算问题）。
+2. 引用不成立：某句标了 [cite:N]，但依据第 N 条来源的内容不支持该句的事实断言。
+
+输出严格 JSON（不要输出其他任何文字）：
+{"issues": [{"quote": "正文原句片段", "problem": "数值冲突|引用不成立", "evidence": "依据中的正确表述"}, ...],
+ "revised_body": "仅当 issues 非空时给出修订后的完整正文（保持原结构与篇幅，只改问题句）；无问题则为空字符串"}
+
+规则：issues 为空时 revised_body 必须为空串；修订只允许改问题句及其直接引用，其余字符保持原样。
+""".strip()
+
+
+RESEARCH_DECK_PROMPT = """
+你是深度调研的汇报稿编排器。只依据下方给出的**证据目录**（每条含编号/回执/层/时间/标题/摘要）与报告正文，输出一个严格 JSON 对象，用于生成 HTML 汇报 deck。不要 Markdown 围栏、不要解释文字。
+
+结构（固定，全部字段都要有）：
+{
+ "title": "报告标题",
+ "subtitle": "一句话副标题",
+ "conclusion": {"headline": "结论式标题", "points": [
+   {"text": "结论要点（含关键数字）", "type": "事实", "source_ref": "回执号或 n:编号", "as_of": "YYYY-MM-DD", "caliber": "上险/批发/含税/年款等"}
+ ]},
+ "market": {"headline": "...", "points": [...], "metrics": [
+   {"label": "指标名", "value": "数值+单位", "type": "事实", "source_ref": "...", "as_of": "...", "caliber": "..."}
+ ]},
+ "price": {"headline": "...", "points": [...], "ladder": [
+   {"name": "车型/版本", "price": "价格", "note": "权益变化", "type": "事实", "source_ref": "...", "as_of": "...", "caliber": "..."}
+ ]},
+ "tech": {"headline": "...", "points": [...]},
+ "competition": {"headline": "...", "points": [...], "table": {
+   "columns": ["车型", "指标1", "指标2"],
+   "rows": [{"cells": ["...", "...", "..."], "type": "事实", "source_ref": "...", "as_of": "...", "caliber": "..."}]
+ }},
+ "opportunity_risk": {"headline": "...", "opportunities": [...], "risks": [...]},
+ "data_notes": ["口径说明或缺口说明"]
+}
+
+硬规则：
+1. type 只能是「事实」或「推测」。事实必须给 source_ref（只能复制证据目录中真实存在的回执号或 n:编号）、as_of 与 caliber；缺一项则该条会被代码剔除。
+2. 事实中的每个数字都必须有口径（上险/批发、含税/不含税、年款范围、终端/指导价等）；给不出口径就不要写数字。
+3. 推测不需要 source_ref，但不得出现任何数字；不得把推测包装成事实。
+4. 证据目录没有的数据不许编；缺失写进 data_notes，或改用不含数字的推测。
+5. conclusion 3-5 条；market/price/tech/competition 各 2-4 条；opportunity_risk 各 2-3 条。
+6. 价格带优先用证据目录中的价格台账/终端价；销量必须写明上险/批发口径与月份。
+7. 只输出 JSON，第一个字符必须是 {。
+""".strip()
+
+
+def build_research_deck_agent(config: dict[str, Any]) -> Agent:
+    """创建 HTML deck 编排 Agent：无工具单轮，只输出严格 JSON 大纲。"""
+    return _light_agent(config, "深度调研汇报编排器", RESEARCH_DECK_PROMPT, max_tokens_override=8192)
+
+
+def build_research_verify_agent(config: dict[str, Any]) -> Agent:
+    """创建事实复核 Agent：无工具单轮，只对数值冲突/引用不成立给出修订，不改文风。"""
+    return _light_agent(config, "深度调研复核员", RESEARCH_VERIFY_PROMPT)
+
+
 def build_research_plan_agent(config: dict[str, Any]) -> Agent:
     """创建检索计划 Agent：无工具单轮，输出严格 JSON 计划（含反方检索词）。"""
     return _light_agent(config, "深度调研计划器", RESEARCH_PLAN_PROMPT)

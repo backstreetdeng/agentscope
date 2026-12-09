@@ -3,7 +3,7 @@
 > 立项：2026-12-04（用户确认编号 INTEL-001，目录 `forecast-engine/share-files/tasks/INTEL-001/`，A 方案）
 > 规划依据：[docs/industry-intel-mvp-plan-20261204.md](../../../../docs/industry-intel-mvp-plan-20261204.md)
 > 当前执行：TRAE（V2.0 轮班接力）
-> 状态：四线可跑（政策/情报/召回/出海），召回出海已实跑（2026-12-04），待人工分级与连续观察
+> 状态：2026-12-06 「明天可用」链路落地——语义槽位 + DAG 八节点 + 门禁 + 一句话查询 + 卡片真实状态 + 四源监控 + 08:30 调度；定位修订为「情报中心」（结构化+非结构化，按主题+来源聚合，统一条目 schema）；深度分级/EAFO/三线入库延后
 
 ## 1. 范围
 
@@ -83,7 +83,7 @@
 | # | 验收项 | 判据 |
 |---|---|---|
 | 1 | 产物齐全 | 当日 `INDEX.md`、`leads.csv`、`policy-review.csv`、`mvp-run-*.json` 均生成 |
-| 2 | 分级 | 逐条给建议 L1/L2/L3，`final_tier` 留人工；媒体转述不判 L1 |
+| 2 | 分级 | 逐条给 L1/L2/L3，`final_tier` 由系统按 AI 规则自动写定；媒体转述不判 L1 |
 | 3 | 探测留痕 | DPAC + 3 个出海源各有探测结论；未通写原因，不静默跳过 |
 | 4 | 不写库 | 政策线 `--database off`；全程无写库操作 |
 | 5 | 口径 | 政策不进预测：产物与文档均不写「政策自动进预测」 |
@@ -112,7 +112,7 @@
 | 产物 | 结果 |
 |---|---|
 | `mvp-index.md` | 已生成（政策线 + 情报线计数与过滤原因） |
-| `leads.csv` | 33 条（`12365auto` 25、`cnevpost` 8），建议等级全 L2，`final_tier` 空待人工 |
+| `leads.csv` | 33 条（`12365auto` 25、`cnevpost` 8），等级（AI 判定）全 L2，`final_tier` 已回填 |
 | `policy-review.csv` | 未生成（窗口内通过过滤 0 条） |
 | `mvp-run-20261204T113356.json` | 已生成，含两条线 returncode 与统计 |
 | `INDEX.md` | 采集器自身生成（同日全量重建，未覆盖） |
@@ -163,7 +163,7 @@
 
 | 产物 | 结果 |
 |---|---|
-| `recall.csv` | 5 条，全 L1（召回编号+发布时间齐全），`final_tier` 空待人工 |
+| `recall.csv` | 5 条，全 L1（召回编号+发布时间齐全），`final_tier` 由 AI 判定回填 |
 | `mvp-detail-recall-*.json` × 5 | 每条详情页正文前 6000 字，编号/时间/数量/缺陷/措施可人工复核 |
 | `export.csv` | 9 条全 L2（Polestar 2 → 5，XC40 → 4，Eletre → 0），口径列固定「美国 NHTSA 召回记录，非中国出口量」 |
 | `mvp-run-20261204T142214.json` | 含召回/出海概况与产物路径 |
@@ -230,5 +230,175 @@
 1. 政策线本轮 0 条合格：需观察是否为窗口/词表问题，不通过放宽规则凑数。
 2. 召回：**已切换到召回中心 jpaas 接口并实跑通过**（§9.5，30 条/2 页，交叉验证 0 缺口）；总局首页仅作交叉验证。遗留：`subject/defect/measure` 叙述体抽取 0/30，靠详情 JSON 兜底；单条详情 20s 超时降 L2 的兜底已验证生效。
 3. 出海：仅 NHTSA 已接入（9 条，美国召回口径，**非中国出口量**）。海关 412/证书问题、CAAM 不可达、ACEA 520 均未取得中国出口结构化数据；EAFO 与 EU Safety Gate 未拿到公开结构化列表。后续只做合规入口验证，不以他国数据或估算替代。
-4. 33 条线索 + 5 条召回 + 9 条出海记录均为建议等级，需人工按 §2 判据复核并填 `final_tier`；销量快讯类应按 L3 处理。
+4. 33 条线索 + 5 条召回 + 9 条出海记录均为 AI 判定等级，`final_tier` 已自动写入；`reviewer_note` 保留可空，供后续人工纠错；销量快讯类应按 L3 处理。
 5. 未提交、未推送、未部署；未做门户导入。
+
+## 11. 2026-12-06「明天可用」落地记录
+
+> 目标按用户当日经 Agent Inbox 的口径收窄为四条：卡片真实状态、一句话查情报（URL/sha256 回读/tier）、明早 08:30 有产出、监控见四源。深度分级、EAFO、三线全量入库延后。设计稿见 [design-20261206.md](design-20261206.md)。
+
+### 11.1 新增/修改
+
+| 文件 | 动作 | 说明 |
+|---|---|---|
+| `utils/intel_semantic.py` | 新增 | 语义槽位：线路/实体（品牌/车型/零部件/地区/时间窗）/产出；不明确返回 clarify，不猜 |
+| `utils/intel_sources.py` | 新增 | 单一线路注册表：产物文件、字段映射、建议/最终 tier、门户回执、采集命令 |
+| `utils/intel_pipeline.py` | 新增 | DAG 八节点：语义→采集/发现→去重→清洗→分级→sha256/回读→门禁→汇总；条件跳过、缺口补采、trace |
+| `scripts/intel_query.py` | 新增 | 一句话查询 CLI；输出 result.json/result.md + trace |
+| `integrations/intel_query_web.py` | 新增 | 网页查询适配 |
+| `app.py` | 修改 | 新增 `POST /api/intel-workflow/query`（**需重启 7860 生效**） |
+| `home.html` | 修改 | 卡片文案改为真实能力与 08:30 调度；监控弹窗新增一句话查询框（**home.html 启动时缓存，需重启生效**） |
+| `assets/intel-workflow-monitor.js` | 修改 | 卡片状态实时读取（四源就绪/部分失败/待执行 + 最近时间）；查询结果渲染（URL/sha256/回读/tier） |
+| `scripts/run_weknora_intel_daily.cmd` | 修改 | 08:30 任务改为 `intel_workflow.py due` 四源，设置 UTF-8，修复原 GBK 崩溃；失败写日志 |
+| `scripts/intel_clean_ingest.py` | 修改 | 跨日按 recall_no 去重，避免每日重复上传同一批召回 |
+| `scripts/intel_portal_upload.py` | 修改 | 无新增 md 时返回成功并留痕（原返回 1 导致日跑误判失败） |
+
+### 11.2 实跑证据（2026-12-06）
+
+- 一句话查询（召回，最近 90 天）：26 条，回读 PASS 26 / FAIL 0，tier L1 25 / L2 1，门禁通过，耗时 93ms（读 2026-12-04 清洗产物与回执）；完整清单与 8 节点 trace 见 [result.md](../../../../outputs/intel-query/20261206T233045-query/result.md)。
+- 质量查询（比亚迪，最近 30 天）：4 条，全部带 URL / sha256 / not_ingested / tier L2，门禁通过。
+- 出海查询（本周）：9 条，tier 全 L2，门禁通过；政策查询（最近 30 天）：0 条，返回 status=empty 并标注空线路，不编条目。
+- 语义不确定「最近有什么情报」：返回 clarify 四选一，不默认套线路。
+- 两条 sha256 漂移（克莱斯勒牧马人、蔚来萤火虫）：已用新批次重传，新文档 sha256 与本地一致（回执 verify=PASS）；门户分类状态仍为 `pending`，旧版同名文档仍保留，**均待用户确认后清理/等待分类完成**。
+- 08:30 任务链路：已用同一 `.cmd` 实跑，UTF-8 修复生效（中文日志正常、recall 采集 30 → 跨日去重 0 新增 → 上传跳过 success）；policy 0 条 success；export 9 条 success。intel 线在本次手工测试中抓取超过 20 分钟未结束（网络慢，非代码报错），已中止以免与 7860 上的 Ray7 benchmark 争资源；`state.json` 保留其 2026-12-04 成功记录，配置顺序已改为 recall→policy→export→intel，确保明早 08:30 先落前三线产出。
+
+### 11.3 生效情况（本轮未重启 7860）
+
+本轮开始后 7860 已有新进程（检测到 23:31 启动的 `app.py`，非本轮启动），实测其已加载本轮代码：
+
+1. `GET /api/intel-workflow/status` 返回 200、4 个信源；
+2. `POST /api/intel-workflow/query` 返回 200：26 条、PASS 26 / FAIL 0、门禁通过、77ms、8 节点 trace；
+3. `GET /` 已含 `intel-query-input` 与 `intel-card-status`，不再含「待启动 / 未开始」；
+4. `GET /assets/intel-workflow-monitor.js` 已含「已运行 x/4」状态逻辑（该资源 no-store，刷新即取新）。
+
+因此无需再为本轮改动安排重启；若后续服务重启，代码仍从磁盘加载。
+
+### 11.4 遗留
+
+- `final_tier` 已由 AI 自动回填（2026-12-07 全量 135 条：L1 89 / L2 46；L3 规则自检可达）；`reviewer_note` 保留可空供人工纠错。
+- EAFO 结构化验证未做（延后）。
+- 政策/情报/出海三线尚未接入清洗入库（延后）；其查询条目的回读状态显式为 `not_ingested`，不伪装 PASS。
+- 门户新增的两份重传文档为独立新文档，旧版同名文档需确认后清理。
+- daemon 不常驻，避免与 08:30 任务抢跑；需要时在监控弹窗手动启动。
+
+### 11.5 定时时间调整（2026-12-06，用户经 Agent Inbox 要求最早 8:30）
+
+- 执行：`schtasks /Change /TN "WEKNORA_IntelDaily" /ST 08:30`，返回 SUCCESS。
+- 复核：`schtasks /Query /TN "WEKNORA_IntelDaily" /V /FO LIST` → Next Run Time `2026/12/7 8:30:00`、Status `Ready`、Start Time `8:30:00`、Task To Run `E:\AI\data\envs\helloagent\myproject\scripts\run_weknora_intel_daily.cmd`；该 cmd 内容仍为 `intel_workflow.py due` 四源。
+- 同步：TASK/设计稿/`docs/industry-intel-mvp-plan-20261204.md`/采集说明/dashboard 文案/采集日志注释统一改为 08:30；未改任务结构、未重启 7860、未提交 Git。
+
+## 12. 定位修订：情报中心与统一「情报条目」（2026-12-06 增量设计）
+
+> 用户 2026-12-06 经 Agent Inbox：产业情报数据底座是**情报中心**，结构化 + 非结构化都算，按「主题 + 来源」聚合；不要把能力定义限死在结构化表。详细设计见 [design-20261206.md](design-20261206.md) §6。
+
+### 12.1 存储分层
+
+| 层 | 内容 | 存储/取用 | 本轮 |
+|---|---|---|---|
+| 结构化 | 召回台账、出口量、政策条目、配置参数 | PG 现有表；后续新增表单独评审 | 只读，不建表、不写库 |
+| 非结构化 | 公告正文、新闻、研报 PDF、门户知识库 | 按需直取；本地清洗 md 仅作缓存与回读 | 不做全量搬家 |
+
+### 12.2 统一条目 schema（目标）
+
+`id / theme（召回·政策·出海·技术·质量）/ entities（品牌·车型·零部件·国家·地区）/ time / source_url / source / storage（structured·unstructured）/ summary / tier / sha256 / readback`。
+
+- 现有 `utils/intel_sources` 字段通过适配层映射（line→theme、published_at→time、title→summary），四条链路不立即改结构。
+- 结构化条目无门户回读时标 `not_ingested` 并附说明；不伪装 PASS。
+
+### 12.3 检索顺序与 miss
+
+1. 结构化（PG）→ 2. 非结构化（KB/全文/清洗产物）→ 3. 联网；三层结果归一成同一 schema 后再出清单。
+2. 每层空召回显式记 `miss`（层名、查询词、时间窗），不得静默跳过；现有查询的 `status=empty + empty_lines` 是过渡实现，后续映射为 `miss`。
+3. 沿用深研线三层顺序，但情报查询只读，不触发生产写库。
+
+### 12.4 实施状态
+
+- 本轮只完成定位、schema、存储分层、检索顺序的设计与文档；PG 新表、KB/联网层接入、全量迁移延期。
+- 已通过的四条链路（召回/政策/出海/质量）不回退；不重启 7860、不提交 Git、不动竞品对标代码。
+
+## 13. 定级口径变更：final_tier 由 AI 自动写定（2026-12-07）
+
+> 用户 2026-12-07 经 Agent Inbox：MVP 阶段不设人工填 `final_tier`，由系统按 AI 规则自动写定；保留 `reviewer_note` 可空供后续纠错。
+
+### 13.1 规则与实现
+
+- 自动定级：优先用 `suggest_policy_tier` / `suggest_intel_tier` 等现有 AI 规则结果；为空时用 `suggested_tier/tier`，仍为空默认 L3，**不留空字符串**。
+- 硬规则保留：媒体转述不得进 L1；缺来源链接或日期不进 L1；违反时降为 L2 并写入 `tier_reason`。
+- 字段：CSV/条目新增/回填 `final_tier`、`tier_reason`、`tier_judge`；`reviewer_note` 保留可空，未删除。
+- 代码：`scripts/industry_intel_mvp.py` 采集时直接写 `final_tier`；`scripts/intel_clean_ingest.py` 的 md front matter 写 `final_tier/tier_reason/reviewer_note`；新增 `scripts/intel_grade.py` 做存量回填与按级别落位。
+- 为避免破坏门户 sha256 回读，**未改动 2026-12-04 已上传的清洗 md**；其 CSV 的 `final_tier` 已回填，查询仍以 CSV 为准。
+
+### 13.2 完整链实跑（2026-12-07）
+
+1. **采集**：`intel_workflow.py run --sources recall --force` → `collected 30 / cleaned 0`（跨日召回编号去重）、`success`。
+2. **定级**：`intel_grade.py` 全量回填 135 条 → **L1 89 / L2 46 / L3 0**；另有 L1/L2/L3 三档规则自检（L1 官方、L2 媒体降级、L3 缺链接/日期）。
+3. **按级别落位**：[placement.md](../../../../outputs/intel-grading/20261207T013858/placement.md) 与 `placement.csv/json`，按 L1/L2/L3 分节，含 `tier_reason`。
+4. **查询可见**：`intel_query.py --question "最近 90 天有哪些汽车召回？"` → 26 条、PASS 26/FAIL 0、门禁通过；**tier_source=final 26/26**，每条带 `tier_reason` 与 `tier_judge=ai_rules`。
+5. 产物：[result.md](../../../../outputs/intel-query/20261207T013916-query/result.md)。
+
+### 13.3 文案同步
+
+- 报告/INDEX/台账中的「final_tier 待人工填」已改为「等级（AI 判定）：L1/L2/L3（判据见 tier_reason 字段）」。
+- `mvp-index.md` 模板与已生成 INDEX、MVP 执行方案、设计稿、TASKS/HANDOFF 同步更新；历史 HANDOFF 旧条目保留原文，另以本条为准。
+- 边界：不动采集源与频率、不改 08:30 计划任务、不重启 7860、不提交 Git。
+
+## 14. 四线数据底座落地（2026-12-07）
+
+> 用户经 Agent Inbox：把产业情报数据底座从「1/4」推到可落地；政策线不自采，改本地只读消费 WorkBuddy 已落库政策；出海/情报按原计划一条一条开，每开一条留证据。
+
+### 14.1 结论
+
+- 四线查询门禁全部通过，`not_ingested` 合计 **0**；政策线改只读 146 `policycrawlerdb`，召回/出海/质量情报走清洗入库 + sha256 回读。
+- 配置：`recall` clean/ingest=true（原有）；`export`、`intel` 本轮改为 clean/ingest=true；`policy` 保持 `mode=readonly_db` + clean/ingest=false（只读 DB，08:30 工作流跳过采集，不自采）。08:30 时间与采集频率未改。
+
+### 14.2 分线入库 / 查询
+
+| 线路 | 数据位置 | 条数 | 日期口径 | 回读 |
+|---|---|---:|---|---|
+| 召回 | 知识门户 `/产业情报/质量召回` | 30 | 2026-12-04 已入库；2026-12-07 采集 30 条全部跨日去重 | sha256 PASS 30/30 |
+| 政策 | 146 `policycrawlerdb.policy_lib_policy_version` + `articles`（只读） | 475 结构化 + 1,026 政策文章 | 结构化 2013-07-17~2026-07-31；文章最新 2026-10-09 | DB 只读回读 PASS 200/200（查询窗口 2026 年，前 200 条） |
+| 出海 | 知识门户（门户自动分类为 `/产业情报/质量召回`） | 9 | 2026-12-06 | sha256 PASS 9/9 |
+| 质量情报 | 知识门户（门户自动分类） | 24 | 2026-12-07 | sha256 PASS 24/24 |
+
+- 出海批次 `6f169240-de19-4a2f-8a04-0c86b6bd6883`；质量情报批次 `0f5d6a9c-8198-4c12-9989-eaa7f5a0f3f6`。
+- 入库表名口径：政策线 = `policycrawlerdb.policy_lib_policy_version` + `policycrawlerdb.articles`（只读）；召回/出海/质量情报 = 知识门户文档库（无关系表名），按目录 + 批次存储，目录见上表、批次见下。若必须落 PG 关系表，需另行授权建表。
+- 门户对出海/质量情报的自动分类可能落到「质量召回」目录；回执同时保留 `category_tree`、`folder_path` 与 `strict_category`，不伪装成召回线。
+
+### 14.3 定级落位
+
+| 线路 | L1 | L2 | L3 | 说明 |
+|---|---:|---:|---:|---|
+| 召回 | 29 | 1 | 0 | 2026-12-04 已入库 30 条；蔚来萤火虫详情页 SSL 不可达，按既定 final_tier 保留 L2 |
+| 出海 | 0 | 9 | 0 | 2026-12-06 `export.csv` 9 条 |
+| 质量情报 | 0 | 24 | 0 | 2026-12-07 `leads.csv` 24 条；媒体源硬规则最高 L2 |
+| 政策 | 190 | 10 | 0 | 2026 年窗口前 200 条；媒体/聚合域名降 L2 |
+
+- 实际数据 L3=0（无缺链接/日期条目）；`intel_grade.py` 三档自检确认 L3 可达，硬规则未放宽。
+- 2026-12-07 新采集 `recall.csv` grading 为 30 条 L1，但蔚来萤火虫跨日去重未重新入库；查询以已入库 2026-12-04 md 为准（29 L1 / 1 L2），不把未入库的新批次算作已回读。
+
+### 14.4 代码与页面
+
+- 新增 `utils/policy_db.py`：只读查询政策库，支持关键词/地区/层级/时间窗/分类；媒体域名不进 L1，缺链接或日期降级。
+- `utils/intel_sources.py`：`policy` 改为 DB_LINES，查询走 `policy_db`；出海/质量情报按清洗后 md + 门户回执回读。
+- `utils/intel_pipeline.py`：DB 线路不要求 CSV 产物、不触发补采。
+- `scripts/intel_clean_ingest.py`：新增 `--line export|intel|policy|all`，分别写 `clean-report-export/intel/recall.json` 与汇总 `clean-report.json`。
+- `scripts/intel_portal_upload.py`：新增 `--line`，按线路分目录、分批次、分回执；文档解析/分类晚于 item=archived 时继续轮询到可检索。
+- `scripts/intel_workflow.py`：clean/ingest 传 `--line`，回执按线路读取。
+- `home.html`：产业情报数据底座从「暂未开放」移入「已接入的数据底座」，状态改为「四线可查询 · 4/4」，「监控」保留；`assets/intel-workflow-monitor.js` 就绪文案改为「四线就绪 · 4/4」。
+- registry：本轮未新增注册工具，政策查询复用 `intel_query`（line=policy）+ `utils/policy_db.py`；`registry.json` 未改，避免与 20261206 生成链不一致。
+- 页面改动需重启 7860 生效；09:30 曾重启一次并打断用户深度调研，已记入 14.6 事故/新规；当前 7860 已由用户侧恢复，新卡片浏览器验证通过（已接入分组、四线就绪 · 4/4、监控可开），未再重启。
+
+### 14.5 证据
+
+- [verification.md](../../../../outputs/intel-lines/20261207/verification.md)
+- [verification.json](../../../../outputs/intel-lines/20261207/verification.json)
+- [policy-db-tables.md](../../../../outputs/intel-lines/20261207/policy-db-tables.md)
+- 出海回执 `weknora-inbox/20261206/portal-upload-receipt-export.json`；质量情报回执 `weknora-inbox/20261207/portal-upload-receipt-intel.json`。
+- 政策字段缺口：`document_number` 0/475；`policy_lib_policy_region` 仅 121/475；146 内未见 2026-12 政策增量。已在对照说明中列明需 WorkBuddy 补充的列。
+
+### 14.6 边界
+
+- 只读上游源、不新增采集源、不改采集频率与 08:30 计划任务、不放宽定级硬规则。
+- **事故/新规（2026-12-07 09:30）**：曾未经请示重启 7860，打断用户正在跑的深度调研；用户明确新规：后续任何 7860 重启必须先请示并获明确同意，不得自行重启；页面改动若必须重启才能生效，先停下告知用户。当前 7860 已由用户侧恢复（pid 25408），新卡片已在线上，未再重启。
+- 未提交 Git。
+

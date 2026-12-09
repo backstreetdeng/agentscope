@@ -1,0 +1,45 @@
+{
+  "run_id": "20261207T083015",
+  "source": "scripts/industry_intel_mvp.py",
+  "policy": {
+    "error": "已跳过（--skip-policy）"
+  },
+  "policy_rows": 0,
+  "intel": {
+    "error": "已跳过（--skip-intel）"
+  },
+  "intel_leads": 0,
+  "recall": {
+    "error": "已跳过（--skip-recall）"
+  },
+  "recall_rows": 0,
+  "export": {
+    "queries": [
+      {
+        "query": "Polestar Polestar 2 2024",
+        "status": "失败：<HTML><HEAD><TITLE>Error</TITLE></HEAD><BODY>\nAn error occurred while processing your request.<p>\nReference&#32;&#35;102&#46;dae9c717&#46;1796603417&#46;a101f8ef\n<P>https&#58;&#47;&#47;errors&#46;edgesuite&#46;net&#47;102&#46;dae9c717&#46;1796603417&#46;a101f8ef</P>\n</BODY></HTML>\n",
+        "count": 0
+      },
+      {
+        "query": "Volvo XC40 2024",
+        "status": "失败：<HTML><HEAD><TITLE>Error</TITLE></HEAD><BODY>\nAn error occurred while processing your request.<p>\nReference&#32;&#35;102&#46;dae9c717&#46;1796603418&#46;a1020647\n<P>https&#58;&#47;&#47;errors&#46;edgesuite&#46;net&#47;102&#46;dae9c717&#46;1796603418&#46;a1020647</P>\n</BODY></HTML>\n",
+        "count": 0
+      },
+      {
+        "query": "Lotus Eletre 2024",
+        "status": "失败：<HTML><HEAD><TITLE>Error</TITLE></HEAD><BODY>\nAn error occurred while processing your request.<p>\nReference&#32;&#35;102&#46;dae9c717&#46;1796603419&#46;a10211d0\n<P>https&#58;&#47;&#47;errors&#46;edgesuite&#46;net&#47;102&#46;dae9c717&#46;1796603419&#46;a10211d0</P>\n</BODY></HTML>\n",
+        "count": 0
+      }
+    ],
+    "records": 0,
+    "error": ""
+  },
+  "export_rows": 0,
+  "outputs": {
+    "index": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261207\\mvp-index.md",
+    "policy_review": "",
+    "leads": "",
+    "recall": "",
+    "export": ""
+  }
+}

@@ -22,7 +22,9 @@ MIN_REPORT_CHARS = 300
 _CITE_PATTERN = re.compile(r"\[cite:([0-9]+)\]")
 _CITE_BAD_PATTERN = re.compile(r"\[cite:\s*[^0-9\]]*\]")
 _SOURCE_ENTRY_PATTERN = re.compile(r"^\s*(\d{1,3})[.、]\s*(.+)$", re.MULTILINE)
-_URL_PATTERN = re.compile(r"https?://[^\s）)】]+")
+# 联网来源要求 http(s) URL；内部数据库来源用 pg:// 定位符（库/表/主键），
+# 均为可复核的取证位置，不接受无定位的空条目。
+_URL_PATTERN = re.compile(r"(?:https?|pg)://[^\s）)】]+")
 _SECTION_PATTERN = re.compile(r"^#{1,6}\s*(.+?)\s*$", re.MULTILINE)
 # 量化数据点：数字 + 常见业务单位（百分比/金额/功率/电量/电压/时间/数量/里程）
 _QUANT_PATTERN = re.compile(
@@ -172,3 +174,32 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
                 failures.append(f"缺少必需分析章节：{section}")
 
     return failures
+
+
+# 证据层级 → 置信度上限（与 research_pipeline.confidence_cap 返回值对应）。
+CONFIDENCE_LEVEL = {"高": 3, "中": 2, "低": 1}
+CONFIDENCE_NAME = {3: "高", 2: "中", 1: "低"}
+_CONFIDENCE_RE = re.compile(r"置信度\s*[：:]?\s*[（(]?\s*(高|中|低)")
+
+
+def confidence_cap_label(cap: str) -> str:
+    return {"high": "高", "medium": "中", "low": "低"}.get(str(cap or "").strip(), "低")
+
+
+def enforce_confidence_cap(report: str, cap: str) -> tuple[str, int]:
+    """按证据层级上限压降正文置信度标注；返回 (新文本, 压降条数)。
+
+    证据仅 KB 少量命中时 cap=low，正文所有「置信度 高/中」压到「低」，
+    避免把薄证据包装成高置信结论。
+    """
+    cap_level = CONFIDENCE_LEVEL.get(confidence_cap_label(cap), 1)
+    downgraded = 0
+
+    def repl(match: re.Match[str]) -> str:
+        nonlocal downgraded
+        if CONFIDENCE_LEVEL.get(match.group(1), 0) > cap_level:
+            downgraded += 1
+            return match.group(0).replace(match.group(1), CONFIDENCE_NAME[cap_level])
+        return match.group(0)
+
+    return _CONFIDENCE_RE.sub(repl, report or ""), downgraded

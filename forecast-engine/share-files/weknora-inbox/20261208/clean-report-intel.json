@@ -1,0 +1,24 @@
+{
+  "line": "intel",
+  "date": "20261208",
+  "before": 30,
+  "kept": 30,
+  "removed_or_dedup": 0,
+  "field_completeness": {
+    "title": "30/30",
+    "published_at": "30/30",
+    "url": "30/30",
+    "source_name": "30/30"
+  },
+  "noise_strip_counts": {
+    "G1_抓取提示": 30,
+    "G2_图片壳": 0,
+    "G3_链接壳": 210,
+    "G4_导航功能件": 0,
+    "G5_裸链接": 0,
+    "G6_重复标题": 30,
+    "G7_空白收敛": 30
+  },
+  "output_dir": "upload-ready\\产业情报\\质量情报\\2026-12",
+  "table": "知识库文档（无关系表）；来源车质网/CnEVPost 抓取线索"
+}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import time
 import urllib.error
@@ -51,6 +52,47 @@ ASPECT_TERMS = [
     "以旧换新", "购置税", "双积分", "充电桩", "价格战", "销量", "车展",
     "价格", "权益", "续航", "智驾", "智能驾驶", "补贴", "配置", "口碑",
 ]
+
+# 内容形态门：纯问句且无事实数据（数字/带单位数值）的 chunk 只能算线索，
+# 不允许仅凭相似度分进入 strong。判定放在检索分级层（本模块），
+# 与具体工具/页面无关，所有知识库命中统一生效。
+_QUESTION_RE = re.compile(
+    r"[?？]|什么|哪些|哪款|哪个|怎样|怎么|如何|多少|是否|为何|为什么"
+    r"|什么时候|有何|区别|分别"
+)
+# 只认“事实数字”：≥3 位独立数字、小数，或带单位的数量；车型名里的 i6/ES8 不算。
+_FACT_NUMBER_RE = re.compile(
+    r"(?<![A-Za-z])\d{3,}(?![A-Za-z])"
+    r"|\d+\.\d+"
+    r"|\d+\s*(?:万|元|亿|km|公里|mm|cm|%|个|座|款|英寸|kWh|kW|N·m|L|吨|天|月|年)"
+)
+_FILE_LINE_RE = re.compile(r"\.(?:pdf|pptx|docx|xlsx|txt|csv)\b", re.IGNORECASE)
+
+
+def _strip_leading_filename(text: str) -> str:
+    """检索回执会在正文前拼文件名；首行是文件名时先去掉，避免标题里的年份干扰判定。"""
+
+    lines = str(text or "").splitlines()
+    if lines and _FILE_LINE_RE.search(lines[0]):
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
+def _content_form(text: str) -> str:
+    """返回 fact|question|empty：question=纯问句且无事实陈述，只能判线索级。"""
+
+    body = _strip_leading_filename(text)
+    if not body:
+        return "empty"
+    if _FACT_NUMBER_RE.search(body):
+        return "fact"
+    clauses = [part.strip() for part in re.split(r"[。！!？?；;\n]", body) if part.strip()]
+    if not clauses:
+        return "empty"
+    statements = "".join(part for part in clauses if not _QUESTION_RE.search(part)).strip()
+    if len(statements) >= 8:
+        return "fact"
+    return "question" if any(_QUESTION_RE.search(part) for part in clauses) else "fact"
 
 
 class WeKnoraError(RuntimeError):
@@ -222,6 +264,9 @@ def _classify(query: str, text: str, base_score: Any) -> tuple[str, str, str]:
         score = float(base_score or 0)
     except (TypeError, ValueError):
         score = 0.0
+    # 内容形态门先于分数门：纯问句即便词面命中、分数过线，也只算线索。
+    if _content_form(text) == "question":
+        return "weak", "question_only_no_facts", ",".join(signals)
     if semantic and score >= STRONG_SCORE_THRESHOLD:
         return "strong", "query_match_and_score", ",".join(signals)
     if semantic:

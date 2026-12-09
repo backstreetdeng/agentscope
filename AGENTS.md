@@ -63,13 +63,13 @@
 
 ## Provider credentials
 
-- 用户当前指定默认 `deepseek-v4-flash`，复杂 Agent 任务使用 `deepseek-v4-pro`，禁止继续调用 MiniMax。模型选择遵循 `utils/model_routing.py`，不得擅自回退到未授权提供方。
+- 用户当前指定智能体界面只开放两个模型：`deepseek_flash`（deepseek-v4-flash）与百炼 `bailian_token_plan`（qwen3.8-flash，OpenAI 兼容地址 `https://maas.qianwenaiapi.com/compatible-mode/v1`）。默认全部走 `deepseek-v4-flash`；Pro 不得自动路由，仅 `model_routing.allow_complex_upgrade=true` 或显式 `requested='deepseek_pro'` 时可用。禁止继续调用 MiniMax。模型选择遵循 `utils/model_routing.py`，不得擅自回退到未授权提供方。
 - 当前 `.env` 中 `DASHSCOPE_API_KEY` 存放的是用户提供的 DeepSeek 凭证，只允许发送到已核实的 `api.deepseek.com`。这是历史变量名，不代表凭证仍属于阿里云；不输出、不复制或提交真实值。
 
 - Credential products are not interchangeable. A Zhipu Coding Plan credential is not a BigModel Open Platform API key and must not be sent to the standalone AgentScope web agent endpoint.
 - Keep unavailable providers disabled and show the exact product-scope limitation. Enable a provider only after a compatible API credential passes a real preflight request.
 - For Alibaba Cloud Model Studio, a workspace/pay-as-you-go API key paired with its workspace-specific `compatible-mode/v1` Base URL may be used by the web backend after a successful chat-completions preflight.
-- The user has explicitly authorized a local webpage validation using an Alibaba Cloud Token Plan key (`sk-sp-`) and `qwen3.7-plus`. Keep it isolated to the local service, record the actual result, and do not claim production eligibility from this validation alone.
+- The user has explicitly authorized a local webpage validation using an Alibaba Cloud Token Plan key (`sk-sp-`) and `qwen3.8-flash` over the OpenAI-compatible endpoint `https://maas.qianwenaiapi.com/compatible-mode/v1`. Keep it isolated to the local service, record the actual result, and do not claim production eligibility from this validation alone.
 
 ## Monthly-report browser session
 

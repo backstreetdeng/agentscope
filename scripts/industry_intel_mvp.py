@@ -6,7 +6,7 @@
   - 情报线：复用 `scripts/collect_weknora_intel.py --sources 12365auto,cnevpost`
   - 召回线：市场监管总局召回中心汽车召回栏目 jpaas 接口（可翻全量历史；总局首页仅交叉验证）
   - 出海线：仅 NHTSA 公开接口（美国召回，非中国出口量）
-  - 分级：按 docs/industry-intel-mvp-plan-20261204.md §2 给「建议等级」，final_tier 留人工填
+  - 分级：按 docs/industry-intel-mvp-plan-20261204.md §2 给「建议等级」，并由系统自动写定 final_tier（AI 判定，MVP 不设人工填）
 
 不新建采集器、不写数据库、不做门户导入、不改两条线自身逻辑。
 
@@ -152,7 +152,7 @@ def run_policy(args, run_dir: Path, log_path: Path) -> dict:
                 rows.append({
                     "suggested_tier": tier,
                     "tier_reason": reason,
-                    "final_tier": "",
+                    "final_tier": tier,
                     "reviewer_note": "",
                     **{k: row.get(k, "") for k in (
                         "event_id", "status", "tier", "title", "doc_no", "issuer",
@@ -213,7 +213,7 @@ def run_intel(args, run_dir: Path, log_path: Path) -> dict:
         leads.append({
             "suggested_tier": tier,
             "tier_reason": reason,
-            "final_tier": "",
+            "final_tier": tier,
             "reviewer_note": "",
             "file": path.name,
             "source_id": meta.get("source_id", ""),
@@ -351,7 +351,7 @@ def run_recall(args, run_dir: Path) -> dict:
                 "quantity": "", "defect": "", "measure": "", "url": link,
                 "source": RECALL_SOURCE, "caliber": RECALL_CALIBER,
                 "suggested_tier": "L2", "tier_reason": f"详情页不可达：{html2}",
-                "final_tier": "", "reviewer_note": "",
+                "final_tier": "L2", "reviewer_note": "",
             })
             continue
         info = parse_recall_detail(html2, link)
@@ -365,7 +365,7 @@ def run_recall(args, run_dir: Path) -> dict:
         else:
             info["suggested_tier"] = "L2"
             info["tier_reason"] = "官方来源但编号/发布时间不全，待人工核"
-        info["final_tier"] = ""
+        info["final_tier"] = info["suggested_tier"]
         info["reviewer_note"] = ""
         rows.append(info)
         safe = re.sub(r"[^0-9A-Za-z]+", "_", info["recall_no"])[:40].strip("_")
@@ -420,7 +420,7 @@ def run_export(args, run_dir: Path) -> dict:
                 "source": EXPORT_SOURCE, "caliber": EXPORT_CALIBER,
                 "suggested_tier": "L2",
                 "tier_reason": "海外监管口径、单源线索，最高 L2",
-                "final_tier": "", "reviewer_note": "",
+                "final_tier": "L2", "reviewer_note": "",
             })
     result["records"] = len(rows)
     result["items"] = rows
@@ -436,7 +436,8 @@ def run_export(args, run_dir: Path) -> dict:
 def write_index(run_dir: Path, run_id: str, policy: dict, intel: dict,
                 recall: dict, export: dict) -> None:
     def count(rows, tier):
-        return sum(1 for r in rows if r["suggested_tier"] == tier)
+        return sum(1 for r in rows
+                   if (r.get("final_tier") or r.get("suggested_tier")) == tier)
 
     lines = [
         f"# 产业情报 MVP · {now().strftime('%Y-%m-%d')}",
@@ -460,7 +461,7 @@ def write_index(run_dir: Path, run_id: str, policy: dict, intel: dict,
             f"（ready {s.get('ready', 0)} / pending {s.get('pending', 0)}）"
             f"｜过滤 {s.get('rejected', 0)}｜失败 {s.get('failures', 0)}",
             f"- 过滤原因：{rejects}",
-            f"- 建议等级：L1 {count(rows, 'L1')}｜L2 {count(rows, 'L2')}｜L3 {count(rows, 'L3')}（final_tier 待人工填）",
+            f"- 等级（AI 判定）：L1 {count(rows, 'L1')}｜L2 {count(rows, 'L2')}｜L3 {count(rows, 'L3')}（判据见 tier_reason 字段）",
         ]
         if rows:
             lines.append("- 逐条：`policy-review.csv`")
@@ -473,7 +474,7 @@ def write_index(run_dir: Path, run_id: str, policy: dict, intel: dict,
         lines += [
             f"- 候选 {st.get('candidates', 0)}｜抓取 {st.get('fetched', 0)}"
             f"｜合格 {st.get('qualified', 0)}｜窗口 {st.get('window_days', 0)} 天",
-            f"- 建议等级：L1 {count(leads, 'L1')}｜L2 {count(leads, 'L2')}｜L3 {count(leads, 'L3')}（final_tier 待人工填）",
+            f"- 等级（AI 判定）：L1 {count(leads, 'L1')}｜L2 {count(leads, 'L2')}｜L3 {count(leads, 'L3')}（判据见 tier_reason 字段）",
         ]
         for sid, s in (st.get("stats") or {}).items():
             reasons = "、".join(f"{k}:{v}" for k, v in sorted(
@@ -491,8 +492,8 @@ def write_index(run_dir: Path, run_id: str, policy: dict, intel: dict,
         if recall.get("cross_check"):
             lines.append(f"- 交叉验证（总局首页）：{recall['cross_check']}")
         lines += [
-            f"- 建议等级：L1 {count(items, 'L1')}｜L2 {count(items, 'L2')}"
-            f"｜L3 {count(items, 'L3')}（final_tier 待人工填）",
+            f"- 等级（AI 判定）：L1 {count(items, 'L1')}｜L2 {count(items, 'L2')}"
+            f"｜L3 {count(items, 'L3')}（判据见 tier_reason 字段）",
             f"- 口径：{RECALL_CALIBER}",
         ]
         if items:

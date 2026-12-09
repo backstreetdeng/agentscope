@@ -149,13 +149,17 @@ def build_gap(
     """返回“当前缺哪条证据”的判定结果，不规定补证顺序。"""
 
     meta = knowledge_meta or {}
+    warning = str(meta.get("warning") or "")
     return {
         "dimension": "knowledge_base",
         "query": {"query": query, "brand": brand, "model": model, "tag": tag},
         "db_status": meta.get("db_status"),
         "result_status": meta.get("result_status"),
         "total_documents": meta.get("total_documents"),
-        "message": "知识库 0 命中；需要联网检索补齐当前缺口",
+        "warning": warning,
+        "message": (
+            warning if warning else "知识库 0 命中；需要联网检索补齐当前缺口"
+        ),
         "required_fields": ["title", "url", "published_at", "key_fact"],
         "available_tools": list(AVAILABLE_SEARCH_TOOLS),
         "instruction": (

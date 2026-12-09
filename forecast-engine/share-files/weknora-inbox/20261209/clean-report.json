@@ -1,0 +1,35 @@
+{
+  "date": "20261209",
+  "lines": [
+    "intel"
+  ],
+  "before": 4,
+  "kept": 4,
+  "removed_or_dedup": 0,
+  "by_line": {
+    "intel": {
+      "line": "intel",
+      "date": "20261209",
+      "before": 4,
+      "kept": 4,
+      "removed_or_dedup": 0,
+      "field_completeness": {
+        "title": "4/4",
+        "published_at": "4/4",
+        "url": "4/4",
+        "source_name": "4/4"
+      },
+      "noise_strip_counts": {
+        "G1_抓取提示": 4,
+        "G2_图片壳": 0,
+        "G3_链接壳": 0,
+        "G4_导航功能件": 0,
+        "G5_裸链接": 0,
+        "G6_重复标题": 4,
+        "G7_空白收敛": 4
+      },
+      "output_dir": "upload-ready\\产业情报\\质量情报\\2026-12",
+      "table": "知识库文档（无关系表）；来源车质网/CnEVPost 抓取线索"
+    }
+  }
+}

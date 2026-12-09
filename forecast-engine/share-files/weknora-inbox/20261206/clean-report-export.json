@@ -1,0 +1,17 @@
+{
+  "line": "export",
+  "date": "20261206",
+  "before": 9,
+  "kept": 9,
+  "removed_or_dedup": 0,
+  "field_completeness": {
+    "campaign": "9/9",
+    "report_date": "9/9",
+    "make": "9/9",
+    "model": "9/9",
+    "summary": "9/9",
+    "component": "9/9"
+  },
+  "output_dir": "upload-ready\\产业情报\\出海\\2026-12",
+  "table": "知识库文档（无关系表）；来源 NHTSA Recalls API"
+}

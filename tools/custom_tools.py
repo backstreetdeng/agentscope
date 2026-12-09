@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import html
 import json
 import os
@@ -46,20 +47,52 @@ from skills.anysearch.adapter import search as anysearch_search
 TOOL_CALL_EVENTS: list[dict[str, Any]] = []
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
+# 并发 run 隔离：每个运行用独立台账，禁止再依赖进程级全局列表。
+# - 旧 Agent 仍走全局 TOOL_CALL_EVENTS（入口加锁串行）；
+# - 深度调研等并发 run 用 begin_run_scope() 建立自己的台账，
+#   通过 ContextVar 传播到 asyncio.to_thread 的取证线程。
+_TOOL_EVENTS_SCOPE: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "tool_call_events_scope", default=None
+)
+
+
+def begin_run_scope() -> contextvars.Token:
+    """为当前 run 建立独立工具台账；返回 token 供 end_run_scope 还原。"""
+
+    return _TOOL_EVENTS_SCOPE.set([])
+
+
+def end_run_scope(token: contextvars.Token) -> None:
+    """结束当前 run 的独立台账，恢复上层上下文。"""
+
+    try:
+        _TOOL_EVENTS_SCOPE.reset(token)
+    except ValueError:
+        # token 已失效（跨线程/重复 reset）时忽略，避免影响交付。
+        pass
+
 
 def clear_tool_call_events() -> None:
     """清空本轮 Agent 调用的工具审计日志。
 
     Web 演示会在每次请求前清空日志，请求后把日志返回给前端。
     这样可以区分“模型声称使用了某工具”和“后端确实执行了某工具”。
+    在 run scope 内只清当前 run 的台账。
     """
 
+    scoped = _TOOL_EVENTS_SCOPE.get()
+    if scoped is not None:
+        scoped.clear()
+        return
     TOOL_CALL_EVENTS.clear()
 
 
 def get_tool_call_events() -> list[dict[str, Any]]:
-    """返回本轮工具审计日志副本。"""
+    """返回本轮工具审计日志副本（优先当前 run 的独立台账）。"""
 
+    scoped = _TOOL_EVENTS_SCOPE.get()
+    if scoped is not None:
+        return list(scoped)
     return list(TOOL_CALL_EVENTS)
 
 
@@ -88,7 +121,9 @@ def record_tool_call(
     except Exception:  # noqa: BLE001 - harness 不可用不影响审计日志
         trace_id = ""
 
-    TOOL_CALL_EVENTS.append(
+    scoped = _TOOL_EVENTS_SCOPE.get()
+    target = scoped if scoped is not None else TOOL_CALL_EVENTS
+    target.append(
         {
             "name": name,
             "status": status,
@@ -98,7 +133,6 @@ def record_tool_call(
             "duration_ms": int(duration_ms) if duration_ms is not None else None,
         },
     )
-
 
 # agentic 自由问答中，工具在多轮调用里收集到的访谈证据在此登记，
 # 供请求结束后统一做 [E#] 引用校验（跨轮收集 valid_ids，防止虚构引用）。
@@ -957,9 +991,11 @@ def build_business_toolkit(
 ) -> list[ToolBase]:
     """统一生成两个业务 Agent 可复用的工具列表。"""
 
+    from tools.capability_registry import build_tools
+
     tools: list[ToolBase] = [
         AnySearchTool(evidence_trace_path=evidence_trace_path),
-        WebFetchTool(evidence_trace_path=evidence_trace_path),
+        *build_tools("web_fetch", evidence_trace_path=evidence_trace_path),
         WeatherLookupTool(),
         TavilySearchTool(evidence_trace_path=evidence_trace_path),
         PlaywrightScraperTool(evidence_trace_path=evidence_trace_path),
@@ -970,6 +1006,8 @@ def build_business_toolkit(
     from customer_insight.tool import InterviewEvidenceSearchTool
 
     tools.append(InterviewEvidenceSearchTool())
+    # 统一检索/抓取：多引擎自动降级、健康检查、熔断与调用审计。
+    tools.extend(build_tools("web_search", evidence_trace_path=evidence_trace_path))
     if include_monthly_report_tools:
         from tools.monthly_report_browser import build_monthly_report_browser_tools
 

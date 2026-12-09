@@ -12,22 +12,26 @@
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-_ACTIVE_TRACE_ID: str = ""
+# 并发 run 隔离：trace_id 用 ContextVar，避免两个并发 run 互相覆盖。
+# 旧入口未建立上下文时退回模块默认值（空串），行为不变。
+_ACTIVE_TRACE_ID: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "active_trace_id", default=""
+)
 
 
 def set_active_trace(trace_id: str) -> None:
-    global _ACTIVE_TRACE_ID
-    _ACTIVE_TRACE_ID = str(trace_id or "")
+    _ACTIVE_TRACE_ID.set(str(trace_id or ""))
 
 
 def get_active_trace_id() -> str:
-    return _ACTIVE_TRACE_ID
+    return _ACTIVE_TRACE_ID.get()
 
 
 class RunHarness:

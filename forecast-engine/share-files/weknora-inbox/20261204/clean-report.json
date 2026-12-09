@@ -1,0 +1,41 @@
+{
+  "date": "20261204",
+  "before": 30,
+  "kept": 30,
+  "removed_or_dedup": 0,
+  "removals": [],
+  "field_completeness": {
+    "recall_no": "30/30",
+    "publish_time": "30/30",
+    "quantity": "30/30",
+    "producer": "30/30",
+    "defect": "27/30",
+    "measure": "21/30"
+  },
+  "noise_strip_counts": {
+    "R1a_面包屑_samr": 0,
+    "R1b_面包屑_samrdprc": 30,
+    "R2a_字体打印_samr": 0,
+    "R2b_字体_samrdprc": 30,
+    "R2c_功能挂件": 90,
+    "R3a_信息来源行": 0,
+    "R3b_发布时间行": 30,
+    "R4_尾部套话": 30,
+    "R5_重复标题与注释残留": 2910,
+    "R6_空白收敛": 30
+  },
+  "samples": [
+    {
+      "recall_no": "E2026M0148V",
+      "title": "福特汽车（中国）有限公司召回部分进口福特F-150汽车"
+    },
+    {
+      "recall_no": "S2026M0151V",
+      "title": "捷豹路虎（中国）投资有限公司、捷豹路虎（宁波）贸易有限公司召回部分进口汽车"
+    },
+    {
+      "recall_no": "S2026M0149V",
+      "title": "梅赛德斯-奔驰（中国）汽车销售有限公司、北京奔驰汽车有限公司召回部分进口和国产汽车"
+    }
+  ]
+}

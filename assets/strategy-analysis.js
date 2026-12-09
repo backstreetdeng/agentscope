@@ -1184,7 +1184,7 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const requestedProvider = new URLSearchParams(window.location.search).get("model_provider");
       const selectedProvider = requestedProvider || data.active_provider;
-      if (["deepseek_flash", "deepseek_pro"].includes(selectedProvider)) $("modelSelect").value = selectedProvider;
+      if (["deepseek_flash", "deepseek_pro", "bailian_token_plan"].includes(selectedProvider)) $("modelSelect").value = selectedProvider;
       setConnection("", "后端已连接");
     } catch (_) {
       setConnection("error", "后端未连接");
@@ -1214,7 +1214,7 @@
       const selected = Array.isArray(payload.capabilities) ? payload.capabilities : [macroEnabled ? "macro_monthly_report" : "passenger_car_monthly_report"];
       const mcpPlugins = Array.isArray(payload.mcp_plugins) ? payload.mcp_plugins : [];
       const modelProvider = payload.model_provider || "deepseek_flash";
-      if (["deepseek_flash", "deepseek_pro"].includes(modelProvider)) $("modelSelect").value = modelProvider;
+      if (["deepseek_flash", "deepseek_pro", "bailian_token_plan"].includes(modelProvider)) $("modelSelect").value = modelProvider;
       const modelLabel = $("modelSelect").selectedOptions[0].textContent;
       const question = payload.question === LEGACY_MONTHLY_QUESTION
         ? DEFAULT_QUESTION
@@ -1280,7 +1280,7 @@
         if (!data || data.id !== demoId) throw new Error("演示任务回放数据已过期。");
       }
 
-      const modelProvider = ["deepseek_flash", "deepseek_pro"].includes(data.model_provider) ? data.model_provider : "deepseek_flash";
+      const modelProvider = ["deepseek_flash", "deepseek_pro", "bailian_token_plan"].includes(data.model_provider) ? data.model_provider : "deepseek_flash";
       $("modelSelect").value = modelProvider;
       const archivedSkillRun = data.skill_run || {};
       const archivedMode = data.delivery_mode || archivedSkillRun.delivery_mode || (archivedSkillRun.state && archivedSkillRun.state.delivery_mode);

@@ -293,3 +293,39 @@ h12 偏置 2023 −55.2% / 2024 −24.0% / 2025 +59.7%（组间标准差 59.4pp�
 - 结构：省总量 → 五类动力；`ỹ = S(SᵀW⁻¹S)⁻¹SᵀW⁻¹b`；W 用同视界、此前起点的相对误差因果估计（<6 起点回退 OLS）。
 - R_OLS：总数 400、增程 4/0/1/7、恶化 145；R_WLS：总数 **452**、增程 4/2/2/**29**、恶化 **89**；R_MinT：424、6/1/2/28、恶化 167。**三者 H2（零恶化）全不过；WLS 短期还降到 8<9，H3 不过。**
 - 结论写死：归位方式不是瓶颈，冲突来自基础预测本身；不再尝试同类归位/调和方法。若必须改基础预测，先定保护优先级、显式取舍，不再找零代价归位。生产保持 routing-v3-floor-fc（444）。
+
+## 省层生产口径切回四类（2026-12-04，用户指令）
+
+用户原话：「省份生产也按四类来吧，保证全国和省份口径一致」。即省层生产口径从五类
+（ice/bev/phev不含增程/erev/hev）切回四类（ice/bev/phev含增程/hev），与全国 M2 一致；
+不拆增程与插混。旧五类产物保留追溯，不删除。
+
+步骤与状态：
+- [x] 1. 四类可用性回测：`tools/build_four_class_backtest.py`（新文件，判据冻结于文件头：
+      WAPE≤30/30/40/50、样本 12/12/8/6、近24月月均≥300、窗口 58/24、季节 naive 锚；
+      phev=phev_incl_erev 合并序列，naive 锚下 F_C 混合退化为起点月实际值，无需合并步骤）。
+      结果：124 格（样本达标 121），可用 **407/496**，h1/h3/h6/h12 = 104/89/97/117；
+      分动力 h12：ice 31 / bev 29 / phev 28 / hev 29；恒等式 vs 省总量差 0。
+      产出 `outputs/availability_production_four_class.csv/.md`、
+      `interval_bands_four_class.json`、`availability_summary_four_class.json`。
+- [x] 2. `province/routing.py`：四类（PTS=ice/bev/phev/hev）、`routing-v4-four-class`、
+      caliber=four_class_v2；phev 用 phev_incl_erev；h12 保留 F_C 混合锚；
+      移除增程份额外推、Beta-Binomial 拆分、A0（EREV_SHARE_FIX）开关与 erev_handling。
+      `ras_reconcile.py` PTS 同步四类。
+- [x] 3. `run_province.py`（PTS4 统一、门禁文案）；`province/forecast_service.py`
+      （PTS/LABEL/ALIAS 四类，erev 查询显式报错并提示并入插混；改读四类 availability/bands）。
+- [x] 4. `api/province_forecast.py`（cells 页 4 tab）、`integrations/province_availability_web.py`
+      （读四类表、PT_LABELS 四类）、`integrations/forecast_snapshot.py`（CLASSES 四类、
+      usable≥4=point 档）、`pages/forecast-engine.html`、`assets/forecast-engine.js` 文案。
+- [x] 5. 重跑三情景：行和差 8.7e-11、分省加总差 2.3e-10、无负值，meta=routing-v4-four-class；
+      冒烟：forecast_cell（上海 phev h12=6969 参考值/abs、吉林 bev h12 带区间）、erev 报错、
+      「插电式混合动力」别名、available_cells=124、availability_web payload（496/407）、
+      snapshot_job（point 25/interval 5/total_only 1）、_cells_html 无 erev。
+      旧五类产物自动归档 `outputs/archive/routing-v3-floor-fc/`。
+- [x] 6. TASKS.md 索引、HANDOFF.md 已更新；CHRONOS-008 TASK.md 已加交叉备注。
+- **遗留（既有，非本次引入）**：三情景 sha256 门禁在 run_province.py main() 拦截——
+  全国 `forecast_{base,bull,bear}.csv` 本就逐字节相同（HEAD 哈希已证），根因是
+  2026-11-26 零事件基线决策（购置税减半不进任何情景）后情景无系数来源；
+  恢复情景区分须重开事件系数，属对外口径决策，报用户。门禁本身保持 fail-loud。
+- 边界：不重启 7860/8808（页面/接口生效需重启，交付时说明）；未经授权不提交。
+

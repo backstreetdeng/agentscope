@@ -29,8 +29,8 @@ from province.forecast_service import (  # noqa: E402
 )
 
 H_LIST = [1, 3, 6, 12]
-PT_ORDER = [("ice", "传统燃料"), ("bev", "纯电"), ("phev", "插混"),
-            ("hev", "油电混动"), ("erev", "增程")]
+PT_ORDER = [("ice", "传统燃料"), ("bev", "纯电"), ("phev", "插混(含增程)"),
+            ("hev", "油电混动")]
 
 
 def _num(v):

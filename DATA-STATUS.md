@@ -8,17 +8,14 @@
 2026-08 截止的 8 款车表，覆盖窄、口径链依赖派生；2026-05 截止的 1,580 款车明细表，
 覆盖宽、口径链完整（上险/零售）。前者时间新但不能替代后者；批发口径与零售/上险不可互换。
 
-生成时间：2026-12-02 00:54　｜　共 27 张在用数据源卡（弃用卡已排除）
+生成时间：2026-12-09 23:18　｜　共 28 张在用数据源卡（弃用卡已排除）
 
 | 名称 | 口径 | 覆盖车型数 | 时间范围 | 最新月 | 应到月 | 落后月数 | 状态 | 被谁消费 | 最后更新 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 乘联会厂商排名（external_data.cpca_maker_rank） | 批发 | 12 | 2025-09~2026-09 | 2026-09 | 2026-11 | 2 | 过期 | 无 | 2026-12-01T15:30 |
 | 业务政策台账（policy MCP） | 政策 | 32 | 2023-01~2026-10 | 2026-10 | 2026-11 | 1 | 过期 | market_data.policy_read | 2026-12-02T00:54 |
 | 车型月销量（盖世批发口径） | 批发 | 2055 | 2024-01~2026-10 | 2026-10 | 2026-11 | 1 | 过期 | 无 | 2026-12-01T15:30 |
-| 车型级上险明细（19 列，含属性与分段字段标记） | 上险/零售 | 1580 | 2022-01~2026-05 | 2026-05 | 2026-11 | 6 | 过期 | benchmark_monthly_sales、forecast_engine.ingest.detail、data_pipeline.matrix | 2026-12-01T15:30 |
-| 车型×能源月度销量（标准 5 字段） | 零售 | 1224 | 2025-01~2026-05 | 2026-05 | 2026-11 | 6 | 过期 | market_data.monthly_sales_read、forecast_engine.ingest.detail | 2026-12-01T15:30 |
-| 重点车型上市后销量（宽表：月份×车型） | 上险/零售 | 8 | 2025-01~2026-08 | 2026-08 | 2026-11 | 3 | 过期 | benchmark_monthly_sales、market_data.monthly_sales_read、forecast_engine.ingest.detail | 2026-12-01T15:30 |
-| 重点车型总量表派生同步（零售明细 → 8 款车型总量） | 上险/零售 | 8 | 2025-01~2026-08 | 2026-08 | 2026-11 | 3 | 过期 | benchmark_monthly_sales、market_data.monthly_sales_read | 2026-12-01T15:30 |
+| 车主之家车型销量榜（第三方行业销量） | 零售（推断） | 1136 | 2022-01~2026-10 | 2026-10 | 2026-11 | 1 | 过期 | 无 | 2026-12-07T13:46 |
 | 分省零售（省份×月份×动力，含七字段明细） | 零售 | - | 2012-01~2026-10 | 2026-10 | 2026-11 | 1 | 过期 | forecast_engine.agent_tools、forecast_engine.ingest.province | 2026-12-01T15:30 |
 | 公众号正文 SQLite（we-mp-rss articles） | 文档 | - | - | - | - | - | 归属待定 | we_mp_rss_ui | 2026-12-01T15:30 |
 | 公众号补抓任务队列（mp_task.mp_backfill_task） | 文档 | - | - | - | - | - | 归属待定 | 无 | 2026-12-01T15:30 |
@@ -29,7 +26,7 @@
 | 竞品洞察档案与报告 | 档案 | 30 | 2026-11~2026-11 | 2026-11 | - | - | 健康 | competitor_insight.archive_store | 2026-12-01T15:30 |
 | 口碑逐条评论（bci.comment_item） | 口碑 | - | - | - | - | - | 健康 | reputation_monitor_dashboard | 2026-12-01T15:30 |
 | 口碑采集任务（bci.comment_task） | 口碑 | 3 | 2026-12~2026-12 | 2026-12 | - | - | 健康 | reputation_monitor_dashboard | 2026-12-01T15:30 |
-| 公众号文章同步结果（bci.mp_article） | 文档 | - | 2026-11~2026-11 | 2026-11 | - | - | 健康 | reputation_monitor_dashboard | 2026-12-02T00:54 |
+| 公众号文章同步结果（bci.mp_article） | 文档 | - | 2026-11~2026-12 | 2026-12 | - | - | 健康 | reputation_monitor_dashboard | 2026-12-02T00:54 |
 | 口碑日报（bci.report） | 口碑 | - | 2026-11~2026-11 | 2026-11 | - | - | 健康 | competitor_insight.report_api | 2026-12-01T15:30 |
 | 外部变量原始观测层（external_data.observation_raw） | 外部变量 | 67 | 2026-11~2026-11 | 2026-11 | - | - | 健康 | CHRONOS-010/tools/oil_panel_eastmoney.py | 2026-12-01T15:30 |
 | 汽车之家认证车主口碑 | 口碑 | 396 | 2026-07~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | market_data.reputation_read、competitor_insight.analysis_service | 2026-12-01T15:30 |
@@ -38,6 +35,10 @@
 | 自采政策原文库（国家级 + 省级） | 政策 | - | 2022-01~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | benchmark_policy_documents | 2026-12-01T15:30 |
 | 政策事件库（购置税/补贴/以旧换新/限购） | 政策 | - | 2026-11~2026-11 | 2026-11 | - | - | 健康 | forecast_engine.events_export | 2026-12-01T15:30 |
 | 口碑逐条标签与车型汇总 | 口碑 | 425 | ?~2026-11 | 2026-11 | - | - | 健康 | market_data.reputation_read、competitor_insight.analysis_service | 2026-12-01T15:30 |
+| 车型级上险明细（19 列，含属性与分段字段标记） | 上险/零售 | 1665 | 2022-01~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | benchmark_monthly_sales、forecast_engine.ingest.detail、data_pipeline.matrix | 2026-12-09T23:18 |
+| 车型×能源月度销量（标准 5 字段） | 零售 | 1323 | 2025-01~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | market_data.monthly_sales_read、forecast_engine.ingest.detail | 2026-12-01T15:30 |
+| 重点车型上市后销量（宽表：月份×车型） | 上险/零售 | 8 | 2025-01~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | benchmark_monthly_sales、market_data.monthly_sales_read、forecast_engine.ingest.detail | 2026-12-01T15:30 |
+| 重点车型总量表派生同步（零售明细 → 8 款车型总量） | 上险/零售 | 8 | 2025-01~2026-11 | 2026-11 | 2026-11 | 0 | 健康 | benchmark_monthly_sales、market_data.monthly_sales_read | 2026-12-01T15:30 |
 | 深访与问卷（用户研究） | 定性 | 22 | 2026-10~2026-10 | 2026-10 | - | - | 健康 | competitor_insight.archive_api、customer_insight.retrieval_service | 2026-12-01T15:30 |
 
 ## 每日在生产、此前未登记（2026-12-01 补卡）
@@ -65,12 +66,9 @@
 ## 需要处理
 
 - **过期**｜乘联会厂商排名（external_data.cpca_maker_rank）（`external_data.cpca_maker_rank`）：落后应到月 2 个月。卡上说明：40 行；实测 period 仅 2025-09（20 行）与 2026-09（20 行），表注释写“2026-09、2026-10 两月”与实际不一致，按实测归档；不改原表注释，待原维护方修正。仓库内未发现代码读取方。
-- **过期**｜业务政策台账（policy MCP）（`policy_record`）：落后应到月 1 个月。卡上说明：2026-12-02 实测：vectordb、user_insight_loader 两账号 SELECT 均已通，1,134 行；latest monitor_date 2026-10-10、updated_at 2026-10-12，落后应到月 2026-11，按月度新鲜度判过期。cadence 由 batch 调整为 monthly 以纳入新鲜度账；consumed_by 不变。2026-12-02 由 postgres 补授 loader，ACL 已含 user_insight_loader=r。
+- **过期**｜业务政策台账（policy MCP）（`policy_record`）：落后应到月 1 个月。卡上说明：2026-12-02 实测：vectordb SELECT 已通，1,134 行；latest monitor_date 2026-10-10、updated_at 2026-10-12，落后应到月 2026-11，按月度新鲜度判过期。cadence 由 batch 调整为 monthly 以纳入新鲜度账；consumed_by 不变。
 - **过期**｜车型月销量（盖世批发口径）（`external_data.car_model_sales`）：落后应到月 1 个月。卡上说明：67,275 行。批发口径，仅作渠道先行指标，不得作为销量口径使用；当前无任何业务读取方（仅新鲜度探测会读 max(period)）。反例：领克900 2026-01 批发 2,826 vs 零售 934。
-- **过期**｜车型级上险明细（19 列，含属性与分段字段标记）（`public.new_car_monthly_sales_detail`）：落后应到月 6 个月。卡上说明：与 public.new_car_monthly_sales 重叠 2025-01~2026-05 共 83/83 格一致、与 by_energy 19,349/19,349 格一致，确认同为上险零售口径。覆盖 1,580 车型、2022-01~2026-05；旧表 8 款车的 2026-06~08 由旧表批次 20260928 补足（口径待核、非明细表）。派生聚合只处理 2025-01 起。
-- **过期**｜车型×能源月度销量（标准 5 字段）（`public.new_car_monthly_sales_by_energy`）：落后应到月 6 个月。卡上说明：19,349 行 / 1,224 车型；由 ops/import_monthly_model_sales.py 发布。
-- **过期**｜重点车型上市后销量（宽表：月份×车型）（`public.new_car_monthly_sales`）：落后应到月 3 个月。卡上说明：历史遗留、非主源：8 款车型是明细表同名子集，2025-01~2026-05 重叠 83/83 格一致；2026-06~08 共 24 行为本表独有，作为这 8 款车的补充月保留可用（批次 20260928，口径待核、非明细表）。引用补月必须写死旧表来源与旧表批次，不得与明细表批次混写。
-- **过期**｜重点车型总量表派生同步（零售明细 → 8 款车型总量）（`public.new_car_monthly_sales`）：落后应到月 3 个月。卡上说明：历史遗留、非源表：与 sales_model_legacy 指向同一张表，是宽表的派生同步器；2026-06~08（批次 20260928，口径待核、非明细表）作为 8 款车补充月保留可用，引用时必须注明旧表来源与旧表批次。
+- **过期**｜车主之家车型销量榜（第三方行业销量）（`external_data.xl16888_model_sales_monthly`）：落后应到月 1 个月。卡上说明：2026-12-07 入库 33,420 行 / 1,136 车型 / 58 个月（2022-01~2026-10，连续），合计 106,710,033 辆，批次 xl16888-20261207-9febaea7f5d2；原始 33,471 行中 51 行完全重复键已去重。销量口径：来源未声明，按月度总量与乘联会零售差 0.26%~2.30%、与上险月度合计中位比值 1.0001，执行方推断为零售（retail_inferred），不是来源声明。能源类型：来源无字段，仅按车型名明确后缀推断，29,860 行为未标注，不能当完整能源分类。指导价 1,880 行 0.00-0.00 视为缺失，原文保留。当前无消费方；2022 年同车同月噪声大（前期报告 ±10% 内 18.9%），建议只作参考/交叉校验。
 - **过期**｜分省零售（省份×月份×动力，含七字段明细）（`forecast-engine/db/market.db#indicators`）：落后应到月 1 个月。卡上说明：五字段 sheet 自 2017-02；七字段明细（省份×能源×进口国产×系别×是否增程式）自 2022-01，69,126 行、58 个月、31 省、省×月 1,798 组，到 2026-10，已落库 public.forecast_province_powertrain_monthly（含 series_origin / is_erev；loader 可读，vectordb 未授权）。CHRONOS-013/014 实读 WorkBuddy 外部路径的同名文件，不依赖 share-files。2026-11-30 已把含车型系别 CSV 移入 processed/20261130/；两份 xlsx 仍被 five_class --build 与 build_*_from_workbook.py 直接读，暂留落地区。本卡登记结构，自动入库待接（province 走独立脚本）。
 - **归属待定**｜公众号正文 SQLite（we-mp-rss articles）（`sqlite://146/we-mp-rss/articles`）：未配置：远程 SQLite（146/we-mp-rss/articles），请设置 WE_MP_RSS_SQLITE_PATH 指向 146 上的 articles 库。卡上说明：消费方＝8002 we-mp-rss 自身页面（仅前端展示，接口需登录）；随后同步到 bci.mp_article。不进竞品/预测链路。
 - **归属待定**｜公众号补抓任务队列（mp_task.mp_backfill_task）（`mp_task.mp_backfill_task`）：未配置凭据：缺少 MP_TASK_MYSQL_PASSWORD。卡上说明：未实测：缺 MP_TASK_MYSQL_PASSWORD（连接页密码打码，未落入仓库）；已知 host 82.157.138.187:3306、库 mp_task、用户 mp_backfill_writer。

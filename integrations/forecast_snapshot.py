@@ -23,6 +23,13 @@ POWERTRAINS = ('total', 'bev', 'phev', 'hev', 'ice')
 WINDOW_MONTHS = 12
 HORIZONS = (1, 3, 6, 12)
 
+# 分省区间与可用性：只读既有产物，不训练、不重算。
+# 四类口径（2026-12-04）：ice/bev/phev(含增程)/hev，与全国 M2 一致。
+CLASSES = ('ice', 'bev', 'phev', 'hev')
+BANDS_FILE = ENGINE / 'share-files/tasks/CHRONOS-010/outputs/interval_bands_four_class.json'
+AVAIL_FILE = ENGINE / 'share-files/tasks/CHRONOS-010/outputs/availability_production_four_class.csv'
+TIER_LABELS = {'point': '可出点值', 'interval': '仅区间', 'total_only': '仅合计'}
+
 
 def _previous_month(ym: str) -> str:
     year, month = int(ym[:4]), int(ym[5:7])
@@ -95,29 +102,175 @@ def _province(scenario: str, cutoff: str) -> dict | None:
     rows = _read_rows(path)
     if not rows:
         raise ValueError('%s 没有数据行' % path.name)
-    totals: dict[str, float] = {}
-    months = []
+    series: dict[str, dict[str, dict[str, float]]] = {}
     for row in rows:
-        province, ym = row['province'], row['ym']
-        totals[province] = totals.get(province, 0.0) + float(row['total'])
-        months.append(ym)
-    grand = sum(totals.values())
-    ordered = sorted(totals.items(), key=lambda item: item[1], reverse=True)
+        province = row['province']
+        series.setdefault(province, {})[row['ym']] = {
+            name: float(row[name]) for name in CLASSES}
+    months = sorted({row['ym'] for row in rows})
+    window = months[:WINDOW_MONTHS]
+    bands = _read_bands()
+    availability = _read_availability()
+
+    province_rows = []
+    for province, monthly_map in series.items():
+        monthly = [monthly_map[ym] for ym in window]
+        points = {name: [item[name] for item in monthly] for name in CLASSES}
+        total_by_month = [sum(item.values()) for item in monthly]
+        total_p50 = sum(total_by_month)
+        values, intervals_ok = _cumulative(points, total_by_month, bands)
+        twelve = values[-1]
+        if intervals_ok and twelve['p10'] is not None:
+            twelve_p10, twelve_p90 = twelve['p10'], twelve['p90']
+        else:
+            twelve_p10 = twelve_p90 = None
+        tier, reason, coverage, wape, sample_bad = _tier(province, points, availability)
+        province_rows.append({
+            'province': province,
+            'share_pct': None,  # 汇总后回填
+            'forecast_p50': int(round(total_p50)),
+            'p10': int(round(twelve_p10)) if twelve_p10 is not None else None,
+            'p90': int(round(twelve_p90)) if twelve_p90 is not None else None,
+            'interval_available': twelve_p10 is not None,
+            'by_horizon': [
+                {'horizon': item['horizon'],
+                 'p50': int(round(item['p50'])),
+                 'p10': int(round(item['p10'])) if item['p10'] is not None else None,
+                 'p90': int(round(item['p90'])) if item['p90'] is not None else None}
+                for item in values],
+            'tier': tier,
+            'tier_label': TIER_LABELS[tier],
+            'tier_reason': reason,
+            'coverage_pct': coverage,
+            'wape_h12_pct': wape,
+            'sample_bad_classes': sample_bad,
+        })
+
+    grand = sum(item['forecast_p50'] for item in province_rows)
+    for item in province_rows:
+        item['share_pct'] = round(item['forecast_p50'] / grand * 100, 2) if grand else None
+    province_rows.sort(key=lambda item: item['forecast_p50'], reverse=True)
     season = _read_side_meta(path)
+    tier_counts = {key: sum(1 for item in province_rows if item['tier'] == key)
+                   for key in TIER_LABELS}
     return {
-        'method': '落盘分省预测（%s）按窗口累加' % path.name,
-        'window': [min(months), max(months)],
+        'method': '落盘分省预测（%s）按窗口累加；区间由四类误差带逐月相加' % path.name,
+        'window': [window[0], window[-1]],
+        'window_label': '%s~%s 滚动 12 个月' % (window[0], window[-1]),
         'as_of': season.get('data_cutoff') or cutoff,
-        'target_year': int(max(months)[:4]),
-        'province_count': len(ordered),
+        'target_year': int(max(window)[:4]),
+        'province_count': len(province_rows),
         'forecast_total': int(round(grand)),
         'national_p50': int(round(grand)),
         'generated_at': season.get('generated_at'),
-        'rows': [{'province': province,
-                  'share_pct': round(value / grand * 100, 2) if grand else None,
-                  'forecast_p50': int(round(value))} for province, value in ordered],
+        'interval_method': '四类分动力 P10–P90 误差带逐月相加（同向叠加，偏保守）',
+        'interval_source': str(BANDS_FILE.relative_to(PROJECT)),
+        'availability_source': str(AVAIL_FILE.relative_to(PROJECT)),
+        'tier_counts': tier_counts,
+        'rows': province_rows,
         **_file_meta(path, rows),
     }
+
+
+def _read_bands() -> dict:
+    try:
+        value = json.loads(BANDS_FILE.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    bands = value.get('bands') if isinstance(value, dict) else None
+    return bands if isinstance(bands, dict) else {}
+
+
+def _read_availability() -> dict[tuple[str, str], dict]:
+    if not AVAIL_FILE.is_file():
+        return {}
+    try:
+        rows = _read_rows(AVAIL_FILE)
+    except (OSError, ValueError):
+        return {}
+    return {(str(row.get('province') or '').strip(),
+             str(row.get('powertrain') or '').strip()): row for row in rows}
+
+
+def _truthy(value) -> bool:
+    return str(value).strip().lower() == 'true'
+
+
+def _number(value) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _band(bands: dict, powertrain: str, month_index: int) -> tuple[float, float] | None:
+    item = (bands.get(powertrain) or {}).get(str(month_index))
+    if not isinstance(item, dict):
+        return None
+    try:
+        return float(item['q10']), float(item['q90'])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _cumulative(points: dict, total_by_month: list, bands: dict) -> tuple[list, bool]:
+    """按 h=1/3/6/12 累计 P50 与 P10/P90；任一动力缺误差带则区间为 None。"""
+    values, intervals_ok = [], True
+    for horizon in HORIZONS:
+        low = high = 0.0
+        available = bool(bands)
+        for name in CLASSES:
+            for index in range(1, min(horizon, len(points[name])) + 1):
+                band = _band(bands, name, index)
+                if band is None:
+                    available = False
+                    break
+                point = points[name][index - 1]
+                low += max(0.0, point * (1.0 + band[0]))
+                high += point * (1.0 + band[1])
+            if not available:
+                break
+        intervals_ok = intervals_ok and available
+        values.append({
+            'horizon': horizon,
+            'p50': float(sum(total_by_month[:horizon])),
+            'p10': low if available else None,
+            'p90': high if available else None,
+        })
+    return values, intervals_ok
+
+
+def _tier(province: str, points: dict, availability: dict) -> tuple[str, str, float | None, float | None, int]:
+    """按分省 WAPE 与区间（可用类覆盖）判定三档，并给出一句话原因。"""
+    weights = {name: sum(points[name]) for name in CLASSES}
+    total_weight = sum(weights.values())
+    records = [availability.get((province, name)) for name in CLASSES]
+    if not any(records) or not total_weight:
+        return ('interval', '缺少该省可用性记录，仅展示区间，不做点值承诺。',
+                None, None, 0)
+    usable = sum(1 for row in records if row and _truthy(row.get('usable_h12')))
+    sample_bad = sum(1 for row in records if row and not _truthy(row.get('sample_ok')))
+    covered_weight = sum(weights[name] for name, row in zip(CLASSES, records)
+                         if row and _truthy(row.get('usable_h12')))
+    coverage = round(covered_weight / total_weight * 100, 1)
+    weighted = 0.0
+    for name, row in zip(CLASSES, records):
+        wape = _number(row.get('wape_h12')) if row else None
+        if wape is None:
+            weighted = None
+            break
+        weighted += weights[name] * wape
+    wape_value = round(weighted / total_weight, 1) if weighted is not None else None
+    if usable >= 4:
+        reason = '四类 12 月均通过可用性判据；加权 WAPE %s%%，区间覆盖 %s%%。' % (
+            '—' if wape_value is None else '%.1f' % wape_value, '%.0f' % coverage)
+        return 'point', reason, coverage, wape_value, sample_bad
+    if usable >= 3:
+        reason = '四类中 %d/4 类可出点值，其余仅参考；加权 WAPE %s%%，区间覆盖 %s%%（仅给区间）。' % (
+            usable, '—' if wape_value is None else '%.1f' % wape_value, '%.0f' % coverage)
+        return 'interval', reason, coverage, wape_value, sample_bad
+    reason = '四类中仅 %d/4 类可出点值、%d 类样本不足；仅计入全国合计。' % (usable, sample_bad)
+    return 'total_only', reason, coverage, wape_value, sample_bad
 
 
 def _source_info() -> tuple[str, str | None]:

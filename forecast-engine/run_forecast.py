@@ -16,6 +16,7 @@ from events.scenario_semantics import NO_VERIFIED_COEF_NOTE, SCENARIO_MODE_TEXT 
 from features.build_features import COLS, next_ym  # noqa: E402
 from ingest.ingest import load_wide  # noqa: E402
 from models.m2_lgbm_quantile import M2Quantile  # noqa: E402
+from models.phev_share_fix import apply_phev_share_fix  # noqa: E402
 from reconcile.reconcile import reconcile  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -128,6 +129,8 @@ def run_pipeline(scenario="base", events_override=None, end_ym=None, save=True):
         fc3 = m3_forecast_frame(M3Chronos(), df, horizon)
         fc = (fc + fc3) / 2.0
     fc, _ = reconcile(fc)
+    # 影子方案：全国插混份额修复（开关默认关闭，关闭时 fc 原样返回，逐格一致）
+    fc = apply_phev_share_fix(fc, df)
     events = events_override if events_override is not None else load_events(EVENTS_PATH)
     fc, log = apply_events(fc, events, scenario, include_unreviewed=events_override is not None)
 

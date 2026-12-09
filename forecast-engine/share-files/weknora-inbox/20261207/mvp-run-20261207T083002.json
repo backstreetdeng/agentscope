@@ -1,0 +1,90 @@
+{
+  "run_id": "20261207T083002",
+  "source": "scripts/industry_intel_mvp.py",
+  "policy": {
+    "returncode": 0,
+    "out_dir": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-007\\policy\\outputs\\weekly\\20261207T083002",
+    "summary": {
+      "run_id": "20261207T083002",
+      "mode": "weekly",
+      "window_start": "2026-12-01",
+      "window_end": "2026-12-07",
+      "sources_registered": 12,
+      "sources_enabled": 4,
+      "sources_disabled": [
+        {
+          "id": "l1_gov_gw",
+          "reason": "实测 2026-11-19：searchfield=title 与 timezd 组合对该频道无效（返回 0 或正文匹配噪声），无法按标题+日期稳定回溯；国务院涉车文件多由部门转发，暂由 l1_gov_bm 覆盖。"
+        },
+        {
+          "id": "l2_zhejiang",
+          "reason": "实测 2026-11-19：列表页为 JS 渲染，静态 HTML 仅 1.7KB，无可解析条目，需浏览器渲染后再接。"
+        },
+        {
+          "id": "l2_jiangsu",
+          "reason": "实测 2026-11-19：列表页返回 HTTP 403，当前网络与 UA 不可达。"
+        },
+        {
+          "id": "l2_sichuan",
+          "reason": "实测 2026-11-19：配置的规范性文件列表页返回 HTTP 404，栏目路径已变更。"
+        },
+        {
+          "id": "l3_caam",
+          "reason": "实测 2026-11-19：首页无发布日期字段，可解析日期仅出现在标题（成品油调价），栏目最新条目停在 2023-09，不能支撑周度增量。"
+        },
+        {
+          "id": "l3_cpca",
+          "reason": "实测 2026-11-19：站点返回 HTTP 403。"
+        },
+        {
+          "id": "l3_xinhua",
+          "reason": "无稳定的政策原文栏目，多为转载与解读；按采集边界第 4 条（无官方原文的转述不采）暂不接入，留人工核验。"
+        },
+        {
+          "id": "l4_oem",
+          "reason": "各车企官网/App 无统一稳定列表，降价与权益公告多为图片或 JS 渲染；按人工台账登记，不自动抓取。"
+        }
+      ],
+      "sources_failed": [],
+      "fetched": 31,
+      "dedup_in_run": 0,
+      "out_of_window": 1008,
+      "accepted": 0,
+      "ready": 0,
+      "pending": 0,
+      "rejected": 31,
+      "seen_before": 0,
+      "inserted_event": 0,
+      "database": "db_off",
+      "by_source": {},
+      "by_issuer": {},
+      "by_reject_reason": {
+        "排除:申报征集名单": 11,
+        "排除:未命中纳入规则": 18,
+        "排除:出口海外": 2
+      },
+      "failures": 0
+    },
+    "error": ""
+  },
+  "policy_rows": 0,
+  "intel": {
+    "error": "已跳过（--skip-intel）"
+  },
+  "intel_leads": 0,
+  "recall": {
+    "error": "已跳过（--skip-recall）"
+  },
+  "recall_rows": 0,
+  "export": {
+    "error": "已跳过（--skip-export）"
+  },
+  "export_rows": 0,
+  "outputs": {
+    "index": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261207\\mvp-index.md",
+    "policy_review": "",
+    "leads": "",
+    "recall": "",
+    "export": ""
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "request_id": "74df15e1-6953-41de-8b49-431fb53728c6",
+  "batch_id": "74df15e1-6953-41de-8b49-431fb53728c6",
+  "date": "20261204",
+  "results": [
+    {
+      "file": "20261204-samrdprc-克莱斯勒（中国）汽车销售有限公司、斯泰兰蒂斯（上海）汽车有限公司召回部分进口牧马.md",
+      "item_status": "archived",
+      "document_id": "8fd0dc57-4ffc-4f77-8c3a-2c215dfc2362",
+      "local_sha256": "7c26b0bad583754fbcfe287b45240f28efe34f17f2af3c9dfd5c34ed0f6f884a",
+      "portal_sha256": "7c26b0bad583754fbcfe287b45240f28efe34f17f2af3c9dfd5c34ed0f6f884a",
+      "portal_size": 3010,
+      "engine_status": "classifying",
+      "classification_status": "pending",
+      "verify": "PASS"
+    },
+    {
+      "file": "20261204-samrdprc-蔚来汽车科技（安徽）有限公司召回部分萤火虫纯电动汽车.md",
+      "item_status": "archived",
+      "document_id": "aadd913b-4105-4a1a-b8a0-41bba6548b8b",
+      "local_sha256": "298f6022c8714d01f78913a4a423686c642c55e8856c4fa26c33c382b751042c",
+      "portal_sha256": "298f6022c8714d01f78913a4a423686c642c55e8856c4fa26c33c382b751042c",
+      "portal_size": 2222,
+      "engine_status": "queued",
+      "classification_status": "pending",
+      "verify": "PASS"
+    }
+  ],
+  "verify_summary": {
+    "total": 2,
+    "pass": 2,
+    "fail": 0
+  }
+}

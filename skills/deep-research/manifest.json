@@ -8,7 +8,7 @@
   "agent": {
     "mode": "dedicated",
     "definition": "agents/deep_research_agent.py",
-    "model_routing": "utils/model_routing.py：L1/L2=deepseek-v4-flash，L3=deepseek-v4-pro"
+    "model_routing": "utils/model_routing.py：默认 deepseek-v4-flash；仅 allow_complex_upgrade=true 或显式 requested='deepseek_pro' 时切 deepseek-v4-pro"
   },
   "dependencies": {
     "tools": [

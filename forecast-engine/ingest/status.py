@@ -114,6 +114,10 @@ TABLE_PROBES: dict[str, str] = {
         "SELECT count(*), count(DISTINCT maker), min(period)::text, max(period)::text "
         "FROM external_data.cpca_maker_rank"
     ),
+    "external_data.xl16888_model_sales_monthly": (
+        "SELECT count(*), count(DISTINCT model_id), min(period)::text, max(period)::text "
+        "FROM external_data.xl16888_model_sales_monthly"
+    ),
     "bci.comment_item": "SELECT count(*), NULL, NULL, NULL FROM bci.comment_item",
     "bci.mp_article": (
         "SELECT count(*), NULL, "

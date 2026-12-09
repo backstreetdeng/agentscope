@@ -1288,11 +1288,21 @@
     }
 
     function modelName(provider) {
-      if (provider === 'deepseek_flash') return 'DeepSeek V4 Flash';
+      if (provider === 'deepseek_flash') return 'DeepSeek V4.1 Flash';
       if (provider === 'deepseek_pro') return 'DeepSeek V4 Pro';
-      if (provider === 'zhipu') return '智谱 GLM-5.3';
+      if (provider === 'bailian_token_plan') return '百炼 Qwen3.8 Flash';
+      if (provider === 'zhipu') return '智谱 GLM-5.3-Flash';
       if (provider === 'minimax') return 'MiniMax M3';
       return provider || '默认模型';
+    }
+
+    function modelSource(provider, baseUrl) {
+      const host = String(baseUrl || '').replace(/^https?:\/\//, '').split('/')[0];
+      if (host) return host;
+      if (provider === 'deepseek_flash') return 'www.678api.ai';
+      if (provider === 'deepseek_pro') return 'api.deepseek.com';
+      if (provider === 'bailian_token_plan') return 'maas.qianwenaiapi.com';
+      return '';
     }
 
     function typeClass(type) {
@@ -1431,7 +1441,7 @@
             <td class="project-select-cell">${selection}</td>
             <td class="project-topic-cell"><div class="project-task"><span class="project-task__icon${typeClass(item.category)}">${fileIcon}</span><div class="project-task__content"><strong title="${escapeHtml(item.title)}">${escapeHtml(projectTitle(item))}</strong><div class="project-task__meta"><span class="project-type${typeClass(item.category)}">${escapeHtml(item.category || '市场分析')}</span><span title="${escapeHtml(item.question || item.summary)}">${escapeHtml(compact(item.question || item.summary, 100))}</span></div></div></div></td>
             <td class="project-delivery-cell" data-label="交付成果"><div class="project-artifacts">${preview}</div><div class="project-summary" title="${escapeHtml(item.summary || item.question)}">${escapeHtml(compact(item.summary || item.question, 160))}</div></td>
-            <td class="project-agent-cell" data-label="执行技能"><div class="project-agent"><strong title="${escapeHtml(skillName(item))}">${escapeHtml(skillName(item))}</strong><span>${escapeHtml(modelName(item.model_provider))}</span></div></td>
+            <td class="project-agent-cell" data-label="执行技能"><div class="project-agent"><strong title="${escapeHtml(skillName(item))}">${escapeHtml(skillName(item))}</strong><span>${escapeHtml(modelName(item.model_provider))}${modelSource(item.model_provider, item.model_base_url) ? ' · ' + escapeHtml(modelSource(item.model_provider, item.model_base_url)) : ''}</span></div></td>
             <td class="project-record-column"><span class="project-record"><strong>${Number(item.tool_count) || 0}</strong> 次工具调用</span><span class="project-quality" title="${escapeHtml(item.quality_status || '')}">${escapeHtml(compact(item.quality_status || '已保存执行记录', 18))}</span></td>
             <td class="project-state-cell"><span class="project-status${statusClass(item.status)}"><i></i>${escapeHtml(item.status || '状态待确认')}</span>${item.pending_pages?.length ? `<span class="project-state-note">${item.pending_pages.length} 页待补齐</span>` : ''}</td>
             <td class="project-time-cell"><time class="project-time" datetime="${escapeHtml(item.created_at || '')}">${escapeHtml(parts[0])}<span>${escapeHtml(parts.slice(1).join(' '))}</span></time></td>
@@ -1678,7 +1688,7 @@
           const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
           const params = new URLSearchParams({
             skills: 'macro_monthly_report',
-            model_provider: 'deepseek_pro',
+            model_provider: 'bailian_token_plan',
             month: currentMonth,
           });
           window.open(`/strategy-analysis.html?${params.toString()}`, '_blank', 'noopener,noreferrer');
@@ -1747,6 +1757,140 @@
 
     function init() { load().catch(() => {}); }
     return { load, init };
+  })();
+
+  // ────────────────────────────────────────────────────────────────────────
+  //  WeChat MP content base: one real wechat_articles call per user check.
+  //  Only this card's badge/footer are touched; no other plugin state.
+  const WechatMp = (() => {
+    let pending = null;
+    const set = (id, value) => {
+      const el = utils.qs('#' + id);
+      if (el) el.textContent = value == null ? '—' : String(value);
+    };
+    const badge = () => utils.qs('.plugin-card[data-wechat-card] .plugin-card__status');
+
+    async function check() {
+      if (pending) return pending;
+      const button = utils.qs('[data-wechat-check]');
+      const status = badge();
+      if (button) { button.disabled = true; button.textContent = '检查中…'; }
+      if (status) { status.textContent = '检查中'; status.classList.remove('plugin-card__status--live'); }
+      set('wechat-plugin-last', '正在调用 wechat_articles …');
+      pending = (async () => {
+        const started = performance.now();
+        try {
+          const response = await fetch('/api/wechat-mp/check', { cache: 'no-store' });
+          const data = await response.json();
+          const seconds = data.elapsed_ms != null
+            ? (data.elapsed_ms / 1000).toFixed(1) + 's'
+            : ((performance.now() - started) / 1000).toFixed(1) + 's';
+          if (!response.ok || !data.success) {
+            const error = new Error(data.error || '检查失败');
+            error.errorType = data.error_type || ('http_' + response.status);
+            error.seconds = seconds;
+            throw error;
+          }
+          if (status) { status.textContent = '数据可查询'; status.classList.add('plugin-card__status--live'); }
+          set('wechat-plugin-last', '检查通过 · 耗时 ' + seconds
+            + ' · 回执 ' + (data.receipt_id || '—'));
+          return data;
+        } catch (error) {
+          const seconds = error.seconds || ((performance.now() - started) / 1000).toFixed(1) + 's';
+          if (status) { status.textContent = '数据查询异常'; status.classList.remove('plugin-card__status--live'); }
+          set('wechat-plugin-last', '检查失败 · ' + (error.errorType || error.name || 'unknown')
+            + ' · 耗时 ' + seconds);
+          throw error;
+        } finally {
+          if (button) { button.disabled = false; button.textContent = '检查连接'; }
+        }
+      })();
+      try { return await pending; } finally { pending = null; }
+    }
+
+    function bind() {
+      utils.on(document, 'click', (ev) => {
+        const button = ev.target.closest('[data-wechat-check]');
+        if (!button || button.disabled) return;
+        ev.preventDefault();
+        check().catch(() => {});
+      });
+    }
+
+    function init() { bind(); }
+    return { init, check };
+  })();
+
+  // ────────────────────────────────────────────────────────────────────────
+  //  Auto hotlist (remoshuang.com → 146 external_data.rsh_*): one real
+  //  rsh_collect_run check per user click; no static green badge.
+  const HotlistPlugin = (() => {
+    let pending = null;
+    const set = (id, value) => {
+      const el = utils.qs('#' + id);
+      if (el) el.textContent = value == null ? '—' : String(value);
+    };
+    const badge = () => utils.qs('.plugin-card[data-hotlist-card] .plugin-card__status');
+
+    function renderCoverage(coverage) {
+      if (!coverage) return;
+      const auto = coverage.auto;
+      const hot = coverage.hot;
+      if (!auto && !hot) return;
+      const fmt = (item) => item
+        ? utils.formatThousands(item.rows) + ' 条（' + (item.date_from || '—') + '~' + (item.date_to || '—') + '）'
+        : '—';
+      set('hotlist-plugin-coverage', 'auto ' + fmt(auto) + ' · hot ' + fmt(hot));
+    }
+
+    async function check() {
+      if (pending) return pending;
+      const button = utils.qs('[data-hotlist-check]');
+      const status = badge();
+      if (button) { button.disabled = true; button.textContent = '检查中…'; }
+      if (status) { status.textContent = '检查中'; status.classList.remove('plugin-card__status--live'); }
+      set('hotlist-plugin-last', '正在查询 rsh_collect_run 最近 5 条 …');
+      pending = (async () => {
+        try {
+          const response = await fetch('/api/hotlist/check', { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok || !data.success) {
+            const error = new Error(data.error || '检查失败');
+            error.errorType = data.error_type || ('http_' + response.status);
+            throw error;
+          }
+          const latest = data.latest_run || {};
+          const receipt = data.receipt || {};
+          if (status) { status.textContent = '数据可查询'; status.classList.add('plugin-card__status--live'); }
+          set('hotlist-plugin-last', '检查通过 · 最近 run ' + (latest.status || '—')
+            + ' · ' + (latest.started_at || '—')
+            + ' · 新增 ' + (latest.rows_new == null ? '—' : latest.rows_new) + ' 条'
+            + ' · 回执 ' + (receipt.receipt_id || '—'));
+          renderCoverage(data.coverage);
+          return data;
+        } catch (error) {
+          if (status) { status.textContent = '数据查询异常'; status.classList.remove('plugin-card__status--live'); }
+          set('hotlist-plugin-last', '检查失败 · ' + (error.errorType || error.name || 'unknown')
+            + (error.message ? ' · ' + error.message : ''));
+          throw error;
+        } finally {
+          if (button) { button.disabled = false; button.textContent = '检查连接'; }
+        }
+      })();
+      try { return await pending; } finally { pending = null; }
+    }
+
+    function bind() {
+      utils.on(document, 'click', (ev) => {
+        const button = ev.target.closest('[data-hotlist-check]');
+        if (!button || button.disabled) return;
+        ev.preventDefault();
+        check().catch(() => {});
+      });
+    }
+
+    function init() { bind(); }
+    return { init, check };
   })();
 
   // ────────────────────────────────────────────────────────────────────────
@@ -3620,12 +3764,150 @@
       return out.join('\n');
     }
 
+    // 「调研过程」区：把确定性取证的计划/检索词/来源分层/抓取成败前置展示，
+    // 对标 AutoInsight 深度研报的任务链透明度（2026-12-04 拆解）。
+    // 不改变报告主体；无 trace 时返回空串，保持旧行为。
+    function renderTrace(trace) {
+      if (!trace || typeof trace !== 'object') return '';
+      const tier = trace.tier_counts || {};
+      const chips = (arr, cls) => (Array.isArray(arr) ? arr : [])
+        .map((q) => `<span class="dr-chip${cls ? ' ' + cls : ''}">${esc(q)}</span>`).join('');
+      const tierBadge = (t) => `<span class="dr-tier dr-tier--${esc(t)}">${esc(t)} ${Number(tier[t] || 0)}</span>`;
+      const rows = [];
+      rows.push('<details class="dr-trace" open>');
+      rows.push(`<summary class="dr-trace__summary">调研过程（确定性取证）· 来源 ${Number(trace.source_count || 0)} 条</summary>`);
+      rows.push('<div class="dr-trace__body">');
+      rows.push(
+        '<div class="dr-trace__row"><span class="dr-trace__k">计划</span><span>'
+        + `<span class="dr-chip">意图 ${esc(trace.intent || 'report')}</span>`
+        + `<span class="dr-chip">深度 ${esc(trace.depth || 'L2')}</span>`
+        + (trace.db
+          ? `<span class="dr-chip${trace.db.warning ? ' dr-chip--warn' : ''}">数据库 ${Number(trace.db.hits || 0)} 条${trace.db.share_pct != null ? `（${Number(trace.db.share_pct)}%）` : ''}${trace.db.warning ? ' ⚠' : ''}</span>`
+          : '')
+        + (trace.kb
+          ? `<span class="dr-chip${trace.kb.warning ? ' dr-chip--warn' : ''}">知识库 ${Number(trace.kb.hits || 0)} 条${trace.kb.share_pct != null ? `（${Number(trace.kb.share_pct)}%）` : ''}${trace.kb.sufficient ? ' 充足' : ''}${trace.kb.warning ? ' ⚠' : ''}</span>`
+          : '')
+        + `<span class="dr-chip">检索 ${Number(trace.search_calls || 0)} 次</span>`
+        + `<span class="dr-chip">精读 ${Number(trace.fetch_ok || 0)} 成功 / ${Number(trace.fetch_fail || 0)} 失败</span>`
+        + (trace.verify && trace.verify.status
+          ? `<span class="dr-chip">复核 ${esc(String(trace.verify.status))}${Number(trace.verify.issues) ? ` ${Number(trace.verify.issues)} 项` : ''}</span>`
+          : '')
+        + (trace.numeric
+          ? `<span class="dr-chip${Number(trace.numeric.remaining) ? ' dr-chip--warn' : ''}">数值复核 初检${Number(trace.numeric.initial || 0)} 修正${Number(trace.numeric.corrected || 0)} 剩余${Number(trace.numeric.remaining || 0)}</span>`
+          : '')
+        + '</span></div>'
+      );
+      if (trace.db && trace.db.warning) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">数据库告警</span><span><span class="dr-chip dr-chip--warn">${esc(String(trace.db.warning))}</span></span></div>`);
+      }
+      if (trace.db && Array.isArray(trace.db.gap) && trace.db.gap.length) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">数据库缺口</span><span>${chips(trace.db.gap, 'dr-chip--warn')}</span></div>`);
+      }
+      if (trace.kb && trace.kb.warning) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">知识库告警</span><span><span class="dr-chip dr-chip--warn">${esc(String(trace.kb.warning))}</span></span></div>`);
+      }
+      if (trace.kb && Array.isArray(trace.kb.domains) && trace.kb.domains.length) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">资料领域</span><span>${chips(trace.kb.domains)}</span></div>`);
+      }
+      if (trace.kb && Array.isArray(trace.kb.fallback) && trace.kb.fallback.length) {
+        const receipts = trace.kb.fallback.map((f) => (
+          `<span class="dr-chip dr-chip--warn">备路 ${esc(String(f.count || 0))} 条 · ${esc(String(f.receipt || '无回执'))}</span>`
+        )).join('');
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">降级回执</span><span>${receipts}</span></div>`);
+      }
+      if (Array.isArray(trace.gapfill) && trace.gapfill.length) {
+        const gapItems = trace.gapfill.map((g) => chips([typeof g === 'string' ? g : JSON.stringify(g)])).join('');
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">动态补证</span><span>${gapItems}</span></div>`);
+      }
+      if (Array.isArray(trace.conflicts) && trace.conflicts.length) {
+        const conflictItems = trace.conflicts.map((c) => (
+          `<span class="dr-chip dr-chip--warn">${esc(`${c.metric} 多口径，差 ${c.spread_pct}%`)}</span>`
+        )).join('');
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">口径冲突</span><span>${conflictItems}</span></div>`);
+      }
+      if (Array.isArray(trace.queries) && trace.queries.length) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">检索词</span><span>${chips(trace.queries)}</span></div>`);
+      }
+      if (Array.isArray(trace.counter_queries) && trace.counter_queries.length) {
+        rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">反方检索</span><span>${chips(trace.counter_queries, 'dr-chip--warn')}</span></div>`);
+      }
+      rows.push(`<div class="dr-trace__row"><span class="dr-trace__k">来源分层</span><span>${['DB', 'KB', 'P0', 'P1', 'P2', 'P3'].map(tierBadge).join('')}</span></div>`);
+      if (Array.isArray(trace.sources) && trace.sources.length) {
+        const items = trace.sources.map((s) => (
+          `<li><span class="dr-tier dr-tier--${esc(s.tier || 'P1')}">${esc(s.tier || 'P1')}</span> `
+          + `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>`
+          + `<span class="dr-trace__date">${esc(s.as_of || '')}</span></li>`
+        )).join('');
+        rows.push(`<div class="dr-trace__row dr-trace__row--src"><span class="dr-trace__k">来源</span><ul class="dr-trace__sources">${items}</ul></div>`);
+      }
+      rows.push('</div></details>');
+      return rows.join('');
+    }
+
     function setBusy(busy) {
       const runBtn = utils.qs('#deep-research-run');
       const status = utils.qs('#deep-research-status');
       if (runBtn) runBtn.disabled = busy;
       // 完成态文案由 run() 的成功/失败分支设置；此处仅在开始时展示进行中提示。
       if (status && busy) status.textContent = '正在多轮联网取证并撰写报告，约 3-5 分钟，请勿关闭页面…';
+    }
+
+    function clientUserId() {
+      // 无登录系统：用浏览器持久化的匿名标识绑定 run_id；后端缺失时回退 anon。
+      const KEY = 'agent-user-id';
+      try {
+        let value = localStorage.getItem(KEY);
+        if (!value) {
+          value = 'u-' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(KEY, value);
+        }
+        return value;
+      } catch (error) {
+        return '';
+      }
+    }
+
+    function progressLabel(status) {
+      return status === 'completed' ? '完成' : status === 'failed' ? '失败' : status === 'skipped' ? '跳过' : '进行中';
+    }
+
+    // 节点级进度条：流式事件到达即重绘，不再让用户只看到「等待执行」。
+    function renderTimeline(nodes) {
+      const items = Array.from(nodes.values());
+      if (!items.length) return '<p class="dr-p">正在创建调研任务…</p>';
+      return '<div class="dr-timeline">' + items.map((node) => (
+        `<div class="dr-timeline__item dr-timeline__item--${esc(node.status || 'running')}">`
+        + '<span class="dr-timeline__dot"></span>'
+        + `<span class="dr-timeline__title">${esc(node.title || node.node_id || '')}</span>`
+        + `<span class="dr-timeline__state">${esc(progressLabel(node.status))}</span>`
+        + (node.summary ? `<span class="dr-timeline__summary">${esc(String(node.summary).slice(0, 120))}</span>` : '')
+        + '</div>'
+      )).join('') + '</div>';
+    }
+
+    async function consumeNdjson(response, onEvent) {
+      if (!response.body || !response.body.getReader) throw new Error('当前浏览器不支持流式读取');
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let index;
+        while ((index = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, index).trim();
+          buffer = buffer.slice(index + 1);
+          if (!line) continue;
+          let event;
+          try { event = JSON.parse(line); } catch (error) { continue; }
+          onEvent(event);
+        }
+      }
+      const tail = buffer.trim();
+      if (tail) {
+        try { onEvent(JSON.parse(tail)); } catch (error) { /* 末尾残行忽略 */ }
+      }
     }
 
     async function run() {
@@ -3635,20 +3917,46 @@
       const status = utils.qs('#deep-research-status');
       if (!question) { Toast.show('请输入调研主题', 'warning'); return; }
       setBusy(true);
-      if (report) { report.hidden = false; report.innerHTML = '<p class="dr-p">正在执行确定性调研编排（取证 → 校验 → 撰写）…</p>'; }
+      if (report) { report.hidden = false; report.innerHTML = '<p class="dr-p">正在创建调研任务…</p>'; }
       if (download) download.hidden = true;
+      const nodes = new Map();
       try {
         const response = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agent: 'deep_research', question, analysis_type: '', mcp_plugins: [] }),
+          headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+          body: JSON.stringify({
+            agent: 'deep_research', question, analysis_type: '', mcp_plugins: [],
+            user_id: clientUserId(), stream: true,
+          }),
         });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(typeof data.error === 'string' ? data.error : 'HTTP ' + response.status);
+        let data = null;
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/x-ndjson')) {
+          await consumeNdjson(response, (event) => {
+            if (event.type === 'run_start') {
+              nodes.set('run', { node_id: 'run', title: '任务已创建', status: 'running' });
+              if (report) report.innerHTML = renderTimeline(nodes);
+              if (status) status.textContent = '任务已创建，等待执行…';
+            } else if (event.type === 'node') {
+              nodes.set(event.node_id || event.title, event);
+              if (report) report.innerHTML = renderTimeline(nodes);
+              if (status && event.status === 'running') status.textContent = `正在执行：${event.title || event.node_id}…`;
+            } else if (event.type === 'final') {
+              data = event.result || event;
+            } else if (event.type === 'error') {
+              throw new Error(event.message || '深度调研失败');
+            }
+          });
+          if (!data) throw new Error('流式响应缺少最终结果');
+        } else {
+          data = await response.json();
+          if (!response.ok || data.error) throw new Error(typeof data.error === 'string' ? data.error : 'HTTP ' + response.status);
+        }
+        if (data.error) throw new Error(typeof data.error === 'string' ? data.error : '深度调研失败');
         const runInfo = data.skill_run || {};
         const validationStatus = (runInfo.state?.validation || {}).status;
         if (status) status.textContent = validationStatus === 'passed' ? '完成 · 全部引用已核验' : '完成 · 部分引用未能核验，请下载报告查看说明';
-        if (report) report.innerHTML = renderMarkdown(data.report_markdown || data.answer || '（无回答）');
+        if (report) report.innerHTML = renderTrace(data.research_trace) + renderMarkdown(data.report_markdown || data.answer || '（无回答）');
         if (download && runInfo.delivery_url) {
           download.href = runInfo.delivery_url;
           download.hidden = false;
@@ -3942,6 +4250,8 @@
     NewCarMonitor.init();
     MiitSpec.init();
     SocialMCP.init();
+    WechatMp.init();
+    HotlistPlugin.init();
     IntelligenceData.init();
     IntelligenceDetails.init();
 

@@ -5,8 +5,8 @@
   1. 证据分级 T1-T4：events/verify_evidence.py:judge
   2. 生产只消费 T1：events/adjust.py（is_reviewed / apply_events）
   3. 系数唯一真值源：events/coefficient_source.py
-  4. 三情景产物必须互异：run_province.py:assert_scenarios_distinct
-  5. 恒等式守卫：五类合计=省总量、分省加总=全国、省内结构=省总量
+  4. 三情景产物必须互异：run_province.py:assert_scenarios_distinct（无 T1 系数时同值属预期）
+  5. 恒等式守卫：四类合计=省总量、分省加总=全国、省内结构=省总量
   6. T1 空窗横幅：events/evidence_status.py
   7. 结构 h12 标注：排量段/系别产物必须标 seasonal 基线 + h1 naive 警示
 """
@@ -207,6 +207,40 @@ class ScenarioDistinctGateTests(unittest.TestCase):
         self.assertEqual(len(set(digests.values())), 3)
 
 
+class ScenarioZeroT1ToleranceTests(unittest.TestCase):
+    """无 T1 系数时三情景同值是政策敏感性工具的预期状态，不得硬失败；
+    存在 T1 系数却仍同值才必须报错（与 run_forecast.py 同语义）。"""
+
+    def setUp(self):
+        self.patches = [
+            mock.patch.object(run_province, "run", return_value=None),
+            mock.patch.object(run_province, "assert_scenarios_distinct",
+                              side_effect=RuntimeError("三情景省层产物内容完全相同")),
+            mock.patch.object(run_province, "scenario_digests",
+                              return_value={s: "same" for s in ("base", "bull", "bear")}),
+            mock.patch.object(run_province, "load_events",
+                              return_value=pd.DataFrame([{"event_id": "e"}])),
+        ]
+        for patch in self.patches:
+            patch.start()
+
+    def tearDown(self):
+        for patch in self.patches:
+            patch.stop()
+
+    def test_no_t1_does_not_raise(self):
+        with mock.patch.object(run_province, "is_reviewed",
+                               return_value=pd.Series([False])):
+            digests = run_province.main()
+        self.assertEqual(set(digests.values()), {"same"})
+
+    def test_verified_t1_still_raises(self):
+        with mock.patch.object(run_province, "is_reviewed",
+                               return_value=pd.Series([True])):
+            with self.assertRaises(RuntimeError):
+                run_province.main()
+
+
 class OutputIdentityGateTests(unittest.TestCase):
     """分省加总≠全国、省内结构≠省总量时，不落盘并报错。"""
 
@@ -255,7 +289,7 @@ class OutputIdentityGateTests(unittest.TestCase):
 
 
 class RoutingHistoryIdentityGateTests(unittest.TestCase):
-    """五类合计与省总量不一致时，拒绝启用路由。"""
+    """四类合计与省总量不一致时，拒绝启用路由。"""
 
     @staticmethod
     def _fake(total_value):
@@ -265,7 +299,10 @@ class RoutingHistoryIdentityGateTests(unittest.TestCase):
                   for pt in routing.PTS}
         total = pd.DataFrame([[total_value], [total_value]],
                              index=months, columns=provinces)
-        return {"months": months, "provinces": provinces, "frames": frames}, total
+        # 四类口径下生产取 phev_incl_erev 合并列（插混含增程）
+        incl = pd.DataFrame([[10.0], [10.0]], index=months, columns=provinces)
+        return {"months": months, "provinces": provinces, "frames": frames,
+                "phev_incl_erev": incl}, total
 
     def _load(self, total_value):
         data, total = self._fake(total_value)
@@ -275,11 +312,11 @@ class RoutingHistoryIdentityGateTests(unittest.TestCase):
 
     def test_mismatch_rejected(self):
         with self.assertRaises(ValueError) as ctx:
-            self._load(51.0)  # 五类合计 50 ≠ 51
-        self.assertIn("五类合计与省总量不一致", str(ctx.exception))
+            self._load(41.0)  # 四类合计 40 ≠ 41
+        self.assertIn("四类合计与省总量不一致", str(ctx.exception))
 
     def test_match_accepted(self):
-        months, provinces, frames = self._load(50.0)
+        months, provinces, frames = self._load(40.0)
         self.assertEqual(months, ["2026-09", "2026-10"])
         self.assertEqual(provinces, ["A"])
         self.assertEqual(set(frames), set(routing.PTS))
@@ -352,15 +389,16 @@ class StructuralH12LabelTests(unittest.TestCase):
                 self.assertLess(float(diff), 1e-9)
 
 
-class FiveClassH12RouteTests(unittest.TestCase):
-    """五类 444 格的 h12 走路由模型，不落入结构 naive。"""
+class FourClassH12RouteTests(unittest.TestCase):
+    """四类 496 格的 h12 走路由模型，不落入结构 naive；增程已并入插混。"""
 
     def test_h12_routes_are_model_based(self):
         self.assertEqual(routing.route_of("ice", 12), "share")
         self.assertEqual(routing.route_of("bev", 12), "abs")
         self.assertEqual(routing.route_of("hev", 12), "abs")
         self.assertEqual(routing.route_of("phev", 12), "abs")
-        self.assertEqual(routing.route_of("erev", 12), "abs")
+        with self.assertRaises(ValueError):
+            routing.route_of("erev", 12)  # 四类口径不再单列增程
         self.assertEqual(routing.window_of("ice", 12, False), routing.SHORT_WINDOW)
         self.assertEqual(routing.window_of("bev", 12, False), routing.HISTORY_MONTHS)
 

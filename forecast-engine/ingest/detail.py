@@ -176,6 +176,7 @@ def _compare_cells(file_cells: dict, db_cells: dict, model_start: dict[str, str]
     只比对文件与库内**共同覆盖**的区间：
     - 文件晚于库内最新月 → new_keys（可增量写）；
     - 库内晚于文件最新月 → 忽略（库更靠前，不是缺口）；
+    - 库内早于文件起始月 → 忽略（增量文件只补新月份，不要求重带历史）；
     - 共同区间内缺格或数值不同 → missing / conflicts。
     """
     db_months = sorted({k[-1] for k in db_cells})
@@ -183,6 +184,8 @@ def _compare_cells(file_cells: dict, db_cells: dict, model_start: dict[str, str]
         return 0, [], [], list(file_cells)
     file_months = sorted({k[-1] for k in file_cells})
     db_min, db_max = db_months[0], db_months[-1]
+    file_min = file_months[0] if file_months else db_min
+    overlap_min = max(db_min, file_min)
     overlap_max = min(db_max, file_months[-1]) if file_months else db_max
     conflicts, missing, new_keys = [], [], []
     matched = 0
@@ -205,7 +208,7 @@ def _compare_cells(file_cells: dict, db_cells: dict, model_start: dict[str, str]
             continue
         missing.append({"key": key, "file": value})
     for key in db_cells:
-        if key not in file_cells and db_min <= key[-1] <= overlap_max:
+        if key not in file_cells and overlap_min <= key[-1] <= overlap_max:
             missing.append({"key": key, "db_only": db_cells[key]})
     return matched, conflicts, missing, new_keys
 

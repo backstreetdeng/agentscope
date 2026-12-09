@@ -1,0 +1,47 @@
+{
+  "run_id": "20261204T142214",
+  "source": "scripts/industry_intel_mvp.py",
+  "policy": {
+    "error": "已跳过（--skip-policy）"
+  },
+  "policy_rows": 0,
+  "intel": {
+    "error": "已跳过（--skip-intel）"
+  },
+  "intel_leads": 0,
+  "recall": {
+    "status": "首页可达，匹配召回链接 5 条",
+    "matched": 5,
+    "error": ""
+  },
+  "recall_rows": 5,
+  "export": {
+    "queries": [
+      {
+        "query": "Polestar Polestar 2 2024",
+        "status": "OK",
+        "count": 5
+      },
+      {
+        "query": "Volvo XC40 2024",
+        "status": "OK",
+        "count": 4
+      },
+      {
+        "query": "Lotus Eletre 2024",
+        "status": "OK",
+        "count": 0
+      }
+    ],
+    "records": 9,
+    "error": ""
+  },
+  "export_rows": 9,
+  "outputs": {
+    "index": "",
+    "policy_review": "",
+    "leads": "",
+    "recall": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261204\\recall.csv",
+    "export": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261204\\export.csv"
+  }
+}

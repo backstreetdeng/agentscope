@@ -6,14 +6,9 @@
       "clean": true,
       "ingest": true
     },
-    "intel": {
-      "enabled": true,
-      "freq": "daily",
-      "clean": false,
-      "ingest": false
-    },
     "policy": {
       "enabled": true,
+      "mode": "readonly_db",
       "freq": "weekly",
       "clean": false,
       "ingest": false
@@ -21,8 +16,14 @@
     "export": {
       "enabled": true,
       "freq": "weekly",
-      "clean": false,
-      "ingest": false
+      "clean": true,
+      "ingest": true
+    },
+    "intel": {
+      "enabled": true,
+      "freq": "daily",
+      "clean": true,
+      "ingest": true
     }
   },
   "retries": 2,

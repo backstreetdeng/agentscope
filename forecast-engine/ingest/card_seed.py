@@ -112,7 +112,7 @@ CARDS: list[dict] = [
     {
         "card_id": "sales_model_detail",
         "name": "车型级上险明细（19 列，含属性与分段字段标记）",
-        "caliber": "上险（交强险）零售口径，单位辆；粒度=车型×能源×排量×系别×价格段×进口国产×月，无省份。2022-01~2026-05 全字段；2026-06 起按核心字段降级入库。",
+        "caliber": "上险（交强险）零售口径，单位辆；粒度=车型×能源×排量×系别×价格段×进口国产×月，无省份。2022-01~2026-05 全字段；2026-06~11 国产+进口完整入库，按核心字段降级入库。",
         "caliber_kind": "retail_insurance",
         "fields": [
             {"name": "年/月/车型/数量", "type": "core", "required": True},
@@ -120,14 +120,14 @@ CARDS: list[dict] = [
             {"name": "企业简称/品牌/车型系别/车型类别/车型级别/价格段/是否豪华/进口国产/新车型系别/排量L/排量段/电动汽车续驶里程/价格区间", "type": "attr", "required": False},
         ],
         "coverage_start": "2022-01",
-        "coverage_end": "2026-05",
-        "provider": "业务（月度报告用上险数据国产+进口2022-2026.5-发送版.xlsx）",
+        "coverage_end": "2026-11",
+        "provider": "业务（月度报告用上险数据国产+进口2022-2026.5-发送版.xlsx；2026.6-2026.11-月报版-全量含进口.csv）",
         "provided_date": date(2026, 11, 30),
         "target_table": "public.new_car_monthly_sales_detail",
         "parser": "insurance_detail_full",
         "cadence": "monthly",
-        "latest_batch": "20261130-4dd1a3abdc27",
-        "latest_data_month": "2026-05",
+        "latest_batch": "20261209-84b75d24f575",
+        "latest_data_month": "2026-11",
         "status": "active",
         "consumed_by": [
             _reader("benchmark_monthly_sales", "tools/benchmark_sales_tools.py", "tool",
@@ -138,7 +138,10 @@ CARDS: list[dict] = [
                     "字段可用性矩阵输出"),
         ],
         "notes": ("与 public.new_car_monthly_sales 重叠 2025-01~2026-05 共 83/83 格一致、与 by_energy "
-                  "19,349/19,349 格一致，确认同为上险零售口径。覆盖 1,580 车型、2022-01~2026-05；"
+                  "19,349/19,349 格一致，确认同为上险零售口径。2022-01~2026-05 全字段（1,580 车型）；"
+                  "2026-06~11 由批次 20261209-84b75d24f575 补全为国产+进口（国产 13,355 行/9,546,562 辆 + "
+                  "进口 1,395 行/160,691 辆），累计 1,665 车型；进口月量 226~243 行、2.36~2.97 万辆，"
+                  "与 2026-05 的 239 行/29,400 辆相符。此前批次 20261209-e46fbc4f8668 仅国产，已被本批覆盖。"
                   "旧表 8 款车的 2026-06~08 由旧表批次 20260928 补足（口径待核、非明细表）。"
                   "派生聚合只处理 2025-01 起。"),
     },
@@ -466,16 +469,15 @@ CARDS: list[dict] = [
             "2026-12-01 决策：knowledge schema 退化，知识库迁至 WeKnora，后续不再调用；表保留不删，仅作历史快照。"
             "24 篇已导出为 md（含标题/来源/发布日期/入库时间等元数据），"
             "路径 forecast-engine/share-files/knowledge-export-20261201/，供人工上传 WeKnora，勿删除。"
-            "2026-12-01 定论：knowledge_search 判断层（有无/相关性）=WeKnora 直连；命中后才调门户「找资料」"
-            "（/api/search/knowledge）补 document_id/version_id/chunk_id 与原件，with_page 可查页码（PDF 可定位、DOCX 写无可靠页码；"
-            "响应无 category，只有 knowledge_base_id）。"
-            "冷门词实测：门户对编造词也回 10 条（靠充电桩/补贴/政策等碎片词命中），rerank 两组严重重叠（真词 40 条中位 0.884，"
-            "编造词 40 条中位 -2.953，重叠区间内真词 25/编造 15），门户 count/rerank 不能判有无，不作证据。"
-            "「问资料」「智能体助手」不进证据链，只作线索发现器。"
-            "回执：直连 backend=weknora，门户 enrichment 为 backend=portal、purpose=enrichment，各自单独一条。"
-            "门户 limit 服务端上限 50（>50 返回 422），本工具单次最多 10 条。"
-            "开关 KNOWLEDGE_BACKEND=auto|portal|weknora：auto/portal=直连命中后允许门户 enrichment（需 PORTAL_API_KEY）；"
-            "weknora=纯直连不调门户；有无判断始终走直连。"
+            "2026-12-06 实测修正：知识检索主路改为本机网关 127.0.0.1:18982（/kb/search、/kb/fetch），"
+            "网关内部用门户账号密码换 token，不再依赖 PORTAL_API_KEY，也不再直连 WeKnora 两个专题库；"
+            "PORTAL_KEY_DEADLINE 改为 env 配置，未配置即不设截止。"
+            "网关按资料领域（政策标准 75、质量召回 31、市场研究 78、新能源汽车 25、企业与资本等）检索，"
+            "返回 document_id/chunk_id，正文按 /kb/fetch 取回，参考来源用标题+日期。"
+            "参数/配置类板块只走库内 PG，不向知识库发请求；价格/权益等非结构化资料才查知识库。"
+            "回执：主路 backend=gateway；仅当网关 error/timeout 才降级 weknora，降级原因写 backend_reason/fallback，"
+            "且备路召回按空结果处理，不得写成知识库情报或有效来源。"
+            "开关 KNOWLEDGE_BACKEND=auto|portal|weknora：auto/portal 走网关；weknora=纯备路。"
             "DAG 取证白名单本轮未动（他窗口在跑原型，解冻后再接）。"
         ),
     },
@@ -896,6 +898,63 @@ CARDS.extend([
         "notes": "40 行；实测 period 仅 2025-09（20 行）与 2026-09（20 行），表注释写“2026-09、2026-10 两月”与实际不一致，按实测归档；不改原表注释，待原维护方修正。仓库内未发现代码读取方。",
     },
 ])
+
+CARDS.append({
+    "card_id": "sales_model_xl16888",
+    "name": "车主之家车型销量榜（第三方行业销量）",
+    "caliber": (
+        "第三方整理的车型级月度销量，单位辆；粒度=源站车型（车系）×自然月，"
+        "唯一键 (model_id, period)。来源未声明销量口径，按月度总量与乘联会零售、"
+        "上险月度合计比对推断为零售（retail_inferred），不是来源声明；"
+        "来源自述不含进口车型，按车系聚合（部分车系合并燃油/新能源/经典款）。"
+    ),
+    "caliber_kind": "retail_inferred",
+    "fields": [
+        {"name": "model_id", "type": "str", "required": True},
+        {"name": "period", "type": "month", "required": True, "format": "YYYY-MM"},
+        {"name": "model_name", "type": "str", "required": True},
+        {"name": "sales_volume", "type": "int", "required": True},
+        {"name": "maker_name", "type": "str", "required": False},
+        {"name": "price_text", "type": "str", "required": False},
+        {"name": "energy_type", "type": "enum", "required": False,
+         "values": ["纯电", "插电混动", "增程", "油电混动", "轻混", "新能源(未细分)", "未标注"]},
+        {"name": "unit", "type": "str", "required": True},
+        {"name": "source_name", "type": "str", "required": True},
+        {"name": "source_url", "type": "str", "required": True},
+        {"name": "source_collected_at", "type": "ts", "required": True},
+    ],
+    "coverage_start": "2022-01",
+    "coverage_end": "2026-10",
+    "provider": "采集：xl.16888.com 车主之家车型销量排行榜（第三方整理，非乘联会官方直发）",
+    "provided_date": "2026-12-07",
+    "target_table": "external_data.xl16888_model_sales_monthly",
+    "parser": None,
+    "cadence": "monthly",
+    "latest_batch": "xl16888-20261207-9febaea7f5d2",
+    "latest_data_month": "2026-10",
+    "status": "active",
+    "consumed_by": [],
+    "producer": "scripts/collect_xl16888_sales.py（采集）+ ops/import_xl16888_sales.py（入库）",
+    "producer_schedule": "手动/按需运行，无定时任务；数据按月发布",
+    "output_target": "192.168.3.146 / vectordb.external_data.xl16888_model_sales_monthly",
+    "owner": "本机数据管道（DATA-001）",
+    "producer_note": (
+        "采集：..\\Scripts\\python.exe scripts\\collect_xl16888_sales.py --start YYYY-MM --end YYYY-MM；"
+        "默认输出 data/xl16888/xl16888_<起>_<止>.csv，已采月份自动跳过（--no-resume 重采）。"
+        "入库：..\\Scripts\\python.exe ops\\import_xl16888_sales.py --apply（缺省 dry-run）。"
+        "失败重跑同一命令即可续采；整月抓取成功才追加，不会落半截月份。"
+    ),
+    "notes": (
+        "2026-12-07 入库 33,420 行 / 1,136 车型 / 58 个月（2022-01~2026-10，连续），"
+        "合计 106,710,033 辆，批次 xl16888-20261207-9febaea7f5d2；"
+        "原始 33,471 行中 51 行完全重复键已去重。"
+        "销量口径：来源未声明，按月度总量与乘联会零售差 0.26%~2.30%、"
+        "与上险月度合计中位比值 1.0001，执行方推断为零售（retail_inferred），不是来源声明。"
+        "能源类型：来源无字段，仅按车型名明确后缀推断，29,860 行为未标注，不能当完整能源分类。"
+        "指导价 1,880 行 0.00-0.00 视为缺失，原文保留。"
+        "当前无消费方；2022 年同车同月噪声大（前期报告 ±10% 内 18.9%），建议只作参考/交叉校验。"
+    ),
+})
 
 # 生产侧字段：已有卡尽量回填，无法确认的留空并注明；output_target 默认与 target_table 一致。
 _CARD_DEFAULTS = {

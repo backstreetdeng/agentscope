@@ -158,21 +158,30 @@ def run_source(source: str, cfg: dict) -> dict:
     today_dir = mvp.INBOX_ROOT / today
     today_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1) 采集
-    ok, out, err = run_step(["scripts/industry_intel_mvp.py", *COLLECT_ARGS[source]],
-                            cfg.get("retries", 2), cfg.get("retry_wait_s", 20))
-    entry["steps"]["collect"] = "ok" if ok else "failed"
-    entry["counts"]["collected"] = parse_collect_counts(out, source) if ok else 0
+    # 1) 采集（政策线为只读 DB 模式：不自采，直接跳过采集）
+    ok = True
+    if cfg.get("mode") == "readonly_db":
+        entry["steps"]["collect"] = "skipped_readonly_db"
+        entry["counts"]["collected"] = 0
+        entry["note"] = "只读消费 WorkBuddy 政策库（policycrawlerdb）；不自采、不采集"
+    else:
+        ok, out, err = run_step(["scripts/industry_intel_mvp.py", *COLLECT_ARGS[source]],
+                                cfg.get("retries", 2), cfg.get("retry_wait_s", 20))
+        entry["steps"]["collect"] = "ok" if ok else "failed"
+        entry["counts"]["collected"] = parse_collect_counts(out, source) if ok else 0
     if not ok:
         entry.update(status="failed", error=f"采集失败：{err}")
         return entry
 
-    # 2) 清洗（当前仅召回线有清洗器）
+    # 2) 清洗（按线路单独执行；政策线只读 DB，不进入清洗）
     if cfg.get("clean"):
-        ok2, _, err2 = run_step(["scripts/intel_clean_ingest.py", "--date", today],
+        ok2, _, err2 = run_step(["scripts/intel_clean_ingest.py", "--date", today,
+                                 "--line", source],
                                 cfg.get("retries", 2), cfg.get("retry_wait_s", 20))
         entry["steps"]["clean"] = "ok" if ok2 else "failed"
-        report = today_dir / "clean-report.json"
+        report = today_dir / f"clean-report-{source}.json"
+        if not report.exists():
+            report = today_dir / "clean-report.json"
         if ok2 and report.exists():
             r = json.loads(report.read_text(encoding="utf-8"))
             entry["counts"]["cleaned"] = r.get("kept", 0)
@@ -182,11 +191,14 @@ def run_source(source: str, cfg: dict) -> dict:
 
     # 3) 入库（仅 ingest=true 的源；幂等由 request_id+SHA256 保证）
     if cfg.get("ingest"):
+        wait_s = {"intel": 900, "export": 400}.get(source, 300)
         ok3, _, err3 = run_step(["scripts/intel_portal_upload.py", "--date", today,
-                                 "--wait", "300"],
+                                 "--line", source, "--wait", str(wait_s)],
                                 cfg.get("retries", 2), cfg.get("retry_wait_s", 20))
         entry["steps"]["ingest"] = "ok" if ok3 else "failed"
-        receipt = today_dir / "portal-upload-receipt.json"
+        receipt = today_dir / f"portal-upload-receipt-{source}.json"
+        if not receipt.exists():
+            receipt = today_dir / "portal-upload-receipt.json"
         if receipt.exists():
             r = json.loads(receipt.read_text(encoding="utf-8"))
             vs = r.get("verify_summary") or {}
@@ -211,6 +223,8 @@ def update_state(state: dict, source: str, entry: dict, cfg_src: dict) -> None:
         "last_error": entry.get("error", ""),
         "counts": entry.get("counts", {}),
         "steps": entry.get("steps", {}),
+        "mode": cfg_src.get("mode", "collect"),
+        "note": entry.get("note", ""),
         "duration_s": entry.get("duration_s", 0),
     })
 

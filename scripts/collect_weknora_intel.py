@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
-"""竞品情报定时采集：五款靶心车 + 竞品池的公开媒体素材。
+"""竞品情报定时采集：按关注清单收集公开媒体素材。
 
-目标：把媒体侧的背景、口碑、事件、线索补进 WeKnora 迁移包，不替代硬参数。
+关注清单不是固定靶心：默认空，为空时不做车型命中判定，只按源与主题采集；
+也可以由最近一次竞品对标任务的题面生成（--watchlist-from-latest-task）。
+
+目标：把媒体侧的政策、上市、价格、事件与线索补进 WeKnora 迁移包，不替代硬参数。
 边界：不写 WeKnora、不写 pg 的 knowledge schema；只产出 md + INDEX 到
       forecast-engine/share-files/weknora-inbox/，由用户确认后手工上传。
+      口碑/论坛/终端价由用户数据底座提供，不在本采集线自建。
 
 链路：
-  发现（各源列表页 / RSS / 新出行公开 API / 360 站内搜索兜底）
+  发现（各源列表页 / RSS / 新出行公开 API / 站内搜索兜底）
   → 三级兜底取正文（复用 tools/custom_tools.py 的 web_fetch → playwright → firecrawl）
   → 正文清洗与质量判定
   → URL 归一 + 正文 sha256 去重
@@ -15,6 +19,8 @@
 用法：
     python scripts/collect_weknora_intel.py --days 90
     python scripts/collect_weknora_intel.py --days 2 --run-kind scheduled
+    python scripts/collect_weknora_intel.py --watchlist-from-latest-task
+    python scripts/collect_weknora_intel.py --watchlist-file my-watchlist.json
     python scripts/collect_weknora_intel.py --max-fetch 20 --sources d1ev,xchuxing
 """
 from __future__ import annotations
@@ -41,6 +47,7 @@ if str(ROOT) not in sys.path:
 CONFIG_PATH = ROOT / "forecast-engine" / "config" / "weknora_intel_sources.json"
 INBOX_ROOT = ROOT / "forecast-engine" / "share-files" / "weknora-inbox"
 STATE_DIR = ROOT / "forecast-engine" / "temp" / "weknora-intel"
+TASK_JOBS_DIR = ROOT / "runtime" / "benchmark-jobs"
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -67,6 +74,17 @@ TEMPLATE_JUNK = ("{{", "}}", "${", "v-if=", "window.__")
 
 def now_shanghai() -> datetime:
     return datetime.now(TZ)
+
+
+def ensure_utf8_stdio() -> None:
+    """Windows 计划任务重定向到日志文件时默认用 GBK，中文输出会 UnicodeEncodeError。"""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def log(msg: str) -> None:
@@ -128,91 +146,48 @@ def match_terms(text: str, terms: list[str]) -> list[str]:
     return [t for t in terms if term_in(text, t)]
 
 
-def pool_terms(pool: dict) -> tuple[list[str], dict[str, str]]:
-    """返回 (全部检索词, 词→靶心)。"""
-    mapping: dict[str, str] = {}
-    for target, variants in pool.get("target_terms", {}).items():
-        for v in variants:
-            mapping[v] = target
-    for c in pool.get("competitor_terms", []):
-        mapping.setdefault(c, "")
+def watchlist_terms(items: list[dict]) -> tuple[list[str], dict[str, tuple[str, str]]]:
+    """返回 (全部命中词, 词→(车型名, 角色))。"""
+    mapping: dict[str, tuple[str, str]] = {}
+    for item in items:
+        for alias in item.get("aliases") or []:
+            mapping.setdefault(alias, (item["name"], item.get("role") or "target"))
     return list(mapping.keys()), mapping
 
 
-def classify_scope(title: str, cfg: dict) -> str:
-    """把“未命中”拆成其他车型 / 品牌级 / 真无关，避免笼统挂在关键词未命中下。"""
-    if any(term_in(title, t) for t in cfg.get("other_model_terms", [])):
-        return "other_model"
-    if any(term_in(title, t) for t in cfg.get("brand_terms", [])):
-        return "brand_level"
-    return "unrelated"
+def match_watchlist(text: str, items: list[dict]) -> tuple[list[tuple[str, str]], list[str]]:
+    """返回 (命中的 (车型名, 角色) 列表, 命中的词列表)，按关注清单顺序去重。"""
+    terms, mapping = watchlist_terms(items)
+    if not terms:
+        return [], []
+    hits: list[tuple[str, str]] = []
+    terms_hit: list[str] = []
+    for term in match_terms(text, terms):
+        name, role = mapping[term]
+        terms_hit.append(term)
+        if (name, role) not in hits:
+            hits.append((name, role))
+    return hits, terms_hit
 
 
-def refine_pool(text: str, current: dict, pools: list[dict]) -> dict:
-    """海狮05 的 EV / DM-i 必须分池；标题只写“海狮05”时按正文动力形式归位。"""
-    if term_in(text, "海狮05") or term_in(text, "Sealion 05"):
-        if term_in(text, "DM-i") or term_in(text, "DMi"):
-            for p in pools:
-                if p["id"] == "dmi":
-                    return p
-        else:
-            for p in pools:
-                if p["id"] == "ev_compact":
-                    return p
-    return current
-
-
-def title_matches(title: str, pool: dict) -> tuple[bool, list[str], list[str]]:
-    terms, mapping = pool_terms(pool)
-    hits = match_terms(title, terms)
-    targets = sorted({mapping[t] for t in hits if mapping.get(t)})
-    for ex in pool.get("exclude_title_terms", []):
-        if term_in(title, ex) and not targets:
-            return False, hits, targets
-    return bool(hits), hits, targets
-
-
-def assign_candidate(item: dict, pools: list[dict], cfg: dict,
-                     pool_by_id: dict[str, dict]) -> dict:
-    """发现阶段决定挂池：先标题、再正文命中池内车型词才挂池。
-
-    品牌 hub（CnEVPost 品牌分类）只提供品牌归属，不因为整类文章硬挂池；
-    未命中车型词的品牌级文章保留为品牌标签，明确属于其它车型的仍拒收。
-    """
+def assign_candidate(item: dict, watchlist: list[dict]) -> dict:
+    """发现阶段：关注清单为空时全部放行；非空时标题优先、正文兜底命中。"""
+    if not watchlist:
+        return {"ok": True, "hits": [], "targets": [], "roles": [],
+                "basis": "source_topic", "reason": ""}
     title = item.get("title") or ""
-    for pool in pools:
-        matched, hits, targets = title_matches(title, pool)
-        if matched:
-            return {"ok": True, "pool": pool, "hits": hits, "targets": targets,
-                    "brand_tags": [], "basis": "title", "reason": ""}
-    # 标题已明确是其它车型且没有命中任何池内词时，不再用正文兜底，避免串池。
-    if match_terms(title, cfg.get("other_model_terms") or []):
-        return {"ok": False, "pool": None, "hits": [], "targets": [],
-                "brand_tags": [], "basis": "", "reason": "other_model"}
-    body = html_to_text(item["wp_html"]) if item.get("wp_html") else ""
-    if body:
-        for pool in pools:
-            terms, mapping = pool_terms(pool)
-            hits = match_terms(body, terms)
-            if hits:
-                targets = sorted({mapping[t] for t in hits if mapping.get(t)})
-                return {"ok": True, "pool": pool, "hits": hits, "targets": targets,
-                        "brand_tags": [], "basis": "body", "reason": ""}
-    hint_pool = pool_by_id.get(item.get("pool_hint") or "")
-    if hint_pool:
-        if match_terms(title, hint_pool.get("exclude_title_terms") or []):
-            return {"ok": False, "pool": None, "hits": [], "targets": [],
-                    "brand_tags": [], "basis": "", "reason": "other_model"}
-        text = title + ("\n" + body if body else "")
-        # 品牌标签优先取标题里的品牌；标题没有品牌词时才看正文，避免销售汇总类
-        # 文章因为正文顺带提到别的品牌而被打上无关标签。
-        brand_tags = (match_terms(title, cfg.get("brand_terms") or [])
-                      or match_terms(text, cfg.get("brand_terms") or []))
-        if brand_tags:
-            return {"ok": True, "pool": None, "hits": brand_tags, "targets": [],
-                    "brand_tags": brand_tags, "basis": "brand", "reason": ""}
-    return {"ok": False, "pool": None, "hits": [], "targets": [],
-            "brand_tags": [], "basis": "", "reason": classify_scope(title, cfg)}
+    hits, terms_hit = match_watchlist(title, watchlist)
+    basis = "title"
+    if not hits and item.get("wp_html"):
+        hits, terms_hit = match_watchlist(html_to_text(item["wp_html"]), watchlist)
+        basis = "body"
+    if not hits:
+        return {"ok": False, "hits": [], "targets": [], "roles": [],
+                "basis": "", "reason": "no_watchlist_match"}
+    targets = [name for name, _ in hits]
+    roles = list(dict.fromkeys(role for _, role in hits))
+    return {"ok": True, "hits": terms_hit, "targets": targets, "roles": roles,
+            "basis": basis, "reason": ""}
 
 
 def element_title(el) -> str:
@@ -244,6 +219,95 @@ def iter_json_links(node, pattern: re.Pattern):
         for value in node:
             if isinstance(value, (dict, list)):
                 yield from iter_json_links(value, pattern)
+
+
+# ---------------------------------------------------------------- 关注清单
+# 题面解析防误切：诉求/指标词不是车型，命中即剔除。
+WATCH_TOPIC_WORDS = re.compile(
+    r"价格|权益|动力|续航|快充|充电|电池|油耗|能耗|配置|空间|尺寸|车身|轴距|销量|口碑|"
+    r"对比|对标|平台|驱动|电机|扭矩|功率|底盘|智驾|座舱|版本|区别|差异|优缺点|怎么样|"
+    r"如何|哪款|推荐|落地|优惠|保值|行情|重点|分析|总结|诊断")
+WATCH_LEAD_WORDS = re.compile(
+    r"^(?:请|帮我|帮忙|分析|对比|对标|比较|研究|看看|重点看|重点关注|重点|关注|"
+    r"包括|以及|还有|顺便|另外|和|与|同|跟)+")
+WATCH_SCOPE_DESC = re.compile(
+    r"(?:的|之)(?:价格|权益|动力|续航|快充|充电|电池|油耗|能耗|配置|空间|尺寸|车身|"
+    r"销量|口碑|版本|区别|差异|优缺点|产品力|替代逻辑|性价比|表现|情况).*$")
+
+
+def clean_vehicle_name(name: str) -> str:
+    cur = WATCH_LEAD_WORDS.sub("", str(name or "").strip()).strip()
+    cur = WATCH_SCOPE_DESC.sub("", cur).strip()
+    cur = WATCH_LEAD_WORDS.sub("", cur).strip()
+    if not cur or WATCH_TOPIC_WORDS.search(cur):
+        return ""
+    if not (2 <= len(cur) <= 24):
+        return ""
+    return cur
+
+
+def watchlist_from_question(question: str) -> list[dict]:
+    """从任务题面切出关注车型：第一个为 target，其余为 competitor。"""
+    head = re.split(r"[：:]", str(question or ""), maxsplit=1)[0]
+    parts = re.split(r"(?:\s*(?:对标|对比|vs|VS|对|与|和)\s*)|[，,、;；/|]+", head)
+    names: list[str] = []
+    for part in parts:
+        name = clean_vehicle_name(part)
+        if name and name not in names:
+            names.append(name)
+    return [{"name": name, "role": "target" if i == 0 else "competitor"}
+            for i, name in enumerate(names[:8])]
+
+
+def latest_benchmark_job() -> dict | None:
+    """取最近一条带题面的竞品对标任务。"""
+    if not TASK_JOBS_DIR.exists():
+        return None
+    paths = sorted(TASK_JOBS_DIR.glob("bm-*.json"),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in paths:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 - 损坏的任务文件跳过
+            continue
+        if (data.get("payload") or {}).get("question"):
+            return data
+    return None
+
+
+def load_watchlist(cfg: dict, args) -> tuple[list[dict], str]:
+    """加载关注清单：命令行文件 > 最近任务题面 > 配置；返回 (清单, 来源说明)。"""
+    raw_items = []
+    source = "config"
+    file_path = str(getattr(args, "watchlist_file", "") or "").strip()
+    if file_path:
+        data = json.loads(Path(file_path).read_text(encoding="utf-8"))
+        raw_items = data.get("items") if isinstance(data, dict) else data
+        source = f"file:{file_path}"
+    elif getattr(args, "watchlist_from_latest_task", False):
+        job = latest_benchmark_job()
+        if job:
+            question = str((job.get("payload") or {}).get("question") or "")
+            raw_items = watchlist_from_question(question)
+            source = f"task:{job.get('job_id')}"
+        else:
+            source = "task:not_found"
+    else:
+        raw_items = (cfg.get("watchlist") or {}).get("items") or []
+
+    items: list[dict] = []
+    for raw in raw_items or []:
+        item = {"name": raw} if isinstance(raw, str) else dict(raw)
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        role = str(item.get("role") or "target").strip().lower()
+        if role not in ("target", "competitor"):
+            role = "competitor"
+        aliases = [str(a).strip() for a in (item.get("aliases") or []) if str(a).strip()]
+        aliases = list(dict.fromkeys([name] + aliases + [name.replace(" ", "")]))
+        items.append({"name": name, "role": role, "aliases": aliases})
+    return items, source
 
 
 # ---------------------------------------------------------------- 发现
@@ -348,75 +412,74 @@ class Discoverer:
         return out
 
     # 新出行公开搜索 API
-    def from_xchuxing(self, src: dict, pools: list[dict]) -> list[dict]:
+    def from_xchuxing(self, src: dict, watchlist: list[dict]) -> list[dict]:
         api = src.get("api")
         out: list[dict] = []
         if not api:
             return out
-        for pool in pools:
-            # 每个靶心至少用它自己的主词查一轮，避免被前几个词吃掉配额
-            keywords = [v[0] for v in pool.get("target_terms", {}).values() if v]
-            keywords += pool.get("brand_terms", [])
-            keywords += pool.get("competitor_terms", [])[:1]
-            keywords = [k for k in dict.fromkeys(keywords) if len(k) >= 3]
-            for kw in keywords:
-                for page in range(1, 4):
-                    try:
-                        r = self.session.get(api, params={"keyword": kw, "page": page}, timeout=20)
-                        if r.status_code != 200:
-                            break
-                        arts = ((r.json().get("items") or {}).get("article") or [])
-                    except Exception:  # noqa: BLE001
+        keywords = [alias for item in watchlist for alias in item.get("aliases") or []]
+        keywords = [k for k in dict.fromkeys(keywords) if len(k) >= 3]
+        if not keywords:
+            return out
+        for kw in keywords:
+            for page in range(1, 4):
+                try:
+                    r = self.session.get(api, params={"keyword": kw, "page": page}, timeout=20)
+                    if r.status_code != 200:
                         break
-                    if not arts:
-                        break
-                    for a in arts:
-                        aid = str(a.get("id") or "").strip()
-                        if not aid:
-                            continue
-                        out.append({
-                            "url": absolute_url(f"https://www.xchuxing.com/article/{aid}"),
-                            "title": str(a.get("title") or "").strip(),
-                            "date_hint": str(a.get("create_time") or a.get("relativeTime") or "")[:10],
-                            "origin": "xchuxing_api",
-                        })
-                    time.sleep(0.4)
+                    arts = ((r.json().get("items") or {}).get("article") or [])
+                except Exception:  # noqa: BLE001
+                    break
+                if not arts:
+                    break
+                for a in arts:
+                    aid = str(a.get("id") or "").strip()
+                    if not aid:
+                        continue
+                    out.append({
+                        "url": absolute_url(f"https://www.xchuxing.com/article/{aid}"),
+                        "title": str(a.get("title") or "").strip(),
+                        "date_hint": str(a.get("create_time") or a.get("relativeTime") or "")[:10],
+                        "origin": "xchuxing_api",
+                    })
                 time.sleep(0.4)
+            time.sleep(0.4)
         return out
 
     # WordPress 站内搜索（?s=），适用于 smartautoclub / cnevpost
-    def from_wp_search(self, src: dict, pools: list[dict]) -> list[dict]:
+    def from_wp_search(self, src: dict, watchlist: list[dict]) -> list[dict]:
         out: list[dict] = []
         pattern = re.compile(src.get("link_regex") or r"$^")
         base = f"https://{src['domains'][0]}/"
         pages = int(self.settings.get("wp_search_pages", 2))
-        for pool in pools:
-            terms, _ = pool_terms(pool)
-            terms = list(dict.fromkeys(terms + pool.get("brand_terms", [])))
-            for term in [t for t in terms if len(t) >= 3][:8]:
-                for page in range(1, pages + 1):
-                    url = f"{base}?s={quote(term)}" + (f"&paged={page}" if page > 1 else "")
-                    resp = self.get(url)
-                    if resp is None or resp.status_code >= 400:
+        terms = [alias for item in watchlist for alias in item.get("aliases") or []]
+        terms = [t for t in dict.fromkeys(terms) if len(t) >= 3][:8]
+        if not terms:
+            return out
+        for term in terms:
+            for page in range(1, pages + 1):
+                url = f"{base}?s={quote(term)}" + (f"&paged={page}" if page > 1 else "")
+                resp = self.get(url)
+                if resp is None or resp.status_code >= 400:
+                    continue
+                soup = BeautifulSoup(resp.text, "lxml")
+                for a in soup.find_all("a", href=True):
+                    href = a["href"].strip()
+                    if not pattern.search(href):
                         continue
-                    soup = BeautifulSoup(resp.text, "lxml")
-                    for a in soup.find_all("a", href=True):
-                        href = a["href"].strip()
-                        if not pattern.search(href):
-                            continue
-                        u = absolute_url(urljoin(base, href))
-                        if not u or not domain_matches(u, src["domains"]):
-                            continue
-                        title = a.get_text(" ", strip=True)
-                        if len(title) < 8:
-                            continue
-                        out.append({"url": u, "title": title, "origin": "wp_search"})
-                    time.sleep(0.3)
+                    u = absolute_url(urljoin(base, href))
+                    if not u or not domain_matches(u, src["domains"]):
+                        continue
+                    title = a.get_text(" ", strip=True)
+                    if len(title) < 8:
+                        continue
+                    out.append({"url": u, "title": title, "origin": "wp_search"})
                 time.sleep(0.3)
+            time.sleep(0.3)
         return out
 
     # WordPress REST 分类抓取：品牌 hub + 主题 hub，正文与表格直接来自 content.rendered
-    def from_wp_posts(self, src: dict, pools: list[dict]) -> list[dict]:
+    def from_wp_posts(self, src: dict) -> list[dict]:
         api = str(src.get("wp_api") or "").rstrip("/")
         categories = src.get("wp_categories") or []
         if not api or not categories:
@@ -467,8 +530,6 @@ class Discoverer:
                     canon = canonical_url(url)
                     if canon in by_canon:
                         item = by_canon[canon]
-                        if cat.get("pool") and not item.get("pool_hint"):
-                            item["pool_hint"] = cat["pool"]
                         item["has_table"] = item["has_table"] or "<table" in content_html.lower()
                         continue
                     item = {
@@ -476,7 +537,6 @@ class Discoverer:
                         "title": title,
                         "date_hint": str(row.get("date") or "")[:10],
                         "origin": "wp_posts",
-                        "pool_hint": cat.get("pool") or "",
                         "has_table": "<table" in content_html.lower(),
                         "wp_html": content_html,
                     }
@@ -587,17 +647,15 @@ class Discoverer:
         return out
 
     # IT之家站内搜索：服务端对普通请求 404，用 Playwright 渲染取结果
-    def from_ithome_search(self, src: dict, pools: list[dict]) -> list[dict]:
+    def from_ithome_search(self, src: dict, watchlist: list[dict]) -> list[dict]:
         search_url = src.get("search_url")
         pattern = re.compile(src.get("link_regex") or r"$^")
         if not search_url:
             return []
-        terms: list[str] = []
-        for pool in pools:
-            for t in pool.get("target_terms", {}):
-                terms.append(t)
-            terms.extend(pool.get("competitor_terms", [])[:2])
+        terms = [alias for item in watchlist for alias in item.get("aliases") or []]
         terms = list(dict.fromkeys(terms))[:10]
+        if not terms:
+            return []
         out: list[dict] = []
 
         async def _crawl() -> None:
@@ -650,48 +708,7 @@ class Discoverer:
             out.append({"url": u, "title": s.get("title") or u, "origin": "seed"})
         return out
 
-    # 360 站内搜索兜底
-    def from_so360(self, src: dict, pools: list[dict]) -> list[dict]:
-        out: list[dict] = []
-        dom = src["domains"][0]
-        for pool in pools:
-            terms, _ = pool_terms(pool)
-            quoted = " OR ".join(f'"{t}"' for t in terms[:12])
-            q = quote(f"site:{dom} ({quoted})")
-            for page in range(1, int(self.settings.get("so360_pages", 2)) + 1):
-                url = f"https://www.so.com/s?q={q}&pn={page}"
-                resp = self.get(url)
-                time.sleep(float(self.settings.get("request_sleep_seconds", 1.2)))
-                if resp is None or resp.status_code >= 400:
-                    continue
-                soup = BeautifulSoup(resp.text, "lxml")
-                blocks = soup.select("li.res-list")
-                if not blocks:
-                    break
-                for b in blocks:
-                    a = b.find("a", attrs={"data-mdurl": True})
-                    if not a:
-                        continue
-                    u = absolute_url(a["data-mdurl"])
-                    if not u or not domain_matches(u, src["domains"]):
-                        continue
-                    title = a.get_text(" ", strip=True)
-                    hint = ""
-                    desc = b.select_one(".res-desc")
-                    if desc:
-                        m = DATE_RE.search(desc.get_text(" ", strip=True))
-                        if m:
-                            y, mo, d = (int(x) for x in m.groups())
-                            try:
-                                hint = date(y, mo, d).isoformat()
-                            except ValueError:
-                                hint = ""
-                    out.append({"url": u, "title": title, "date_hint": hint,
-                                "origin": "so360"})
-                time.sleep(0.5)
-        return out
-
-    def discover(self, src: dict, pools: list[dict]) -> list[dict]:
+    def discover(self, src: dict, watchlist: list[dict]) -> list[dict]:
         found: list[dict] = []
         found.extend(self.from_seeds(src))
         if "list" in src.get("discover", []):
@@ -701,15 +718,13 @@ class Discoverer:
         if "rss" in src.get("discover", []):
             found.extend(self.from_rss(src))
         if "xchuxing_api" in src.get("discover", []):
-            found.extend(self.from_xchuxing(src, pools))
+            found.extend(self.from_xchuxing(src, watchlist))
         if "wp_search" in src.get("discover", []):
-            found.extend(self.from_wp_search(src, pools))
+            found.extend(self.from_wp_search(src, watchlist))
         if "wp_posts" in src.get("discover", []):
-            found.extend(self.from_wp_posts(src, pools))
+            found.extend(self.from_wp_posts(src))
         if "ithome_search" in src.get("discover", []):
-            found.extend(self.from_ithome_search(src, pools))
-        if "so360" in src.get("discover", []):
-            found.extend(self.from_so360(src, pools))
+            found.extend(self.from_ithome_search(src, watchlist))
         return found
 
 
@@ -977,14 +992,14 @@ def write_index(run_dir: Path) -> None:
         f"# 竞品情报采集包（{len(docs)} 篇）",
         "",
         f"> 采集时间：{now_shanghai().strftime('%Y-%m-%d %H:%M:%S')}　｜　"
-        "用途：人工确认后上传 WeKnora；媒体料只做背景、口碑、事件、线索，"
-        "硬参数仍以工信部公告、款型参数库、上险销量为准。",
+        "用途：人工确认后上传 WeKnora；媒体料只做政策、上市、价格、事件与线索，"
+        "硬参数仍以工信部公告、款型参数库、上险销量为准；口碑/论坛/终端价走用户数据底座。",
         "",
         "| # | 文件 | 标题 | 目标 | 来源 | 分级 | 发布 |",
         "|---|---|---|---|---|---|---|",
     ]
     for it in docs:
-        tgt = "、".join(it.get("matched_targets") or []) or "竞品背景"
+        tgt = "、".join(it.get("matched_targets") or []) or "未设关注清单（按源采集）"
         title = str(it.get("title") or "")[:60]
         pub = str(it.get("published_at") or "")[:10]
         lines.append(
@@ -993,6 +1008,7 @@ def write_index(run_dir: Path) -> None:
         )
     lines += ["", "## 字段说明", "",
               "- `published_at` 原文发布日期；`fetched_at` 采集时间；缺发布时间或原文链接的不入包。",
+              "- `matched_targets` 是本次关注清单命中的车型，不是固有靶心；清单为空时为空列表。",
               "- `content_hash` 为清洗后正文 sha256，用于跨批次去重；`canonical_url` 为归一 URL。",
               "- `fetch_tier` 记录正文由哪一级兜底取得（web_fetch / playwright / firecrawl）。"]
     (run_dir / "INDEX.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1017,7 +1033,7 @@ def save_state(state: dict) -> None:
 # ---------------------------------------------------------------- 主流程
 def run(args) -> dict:
     cfg = load_config()
-    pools = cfg["pools"]
+    watchlist, watchlist_source = load_watchlist(cfg, args)
     days = args.days or int(cfg["settings"]["window_days"])
     cutoff = (now_shanghai() - timedelta(days=days)).date()
     max_fetch = args.max_fetch or int(cfg["settings"]["max_fetch_total"])
@@ -1032,37 +1048,28 @@ def run(args) -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
     STATE_DIR.mkdir(parents=True, exist_ok=True)
 
-    log(f"run {run_id} days={days} cutoff={cutoff} sources={len(sources)} max_fetch={max_fetch}")
+    log(f"run {run_id} days={days} cutoff={cutoff} sources={len(sources)} max_fetch={max_fetch} "
+        f"watchlist={len(watchlist)} ({watchlist_source})")
     disc = Discoverer(cfg, days)
     candidates: dict[str, dict] = {}
     stats = {s["id"]: {"name": s["name"], "grade": s["grade"], "discovered": 0,
                        "qualified": 0, "rejected": {}, "fetch_tier": {}}
              for s in sources}
-    weibo_leads = 0
-    pool_by_id = {p["id"]: p for p in pools}
+    watch_names = "、".join(item["name"] for item in watchlist) or "未配置（按源与主题采集）"
 
     # 发现
     for src in sources:
-        if not src.get("pack", True):
-            # 微博只做兜底线索，不进正文包
-            found = disc.from_so360(src, pools)
-            weibo_leads += len(found)
-            stats[src["id"]]["discovered"] = len(found)
-            continue
-        found = disc.discover(src, pools)
+        found = disc.discover(src, watchlist)
         stats[src["id"]]["discovered"] = len(found)
         kept = 0
         max_per_source = source_caps.get(src["id"], 45)
         for c in found:
-            picked = assign_candidate(c, pools, cfg, pool_by_id)
+            picked = assign_candidate(c, watchlist)
             if not picked["ok"]:
                 reason = picked["reason"]
                 stats[src["id"]]["rejected"][reason] = \
                     stats[src["id"]]["rejected"].get(reason, 0) + 1
                 continue
-            c["pool"] = picked["pool"]
-            c["pool_basis"] = picked["basis"]
-            c["brand_tags"] = picked["brand_tags"]
             hits = picked["hits"]
             targets = picked["targets"]
             canon = canonical_url(c["url"])
@@ -1075,23 +1082,22 @@ def run(args) -> dict:
             c["source"] = src
             c["matched_terms"] = hits
             c["matched_targets"] = targets
+            c["watch_roles"] = picked["roles"]
+            c["watch_basis"] = picked["basis"]
             prev = candidates.get(canon)
             if prev is None:
                 candidates[canon] = c
                 kept += 1
             else:
-                if prev.get("pool") is None and c.get("pool") is not None:
-                    prev["pool"] = c["pool"]
-                    prev["pool_basis"] = c.get("pool_basis")
-                prev["brand_tags"] = sorted(set(prev.get("brand_tags") or [])
-                                            | set(c.get("brand_tags") or []))
                 prev["matched_terms"] = sorted(set(prev["matched_terms"]) | set(hits))
                 prev["matched_targets"] = sorted(set(prev["matched_targets"]) | set(targets))
+                prev["watch_roles"] = sorted(set(prev.get("watch_roles") or [])
+                                             | set(picked["roles"]))
             if kept >= max_per_source:
                 break
         log(f"  {src['id']}: discovered {len(found)}, kept {kept}")
 
-    log(f"candidates {len(candidates)} (weibo leads {weibo_leads})")
+    log(f"candidates {len(candidates)}")
 
     if getattr(args, "discover_only", False):
         for c in list(candidates.values())[:60]:
@@ -1100,16 +1106,19 @@ def run(args) -> dict:
             "run_id": run_id, "run_kind": "discover_only",
             "ran_at": now_shanghai().strftime("%Y-%m-%d %H:%M:%S"),
             "window_days": days, "cutoff": cutoff.isoformat(),
+            "watchlist_source": watchlist_source,
+            "watchlist": [item["name"] for item in watchlist],
             "candidates": len(candidates), "fetched": 0, "qualified": 0,
-            "weibo_leads": weibo_leads,
             "tiers": {}, "inbox_dir": "", "stats": stats,
         }
 
-    # 优先级：目标词 > 竞品词；官方 > 行业
+    # 优先级：关注清单 target > competitor > 未设清单；官方 > 行业
     grade_pri = {"official": 2, "industry": 1, "selfmedia": 0}
 
     def pri(c: dict) -> tuple:
-        return (1 if c["matched_targets"] else 0, grade_pri.get(c["source"]["grade"], 0))
+        roles = c.get("watch_roles") or []
+        role_rank = 2 if "target" in roles else (1 if roles else 0)
+        return (role_rank, grade_pri.get(c["source"]["grade"], 0))
 
     buckets: dict[str, list[dict]] = {}
     for c in candidates.values():
@@ -1189,19 +1198,15 @@ def run(args) -> dict:
             continue
 
         text_all = title + "\n" + body
-        if c.get("pool"):
-            c["pool"] = refine_pool(text_all, c["pool"], pools)
-            hits = match_terms(text_all, pool_terms(c["pool"])[0])
+        if watchlist:
+            hits, terms_hit = match_watchlist(text_all, watchlist)
             if not hits:
-                reject("no_keyword_match")
+                reject("no_watchlist_match")
                 continue
-            targets = sorted({pool_terms(c["pool"])[1].get(t, "") for t in hits} - {""})
+            targets = [name for name, _ in hits]
         else:
-            # 品牌级文章不挂池，只保留发现阶段认定的品牌标签
-            hits = c.get("brand_tags") or []
-            if not hits:
-                reject("no_keyword_match")
-                continue
+            # 关注清单为空：不做车型命中判定，只按源与主题收。
+            terms_hit = []
             targets = []
         events = sorted(set(match_terms(text_all, cfg.get("event_terms", []))))
 
@@ -1229,10 +1234,10 @@ def run(args) -> dict:
             "fetched_at": now_shanghai().strftime("%Y-%m-%dT%H:%M:%S+08:00"),
             "content_hash": chash,
             "matched_targets": targets,
-            "matched_terms": sorted(set(hits)),
+            "matched_terms": sorted(set(terms_hit)),
             "matched_events": events,
-            "pool_name": (c["pool"]["name"] if c.get("pool")
-                          else "品牌：" + "、".join(c.get("brand_tags") or [])),
+            "pool_name": ("关注清单：" + "、".join(targets) if targets
+                          else "未设关注清单（按源采集）"),
             "word_count": (cjk_count(body) if cjk_count(body) >= 50
                            else len(re.findall(r"[A-Za-z][A-Za-z'\-]+", body))),
             "fetch_tier": tier,
@@ -1270,10 +1275,11 @@ def run(args) -> dict:
         "ran_at": now_shanghai().strftime("%Y-%m-%d %H:%M:%S"),
         "window_days": days,
         "cutoff": cutoff.isoformat(),
+        "watchlist_source": watchlist_source,
+        "watchlist": [item["name"] for item in watchlist],
         "candidates": len(candidates),
         "fetched": len(ordered),
         "qualified": len(qualified),
-        "weibo_leads": weibo_leads,
         "tiers": fetcher.tiers,
         "inbox_dir": str(run_dir),
         "stats": stats,
@@ -1293,15 +1299,22 @@ def print_report(result: dict) -> None:
               f"{s.get('with_table', 0):>6}  {reasons}")
     print(f"\n候选 {result['candidates']}，抓取 {result['fetched']}，"
           f"合格 {result['qualified']}，落点 {result['inbox_dir']}")
-    print(f"正文来源层级：{result['tiers']}；微博线索：{result['weibo_leads']}")
+    print(f"正文来源层级：{result['tiers']}；"
+          f"关注清单：{result.get('watchlist') or '未配置（按源与主题采集）'}"
+          f"（{result.get('watchlist_source')}）")
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=0)
     ap.add_argument("--max-fetch", type=int, default=0)
     ap.add_argument("--sources", default="")
     ap.add_argument("--run-kind", default="manual")
+    ap.add_argument("--watchlist-file", default="",
+                    help="关注清单 JSON（list 或 {items:[...]}）")
+    ap.add_argument("--watchlist-from-latest-task", action="store_true",
+                    help="从最近一条竞品对标任务题面生成关注清单")
     ap.add_argument("--discover-only", action="store_true")
     args = ap.parse_args()
     result = run(args)

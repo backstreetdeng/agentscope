@@ -1,0 +1,53 @@
+{
+  "name": "resumable-task-streaming",
+  "version": "0.1.0",
+  "updated": "2026-12-03",
+  "description": "长任务流式执行与断线续看协议：任务/执行解耦、SSE 增量 + 持久 seq 事件双通道、运行态快照与 seq 游标续传、心跳与轮询降级、结构化工具结果与耗时字段。",
+  "entry": "SKILL.md",
+  "source": {
+    "type": "packet-capture",
+    "target": "AutoInsight 生产站点",
+    "captured_at": "2026-12-03",
+    "task_id": "c9142026-aae6-4975-85ea-39a6594e7390",
+    "task_url": "https://car.autoinsight.site/#/studio/skill-competitor-benchmark/task/c9142026-aae6-4975-85ea-39a6594e7390",
+    "method": "Playwright 持久化上下文 + CDP Network；原始记录见 evidence/capture/"
+  },
+  "consumers": [
+    "forecast-engine（市场预测长任务）",
+    "情报采集（多来源抓取任务）",
+    "competitor-benchmarking（竞品对标 DAG）"
+  ],
+  "references": [
+    "references/protocol.md",
+    "references/implementation-playbook.md",
+    "references/anti-patterns.md",
+    "references/capture-method.md",
+    "evidence/README.md"
+  ],
+  "evidence": {
+    "raw": [
+      "evidence/log2.jsonl",
+      "evidence/log3.jsonl",
+      "evidence/log4.jsonl",
+      "evidence/raw_sse.txt",
+      "evidence/session_full.txt",
+      "evidence/events_pages.json"
+    ],
+    "status": [
+      "evidence/status.json",
+      "evidence/status2.json",
+      "evidence/status3.json",
+      "evidence/status4.json"
+    ],
+    "capture_scripts": [
+      "evidence/capture/capture.js",
+      "evidence/capture/capture2.js",
+      "evidence/capture/capture3.js",
+      "evidence/capture/capture4.js",
+      "evidence/capture/capture5.js"
+    ],
+    "verifier": "evidence/analysis/verify_evidence.js",
+    "verifier_output": "evidence/analysis/verification-output.txt"
+  },
+  "status": "研究样例：协议主干已实测；201 成功建任务、1.5s/20s 轮询、60s 判死、杀浏览器五项为推断，落地前需复验"
+}

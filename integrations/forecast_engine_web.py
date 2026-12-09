@@ -57,7 +57,7 @@ def status():
                 scenario_banner=scenario_banner,
                 first_month=min(r['ym'] for r in rows),data_cutoff=max(r['ym'] for r in rows),months=len(rows),
                 external_citation_allowed=False,events=event_items,
-                default_model=config['providers']['deepseek_flash']['model'],complex_model=config['providers']['deepseek_pro']['model'])
+                default_model=config['providers']['deepseek_flash']['model'])
 
 
 class ForecastWebJobs:

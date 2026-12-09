@@ -42,7 +42,8 @@ class TestCitesAndAssembly(unittest.TestCase):
     def test_build_report_appends_sources(self):
         report = build_report_markdown("## 一、结论摘要\n\n要点[cite:1][cite:2]。", SOURCES)
         self.assertIn("## 参考来源", report)
-        self.assertIn("1. 工信部公告 — https://www.miit.gov.cn/a（P0，时点 2026-11-06）", report)
+        self.assertIn("1. 工信部公告 — https://www.miit.gov.cn/a（P0，时点 2026-11-06", report)
+        self.assertIn("回执 RCPT-WEB-", report)
         self.assertIn("[cite:2]", report)
 
     def test_build_report_removes_fabricated_and_dup_source_section(self):

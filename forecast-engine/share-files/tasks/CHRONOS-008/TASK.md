@@ -238,3 +238,11 @@
 - 新旧口径差异（插混，20 格）：多数 WAPE 上升，最大 +10.4pp（山东 h12 70.7%→81.1%）；胜负翻转 2 格，均在宁夏（h1 chronos→lightgbm、h3 lightgbm→chronos）。增程序列新旧数值相同（旧口径为插混子集）。
 - 结论：五类下路由结论未变；分省层仍是 Chronos 局部赢（燃油全胜、纯电短视界），插混/增程 h≥6 仍输给 LightGBM。**拆分前后数字不可直接比较**。
 - 产物：`province/five_class.py`、`data/province_monthly_five_class.csv`、`province/routing.py`、`run_province.py`；`outputs/scorecard_v2_five_class.*`、`hybrid_scorecard_five_class.*`、`annual_routing_five_class.*`、`chronos_vs_lgbm_five_class.*`（含 `_vs_old.csv`）。T001~T015 产物全部保留。
+
+## 交叉备注（2026-12-04，四类口径切换）
+
+用户指令「省份生产也按四类来吧，保证全国和省份口径一致」：本任务建立的五类路由
+（插混/增程分列）在生产上已被 CHRONOS-010 的四类口径取代（`routing-v4-four-class`，
+插混取 `phev_incl_erev` 合并序列，不再拆增程）。本任务 T001–T016 的历史记分卡与
+年度评估保留作追溯；四类可用性回测见 CHRONOS-010
+`tools/build_four_class_backtest.py` 与 `outputs/availability_production_four_class.csv`。

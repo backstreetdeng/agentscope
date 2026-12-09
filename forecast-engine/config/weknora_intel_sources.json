@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-02",
-  "note": "竞品情报定时采集的源清单与关键词表；分级：official=官方，industry=行业媒体，selfmedia=自媒体。",
+  "version": "2026-12-03",
+  "note": "竞品情报定时采集的源清单与关注清单；分级：official=官方，industry=行业媒体，selfmedia=自媒体。关注清单默认为空：为空时不按车型筛选，只按源与主题采集。",
   "settings": {
     "window_days": 90,
     "max_candidates_per_source": 45,
@@ -8,21 +8,14 @@
     "min_body_chars": 300,
     "min_cjk_chars": 150,
     "request_sleep_seconds": 1.2,
-    "so360_pages": 1,
     "wp_search_pages": 2,
     "wp_per_page": 100,
     "wp_category_pages": 2
   },
-  "brand_terms": ["零跑", "广汽丰田", "丰田", "比亚迪", "奇瑞", "iCAR", "方程豹", "海狮", "铂智",
-                  "Leapmotor", "BYD", "GAC", "Toyota", "Chery", "iCar", "Fang Cheng Bao", "Sealion"],
-  "other_model_terms": [
-    "零跑B01", "B01", "零跑C10", "C10", "零跑A10", "A10", "零跑D19", "D19",
-    "铂智4X", "铂智7", "bZ7", "海狮06", "海狮07", "海狮08", "秦L", "大唐",
-    "普拉多", "iCAR V25", "V25", "iCAR V27", "V27", "iCAR 03", "钛5", "钛7",
-    "钛9", "AION S", "AION Y",
-    "Sealion 06", "Sealion 07", "Sealion 08", "Tai 5", "Tai 7", "Tai 9",
-    "Leapmotor A05", "A05", "Leapmotor T03", "T03", "Leapmotor B05", "B05", "A10s"
-  ],
+  "watchlist": {
+    "note": "关注清单：本次采集要跟踪的车型，不是固定靶心。items 为空时不做车型命中判定，只按源与主题采集；可由最近任务题面生成（python scripts/collect_weknora_intel.py --watchlist-from-latest-task）。item 结构：name=显示名，role=target|competitor，aliases=命中词。示例见 outputs/intel-scope-20261203/竞品情报采集范围与方案.md。",
+    "items": []
+  },
   "event_terms": [
     "上市", "预售", "交付", "下线", "亮相", "改款", "申报", "价格",
     "权益", "销量", "召回", "试驾", "实测", "对比", "OTA"
@@ -184,10 +177,10 @@
         {"id": 1039, "name": "Autonomous Driving", "kind": "topic"},
         {"id": 2095, "name": "Policy", "kind": "topic"},
         {"id": 2224, "name": "Supply Chain", "kind": "topic"},
-        {"id": 919, "name": "Leapmotor", "kind": "brand", "pool": "ev_compact"},
-        {"id": 2501, "name": "GAC", "kind": "brand", "pool": "ev_compact"},
-        {"id": 118, "name": "BYD", "kind": "brand", "pool": "ev_compact"},
-        {"id": 2502, "name": "Chery", "kind": "brand", "pool": "boxy"}
+        {"id": 919, "name": "Leapmotor", "kind": "brand"},
+        {"id": 2501, "name": "GAC", "kind": "brand"},
+        {"id": 118, "name": "BYD", "kind": "brand"},
+        {"id": 2502, "name": "Chery", "kind": "brand"}
       ]
     },
     {
@@ -255,52 +248,6 @@
       "seed_urls": [
         {"url": "http://auto.cnfol.com/shijiapingce/20260815/32336032.shtml", "title": "让充电愈发无感 深度体验方程豹钛3 后驱闪充版"}
       ]
-    },
-    {
-      "id": "weibo", "name": "微博", "domains": ["weibo.com", "weibo.cn"],
-      "grade": "selfmedia", "discover": ["so360"], "pack": false, "list_urls": [],
-      "link_regex": "weibo\\.(?:com|cn)/\\d+/[A-Za-z0-9]+"
-    }
-  ],
-  "pools": [
-    {
-      "id": "ev_compact",
-      "name": "10-16万纯电紧凑SUV池",
-      "targets": ["零跑B10", "铂智3X", "海狮05 EV"],
-      "target_terms": {
-        "零跑B10": ["零跑B10", "Leapmotor B10", "B10"],
-        "铂智3X": ["铂智3X", "bZ3X", "铂智 3X"],
-        "海狮05 EV": ["海狮05 EV", "海狮05EV", "海狮05", "Sealion 05 EV", "Sealion 05", "BYD Sealion 05"]
-      },
-      "competitor_terms": [
-        "元PLUS", "银河E5", "深蓝S05", "AION V", "五菱星光S", "埃安V"
-      ],
-      "brand_terms": ["零跑", "广汽丰田", "海狮"],
-      "exclude_title_terms": ["零跑B01", "零跑C10", "零跑Lafa5", "铂智4X", "铂智7", "海狮06", "海狮07"]
-    },
-    {
-      "id": "boxy",
-      "name": "方盒子纯电SUV池",
-      "targets": ["iCAR 超级V23", "钛3"],
-      "target_terms": {
-        "iCAR 超级V23": ["iCAR V23", "iCAR超级V23", "iCAR 超级V23", "超级V23", "V23"],
-        "钛3": ["钛3", "钛 3", "方程豹钛3", "Tai 3", "Fang Cheng Bao Tai 3"]
-      },
-      "competitor_terms": ["宝骏悦也Plus", "风云X3 Plus", "深蓝G318", "捷途山海T1", "哈弗猛龙"],
-      "brand_terms": ["iCAR", "方程豹"],
-      "exclude_title_terms": ["iCAR V27", "iCAR V25", "iCAR 03", "钛7", "钛9", "钛5"]
-    },
-    {
-      "id": "dmi",
-      "name": "10-15万插混紧凑SUV池",
-      "targets": ["海狮05 DM-i"],
-      "target_terms": {
-        "海狮05 DM-i": ["海狮05 DM-i", "海狮05DM-i", "海狮05 DMi", "海狮05",
-                       "Sealion 05 DM-i", "Sealion 05 DMi", "Sealion 05"]
-      },
-      "competitor_terms": ["宋Pro DM-i", "银河L7", "五菱星光S", "长安启源Q05", "风云T8"],
-      "brand_terms": ["海狮05"],
-      "exclude_title_terms": ["宋PLUS", "宋Pro EV", "海狮06", "海狮07"]
     }
   ]
 }

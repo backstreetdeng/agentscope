@@ -1,0 +1,98 @@
+{
+  "entries": [
+    {
+      "aliases": ["埃安Ray7", "AIONRay7", "Ray7", "埃安 Ray7", "AION Ray7"],
+      "profile": {
+        "series": "埃安Ray7",
+        "level": "中大型车",
+        "seats": 5,
+        "energy": "纯电",
+        "price_low": 12.38,
+        "price_high": 15.38,
+        "length": 4960,
+        "width": 1900,
+        "height": 1455,
+        "wheelbase": 2920,
+        "front_suspension": "双叉臂式独立悬架",
+        "rear_suspension": "五连杆式独立悬架",
+        "launch": "2026-11-12",
+        "source_name": "易车 Ray7 参数配置页",
+        "source_url": "https://car.yiche.com/aianchundianjiaoche/peizhi/",
+        "observed_at": "2026-12-04",
+        "note": "目标车 2026-11-12 上市，晚于库内款型配置库最新入库 2026-11-02，且不在 2022-01~2026-05 上险明细覆盖期；目标车参数取官方页面，竞品仍在库内匹配。",
+        "trims": [
+          {
+            "type_name": "Ray7 2027款 530 后驱驾趣版",
+            "price": 12.38,
+            "cltc": 530,
+            "battery": 45.58,
+            "launch": "2026-11-12",
+            "energy": "纯电",
+            "seats": 5,
+            "level": "中大型车",
+            "length": 4960,
+            "width": 1900,
+            "height": 1455,
+            "wheelbase": 2920
+          },
+          {
+            "type_name": "Ray7 2027款 530 后驱激光版",
+            "price": 13.38,
+            "cltc": 530,
+            "battery": 45.58,
+            "launch": "2026-11-12",
+            "energy": "纯电",
+            "seats": 5,
+            "level": "中大型车",
+            "length": 4960,
+            "width": 1900,
+            "height": 1455,
+            "wheelbase": 2920
+          },
+          {
+            "type_name": "Ray7 2027款 702 后驱驾趣宁德版",
+            "price": 13.38,
+            "cltc": 702,
+            "battery": 62.98,
+            "launch": "2026-11-12",
+            "energy": "纯电",
+            "seats": 5,
+            "level": "中大型车",
+            "length": 4960,
+            "width": 1900,
+            "height": 1455,
+            "wheelbase": 2920
+          },
+          {
+            "type_name": "Ray7 2027款 702 后驱激光宁德版",
+            "price": 14.38,
+            "cltc": 702,
+            "battery": 62.98,
+            "launch": "2026-11-12",
+            "energy": "纯电",
+            "seats": 5,
+            "level": "中大型车",
+            "length": 4960,
+            "width": 1900,
+            "height": 1455,
+            "wheelbase": 2920
+          },
+          {
+            "type_name": "Ray7 2027款 702 后驱EMB激光宁德版",
+            "price": 15.38,
+            "cltc": 702,
+            "battery": 62.98,
+            "launch": "2026-11-12",
+            "energy": "纯电",
+            "seats": 5,
+            "level": "中大型车",
+            "length": 4960,
+            "width": 1900,
+            "height": 1455,
+            "wheelbase": 2920
+          }
+        ]
+      }
+    }
+  ]
+}

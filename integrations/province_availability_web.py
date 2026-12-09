@@ -6,13 +6,13 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
 ENGINE = PROJECT / 'forecast-engine'
-AVAIL = ENGINE / 'share-files/tasks/CHRONOS-010/outputs/availability_production_five_class_fc.csv'
+AVAIL = ENGINE / 'share-files/tasks/CHRONOS-010/outputs/availability_production_four_class.csv'
 DISP = ENGINE / 'share-files/tasks/CHRONOS-013/outputs/province_forecast_displacement_share.csv'
 SERIES = ENGINE / 'share-files/tasks/CHRONOS-014/outputs/province_forecast_series_share.csv'
 META = ENGINE / 'outputs/province_forecast_base.meta.json'
 
 HORIZONS = (1, 3, 6, 12)
-PT_LABELS = {'ice': '燃油', 'bev': '纯电', 'phev': '插混', 'hev': '油混', 'erev': '增程'}
+PT_LABELS = {'ice': '燃油', 'bev': '纯电', 'phev': '插混(含增程)', 'hev': '油混'}
 DISP_BINS = ('1.0-1.6L', '1.6-2.0L', '2.0-2.5L')
 SERIES_NAMES = ('自主', '德系', '日系', '美系')
 

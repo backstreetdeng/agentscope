@@ -2,7 +2,9 @@
 
 2026-12-01 定论：主路门户 `/api/search/knowledge`，备路 WeKnora 直连。
 门户底层同为 WeKnora，但多 document_id/version_id/chunk_id、资料领域与页码查询。
-本模块只读；鉴权 `X-API-Key` 从环境变量读取，缺 Key 时由工具层自动落备路。
+本模块只读；鉴权优先 `X-API-Key`，没有 Key 或 Key 过期时用
+`PORTAL_USERNAME/PORTAL_PASSWORD` 登录换 Bearer token（2026-12-06 实测可用）。
+两种凭据都没有才降级备路，且降级原因必须显式写进回执与告警。
 """
 from __future__ import annotations
 
@@ -25,9 +27,10 @@ from knowledge.weknora import (
 )
 
 DEFAULT_BASE_URL = "http://192.168.3.146:18981"
-PORTAL_KEY_DEADLINE = date(2026, 12, 4)  # 三天内未拿到 Key，主路定死为 WeKnora
+# 截止日不写死在代码里：由 PORTAL_KEY_DEADLINE（YYYY-MM-DD）配置；未配置表示不设截止。
 MAX_PAGE_LOOKUPS = 3
 NO_RELIABLE_PAGE = "无可靠页码"
+_TOKEN_CACHE: dict[str, Any] = {"token": "", "expires_at": 0.0}
 
 
 class PortalError(RuntimeError):
@@ -61,12 +64,38 @@ def portal_config() -> dict[str, str]:
     return {
         "base_url": pick("PORTAL_BASE_URL", DEFAULT_BASE_URL).rstrip("/"),
         "api_key": pick("PORTAL_API_KEY"),
+        "username": pick("PORTAL_USERNAME"),
+        "password": pick("PORTAL_PASSWORD"),
         "timeout": pick("PORTAL_TIMEOUT", "15"),
     }
 
 
+def key_deadline() -> date | None:
+    """门户 Key 截止日；由 PORTAL_KEY_DEADLINE 配置，未配置即不设截止。"""
+
+    raw = (os.getenv("PORTAL_KEY_DEADLINE")
+           or str(_env_file().get("PORTAL_KEY_DEADLINE") or "")).strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def key_expired() -> bool:
+    deadline = key_deadline()
+    return bool(deadline and date.today() > deadline)
+
+
 def backend_mode() -> str:
-    """返回 auto|portal|weknora；auto 在缺 Key 或超过 2026-12-04 时落 weknora。"""
+    """返回 auto|portal|weknora。
+
+    ``auto`` 只要具备可用凭据就走门户主路：优先 API Key（未过配置的截止日）；
+    没有 Key 或 Key 已过期时用 ``PORTAL_USERNAME/PORTAL_PASSWORD`` 登录换
+    Bearer token（2026-12-06 实测可用）。两种凭据都没有才降级 WeKnora，
+    降级原因由 ``backend_reason`` / ``backend_warning`` 显式给出，不静默。
+    """
 
     local = _env_file()
     mode = (os.getenv("KNOWLEDGE_BACKEND") or str(local.get("KNOWLEDGE_BACKEND") or "auto")).strip().lower()
@@ -74,22 +103,164 @@ def backend_mode() -> str:
         mode = "auto"
     if mode != "auto":
         return mode
-    if not portal_config()["api_key"]:
-        return "weknora"
-    if date.today() > PORTAL_KEY_DEADLINE:
-        return "weknora"
-    return "portal"
+    cfg = portal_config()
+    if cfg["api_key"] and not key_expired():
+        return "portal"
+    if cfg["username"] and cfg["password"]:
+        return "portal"
+    return "weknora"
+
+
+def backend_reason() -> str:
+    """当前后端选择的可读原因，写进回执，避免静默降级。"""
+
+    cfg = portal_config()
+    if cfg["api_key"] and not key_expired():
+        return "portal:api_key"
+    if cfg["username"] and cfg["password"]:
+        note = "；PORTAL_API_KEY 已过期，改用账号密码登录" if key_expired() else ""
+        return f"portal:password_login{note}"
+    if cfg["api_key"] and key_expired():
+        return (
+            "weknora:portal_key_expired"
+            f"（PORTAL_KEY_DEADLINE={key_deadline().isoformat() if key_deadline() else ''}，"
+            "且无账号密码可用）"
+        )
+    return (
+        "weknora:no_portal_credential"
+        "（缺少 PORTAL_API_KEY，且 PORTAL_USERNAME/PORTAL_PASSWORD 不完整）"
+    )
+
+
+def backend_warning() -> str:
+    """降级告警文案；主路可用时返回空串。"""
+
+    if backend_mode() == "portal":
+        return ""
+    return (
+        "知识库主路不可用，已降级到备路 WeKnora；"
+        "备路召回一律按空结果处理，不得写成知识库情报或有效来源。"
+        f"原因：{backend_reason()}"
+    )
+
+
+_CATEGORY_CACHE: dict[str, Any] = {"at": 0.0, "items": []}
+_DOC_IDS_CACHE: dict[str, Any] = {}
+
+
+def portal_categories(timeout: float | None = None) -> list[dict[str, Any]]:
+    """资料领域（分类）与文档数；缓存 10 分钟，用于回执审计与检索范围。"""
+
+    if _CATEGORY_CACHE["items"] and time.time() - float(_CATEGORY_CACHE["at"]) < 600:
+        return list(_CATEGORY_CACHE["items"])
+    payload = _request("GET", "/api/categories", timeout=float(timeout or 15))
+    items = payload.get("items") if isinstance(payload, dict) else payload
+    items = [item for item in (items or []) if isinstance(item, dict) and item.get("name")]
+    _CATEGORY_CACHE.update({"at": time.time(), "items": items})
+    return list(items)
+
+
+def _category_doc_ids(category_id: str, timeout: float | None = None) -> set[str]:
+    """某分类下的文档 ID 集合；按页拉全，缓存 10 分钟。"""
+
+    cached = _DOC_IDS_CACHE.get(category_id)
+    if cached and time.time() - float(cached.get("at") or 0) < 600:
+        return set(cached.get("ids") or [])
+    ids: set[str] = set()
+    page = 1
+    while page <= 20:
+        payload = _request(
+            "GET",
+            f"/api/documents?category_id={urllib.parse.quote(category_id)}&page={page}&page_size=100",
+            timeout=float(timeout or 15),
+        )
+        items = payload.get("items") or []
+        for item in items:
+            doc_id = str(item.get("id") or "")
+            if doc_id:
+                ids.add(doc_id)
+        total = int(payload.get("total") or 0)
+        if not items or page * 100 >= total:
+            break
+        page += 1
+    _DOC_IDS_CACHE[category_id] = {"at": time.time(), "ids": sorted(ids)}
+    return ids
+
+
+def _resolve_scope(scope_categories: list[str] | None,
+                   timeout: float | None = None) -> tuple[set[str], list[str]]:
+    """分类名/ID → 允许的文档 ID 集合，返回 (文档 ID, 命中的分类名)。"""
+
+    wanted = [str(item).strip() for item in (scope_categories or []) if str(item).strip()]
+    if not wanted:
+        return set(), []
+    categories = portal_categories(timeout)
+    lookup: dict[str, dict[str, Any]] = {}
+    for item in categories:
+        for key in (str(item.get("id") or ""), str(item.get("name") or ""),
+                    str(item.get("slug") or "")):
+            if key:
+                lookup[key] = item
+    allowed: set[str] = set()
+    matched: list[str] = []
+    for name in wanted:
+        item = lookup.get(name)
+        if item is None:
+            # 允许按子串匹配“政策”“召回”这类短名。
+            item = next((row for row in categories
+                         if name in str(row.get("name") or "")), None)
+        if item is None:
+            continue
+        matched.append(str(item.get("name") or name))
+        allowed |= _category_doc_ids(str(item.get("id") or ""), timeout)
+    return allowed, matched
+
+
+def _login_token(cfg: dict[str, str], timeout: float) -> str:
+    """账号密码换 Bearer token；token 缓存在进程内，失败不缓存。"""
+
+    now = time.time()
+    if _TOKEN_CACHE.get("token") and float(_TOKEN_CACHE.get("expires_at") or 0) > now:
+        return str(_TOKEN_CACHE["token"])
+    username, password = cfg.get("username") or "", cfg.get("password") or ""
+    if not username or not password:
+        raise PortalError("missing_key", "缺少 PORTAL_API_KEY，且 PORTAL_USERNAME/PORTAL_PASSWORD 不完整")
+    data = json.dumps({"username": username, "password": password},
+                      ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        cfg["base_url"] + "/api/auth/login", data=data, method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        raise PortalError("auth", f"门户登录失败 HTTP {exc.code}", http_status=exc.code) from exc
+    except (socket.timeout, TimeoutError) as exc:
+        raise PortalError("timeout", "门户登录超时") from exc
+    except urllib.error.URLError as exc:
+        raise PortalError("unreachable", f"门户登录不可达：{exc.reason}") from exc
+    token = str((payload or {}).get("access_token") or "")
+    if not token:
+        raise PortalError("auth", "门户登录响应缺少 access_token")
+    _TOKEN_CACHE.update({"token": token, "expires_at": now + 1500})
+    return token
+
+
+def _auth_headers(cfg: dict[str, str], timeout: float) -> dict[str, str]:
+    if cfg["api_key"]:
+        return {"X-API-Key": cfg["api_key"], "Content-Type": "application/json"}
+    token = _login_token(cfg, timeout)
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
 
 def _request(method: str, path: str, *, body: dict[str, Any] | None = None,
              timeout: float = 15.0) -> dict[str, Any]:
     cfg = portal_config()
-    if not cfg["api_key"]:
-        raise PortalError("missing_key", "PORTAL_API_KEY 未配置")
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
     req = urllib.request.Request(
         cfg["base_url"] + path, data=data, method=method,
-        headers={"X-API-Key": cfg["api_key"], "Content-Type": "application/json"},
+        headers=_auth_headers(cfg, timeout),
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -166,8 +337,14 @@ def _normalize(items: list[dict[str, Any]], intent: str) -> list[dict[str, Any]]
 
 
 def search_portal(query: str, *, limit: int = MAX_RESULTS,
-                  intent_query: str | None = None, timeout: float | None = None) -> dict[str, Any]:
-    """门户找资料；返回与 WeKnora 相同的四态与强/弱分档。"""
+                  intent_query: str | None = None, timeout: float | None = None,
+                  scope_categories: list[str] | None = None) -> dict[str, Any]:
+    """门户找资料；返回与 WeKnora 相同的四态与强/弱分档。
+
+    ``scope_categories`` 按资料领域（分类名或 ID）限定检索范围。门户检索接口
+    本身只接受 query/limit（2026-12-06 实测其余参数被忽略），因此这里先取该
+    分类下的文档 ID，再对门户返回结果做范围过滤；未指定时不限范围。
+    """
 
     started = time.time()
     cfg = portal_config()
@@ -175,6 +352,7 @@ def search_portal(query: str, *, limit: int = MAX_RESULTS,
     base: dict[str, Any] = {
         "backend": "portal",
         "store": "portal",
+        "backend_reason": backend_reason(),
         "query": query,
         "intent_query": intent,
         "retry": bool(intent_query and intent_query != query),
@@ -183,16 +361,30 @@ def search_portal(query: str, *, limit: int = MAX_RESULTS,
         "elapsed_ms": 0,
         "error_type": "",
     }
+    scope: dict[str, Any] = {"requested": list(scope_categories or []), "applied": False}
     try:
+        wanted_limit = max(1, min(int(limit or MAX_RESULTS), MAX_RESULTS))
+        allowed_ids: set[str] = set()
+        if scope_categories:
+            allowed_ids, matched = _resolve_scope(scope_categories, timeout)
+            scope.update({
+                "applied": bool(allowed_ids), "categories": matched,
+                "document_count": len(allowed_ids),
+            })
+        # 指定范围时多取一些再由文档 ID 过滤，避免范围外的前 10 条把范围内证据挤掉。
+        request_limit = 50 if scope.get("applied") else wanted_limit
         payload = _request(
             "POST", "/api/search/knowledge",
-            body={"query": query, "limit": max(1, min(int(limit or MAX_RESULTS), MAX_RESULTS))},
+            body={"query": query, "limit": request_limit},
             timeout=float(timeout or cfg["timeout"] or 15),
         )
         raw_items = payload.get("items") or []
         if not isinstance(raw_items, list):
             raise PortalError("parse", "检索结果 items 不是数组")
-        items = _normalize(raw_items, intent)[: max(1, min(int(limit or MAX_RESULTS), MAX_RESULTS))]
+        if allowed_ids:
+            raw_items = [item for item in raw_items
+                         if str((item or {}).get("document_id") or "") in allowed_ids]
+        items = _normalize(raw_items, intent)[:wanted_limit]
         strong = sum(1 for item in items if item["relevance"] == "strong")
         weak = len(items) - strong
         status = "hit" if strong else "empty"
@@ -206,6 +398,7 @@ def search_portal(query: str, *, limit: int = MAX_RESULTS,
             "weak_only": bool(items) and strong == 0,
             "items": items,
             "engine": str(payload.get("engine") or ""),
+            "scope": scope,
             "warnings": payload.get("warnings") or [],
             "relevance_rule": {
                 "threshold": STRONG_SCORE_THRESHOLD,
@@ -224,6 +417,7 @@ def search_portal(query: str, *, limit: int = MAX_RESULTS,
             "weak_count": 0,
             "weak_only": False,
             "items": [],
+            "scope": scope,
             "error_type": exc.kind,
             "error": str(exc)[:300],
             "http_status": exc.http_status,

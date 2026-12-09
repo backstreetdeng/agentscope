@@ -15,7 +15,7 @@ class ModelProviderAvailabilityTest(unittest.TestCase):
                 "zhipu": {
                     "type": "openai_compatible",
                     "base_url": "https://open.bigmodel.cn/api/paas/v4/",
-                    "model": "glm-5.3",
+                    "model": "glm-5.3-flash",
                     "api_key_env": "ZHIPU_API_KEY",
                     "enabled": False,
                     "availability_note": "Coding Plan 凭证不能由独立 AgentScope 脚本调用。",

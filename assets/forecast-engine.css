@@ -37,3 +37,24 @@
 .nf-source-line:empty{display:none}
 .nf-chart-scope{margin:12px 0 6px;padding:7px 10px;border-radius:7px;background:#fff6e6;border:1px solid #f0c67a;color:#8a5305;font-size:11.5px;font-weight:700}
 .nf-production-chart{width:100%;height:200px;display:block;margin-top:6px}
+
+/* 分省全量表：31 省、区间列、三档标注与导出 */
+.nf-province-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+.nf-province-scroll{overflow-x:auto;border:1px solid var(--nf-line);border-radius:10px}
+.nf-province-table{width:100%;border-collapse:collapse;font-size:12px}
+.nf-province-table th,.nf-province-table td{padding:6px 8px;border-bottom:1px solid var(--nf-line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nf-province-table th:first-child,.nf-province-table td:first-child{text-align:left;font-weight:600}
+.nf-province-table th:nth-child(2),.nf-province-table td:nth-child(2){width:56px;color:var(--nf-muted)}
+.nf-province-table th:nth-child(3),.nf-province-table td:nth-child(3){width:152px}
+.nf-province-table th:nth-child(4),.nf-province-table td:nth-child(4){width:168px}
+.nf-province-table thead th{background:#fafbfc;font-size:11px;color:var(--nf-muted);font-weight:600;white-space:normal}
+.nf-province-table tbody tr:hover{background:#f7faff}
+.nf-province-table td:last-child{text-align:left;white-space:normal;min-width:210px}
+.nf-tier{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10.5px;font-weight:700;line-height:18px;white-space:nowrap}
+.nf-tier-point{background:#e8f7ef;color:#1f7a4d;border:1px solid #cbead9}
+.nf-tier-interval{background:#fff4e5;color:#9a5b12;border:1px solid #f3dcb8}
+.nf-tier-total{background:#f2f3f7;color:#5b6473;border:1px solid #dfe2ea}
+.nf-tier-reason{display:block;margin-top:3px;font-size:11px;line-height:1.55;color:var(--nf-muted);white-space:normal}
+.nf-no-interval{color:#a0552a;font-size:11px}
+/* 分省全量表需要展开全部 31 省，覆盖 .nf-evidence>div 的 250px 内滚限制 */
+#nf-province-block>#nf-province-split{max-height:none;overflow:visible;white-space:normal}

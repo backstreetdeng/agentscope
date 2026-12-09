@@ -22,6 +22,7 @@ from __future__ import annotations
 CALIBER_LABELS = {
     "retail_insurance": "上险/零售",
     "retail": "零售",
+    "retail_inferred": "零售（推断）",
     "wholesale": "批发",
     "policy": "政策",
     "reputation": "口碑",

@@ -3,8 +3,9 @@
   "providers": {
     "bailian_token_plan": {
       "type": "openai_compatible",
-      "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-      "model": "qwen3.7-plus",
+      "display_name": "百炼 Qwen3.8 Flash",
+      "base_url": "https://maas.qianwenaiapi.com/compatible-mode/v1",
+      "model": "qwen3.8-flash",
       "api_key_env": "BAILIAN_TOKEN_PLAN_API_KEY",
       "enabled": true,
       "stream": true,
@@ -30,8 +31,9 @@
     },
     "zhipu": {
       "type": "openai_compatible",
+      "display_name": "智谱 GLM-5.3-Flash",
       "base_url": "https://open.bigmodel.cn/api/paas/v4/",
-      "model": "glm-5.3",
+      "model": "glm-5.3-flash",
       "api_key_env": "ZHIPU_API_KEY",
       "enabled": false,
       "availability_note": "当前配置的是智谱 Coding Plan 凭证，不能由独立 AgentScope 脚本调用开放平台 API；需更换开放平台 API Key 后再启用。",
@@ -80,10 +82,10 @@
     },
     "deepseek_flash": {
       "type": "openai_compatible",
-      "display_name": "DeepSeek V4 Flash",
-      "base_url": "https://api.deepseek.com",
-      "model": "deepseek-v4-flash",
-      "api_key_env": "DASHSCOPE_API_KEY",
+      "display_name": "DeepSeek V4.1 Flash",
+      "base_url": "https://www.678api.ai/v1",
+      "model": "deepseek-v4.1-flash",
+      "api_key_env": "API678_KEY",
       "enabled": true,
       "stream": true,
       "temperature": 0.3,
@@ -129,17 +131,39 @@
     }
   },
   "benchmark_timeouts": {
-    "total_seconds": 1800,
-    "dag_seconds": 600,
-    "report_seconds": 900,
+    "total_seconds": 1500,
+    "dag_seconds": 720,
+    "dag_hard_seconds": 900,
+    "dag_closing_reserve_percent": 15,
+    "report_seconds": 600,
     "validate_seconds": 120,
-    "repair_round_seconds": 300,
-    "empty_retry_seconds": 180,
+    "closing_seconds": 60,
+    "repair_round_seconds": 120,
+    "empty_retry_seconds": 120,
     "dag_tool_seconds": 70,
     "dag_planner_seconds": 60,
     "react_node_seconds": 90,
+    "react_node_watchdog_seconds": 120,
     "react_decision_seconds": 90,
     "react_decision_retries": 2
+  },
+  "benchmark_report_guard": {
+    "no_progress_rounds": 2,
+    "draft_stall_rounds": 2,
+    "parts_deadline_ratio": 0.45,
+    "progress_idle_seconds": 45,
+    "progress_grace_rounds": 1
+  },
+  "benchmark_cache": {
+    "enabled": true,
+    "batch": "20261130",
+    "ttl_seconds": {
+      "trim_spec": 604800,
+      "car_id_map": 604800,
+      "config_page": 604800,
+      "url_list": 10800,
+      "empty_failure": 900
+    }
   },
   "skills": {
     "market_analysis": {
@@ -179,10 +203,13 @@
         ]
       },
       "rights": {
-        "display_name": "权益数据插件",
+        "display_name": "权益数据插件（独立台账 rights_direct）",
         "path": "/mcp/rights",
+        "url_env": "MARKET_MCP_RIGHTS_URL",
+        "token_env": "MARKET_MCP_RIGHTS_API_TOKEN",
         "timeout": 30,
         "enabled": true,
+        "decision_note": "价格权益唯一可信结构化源=云端独立台账（MARKET_MCP_RIGHTS_URL，13815 行日更）；8790 旧 rights（271 行停 2026-09-21）禁用当现价——2026-12-05 能力盘点决策",
         "agents": [
           "market_strategy",
           "user_insight_config"
@@ -235,6 +262,7 @@
   },
   "model_routing": {
     "default_provider": "deepseek_flash",
-    "complex_provider": "deepseek_pro"
+    "complex_provider": "deepseek_pro",
+    "allow_complex_upgrade": false
   }
 }

@@ -1,0 +1,137 @@
+"""取证层修复单测（MKT-002，2026-12-07）。
+
+覆盖：查询改写、索引过滤、相关性门槛、联网收敛、未核实数字、置信度封顶、
+能力路由、计划 schema、章节骨架验收。全部离线，不调模型/不联网。
+"""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from utils.research_numeric_audit import (  # noqa: E402
+    check_unverified_in_conclusions,
+    sanitize_unverified_numbers,
+)
+from utils.research_pipeline import (  # noqa: E402
+    Collector,
+    _is_index_entry,
+    _relevance,
+    _should_run_web,
+    confidence_cap,
+)
+from utils.research_report_validation import enforce_confidence_cap  # noqa: E402
+from utils.research_router import build_route  # noqa: E402
+from utils.research_sections import build_plan_spec, run_skeleton  # noqa: E402
+from utils.research_semantic import derive_slot_queries, extract_constraints, infer_slots  # noqa: E402
+from utils.research_task_spec import parse_task_spec, plan_from_task_spec  # noqa: E402
+
+QUESTION = "在 20–25 万价格带给方盒子找空位"
+
+
+def _item(title, receipt, as_of="2026-10", tier="DB", **extra):
+    row = {"title": title, "snippet": "方盒子SUV 20-25万", "receipt": receipt,
+           "as_of": as_of, "tier": tier}
+    row.update(extra)
+    return row
+
+
+def fake_runner(tool: str, query: str) -> dict:
+    if "是什么车" in query:
+        return {"ambiguous": True, "candidates": [{"id": "8757", "name": "候选池"}]}
+    if "series_id" in query:
+        return {"items": [_item("坦克300", "P-1", guide_price="21.99万", metric="指导价", value="21.99万")]}
+    if tool == "params":
+        return {"items": [
+            _item("坦克300", "P-2", guide_price="21.99万", metric="指导价", value="21.99万"),
+            _item("豹5", "P-3", guide_price="23.98万", metric="指导价", value="19.99万"),
+        ]}
+    if tool == "sales":
+        return {"items": [_item("坦克300 销量", "S-1", sales_12m="9.8万", metric="销量", value="9.8万")]}
+    if tool == "kb":
+        return {"items": [_item("方盒子SUV梳理", "K-1", tier="KB")]}
+    return {"items": [_item("方盒子新车", "W-1", tier="P1")]}
+
+
+class EvidenceGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.constraints = extract_constraints(QUESTION)
+        self.ctx = {"understood": {"constraints": self.constraints},
+                    "resolved": {"entities": []},
+                    "slots": [{"id": "price", "layers": ["db", "kb", "web"]}],
+                    "collector": Collector()}
+
+    def test_query_rewrite_splits_constraints(self) -> None:
+        slots = infer_slots(QUESTION, {"models": [], "brands": [], "regions": [], "years": []})
+        queries = derive_slot_queries({"models": [], "brands": [], "regions": [], "years": []},
+                                      slots, QUESTION, {"label": "2026"}, self.constraints)
+        texts = [item["query"] for item in queries]
+        self.assertTrue(any("20-25万" in text for text in texts))
+        self.assertTrue(any(item.get("channel") in {"kb", "web"} for item in queries))
+        self.assertNotEqual(texts, [QUESTION])
+
+    def test_index_entry_filtered(self) -> None:
+        self.assertTrue(_is_index_entry("KB INDEX.md"))
+        self.assertTrue(_is_index_entry("目录"))
+        self.assertFalse(_is_index_entry("20万级方盒子SUV车型梳理"))
+
+    def test_relevance_off_topic(self) -> None:
+        ok, _ = _relevance(self.ctx, "阿维塔06T ETC权益方案")
+        self.assertFalse(ok)
+        ok2, _ = _relevance(self.ctx, "20-25万 方盒子SUV 坦克300")
+        self.assertTrue(ok2)
+
+    def test_web_runs_when_evidence_thin(self) -> None:
+        self.ctx["collector"].evidence = [{"layer": "kb", "accepted": True, "slot_ids": ["price"]}]
+        self.ctx["unresolved_required_slots"] = []
+        self.assertTrue(_should_run_web(self.ctx))
+        self.ctx["collector"].evidence += [
+            {"layer": "db", "accepted": True, "slot_ids": ["price"]} for _ in range(3)]
+        self.assertFalse(_should_run_web(self.ctx))
+
+    def test_unverified_numbers_removed_from_conclusions(self) -> None:
+        body = "# 结论摘要\n- 仍有 21万 的空位。\n## 数值复核缺口与待核实\n- 21万：待核实\n"
+        audit = {"inconsistent": [{"token": "21万"}]}
+        cleaned, moved = sanitize_unverified_numbers(body, audit)
+        self.assertNotIn("21万 的空位", cleaned)
+        self.assertIn("21万：待核实", cleaned)
+        self.assertTrue(moved)
+        self.assertTrue(check_unverified_in_conclusions(body, audit))
+
+    def test_confidence_cap(self) -> None:
+        self.assertEqual(confidence_cap([{"tier": "KB"}]), "low")
+        self.assertEqual(confidence_cap([{"tier": "DB"}]), "high")
+        self.assertEqual(confidence_cap([{"tier": "P1"}]), "medium")
+        capped, downgraded = enforce_confidence_cap("置信度：高", "low")
+        self.assertEqual(capped, "置信度：低")
+        self.assertEqual(downgraded, 1)
+
+    def test_router_hits_multiple_bases(self) -> None:
+        route = build_route([{"id": "price", "layers": ["db", "kb", "web"]}],
+                            self.constraints, {"entities": []})
+        roles = {candidate["role"] for candidate in route}
+        self.assertTrue({"params", "price", "sales"} <= roles)
+
+    def test_plan_schema(self) -> None:
+        task_spec = parse_task_spec(QUESTION, self.constraints, {"entities": []})
+        plan = plan_from_task_spec(task_spec, self.constraints)
+        self.assertGreaterEqual(len(plan["sub_questions"]), 4)
+        steps = build_plan_spec(QUESTION, self.constraints)["steps"]
+        self.assertGreaterEqual(len(steps), 6)
+        self.assertTrue(all(step.get("bases") for step in steps))
+
+    def test_skeleton_passes(self) -> None:
+        result = run_skeleton(QUESTION, self.constraints, fake_runner,
+                              claims=[{"metric": "指导价", "value": "18.00万"}])
+        self.assertTrue(result["validation"]["passed"], result["validation"]["checks"])
+        self.assertTrue(result["resolved_entity"]["resolved_id"])
+        self.assertTrue(result["conflict_cards"])
+        self.assertTrue(result["corrections"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,7 +3,7 @@
   let loaded = false;
   let loading = false;
   const state = { mode: 'forecast', busy: false, runId: '', result: null, events: [], chronos: null, sarimax: null, engine: null, chronosRuns: {}, modelRuns: { forecast: {}, backtest: {} }, priorQuestions: [] };
-  const productionCacheKey = () => 'forecast-production-v1-' + (state.engine?.data_cutoff || '');
+  const productionCacheKey = () => 'forecast-production-v2-' + (state.engine?.data_cutoff || '');
   const readProductionCache = () => { try { const raw = sessionStorage.getItem(productionCacheKey()); return raw ? JSON.parse(raw) : null; } catch (_) { return null; } };
   const writeProductionCache = (job) => { try { sessionStorage.setItem(productionCacheKey(), JSON.stringify(job)); } catch (_) { /* 会话缓存不可用时仍展示本次结果。 */ } };
   const storageKey = 'forecast-engine-model-runs-v1';
@@ -54,17 +54,44 @@
     if ($('nf-province-split')) $('nf-province-split').replaceChildren();
   }
 
-  async function loadProvinceSplit(nationalP50) {
+  function downloadCsv(filename, rows) {
+    const body = rows.map((row) => row.map((cell) => {
+      const value = cell === null || cell === undefined ? '' : String(cell);
+      return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    }).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + body], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = filename;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const wan = (value, digits = 2) => (value === null || value === undefined) ? '—' : number(value / 10000, digits);
+  const tierBadge = (row) => `<span class="nf-tier nf-tier-${esc(row.tier || 'interval')}">${esc(row.tier_label || '—')}</span><span class="nf-tier-reason">${esc(row.tier_reason || '')}</span>`;
+
+  async function loadProvinceSplit(nationalP50, range) {
     const block = $('nf-province-block'), target = $('nf-province-split');
     if (!block || !target || !Number.isFinite(nationalP50)) { resetProvinceSplit(); return; }
+    const label = range && range.start && range.end ? `${range.start}~${range.end} 滚动 12 个月` : '滚动 12 个月';
     const summary = block.querySelector('summary');
-    if (summary) summary.textContent = '分省结构（份额法，31 省）';
+    if (summary) summary.textContent = `分省结构（份额法，31 省） · ${label}`;
     block.hidden = false;
     target.textContent = '正在按真实分省份额拆解全国预测…';
     try {
       const data = await request(`/api/forecast-engine/province-shares?national_p50=${Math.round(nationalP50)}`, {}, 60000);
-      const rows = data.rows.slice(0, 10);
-      target.innerHTML = `<p class="nf-hint">${esc(data.method)} · 份额窗口 ${esc(data.window[0])}—${esc(data.window[1])} · 数据截止 ${esc(data.as_of)}</p><table><caption class="sr-only">${esc(data.target_year)} 年分省零售 P50，单位万辆</caption><thead><tr><th>省份</th><th>份额</th><th>${esc(data.target_year)} 年 P50 · 万辆</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${number(row.share_pct, 2)}%</td><td>${number(row.forecast_p50 / 10000, 2)}</td></tr>`).join('')}</tbody></table><p class="nf-hint">显示份额前 ${rows.length} 省，共 ${number(data.province_count)} 省；31 省 P50 加总 ${number(data.forecast_total / 10000, 2)} 万辆 = 全国 ${number(data.national_p50 / 10000, 2)} 万辆。</p>`;
+      const rows = data.rows;
+      target.innerHTML = `<p class="nf-hint">${esc(data.method)} · 份额窗口 ${esc(data.window[0])}—${esc(data.window[1])} · 数据截止 ${esc(data.as_of)} · 本次重跑只刷新全国文件，分省落盘 CSV 未刷新，因此份额拆解不带误差带（区间标记为「无区间」）。</p>`
+        + `<div class="nf-province-toolbar"><span class="nf-hint">共 ${number(data.province_count)} 省 · 全部展示</span><button type="button" class="nf-text-button" id="nf-province-export">导出 CSV（${number(data.province_count)} 省）</button></div>`
+        + `<div class="nf-province-scroll"><table class="nf-province-table"><caption class="sr-only">${esc(label)}分省零售 P50，单位万辆</caption><thead><tr><th>省份</th><th>份额</th><th>${esc(label)} P50 · 万辆</th><th>标注</th></tr></thead><tbody>`
+        + rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${number(row.share_pct, 2)}%</td><td>${wan(row.forecast_p50)}</td><td><span class="nf-tier nf-tier-interval">无区间</span><span class="nf-tier-reason">份额拆分口径，不携带 P10–P90 误差带；省级区间与三档标注以页面默认载入的落盘快照为准。</span></td></tr>`).join('')
+        + '</tbody></table></div>'
+        + `<p class="nf-hint">${number(data.province_count)} 省 P50 加总 ${wan(data.forecast_total)} 万辆 = 全国 ${wan(data.national_p50)} 万辆。</p>`;
+      const button = $('nf-province-export');
+      if (button) button.addEventListener('click', () => downloadCsv(
+        `分省预测_${label.replace(/[~ ]/g, '_')}_份额拆分.csv`,
+        [['省份', '份额(%)', '12个月P50(辆)', '标注', '原因'],
+          ...rows.map((row) => [row.province, row.share_pct, row.forecast_p50, '无区间', '份额拆分口径，不携带 P10–P90 误差带'])]));
     } catch (error) {
       if (error.status === 404) { resetProvinceSplit(); return; }
       target.innerHTML = `<p class="nf-hint">分省拆分未完成：${esc(error.message)}</p>`;
@@ -74,11 +101,38 @@
   function renderSnapshotProvince(province) {
     const block = $('nf-province-block'), target = $('nf-province-split');
     if (!block || !target) return;
+    const label = province.window_label || `${province.window[0]}~${province.window[1]} 滚动 12 个月`;
     const summary = block.querySelector('summary');
-    if (summary) summary.textContent = '分省结构（落盘预测累加，31 省）';
+    if (summary) summary.textContent = `分省结构（落盘预测累加，${number(province.province_count)} 省） · ${label}`;
     block.hidden = false;
-    const rows = province.rows.slice(0, 10);
-    target.innerHTML = `<p class="nf-hint">${esc(province.method)} · 份额窗口 ${esc(province.window[0])}—${esc(province.window[1])} · 数据截止 ${esc(province.as_of)} · 来源 ${esc(province.file)}（修改时间 ${esc(province.modified_at)}，${number(province.row_count)} 行）</p><table><caption class="sr-only">${esc(province.target_year)} 年分省零售 P50，单位万辆</caption><thead><tr><th>省份</th><th>份额</th><th>${esc(province.target_year)} 年 P50 · 万辆</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${number(row.share_pct, 2)}%</td><td>${number(row.forecast_p50 / 10000, 2)}</td></tr>`).join('')}</tbody></table><p class="nf-hint">显示份额前 ${rows.length} 省，共 ${number(province.province_count)} 省；${number(province.province_count)} 省 P50 加总 ${number(province.forecast_total / 10000, 2)} 万辆。</p>`;
+    const rows = province.rows;
+    const tiers = province.tier_counts || {};
+    target.innerHTML = `<p class="nf-hint">${esc(province.method)} · 数据截止 ${esc(province.as_of)} · 来源 ${esc(province.file)}（修改时间 ${esc(province.modified_at)}，${number(province.row_count)} 行） · 区间 ${esc(province.interval_method || '')} · 区间来源 ${esc(province.interval_source || '—')}</p>`
+      + `<p class="nf-hint">三档标注：<strong>可出点值</strong>=四类 12 月均通过可用性判据；<strong>仅区间</strong>=部分动力类别仅参考，只给区间；<strong>仅合计</strong>=多数类别样本不足，仅计入全国合计。本次 ${number(tiers.point || 0)} 省可出点值、${number(tiers.interval || 0)} 省仅区间、${number(tiers.total_only || 0)} 省仅合计。</p>`
+      + `<div class="nf-province-toolbar"><span class="nf-hint">共 ${number(province.province_count)} 省 · 全部展示</span><button type="button" class="nf-text-button" id="nf-province-export">导出 CSV（${number(province.province_count)} 省）</button></div>`
+      + `<div class="nf-province-scroll"><table class="nf-province-table"><caption class="sr-only">${esc(label)}分省零售预测，单位万辆</caption><thead><tr><th>省份</th><th>份额</th><th>12月合计 P10 / P50 / P90 · 万辆</th><th>累计 P50 · h1 / h3 / h6 / h12 · 万辆</th><th>标注（原因）</th></tr></thead><tbody>`
+      + rows.map((row) => {
+        const horizons = {};
+        (row.by_horizon || []).forEach((item) => { horizons[item.horizon] = item; });
+        const range = row.p10 === null
+          ? '<span class="nf-no-interval">无区间</span>'
+          : `${wan(row.p10)} / <strong>${wan(row.forecast_p50)}</strong> / ${wan(row.p90)}`;
+        const cumulative = [1, 3, 6, 12].map((h) => (horizons[h] ? wan(horizons[h].p50, 1) : '—')).join(' / ');
+        return `<tr><td>${esc(row.province)}</td><td>${number(row.share_pct, 2)}%</td><td>${range}</td><td>${cumulative}</td><td>${tierBadge(row)}</td></tr>`;
+      }).join('')
+      + '</tbody></table></div>'
+      + `<p class="nf-hint">${number(province.province_count)} 省 12 个月 P50 加总 ${wan(province.forecast_total)} 万辆；区间为四类历史回测误差带逐月相加，仅反映历史误差分布，不含结构突变；标记「仅合计」的省份不建议单独引用。</p>`;
+    const button = $('nf-province-export');
+    if (button) button.addEventListener('click', () => downloadCsv(
+      `分省预测_${label.replace(/[~ ]/g, '_')}.csv`,
+      [['省份', '份额(%)', '12月P10(辆)', '12月P50(辆)', '12月P90(辆)', 'h1累计(辆)', 'h3累计(辆)', 'h6累计(辆)', 'h12累计(辆)', '标注', '原因', '区间口径'],
+        ...rows.map((row) => {
+          const horizons = {};
+          (row.by_horizon || []).forEach((item) => { horizons[item.horizon] = item; });
+          return [row.province, row.share_pct, row.p10, row.forecast_p50, row.p90,
+            horizons[1]?.p50, horizons[3]?.p50, horizons[6]?.p50, horizons[12]?.p50,
+            row.tier_label, row.tier_reason, province.interval_method || ''];
+        })]));
   }
 
   function matchingRun(job, operation) {
@@ -159,8 +213,8 @@
     });
     const fields = { chronos: ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff', 'chronos-horizon'], 'chronos-backtest': ['chronos-model', 'chronos-region', 'chronos-energy', 'chronos-cutoff'], forecast: ['scenario'], 'engine-backtest': [], 'province-backtest': [], scenario: ['event', 'mult'], indicator: ['powertrain', 'range'], explain: ['scenario', 'powertrain', 'month'] }[modeName];
     document.querySelectorAll('[data-nf-field]').forEach((field) => { field.hidden = !fields.includes(field.dataset.nfField); });
-    text('nf-mode-description', { chronos: '即时探索：Chronos-2 实时推理，可查任意省 × 动力；非生产口径，与交付报告不同源。', 'chronos-backtest': '即时探索：用滚动历史切分检查 Chronos-2 / SARIMAX 误差；非生产口径，与交付报告不同源。', forecast: '生产口径：M2 分位数模型，按情景输出 12 个月窗口 P50，与交付文件 forecast-engine/outputs/forecast_{base,bull,bear}.csv 同模型、同数据快照。任意省 × 动力即时查询已移至「即时探索 / 基线对照」的 Chronos-2 入口。', 'engine-backtest': '用当前入库数据滚动回测引擎的 M1 季节基线与 M2 分位数模型，检查误差与区间覆盖。', 'province-backtest': '用 31 省入库数据回测份额法：省份额乘以全国实际值，对比省级季节基线，并按省规模分层查看误差。', scenario: '改变单项事件假设，与基准情景比较；其他假设保持一致。', indicator: '查询当前输入版本中的历史零售数据。', explain: '查看上一次预测任务的模型、数据截止和事件修正链。' }[modeName]);
-    text('nf-run', { chronos: '运行即时预测 →', 'chronos-backtest': '运行即时回测 →', forecast: '重跑生产预测 →', 'engine-backtest': '运行引擎回测 →', 'province-backtest': '运行分省回测 →', scenario: '重算这个假设 →', indicator: '查询指标 →', explain: '查看预测依据 →' }[modeName]);
+    text('nf-mode-description', { chronos: '即时探索：Chronos-2 实时推理，可查任意省 × 动力；非生产口径，与交付报告不同源。', 'chronos-backtest': '即时探索：用滚动历史切分检查 Chronos-2 / SARIMAX 误差；非生产口径，与交付报告不同源。', forecast: '生产口径：M2 分位数模型，按情景输出 12 个月滚动窗口 P50，与交付文件 forecast-engine/outputs/forecast_{base,bull,bear}.csv 同模型、同数据快照。重跑只刷新全国文件，分省 CSV 需另行重跑；任意省 × 动力即时查询已移至「即时探索 / 基线对照」的 Chronos-2 入口。', 'engine-backtest': '用当前入库数据滚动回测引擎的 M1 季节基线与 M2 分位数模型，检查误差与区间覆盖。', 'province-backtest': '用 31 省入库数据回测份额法：省份额乘以全国实际值，对比省级季节基线，并按省规模分层查看误差。', scenario: '改变单项事件假设，与基准情景比较；其他假设保持一致。', indicator: '查询当前输入版本中的历史零售数据。', explain: '查看上一次预测任务的模型、数据截止和事件修正链。' }[modeName]);
+    text('nf-run', { chronos: '运行即时预测 →', 'chronos-backtest': '运行即时回测 →', forecast: '重跑生产预测（仅全国）→', 'engine-backtest': '运行引擎回测 →', 'province-backtest': '运行分省回测 →', scenario: '重算这个假设 →', indicator: '查询指标 →', explain: '查看预测依据 →' }[modeName]);
     $('nf-comparison').hidden = true; $('nf-comparison').replaceChildren();
     refreshCompareHint();
     const current = modeName.startsWith('chronos') ? state.chronos : state.engine;
@@ -236,7 +290,7 @@
       $('nf-decision').hidden = false;
       text('nf-decision', [data.interval_note || '年度区间未校准，暂不提供；年度预测仅展示 P50 点值。', data.scenario_note || ''].filter(Boolean).join(' '));
       if (job.tool === 'forecast_snapshot') { if (data.province) renderSnapshotProvince(data.province); else resetProvinceSplit(); }
-      else if (job.tool === 'run_forecast') loadProvinceSplit(total.p50); else resetProvinceSplit();
+      else if (job.tool === 'run_forecast') loadProvinceSplit(total.p50, data.year_range); else resetProvinceSplit();
     } else if (data.data) {
       $('nf-result-table').innerHTML = '<table><thead><tr><th>月份</th><th>零售量 · 辆</th></tr></thead><tbody>' + Object.entries(data.data).map(([month, value]) => `<tr><td>${esc(month)}</td><td>${number(value)}</td></tr>`).join('') + '</tbody></table>';
     } else {

@@ -27,7 +27,7 @@ DAEMON_PID_PATH = ROOT / "forecast-engine" / "temp" / "intel-workflow" / "daemon
 _lock = threading.Lock()
 _run_proc: subprocess.Popen | None = None
 SOURCE_LABELS = {"recall": "召回（召回中心 jpaas）", "intel": "情报（车质网+CnEVPost）",
-                 "policy": "政策（政府网+北上广）", "export": "出海（NHTSA）"}
+                 "policy": "政策（只读 WorkBuddy 库）", "export": "出海（NHTSA）"}
 FREQ_LABELS = {"daily": "每日", "weekly": "每周", "monthly": "每月"}
 
 
@@ -65,7 +65,9 @@ def payload() -> dict:
         sources.append({
             "source": name,
             "label": SOURCE_LABELS.get(name, name),
-            "freq": FREQ_LABELS.get(cfg.get("freq"), cfg.get("freq", "")),
+            "freq": ("只读" if cfg.get("mode") == "readonly_db"
+                     else FREQ_LABELS.get(cfg.get("freq"), cfg.get("freq", ""))),
+            "mode": cfg.get("mode", "collect"),
             "enabled": bool(cfg.get("enabled")),
             "last_run": (st.get("last_run") or "")[:19].replace("T", " "),
             "last_status": st.get("last_status") or "未执行",
