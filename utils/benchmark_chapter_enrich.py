@@ -196,10 +196,32 @@ AUTOHOME_PARAM_TABLE = MIIT_DETAIL_TABLE
 PUBLIC_PARAM_SOURCE_ORDER = ("miit", "autohome_param", "knowledge_official", "web")
 
 # miit 款型明细里与矩阵 dimensions 对应的 pz_name。
+# 座舱/底盘槽位必须逐项映射，尤其「座舱芯片」只能取「车机智能芯片」，
+# 不得把「辅助驾驶芯片」（如高通 8650P）误当座舱芯片。
 MIIT_PARAM_NAMES = (
     "长度(mm)", "宽度(mm)", "高度(mm)", "轴距(mm)",
     "悬架类型", "前悬架类型", "后悬架类型",
+    "车机智能芯片", "中控屏幕尺寸", "车机系统内存(GB)", "车机系统存储(GB)",
+    "辅助驾驶芯片", "芯片总算力",
+    "前制动器类型", "后制动器类型", "驻车制动类型",
 )
+
+# 矩阵维度 -> (pz_name, 单位, 取值方式)。
+MIIT_SLOT_FIELDS: dict[str, tuple[str, str, str]] = {
+    "座舱芯片": ("车机智能芯片", "", "text"),
+    "车机智能芯片": ("车机智能芯片", "", "text"),
+    "中控屏幕尺寸": ("中控屏幕尺寸", "英寸", "inches"),
+    "中控屏": ("中控屏幕尺寸", "英寸", "inches"),
+    "车机系统内存": ("车机系统内存(GB)", "GB", "number"),
+    "车机系统存储": ("车机系统存储(GB)", "GB", "number"),
+    "辅助驾驶芯片": ("辅助驾驶芯片", "", "text"),
+    "芯片总算力": ("芯片总算力", "TOPS", "tops"),
+    "前悬架": ("前悬架类型", "", "text"),
+    "后悬架": ("后悬架类型", "", "text"),
+    "前制动器": ("前制动器类型", "", "text"),
+    "后制动器": ("后制动器类型", "", "text"),
+    "驻车制动": ("驻车制动类型", "", "text"),
+}
 
 # 汽车之家参数表列名未定：不猜列名，先读 information_schema 再按别名映射。
 _AUTOHOME_COLUMN_ALIASES = {
@@ -308,11 +330,34 @@ def _autohome_lookup(
     return None
 
 
-def _miit_detail_values(values: dict[str, str]) -> tuple[dict[str, str], dict[str, str]]:
-    """miit 明细行 → 矩阵维度值，以及每个维度取用的 pz_name。"""
+def _slot_value(values: dict[str, str], pz_name: str, kind: str) -> str:
+    raw = _clean_value(values.get(pz_name))
+    if not raw:
+        return ""
+    if kind == "inches":
+        match = re.search(r"([\d.]+)\s*英寸", raw)
+        return match.group(1) if match else ""
+    if kind == "number":
+        match = re.search(r"\d+(?:\.\d+)?", raw)
+        return match.group(0) if match else ""
+    if kind == "tops":
+        match = re.search(r"([\d.]+)\s*TOPS", raw, re.IGNORECASE) or re.search(r"([\d.]+)", raw)
+        return match.group(1) if match else ""
+    return raw
+
+
+def _miit_detail_slots(
+    values: dict[str, str],
+) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """miit 明细行 → 矩阵维度值、取用 pz_name、以及复合槽位缺失项。
+
+    ``座舱芯片`` 只从 ``车机智能芯片`` 取值；``辅助驾驶芯片`` 即使同为芯片，
+    也只能写入 ``辅助驾驶芯片``，不得跨槽位复用。
+    """
 
     result: dict[str, str] = {}
     sources: dict[str, str] = {}
+    partials: dict[str, str] = {}
     for dimension, pz_name in (
         ("车长", "长度(mm)"), ("车宽", "宽度(mm)"),
         ("车高", "高度(mm)"), ("轴距", "轴距(mm)"),
@@ -321,20 +366,37 @@ def _miit_detail_values(values: dict[str, str]) -> tuple[dict[str, str], dict[st
         if value:
             result[dimension] = value
             sources[dimension] = pz_name
+
+    for dimension, (pz_name, _unit, kind) in MIIT_SLOT_FIELDS.items():
+        value = _slot_value(values, pz_name, kind)
+        if value:
+            result[dimension] = value
+            sources[dimension] = pz_name
+
+    front = _clean_value(values.get("前悬架类型"))
+    rear = _clean_value(values.get("后悬架类型"))
     suspension = _clean_value(values.get("悬架类型"))
     if suspension:
         result["悬架形式"] = suspension
         sources["悬架形式"] = "悬架类型"
-    else:
-        front = _clean_value(values.get("前悬架类型"))
-        rear = _clean_value(values.get("后悬架类型"))
+    elif front or rear:
         parts = [part for part in (
             f"前 {front}" if front else "",
             f"后 {rear}" if rear else "",
         ) if part]
-        if parts:
-            result["悬架形式"] = " / ".join(parts)
-            sources["悬架形式"] = "前悬架类型+后悬架类型"
+        result["悬架形式"] = " / ".join(parts)
+        sources["悬架形式"] = "前悬架类型+后悬架类型" if front and rear else (
+            "前悬架类型" if front else "后悬架类型"
+        )
+        if not (front and rear):
+            partials["悬架形式"] = "后悬架" if front else "前悬架"
+    return result, sources, partials
+
+
+def _miit_detail_values(values: dict[str, str]) -> tuple[dict[str, str], dict[str, str]]:
+    """兼容旧调用：只返回维度值与来源，不返回复合槽位缺失项。"""
+
+    result, sources, _partials = _miit_detail_slots(values)
     return result, sources
 
 
@@ -422,11 +484,13 @@ def enrich_from_autohome_params(matrix: dict[str, Any]) -> dict[str, Any]:
         evidence = []
         matrix["evidence"] = evidence
     evidence_ids = {str(item.get("id") or "") for item in evidence if isinstance(item, dict)}
+    result.update(cells_filled=0, models_matched=[], partial_slots=[])
+    partial_slots: list[str] = result["partial_slots"]
     for model in names:
         picked = selected.get(model)
         if not picked:
             continue
-        values, sources = _miit_detail_values(detail.get(picked["car_id"]) or {})
+        values, sources, partials = _miit_detail_slots(detail.get(picked["car_id"]) or {})
         if not values:
             continue
         matched.append(model)
@@ -434,47 +498,84 @@ def enrich_from_autohome_params(matrix: dict[str, Any]) -> dict[str, Any]:
         receipt_id = f"MIIT-{car_id}"
         as_of = _date_text(picked.get("create_time")) or today
         trim = str(picked.get("type_name") or _pick_trim(matrix, model) or model)
-        for dimension in ("车长", "车宽", "车高", "轴距", "悬架形式"):
+        arbitration = ""
+        if picked.get("duplicate_car_ids"):
+            candidates = "、".join(str(item) for item in picked["duplicate_car_ids"])
+            arbitration = (
+                f"｜同款型多 car_id（{candidates}），按 create_time 最新→car_id 最大"
+                f"仲裁取 {car_id}，不跨 car_id 拼接"
+            )
+        slot_dimensions = tuple(MIIT_SLOT_FIELDS) + ("悬架形式",)
+        for dimension in (
+            "车长", "车宽", "车高", "轴距",
+        ) + slot_dimensions:
             if dimension not in dims:
                 continue
             value = values.get(dimension)
             if not value:
                 continue
             existing = _existing_cell(matrix, model, dimension)
-            if existing is not None and cell_tier(existing, ledger) == "P0":
-                continue  # 公告 P0 已覆盖，不覆盖
+            is_slot = dimension in slot_dimensions
+            if existing is not None and cell_tier(existing, ledger) == "P0" and not is_slot:
+                continue  # 尺寸类公告 P0 已覆盖；座舱/底盘槽位由 MIIT 槽位映射纠正
+            unit = "mm" if dimension in ("车长", "车宽", "车高", "轴距") else (
+                MIIT_SLOT_FIELDS.get(dimension, ("", "", ""))[1]
+            )
             cell = existing or {"model": model, "dimension": dimension}
             cell.update({
                 "trim": trim,
                 "value": value,
-                "unit": "" if dimension == "悬架形式" else "mm",
-                "status": "confirmed",
+                "unit": unit,
+                "status": "single_source" if partials.get(dimension) else "confirmed",
                 "receipt_id": receipt_id,
                 "as_of": as_of,
                 "evidence_origin": "miit",
                 "note": (
                     "库内数据｜工信部款型配置信息｜"
                     f"pz_name={sources.get(dimension, dimension)}"
+                    f"｜car_id={car_id}{arbitration}"
                 ),
             })
+            if partials.get(dimension):
+                cell["partial_missing"] = True
+                cell["missing_reason"] = f"MIIT 复合槽位缺少{partials[dimension]}"
+                partial_slots.append(f"{model}/{dimension}缺少{partials[dimension]}")
+            else:
+                cell.pop("partial_missing", None)
+                cell.pop("missing_reason", None)
             cell.pop("source_tier", None)  # 等级只由 evidence 台账派生
             if existing is None:
                 matrix.setdefault("cells", []).append(cell)
             filled += 1
-        if receipt_id not in evidence_ids:
+        summary_dims = (
+            "车长", "车宽", "车高", "轴距", "悬架形式",
+            "座舱芯片", "车机智能芯片", "中控屏幕尺寸", "辅助驾驶芯片", "芯片总算力",
+            "前悬架", "后悬架",
+        )
+        summary = "｜".join(
+            [f"{model} {trim}"]
+            + [
+                f"{dimension} {values[dimension]}"
+                for dimension in summary_dims
+                if values.get(dimension)
+            ]
+            + ([arbitration.lstrip("｜")] if arbitration else [])
+        )
+        entry = next(
+            (item for item in evidence
+             if isinstance(item, dict) and str(item.get("id") or "") == receipt_id),
+            None,
+        )
+        if entry is not None:
+            entry["summary"] = summary
+            entry["published_at"] = as_of
+        elif receipt_id not in evidence_ids:
             evidence.append({
                 "id": receipt_id,
                 "source_kind": "structured",
                 "source": MIIT_DETAIL_TABLE,
                 "entities": [model],
-                "summary": "｜".join(
-                    [f"{model} {trim}"]
-                    + [
-                        f"{dimension} {values[dimension]}"
-                        for dimension in ("车长", "车宽", "车高", "轴距", "悬架形式")
-                        if values.get(dimension)
-                    ]
-                ),
+                "summary": summary,
                 "quote": "pz_name/pz_value 对",
                 "published_at": as_of,
                 "verdict": "supported",
@@ -551,15 +652,38 @@ def _pick_trim(matrix: dict[str, Any], model: str) -> str:
     return ""
 
 
+def _car_id_sort_key(row: dict[str, Any]) -> tuple[str, int, str]:
+    car_id = str(row.get("car_id") or "")
+    return (
+        str(row.get("create_time") or ""),
+        int(car_id) if car_id.isdigit() else 0,
+        car_id,
+    )
+
+
 def _pick_car_id(rows: list[dict[str, Any]], trim: str) -> dict[str, Any] | None:
+    """同款型多 car_id 时确定性仲裁：create_time 最新 → car_id 最大。
+
+    仲裁后只使用单个 car_id 的明细，禁止跨 car_id 拼接；候选编号写入
+    ``duplicate_car_ids``，由调用方写进 note 供复核。
+    """
+
     if not rows:
         return None
+    candidates = list(rows)
     if trim:
         compact_trim = _compact(trim)
-        for row in rows:
-            if compact_trim and compact_trim in _compact(row.get("type_name")):
-                return row
-    return rows[0]
+        matched = [
+            row for row in rows
+            if compact_trim and compact_trim in _compact(row.get("type_name"))
+        ]
+        if matched:
+            candidates = matched
+    candidates.sort(key=_car_id_sort_key, reverse=True)
+    picked = dict(candidates[0])
+    if len(candidates) > 1:
+        picked["duplicate_car_ids"] = [str(row.get("car_id")) for row in candidates]
+    return picked
 
 
 def _clean_value(value: Any) -> str:
