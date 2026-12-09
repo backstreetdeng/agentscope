@@ -356,8 +356,14 @@ def run_reputation_chain(
         receipts.append(result["receipt"])
 
     errors = [name for name, item in levels.items() if item.get("status") == "error"]
-    total_hits = sum(int(item.get("count") or 0) for item in levels.values())
-    if errors:
+    # KB 是前置门，不是四级口碑源；其不可达只记回执，不参与 no_data 判定。
+    blocking_errors = [name for name in ("bci", "rep", "soc", "web")
+                       if levels[name].get("status") == "error"]
+    total_hits = sum(
+        int(levels[name].get("count") or 0)
+        for name in ("bci", "rep", "soc", "web")
+    )
+    if blocking_errors:
         status = "blocked" if total_hits == 0 else "partial"
     elif total_hits == 0:
         status = "no_data"
