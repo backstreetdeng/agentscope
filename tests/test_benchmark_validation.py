@@ -492,6 +492,22 @@ class DerivedMetricTests(unittest.TestCase):
         self.assertEqual(eval_formula("2+3*4"), 14.0)
 
 
+class CitationReceiptRegexTests(unittest.TestCase):
+    def test_r_dbsales_prefix_not_truncated(self):
+        from utils.benchmark_validation import CITATION_RECEIPT_RE, _known_receipts
+
+        rid = "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10"
+        text = f"A06 续航优势来自堆电池（依据 {rid}、DAG-EV-021）。"
+        tokens = CITATION_RECEIPT_RE.findall(text)
+        self.assertIn(rid, tokens)
+        self.assertNotIn("SALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10", tokens)
+        known = _known_receipts({
+            "cells": [{"receipt_id": rid}],
+            "evidence": [{"id": rid}],
+        })
+        self.assertIn(rid, known)
+
+
 class PoolScopeTests(unittest.TestCase):
     def test_haishi05_must_split_ev_and_dm_i(self):
         failures = validate_pool_scope({"models": [{"name": "海狮05"}]})

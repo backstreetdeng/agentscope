@@ -6622,7 +6622,7 @@ def benchmark_report_check(
     try:
         from utils.benchmark_report_builder import _RECEIPT_PREFIXES
 
-        from utils.benchmark_validation import _known_receipts
+        from utils.benchmark_validation import _known_receipts, CITATION_RECEIPT_RE
 
         known = _known_receipts(matrix) if matrix else set()
         for record in (
@@ -6634,9 +6634,8 @@ def benchmark_report_check(
                 if receipt:
                     known.add(receipt)
         broken = sorted({
-            token for token in re.findall(
-                r"(?:DAG-EV|SALES|REP|MIIT|RCPT|REC|POLICY)-[A-Za-z0-9\-]+", answer or "",
-            ) if token not in known
+            token for token in CITATION_RECEIPT_RE.findall(answer or "")
+            if token not in known
         })
         if broken:
             matrix_failures.append(
@@ -6826,8 +6825,9 @@ def _normalize_matrix_cells(
             cell["as_of"] = str(cell.get("date") or "")
         # 失败节点残留的格：只有失败节点支撑时一律 na，不保留该节点的值。
         if failed:
-            tokens = set(re.findall(
-                r"(?:DAG-EV|SALES|REP|MIIT|RCPT|REC|POLICY)-[A-Za-z0-9\-]+",
+            from utils.benchmark_validation import CITATION_RECEIPT_RE
+
+            tokens = set(CITATION_RECEIPT_RE.findall(
                 " ".join([str(cell.get("receipt_id") or ""), str(cell.get("source") or "")]),
             ))
             tied = {

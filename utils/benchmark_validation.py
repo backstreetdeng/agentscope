@@ -565,6 +565,10 @@ _EVIDENCE_RE = re.compile(
     r"|R(?:-[A-Za-z0-9]+)+(?:/[A-Za-z0-9]+)*)(?![A-Za-z0-9])"
 )
 _YEAR_RE = re.compile(r"^(19|20)\d{2}$")
+# 正文断链检查统一口径：R-DBSALES 必须排在 SALES 之前，否则会被截成 SALES-*。
+CITATION_RECEIPT_RE = re.compile(
+    r"(?:R-DBSALES|DAG-EV|SALES|REP|MIIT|RCPT|REC|POLICY)-[A-Za-z0-9\-]+"
+)
 # “5 款车/3 项/2 档”之类量词不是结论数据。
 _QUANTIFIER_RE = re.compile(r"\d+(?:\.\d+)?\s*(?:款|项|档|名|条|段|种|类|次|倍|席|家|个|位)")
 # 单元格备注里的回执编号/批次/car_id 是索引不是数据：先剔除再抽数字，
