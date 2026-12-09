@@ -25,6 +25,18 @@ DEFAULT_TIER = "P2"
 _OFFICIAL_CONFIG_TOKENS = ("官方配置页", "官网配置", "oem_config", "configuration")
 _INVALID_RELEVANCE = ("无效证据", "待验证线索")
 
+# 来源类型 → 证据等级。第三方聚合销量是库内结构化数据，但不是工信部申报，
+# 只能到 P1；社媒评论/垂媒口碑是观点样本，只能到 P2。
+# ``structured`` 不再无条件 P0：只有 MIIT/申报类结构化来源才是 P0。
+SOURCE_KIND_TIERS: dict[str, str] = {
+    "third_party_aggregator": "P1",
+    "social_comment": "P2",
+    "reputation_review": "P2",
+    "web": "P2",
+}
+_DECLARATION_SOURCE_KINDS = {"miit", "official_declaration", "declaration"}
+_MIIT_TOKENS = ("pz_name", "工信部", "申报", "miit")
+
 # 板块级英文维度 -> 校验规则可识别的中文维度。
 # 写入器与校验器共用这一张表，避免各处再自建别名。
 DIMENSION_ALIASES: dict[str, str] = {
@@ -60,12 +72,18 @@ def receipt_date(item: dict[str, Any] | None) -> str:
 
 
 def receipt_source_type(item: dict[str, Any] | None) -> str:
-    """来源类型只允许 structured / online / missing。"""
+    """来源类型只允许 structured / online / missing。
+
+    第三方聚合销量等库内结构化源也归为 structured；是否 P0 由等级判定，
+    不能因为 source_type=structured 就自动升 P0。
+    """
 
     if not isinstance(item, dict):
         return "missing"
     kind = str(item.get("source_kind") or item.get("source_type") or "").lower()
-    if kind == "structured" or evidence_tier(item) == "P0":
+    if kind in _DECLARATION_SOURCE_KINDS | {"structured", "third_party_aggregator"}:
+        return "structured"
+    if evidence_tier(item) == "P0":
         return "structured"
     return "online"
 
@@ -112,22 +130,32 @@ def receipt_ids(value: Any) -> list[str]:
 
 
 def evidence_tier(item: dict[str, Any] | None) -> str:
-    """证据台账单条记录的等级；显式等级优先，否则按来源类型判定。"""
+    """证据台账单条记录的等级；显式等级优先，否则按来源类型判定。
+
+    第三方聚合销量（xl16888）→ P1；社媒评论/垂媒口碑 → P2；
+    ``structured`` 只有 MIIT/申报类来源才是 P0，其余库内结构化数据为 P1。
+    """
 
     if not isinstance(item, dict):
         return DEFAULT_TIER
     explicit = str(item.get("tier") or item.get("source_tier") or "").upper()
     if explicit in TIER_ORDER:
         return explicit
+    kind = str(item.get("source_kind") or "").lower()
+    mapped = SOURCE_KIND_TIERS.get(kind)
+    if mapped:
+        return mapped
     blob = " ".join(
         str(item.get(key) or "")
         for key in ("source", "source_name", "source_kind", "source_type", "summary", "quote", "url")
     )
-    if (str(item.get("source_kind") or "") == "structured"
-            or "pz_name" in blob
-            or str(item.get("source") or "").startswith("miit")):
+    lowered = blob.lower()
+    if kind in _DECLARATION_SOURCE_KINDS or any(token in lowered for token in _MIIT_TOKENS):
         return "P0"
     if any(token in blob for token in _OFFICIAL_CONFIG_TOKENS):
+        return "P1"
+    if kind in {"structured", "database", "in_library"}:
+        # 非 MIIT 的库内结构化数据（如上险销量）按市场数据记 P1。
         return "P1"
     return DEFAULT_TIER
 

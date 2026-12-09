@@ -187,13 +187,29 @@ def _sales_evidence(row: dict[str, Any]) -> dict[str, Any] | None:
         return None
     as_of = str(receipt.get("as_of") or payload.get("data_cutoff_month") or "")
     model = str(payload.get("model") or payload.get("matched_model") or "")
-    avg = payload.get("recent_3m_avg")
-    summary = f"{model} 近3月均销量 {avg} 辆" if avg is not None else f"{model} 月销量回执"
+    storage = str(payload.get("storage_table") or "")
+    source_kind = str(payload.get("source_kind") or "")
+    if not source_kind:
+        source_kind = "third_party_aggregator" if "xl16888" in storage.lower() else "structured"
+    items = [item for item in (payload.get("items") or []) if isinstance(item, dict)]
+    latest = max(items, key=lambda item: str(item.get("month") or ""), default={})
+    if latest.get("month"):
+        summary = (
+            f"{model} {latest.get('month')} 月销量 "
+            f"{latest.get('sales_volume')} 辆"
+        )
+    else:
+        avg = payload.get("recent_3m_avg")
+        summary = f"{model} 近3月均销量 {avg} 辆" if avg is not None else f"{model} 月销量回执"
     return {
         "id": rid,
-        "source": str(payload.get("storage_table") or ""),
-        "source_name": "库内月销量",
-        "source_kind": "structured",
+        "source": storage,
+        "source_name": (
+            "xl16888 第三方聚合月销量"
+            if "xl16888" in storage.lower()
+            else "库内月销量"
+        ),
+        "source_kind": source_kind,
         "summary": summary,
         "published_at": as_of,
         "as_of": as_of,

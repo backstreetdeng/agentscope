@@ -27,8 +27,12 @@ from typing import Any
 
 QUERY_STATS_NAME = "benchmark-query-stats.json"
 SALES_TABLE = "public.new_car_monthly_sales_detail"
+XL_TABLE = "external_data.xl16888_model_sales_monthly"
 REPUTATION_TABLE = "public.new_car_reputation_taxonomy_summary"
 SALES_CALIBER = "上险（交强险）零售口径，单位辆"
+XL_CALIBER = "retail_inferred（第三方推定零售，非上险）"
+XL_SOURCE_KIND = "third_party_aggregator"
+CALIBER_BREAK_MONTH = "2026-06"
 # 价格权益首选源（2026-12-05 用户定）：云端「乘用车价格与权益监测台账」REST 看板；
 # public.rights_record 与 8790 旧 rights 不得作为首选。
 PRICE_SERVICE_URL = os.getenv("PRICE_SERVICE_URL", "http://82.157.138.187/price")
@@ -654,27 +658,71 @@ def enrich_matrix_with_database(
                     elapsed_ms=int((time.monotonic() - started) * 1000), models=list(selected),
                 )
 
-            # 3) 月销量：按车型列表一次取回（同月多行 SUM）
+            # 3) 月销量：明细主序列 + xl16888 补充段，各一次批量查询。
+            from utils.benchmark_model_aliases import model_aliases
+
             sales: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
+            detail_norm_to_name: dict[str, str] = {}
+            for name in names:
+                for alias in model_aliases(name, "detail"):
+                    detail_norm_to_name[_compact(alias)] = name
             started = time.monotonic()
-            cur.execute(
-                "SELECT model, make_date(year, month, 1) AS sales_month, "
-                "sum(sales_volume) AS sales_volume, max(import_batch) AS import_batch "
-                f"FROM {SALES_TABLE} WHERE {_NORM} = ANY(%s) "
-                "GROUP BY model, sales_month ORDER BY model, sales_month DESC",
-                ([_compact(name) for name in names],),
-            )
-            sales_rows = cur.fetchall()
+            detail_norms = sorted(detail_norm_to_name)
+            if detail_norms:
+                cur.execute(
+                    "SELECT model, make_date(year, month, 1) AS sales_month, "
+                    "sum(sales_volume) AS sales_volume, max(import_batch) AS import_batch "
+                    f"FROM {SALES_TABLE} WHERE {_NORM} = ANY(%s) "
+                    "GROUP BY model, sales_month ORDER BY model, sales_month DESC",
+                    (detail_norms,),
+                )
+                sales_rows = cur.fetchall()
+            else:
+                sales_rows = []
             for model, month, volume, batch in sales_rows:
-                key = next((name for name in names if _compact(name) == _compact(model)), str(model))
+                key = detail_norm_to_name.get(_compact(model))
+                if not key:
+                    continue
                 sales.setdefault(key, []).append({
                     "month": _month_text(month),
-                    "volume": int(volume),
-                    "batch": str(batch or ""),
+                    "sales_volume": int(volume),
+                    "import_batch": str(batch or ""),
                 })
             ledger.record(
-                "monthly_sales", sql="public.new_car_monthly_sales_detail/model+month",
-                params=[_compact(name) for name in names], rows=len(sales_rows),
+                "monthly_sales_detail", sql=f"{SALES_TABLE}/model+month",
+                params=detail_norms, rows=len(sales_rows),
+                elapsed_ms=int((time.monotonic() - started) * 1000), models=names,
+            )
+
+            xl_sales: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
+            xl_norm_to_name: dict[str, str] = {}
+            for name in names:
+                for alias in model_aliases(name, "xl"):
+                    xl_norm_to_name[_compact(alias)] = name
+            started = time.monotonic()
+            xl_norms = sorted(xl_norm_to_name)
+            if xl_norms:
+                cur.execute(
+                    "SELECT model_name, period, sales_volume, import_batch "
+                    f"FROM {XL_TABLE} WHERE {_NORM_BASE} = ANY(%s) "
+                    "ORDER BY model_name, period DESC",
+                    (xl_norms,),
+                )
+                xl_rows = cur.fetchall()
+            else:
+                xl_rows = []
+            for model, period, volume, batch in xl_rows:
+                key = xl_norm_to_name.get(_compact(model))
+                if not key:
+                    continue
+                xl_sales.setdefault(key, []).append({
+                    "month": _month_text(period),
+                    "sales_volume": int(volume),
+                    "import_batch": str(batch or ""),
+                })
+            ledger.record(
+                "monthly_sales_xl", sql=f"{XL_TABLE}/model_name+period",
+                params=xl_norms, rows=len(xl_rows),
                 elapsed_ms=int((time.monotonic() - started) * 1000), models=names,
             )
 
@@ -922,26 +970,91 @@ def enrich_matrix_with_database(
                 cell["note"] = "官方配置页｜" + str(cell.get("note") or "")
                 changed = True
 
-        series = sales.get(name) or []
+        from tools.benchmark_sales_tools import combine_sales_series
+
+        combined = combine_sales_series(
+            sales.get(name) or [], xl_sales.get(name) or [],
+            months=12, model=name,
+        )
+        series = combined["items"]
         if series:
-            latest = series[0]
-            recent = series[:3]
-            average = round(sum(item["volume"] for item in recent) / len(recent), 1)
-            batch = latest["batch"]
-            add_cell({
+            latest = series[-1]
+            batch = latest["import_batch"]
+            if latest["source_table"] == XL_TABLE:
+                note = (
+                    f"库内数据｜{XL_TABLE}｜{XL_CALIBER}｜批次 {batch or '未提供'}｜"
+                    f"最新月 {latest['month']}｜2026-06 起口径断点，"
+                    "禁止与 2026-05 及以前的上险口径直接比较或计算环比"
+                )
+                if combined["overlap_conflicts"]:
+                    note += "；" + "；".join(
+                        item["note"] for item in combined["overlap_conflicts"]
+                    )
+                if combined["first_month"]:
+                    note += "；上市首月，样本过小，不作趋势/排名"
+                elif combined["sample_small"]:
+                    note += "；样本过小，不作趋势/排名"
+                if combined["recent_3m_avg"] is not None:
+                    note += f"；近3月均值 {combined['recent_3m_avg']}（仅同源月份）"
+            else:
+                note = (
+                    f"库内数据｜{SALES_TABLE}｜{SALES_CALIBER}｜批次 {batch or '未提供'}｜"
+                    f"库内数据截止 {latest['month']}｜同月多行已SUM聚合"
+                )
+                if combined["recent_3m_avg"] is not None:
+                    note += f"；近3月均值 {combined['recent_3m_avg']}"
+            cell = {
                 "model": name,
                 "dimension": "月销量",
-                "value": latest["volume"],
+                "value": latest["sales_volume"],
                 "unit": "辆",
-                "status": "confirmed",
-                "receipt_id": f"SALES-{batch or 'NA'}",
-                "as_of": latest["month"],
-
-                "note": (
-                    f"库内数据｜{SALES_TABLE}｜{SALES_CALIBER}｜批次 {batch or '未提供'}｜"
-                    f"库内数据截止 {latest['month']}｜近3月均值{average}｜同月多行已SUM聚合"
+                "status": (
+                    "single_source"
+                    if combined["first_month"] or combined["sample_small"]
+                    else "confirmed"
                 ),
-            })
+                "receipt_id": latest.get("receipt_id") or "",
+                "as_of": latest["month"],
+                "source_kind": latest.get("source_kind") or "",
+                "note": note,
+            }
+            if combined["caliber_break"]:
+                cell["caliber_break"] = True
+                cell["caliber_break_month"] = combined["caliber_break_month"]
+            if combined["overlap_conflicts"]:
+                cell["overlap_conflicts"] = combined["overlap_conflicts"]
+            if combined["first_month"]:
+                cell["first_month"] = True
+            if combined["sample_small"]:
+                cell["sample_small"] = True
+            add_cell(cell)
+            evidence = matrix.setdefault("evidence", [])
+            if not isinstance(evidence, list):
+                evidence = matrix["evidence"] = []
+            receipt_id = str(cell["receipt_id"])
+            if receipt_id and not any(
+                isinstance(item, dict) and str(item.get("id")) == receipt_id
+                for item in evidence
+            ):
+                evidence.append({
+                    "id": receipt_id,
+                    "source_kind": cell["source_kind"] or "structured",
+                    "source": latest["source_table"],
+                    "source_name": (
+                        "xl16888 第三方聚合月销量"
+                        if latest["source_table"] == XL_TABLE
+                        else "库内上险月销量"
+                    ),
+                    "entities": [name],
+                    "summary": (
+                        f"{name} {latest['month']} 月销量 "
+                        f"{latest['sales_volume']} 辆"
+                    ),
+                    "published_at": f"{latest['month']}-01",
+                    "verdict": "supported",
+                    "provenance_verified": True,
+                    "relevance": "有效证据",
+                })
         else:
             add_cell({
                 "model": name,
@@ -950,11 +1063,12 @@ def enrich_matrix_with_database(
                 "unit": "辆",
                 "status": "na",
                 "receipt_id": "",
-                "as_of": "2026-05",
+                "as_of": "2026-10",
 
                 "note": (
-                    "库内上险零售月销量无数据（未覆盖）：库内数据截止 2026-05；"
-                    "该车型可能尚未上市/尚未上险，不用估算或联网数字顶替"
+                    "库内上险与 xl16888 月销量均无数据（未覆盖）：明细截止 2026-05、"
+                    "xl16888 截止 2026-10；该车型可能尚未上市/尚未上险，"
+                    "不用估算或联网数字顶替"
                 ),
             })
 
@@ -1105,7 +1219,7 @@ def enrich_matrix_with_database(
         return (
             status_rank.get(str(cell.get("status") or ""), 9),
             0 if ("未覆盖" in note or "无数据" in note) else 1,
-            0 if receipt.startswith(("MIIT-", "SALES-", "REP-")) else 1,
+            0 if receipt.startswith(("MIIT-", "SALES-", "REP-", "R-DBSALES-")) else 1,
         )
 
     deduped: list[dict[str, Any]] = []
@@ -1137,7 +1251,7 @@ def enrich_matrix_with_database(
     stats["autohome_param"] = autohome_info
     stats["cells_added"] = sum(
         1 for cell in matrix.get("cells") or []
-        if cell.get("receipt_id") and str(cell.get("receipt_id")).startswith(("MIIT-", "SALES-", "REP-"))
+        if cell.get("receipt_id") and str(cell.get("receipt_id")).startswith(("MIIT-", "SALES-", "REP-", "R-DBSALES-"))
     )
     stats["warnings"] = warnings
     matrix["chapter_enrichment"] = stats

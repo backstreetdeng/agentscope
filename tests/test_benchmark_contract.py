@@ -22,8 +22,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 def _ledger() -> dict:
     return ledger_index([
-        {"id": "P0-A", "source_kind": "structured", "published_at": "2026-09-01"},
-        {"id": "P0-B", "source_kind": "structured", "published_at": "2026-10-01"},
+        {"id": "P0-A", "source_kind": "structured", "source": "miit.test",
+         "published_at": "2026-09-01"},
+        {"id": "P0-B", "source_kind": "structured", "source": "miit.test",
+         "published_at": "2026-10-01"},
         {"id": "P1-A", "source_name": "官方配置页", "published_at": "2026-09-15"},
         {"id": "P2-A", "source_kind": "web", "published_at": "2026-11-01"},
     ])
@@ -31,10 +33,35 @@ def _ledger() -> dict:
 
 class EvidenceTierTests(unittest.TestCase):
     def test_classification(self):
-        self.assertEqual(evidence_tier({"source_kind": "structured"}), "P0")
+        self.assertEqual(
+            evidence_tier({"source_kind": "structured", "source": "miit.test"}), "P0",
+        )
         self.assertEqual(evidence_tier({"source_name": "官方配置页"}), "P1")
         self.assertEqual(evidence_tier({"source_kind": "web"}), "P2")
         self.assertEqual(evidence_tier({"tier": "p1", "source_kind": "web"}), "P1")
+
+    def test_structured_is_not_blanket_p0(self):
+        # 库内非 MIIT 结构化数据（上险销量）只能 P1，不得误升 P0。
+        self.assertEqual(
+            evidence_tier({
+                "source_kind": "structured",
+                "source": "public.new_car_monthly_sales_detail",
+            }),
+            "P1",
+        )
+
+    def test_third_party_aggregator_is_p1(self):
+        self.assertEqual(
+            evidence_tier({
+                "source_kind": "third_party_aggregator",
+                "source": "external_data.xl16888_model_sales_monthly",
+            }),
+            "P1",
+        )
+
+    def test_social_and_reputation_are_p2(self):
+        self.assertEqual(evidence_tier({"source_kind": "social_comment"}), "P2")
+        self.assertEqual(evidence_tier({"source_kind": "reputation_review"}), "P2")
 
     def test_contract_version_present(self):
         self.assertTrue(CONTRACT_VERSION)
@@ -75,7 +102,7 @@ class NoManualTierTests(unittest.TestCase):
     def test_declared_lower_tier_is_flagged(self):
         matrix = {
             "cells": [{"model": "X", "dimension": "d", "receipt_id": "P0-A", "source_tier": "P2"}],
-            "evidence": [{"id": "P0-A", "source_kind": "structured"}],
+            "evidence": [{"id": "P0-A", "source_kind": "structured", "source": "miit.test"}],
         }
         issues = manual_tier_assignments(matrix)
         self.assertTrue(issues)
@@ -85,7 +112,7 @@ class NoManualTierTests(unittest.TestCase):
         matrix = {
             "cells": [{"model": "X", "dimension": "d", "receipt_id": ["P0-A", "P2-A"]}],
             "evidence": [
-                {"id": "P0-A", "source_kind": "structured"},
+                {"id": "P0-A", "source_kind": "structured", "source": "miit.test"},
                 {"id": "P2-A", "source_kind": "web"},
             ],
         }
