@@ -1366,6 +1366,7 @@ def _verdict_chapter(matrix: dict[str, Any]) -> str:
         dimension_rows.append([
             dimension,
             *[_display(cell) for cell in pair],
+            "同维度可比数值/形式；缺值或口径不可比→待验证",
             verdict_against(dimension, pair),
             _source_labels(*pair),
         ])
@@ -1373,7 +1374,7 @@ def _verdict_chapter(matrix: dict[str, Any]) -> str:
     return "\n".join([
         "## 核心判定矩阵",
         "",
-        _table(["维度", target, *competitors, "判定", "依据回执"], rows),
+        _table(["维度", target, *competitors, "判定条件", "判定", "依据回执"], rows),
         "",
         "**口径说明**：判定按同维度、可回查回执的数值或形式比较；"
         "证据不足或口径不可比的维度一律标「待验证」，不用推断补位。",

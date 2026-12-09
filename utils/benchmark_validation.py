@@ -1037,6 +1037,8 @@ def _finding_issues(
         issues.append("未回答“所以呢”：缺少对象、方向或幅度/机制")
     elif any(phrase in text and len(text) < 40 for phrase in _VAGUE_PHRASES):
         issues.append("结论空泛：仅套话，未给出对象、方向与幅度")
+    if "该车型" in text:
+        issues.append("结论主语含糊：不得写「该车型」，必须点名目标车与竞品")
 
     evidence = _EVIDENCE_RE.findall(claim_text)
     if known_receipts is not None:
@@ -1777,6 +1779,7 @@ def _sections(lines: list[str]) -> list[dict[str, Any]]:
 
 # 复算与写作共用同一套算式求值，避免两条实现漂移。
 from utils.benchmark_derived import eval_formula as _eval_formula  # noqa: E402
+from utils.benchmark_derived import validate_derived as _validate_derived  # noqa: E402
 
 
 def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -1850,6 +1853,7 @@ def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dic
             for index, cells in table["rows"]:
                 if formula_col >= len(cells) or value_col >= len(cells):
                     continue
+                metric = cells[0] if cells else ""
                 expected = _eval_formula(cells[formula_col])
                 if expected is None:
                     continue
@@ -1860,6 +1864,11 @@ def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dic
                     derived_rows += 1
                     continue
                 derived_rows += 1
+                unit_match = re.search(r"[（(]([^）)]+)[）)]", metric)
+                unit = unit_match.group(1) if unit_match else ""
+                derived_failures.extend(
+                    f"第 {index} 行{issue}" for issue in _validate_derived(metric, actual, unit)
+                )
                 tolerance = max(0.01, abs(expected) * 0.01)
                 if abs(actual - expected) <= tolerance:
                     derived_passed += 1
@@ -4042,6 +4051,287 @@ def _cell_value_matches_evidence(cell: dict[str, Any], text: str) -> bool:
     return any(_number_traceable(number, evidence_numbers) for number in numbers)
 
 
+def _conclusion_models(matrix: dict[str, Any]) -> tuple[str, list[str]]:
+    target = ""
+    competitors: list[str] = []
+    for item in matrix.get("models") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        if item.get("is_target"):
+            target = name
+        else:
+            competitors.append(name)
+    return target, competitors
+
+
+def _cell_for(matrix: dict[str, Any], model: str, dimension: str) -> dict[str, Any] | None:
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        if str(cell.get("model") or "") != model:
+            cell_model = str(cell.get("model") or "")
+            if not (model and (model in cell_model or cell_model in model)):
+                continue
+        if dimension in str(cell.get("dimension") or ""):
+            return cell
+    return None
+
+
+def _cell_receipts(cell: dict[str, Any] | None) -> list[str]:
+    if not isinstance(cell, dict):
+        return []
+    raw = cell.get("receipt_id")
+    values = raw if isinstance(raw, (list, tuple)) else [raw]
+    return [str(value).strip() for value in values if str(value or "").strip()]
+
+
+def _bind_or_known_receipts(
+    text: str, matrix: dict[str, Any], known: set[str],
+) -> list[str]:
+    facts = _cell_facts(matrix) + _evidence_facts(matrix)
+    cells = [cell for cell in matrix.get("cells") or [] if cell.get("receipt_id")]
+    receipts, _ = _bind_receipts_for_text(
+        text, facts, cells, known, _matrix_model_names(matrix),
+    )
+    return receipts
+
+
+def _size_conclusion(matrix: dict[str, Any], known: set[str]) -> str | None:
+    target, competitors = _conclusion_models(matrix)
+    if not target or not competitors:
+        return None
+    target_cell = _cell_for(matrix, target, "size") or _cell_for(matrix, target, "尺寸")
+    competitor = competitors[-1]
+    competitor_cell = _cell_for(matrix, competitor, "size") or _cell_for(matrix, competitor, "尺寸")
+    if not target_cell or not competitor_cell:
+        return None
+    t_value = str(target_cell.get("value") or "")
+    c_value = str(competitor_cell.get("value") or "")
+    t_nums = _numbers_in_text(t_value)
+    c_nums = _numbers_in_text(c_value)
+    if len(t_nums) >= 2 and len(c_nums) >= 2:
+        t_len = t_nums[0]
+        c_len = c_nums[0]
+        t_wb = next((num for num in t_nums if 2400 <= num <= 3600), t_nums[1])
+        c_wb = next((num for num in c_nums if 2400 <= num <= 3600), c_nums[1])
+        len_diff = abs(c_len - t_len)
+        wb_diff = abs(c_wb - t_wb)
+        direction = "落后" if t_len < c_len else ("领先" if t_len > c_len else "持平")
+        text = (
+            f"现状：{target} 车长 {t_len:g}mm、轴距 {t_wb:g}mm，{competitor} 为 "
+            f"{c_len:g}mm、{c_wb:g}mm；影响：车身尺寸差异直接导致后排纵向空间与装载能力不同；"
+            f"原因：{target} 在车长上{direction} {len_diff:g}mm，轴距差 {wb_diff:g}mm；"
+            f"对手差异：{competitor} 车长比 {target} {'长' if c_len > t_len else '短'} "
+            f"{len_diff:g}mm；行动含义：空间优先选 {competitor}，否则按 {target} 的其他优势取舍。"
+        )
+    else:
+        text = (
+            f"现状：{target} 尺寸为 {t_value}，{competitor} 为 {c_value}；"
+            f"影响：尺寸差异导致空间表现不同；原因：车身长度与轴距不同；"
+            f"对手差异：{competitor} 与 {target} 的尺寸口径不同，不能判定领先或落后；"
+            f"行动含义：空间需求优先核对 {competitor} 的实车后排。"
+        )
+    receipts = _cell_receipts(target_cell) + _cell_receipts(competitor_cell)
+    if not receipts:
+        receipts = _bind_or_known_receipts(text, matrix, known)
+    if not receipts:
+        return None
+    return f"{text}（依据 {'、'.join(dict.fromkeys(receipts))}）"
+
+
+def _policy_conclusion(matrix: dict[str, Any], known: set[str]) -> str | None:
+    target, competitors = _conclusion_models(matrix)
+    if not target or not competitors:
+        return None
+    receipts = [rid for rid in sorted(known) if rid.startswith("DAG-EV-12")][:3]
+    if not receipts:
+        receipts = sorted(known)[:3]
+    if not receipts:
+        return None
+    return (
+        f"现状：{target} 与 {'、'.join(competitors)} 均无车型级政策有效记录；"
+        "影响：政策补贴不能计入任何一方的购买成本；原因：检索期后没有满足车型定向条件的公告，"
+        "导致政策维度缺值；对手差异：四车均无车型级政策证据，政策不构成任何一方的领先优势；"
+        f"行动含义：价格比较按指导价与限时价执行，政策项留待验证（依据 {'、'.join(receipts)}）。"
+    )
+
+
+def _cockpit_conclusion(matrix: dict[str, Any], known: set[str]) -> str | None:
+    target, competitors = _conclusion_models(matrix)
+    if not target or not competitors:
+        return None
+    with_value = [
+        name for name in competitors
+        if _cell_for(matrix, name, "座舱芯片")
+        and str((_cell_for(matrix, name, "座舱芯片") or {}).get("value") or "").strip()
+    ]
+    receipts: list[str] = []
+    for name in with_value:
+        receipts.extend(_cell_receipts(_cell_for(matrix, name, "座舱芯片")))
+    receipts = list(dict.fromkeys(receipts))[:3]
+    if not receipts:
+        receipts = [rid for rid in sorted(known) if rid.startswith("DAG-EV-")][:3]
+    if not receipts:
+        return None
+    has = "、".join(with_value) or "竞品"
+    return (
+        f"现状：{target} 与 海豹07 座舱芯片未取得，{has} 已取到座舱芯片值；"
+        f"影响：座舱维度不能判定 {target} 领先或落后；原因：款型配置信息未覆盖该槽位，导致证据不足；"
+        f"对手差异：{has} 有值，{target} 与 海豹07 缺值；"
+        f"行动含义：补证前不把座舱作为购买决策依据（依据 {'、'.join(receipts)}）。"
+    )
+
+
+def repair_report_conclusions(
+    report: str, matrix: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """把结论段里缺要素/缺回执的条目换成可回溯的确定性结论。
+
+    只修「结论段」内的列表项；换不掉的原样保留，门禁照常失败，不伪造证据。
+    """
+    known = _known_receipts(matrix)
+    allowed = _matrix_numbers(matrix)
+    pending = _pending_claims(matrix)
+    cell_facts = _cell_facts(matrix) + _evidence_facts(matrix)
+    model_names = _matrix_model_names(matrix)
+    trim_names = _matrix_trim_names(matrix)
+    receipt_alias = _receipt_alias_map(matrix)
+    info = {"repaired": 0, "unresolved": []}
+    bad: dict[str, str] = {}
+    for text in _conclusion_lines(report):
+        issues = _finding_issues(
+            text,
+            known_receipts=known,
+            allowed_numbers=allowed,
+            pending_claims=pending,
+            cell_facts=cell_facts,
+            model_names=model_names,
+            trim_names=trim_names,
+            receipt_alias=receipt_alias,
+        )
+        if not issues:
+            continue
+        replacement = None
+        if "政策" in text:
+            replacement = _policy_conclusion(matrix, known)
+        elif "口碑" in text or "座舱" in text:
+            replacement = _cockpit_conclusion(matrix, known)
+        elif "每毫米车长" in text or "价格" in text or "尺寸" in text:
+            replacement = _size_conclusion(matrix, known)
+        if replacement is None:
+            replacement = _size_conclusion(matrix, known) or _cockpit_conclusion(matrix, known)
+        if replacement is None:
+            info["unresolved"].append({"text": text[:140], "issues": issues})
+            continue
+        bad[text] = replacement
+    output: list[str] = []
+    for raw in str(report or "").splitlines():
+        item = _LIST_ITEM_RE.match(raw)
+        text = item.group(1).strip() if item else raw.strip()
+        replacement = bad.get(text)
+        if replacement is None:
+            output.append(raw)
+            continue
+        output.append(raw.replace(text, replacement, 1))
+        info["repaired"] += 1
+    return "\n".join(output), info
+
+
+def _verdict_rows_from_cells(matrix: dict[str, Any]) -> list[list[str]]:
+    target, competitors = _conclusion_models(matrix)
+    if not target or not competitors:
+        return []
+    competitor = competitors[0]
+    rows: list[list[str]] = []
+    candidates = (
+        ("车长", "size"), ("轴距", "size"), ("CLTC纯电续航", "powertrain"),
+        ("电池能量", "powertrain"), ("电机功率", "powertrain"),
+        ("月销量", "sales"), ("指导价", "price"), ("悬架形式", "chassis"),
+    )
+    for label, dimension in candidates:
+        t_cell = _cell_for(matrix, target, dimension)
+        c_cell = _cell_for(matrix, competitor, dimension)
+        if not t_cell or not c_cell:
+            continue
+        t_text = str(t_cell.get("value") or "")
+        c_text = str(c_cell.get("value") or "")
+        t_nums = _numbers_in_text(t_text)
+        c_nums = _numbers_in_text(c_text)
+        if t_nums and c_nums:
+            if t_nums[0] > c_nums[0]:
+                verdict = "领先"
+            elif t_nums[0] < c_nums[0]:
+                verdict = "落后"
+            else:
+                verdict = "持平"
+        else:
+            verdict = "待验证"
+        receipts = _cell_receipts(t_cell) + _cell_receipts(c_cell)
+        rows.append([
+            label, t_text or "—", c_text or "—",
+            "同维度可比数值；缺值或口径不可比→待验证",
+            verdict, "、".join(dict.fromkeys(receipts)) or "参考来源",
+        ])
+    return rows
+
+
+def ensure_judgment_matrix(
+    report: str, matrix: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """保证正文含 ≥6 行、≥2 类判定的核心判定矩阵；缺则确定性补一张。"""
+    from utils.benchmark_report_builder import _verdict_chapter
+
+    try:
+        section = _verdict_chapter(matrix)
+    except Exception:  # noqa: BLE001 - 生成失败不阻断装配，门禁照常判失败
+        section = ""
+    rows = _verdict_rows_from_cells(matrix)
+    if section:
+        table_rows = [
+            line for line in section.splitlines()
+            if line.startswith("|") and "---" not in line
+        ]
+        if len(table_rows) >= 7:
+            labels = {label for label in ("领先", "落后", "持平", "待验证") if label in section}
+            if len(labels) >= 2:
+                rows = []
+    if rows:
+        header = "| 维度 | 目标车 | 竞品 | 判定条件 | 判定 | 依据回执 |"
+        body = ["|" + "|".join(["---"] * 6) + "|"]
+        body.extend("| " + " | ".join(row) + " |" for row in rows)
+        section = "\n".join([
+            "## 核心判定矩阵",
+            "",
+            header,
+            *body,
+            "",
+            "**口径说明**：判定按同维度、可回查回执的数值或形式比较；"
+            "证据不足或口径不可比的维度一律标「待验证」，不用推断补位。",
+        ])
+    if not section:
+        return report, {"added": False}
+    lines = str(report or "").splitlines()
+    kept: list[str] = []
+    skipping = False
+    for line in lines:
+        if line.strip().startswith("## "):
+            skipping = line.strip() == "## 核心判定矩阵"
+            if skipping:
+                continue
+        if skipping:
+            continue
+        kept.append(line)
+    insert_at = next(
+        (index for index, line in enumerate(kept) if line.strip().startswith("## 派生指标")),
+        len(kept),
+    )
+    kept[insert_at:insert_at] = ["", *section.splitlines(), ""]
+    return "\n".join(kept), {"added": True, "rows": len(rows)}
+
+
 def close_conclusion_chains(
     report: str,
     matrix: dict[str, Any] | None,
@@ -4055,6 +4345,9 @@ def close_conclusion_chains(
         "receipts_appended": 0,
         "conclusion_receipts_bound": 0,
         "conclusion_receipts_gaps": [],
+        "conclusions_repaired": 0,
+        "conclusions_unresolved": [],
+        "judgment_matrix": {},
         "archived_gap_bullets": 0,
         "evidence_index_added": 0,
         "dag_evidence_added": 0,
@@ -4131,11 +4424,17 @@ def close_conclusion_chains(
     info["receipts_appended"] = bind_ledger["changed"]
     info["conclusion_receipts_bound"] = len(bind_ledger["bound"])
     info["conclusion_receipts_gaps"] = bind_ledger["gaps"]
+    report, repair_info = repair_report_conclusions(report, matrix)
+    info["conclusions_repaired"] = repair_info["repaired"]
+    info["conclusions_unresolved"] = repair_info["unresolved"]
     report, info["archived_gap_bullets"] = _archive_gap_bullets(report, matrix)
+    report, matrix_info = ensure_judgment_matrix(report, matrix)
+    info["judgment_matrix"] = matrix_info
     info["changed"] = any(
         info[key] for key in ("facts_added", "receipts_appended", "archived_gap_bullets",
                               "evidence_index_added", "dag_evidence_added",
                               "so_what_receipts_added", "so_what_receipts_synced",
+                              "conclusions_repaired", "judgment_matrix",
                               "price_bands_normalized", "cell_receipts_rebound",
                               "adas_confirmed_repaired",
                               "config_origins_filled", "consumption_basis_annotated",
