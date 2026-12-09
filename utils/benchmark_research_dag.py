@@ -519,7 +519,8 @@ class BenchmarkResearchDAG:
                  hit_ledger: Any | None = None,
                  react_plan: dict | None = None, board_applicability: dict | None = None,
                  board_applicability_basis: dict | None = None,
-                 applicability_warning: str = '', tiered_scan: bool = False):
+                 applicability_warning: str = '', tiered_scan: bool = False,
+                 frozen_plan: dict | None = None):
         self.path, self.run_id, self.target = path, run_id, target
         # 板块适用性：六键 required / optional / not_applicable；缺省 required，
         # 保证题面未给范围时与裁剪前的全量行为完全一致。
@@ -560,6 +561,21 @@ class BenchmarkResearchDAG:
         self.tool_timeout, self.model_timeout = tool_timeout, model_timeout
         self.deadline = time.monotonic() + max_seconds
         self.questions = questions or benchmark_questions(target)
+        # 下游只认冻结计划：携带冻结计划时必须校验哈希，计划被改动则拒绝建图。
+        self.plan_hash = ""
+        if frozen_plan is not None:
+            from utils.benchmark_plan_gate import verify_frozen_plan
+
+            frozen_boards = dict(getattr(self, "react_plans", None) or {})
+            if not frozen_boards and self.react_plan:
+                frozen_boards = {"powertrain": self.react_plan}
+            self.plan_hash = verify_frozen_plan(
+                frozen_plan,
+                target=target,
+                boards=frozen_boards,
+                applicability=self.board_applicability,
+                questions=self.questions,
+            )
         self.catalog = [{'name': t.name, 'domain': domain(t.name), 'description': t.description,
                          'input_schema': t.input_schema} for t in self.tools.values()]
         digest = hashlib.sha256(json.dumps([VERSION, run_id, target, self.questions, self.catalog],
@@ -573,6 +589,7 @@ class BenchmarkResearchDAG:
             'react_acceptance': {}, 'acceptance_rejections': [], 'recoveries': [],
             'supplements': [], 'tier_scan': {}, 'reflections': {}}
         self.state['questions'] = self.questions
+        self.state['plan_hash'] = self.plan_hash
         self.state.setdefault('planner_failures', [])
         self.state.setdefault('skips', [])
         self.state.setdefault('pool', {})
@@ -3104,6 +3121,7 @@ class BenchmarkResearchDAG:
                 'board_applicability': dict(self.board_applicability),
                 'board_applicability_basis': dict(self.board_applicability_basis),
                 'applicability_warning': str(self.state.get('applicability_warning') or ''),
+                'plan_hash': self.plan_hash,
                 'coverage_passed': not coverage_missing,
                 'coverage_missing': coverage_missing,
                 'coverage_soft_gaps': coverage_soft_gaps,

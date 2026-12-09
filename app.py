@@ -6525,6 +6525,21 @@ async def stream_benchmark_query(
     except Exception as exc:  # noqa: BLE001 - DAG 失败不阻断报告链路，缺口如实保留
         dag_result["evidence_gaps"] = [f"DAG 取证失败：{type(exc).__name__}: {str(exc)[:300]}"]
         record_tool_call("benchmark_dag", "error", f"{type(exc).__name__}: {str(exc)[:160]}")
+    if dag_result.get("plan_gate_failed"):
+        # 计划审核未通过：不出图、不进入报告执行，直接把失败项与修订建议返回前端。
+        gate = dict(dag_result.get("plan_gate") or {})
+        failures = list(gate.get("failures") or [])
+        message = str(gate.get("reason") or "计划审核未通过")
+        record_tool_call("benchmark_plan_gate", "error", message)
+        emit({
+            "type": "error", "stage": "plan_gate", "message": message,
+            "failures": failures,
+            "suggested_action": "；".join(
+                str(item) for item in (gate.get("required_actions") or [])
+            )[:800],
+            "run_id": skill_run_context.run_id,
+        })
+        return
     try:
         from skill_runtime.run_manifest import update_benchmark_manifest_from_dag
 
@@ -7315,6 +7330,12 @@ async def run_agent_once(
             finalize_benchmark_plan(
                 skill_run_context, failed_stage="dag", reason=dag_failure,
             )
+        if dag_result.get("plan_gate_failed"):
+            # 计划审核未通过：不进入报告执行，抛出可定位的失败原因由任务层收口。
+            gate = dict(dag_result.get("plan_gate") or {})
+            message = str(gate.get("reason") or "计划审核未通过")
+            record_tool_call("benchmark_plan_gate", "error", message)
+            raise RuntimeError(f"计划审核未通过：{message}")
         if dag_result.get("context"):
             skill_instruction = skill_instruction + "\n\n" + dag_result["context"]
         agent = build_benchmark_agent(
