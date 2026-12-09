@@ -5135,10 +5135,66 @@ def benchmark_final_reason(blocked: bool, report_check: dict[str, Any] | None) -
     conclusions = check.get("conclusions") if isinstance(check.get("conclusions"), dict) else {}
     matrix_failures = len(check.get("matrix_failures") or [])
     coverage = len(check.get("coverage_failures") or [])
+    chain = len(check.get("chain_failures") or [])
+    chain_defects = len(check.get("chain_defects") or [])
     counts = f"conclusions={conclusions.get('passed')}/{conclusions.get('checked')}"
     if blocked or not check.get("passed"):
-        return f"交付门禁未通过：matrix_failures={matrix_failures}；coverage={coverage}；{counts}"
-    return f"交付门禁通过：matrix_failures=0；coverage={coverage}（不拦交付）；{counts}"
+        return (
+            f"交付门禁未通过：matrix_failures={matrix_failures}；chain={chain}；"
+            f"chain_defects={chain_defects}（不拦交付）；coverage={coverage}；{counts}"
+        )
+    return (
+        f"交付门禁通过：matrix_failures=0；chain=0；"
+        f"chain_defects={chain_defects}（不拦交付）；coverage={coverage}（不拦交付）；{counts}"
+    )
+
+
+def benchmark_delivery_decision(
+    report_check: dict[str, Any] | None,
+    validation: dict[str, Any] | None,
+    requested_delivery: str = "",
+) -> dict[str, Any]:
+    """唯一的交付判定：delivered 只能由 can_deliver=true 推出。
+
+    报告门禁（report_check.passed）与包验收（validation.status=passed）必须
+    同时成立才允许 delivered；completed 表示执行结束且交付成立，不得与
+    partial/blocked 混用。
+    """
+
+    check = report_check if isinstance(report_check, dict) else {}
+    validation = validation if isinstance(validation, dict) else {}
+    gate_passed = bool(check.get("passed"))
+    validated = str(validation.get("status") or "") == "passed"
+    can_deliver = gate_passed and validated
+    requested = str(requested_delivery or "")
+    if can_deliver:
+        delivery = (
+            requested
+            if requested and requested not in {"partial", "blocked", "needs_repair"}
+            else "delivered"
+        )
+        blocked = False
+    else:
+        delivery = requested if requested in {"partial", "blocked", "needs_repair"} else "partial"
+        blocked = True
+    required_actions = list(check.get("required_actions") or [])
+    if not validated:
+        required_actions.extend(
+            f"完成独立验收：{item.get('id')}｜{item.get('detail')}"
+            for item in (validation.get("checks") or [])
+            if isinstance(item, dict) and not item.get("passed")
+        )
+    required_actions = list(dict.fromkeys(required_actions))[:40]
+    return {
+        "blocked": blocked,
+        "delivery": delivery,
+        "gate_passed": gate_passed,
+        "validated": validated,
+        "can_deliver": can_deliver,
+        "can_continue": True,
+        "severity": str(check.get("severity") or ("ok" if gate_passed else "blocking")),
+        "required_actions": required_actions,
+    }
 
 
 def mark_benchmark_final_decision(
@@ -5147,39 +5203,72 @@ def mark_benchmark_final_decision(
     blocked: bool,
     report_check: dict[str, Any] | None = None,
     reason: str = "",
+    delivery: str = "",
 ) -> dict[str, Any]:
-    """门禁判定收口：把最终 final.blocked 与阻塞原因写进 run-state。
+    """门禁判定收口：唯一写入口，delivered 只由 can_deliver 推出。
 
-    成功与阻断两条分支都必须调用，事后只读 run-state 即可独立核对
-    “status=completed 且 final.blocked=false”是否成立，不依赖历史文案。
+    调用方传入的 blocked/delivery 只是请求值；最终以 report_check 与
+    run-state.validation 复算为准。报告门禁通过但独立验收失败时，即使
+    调用方请求 delivered 也强制降为 partial，且不写 completed。
     """
     state = context.load_state()
-    decision = {
-        "blocked": bool(blocked),
-        "delivery": "blocked" if blocked else "delivered",
+    validation = state.get("validation") if isinstance(state.get("validation"), dict) else {}
+    decision = benchmark_delivery_decision(report_check, validation, delivery)
+    if not reason:
+        if decision["gate_passed"] and not decision["validated"]:
+            failed = [
+                f"{item.get('id')}｜{item.get('detail')}"
+                for item in (validation.get("checks") or [])
+                if isinstance(item, dict) and not item.get("passed")
+            ]
+            reason = "报告门禁通过但独立验收未通过：" + ("；".join(failed) or "validation 未通过")
+        else:
+            reason = benchmark_final_reason(decision["blocked"], report_check)
+    final = {
+        "blocked": decision["blocked"],
+        "delivery": decision["delivery"],
+        "can_deliver": decision["can_deliver"],
+        "can_continue": decision["can_continue"],
+        "severity": decision["severity"],
+        "required_actions": decision["required_actions"],
+        "gate_passed": decision["gate_passed"],
+        "validated": decision["validated"],
         "stage": "validate",
-        "reason": reason or benchmark_final_reason(blocked, report_check),
+        "reason": reason,
         "decided_at": datetime.now().isoformat(timespec="seconds"),
     }
-    state["final"] = decision
-    state["delivery"] = decision["delivery"]
+    state["final"] = final
+    state["delivery"] = final["delivery"]
+    if decision["can_deliver"]:
+        state["status"] = "completed"
+    elif str(state.get("status") or "") in {"completed", "running", ""}:
+        # 执行可以结束，但交付不成立：不得保留 completed。
+        state["status"] = "needs_repair"
     context.save_state(state)
     context.checkpoint(
-        f"交付门禁最终判定：final.blocked={'true' if blocked else 'false'}",
-        dict(decision),
+        "交付门禁最终判定："
+        f"can_deliver={'true' if decision['can_deliver'] else 'false'}；"
+        f"delivery={final['delivery']}；blocked={'true' if final['blocked'] else 'false'}",
+        dict(final),
     )
     return state
 
 
-def mark_benchmark_delivery_failed(context: Any, report_check: dict[str, Any]) -> dict[str, Any]:
+def mark_benchmark_delivery_failed(
+    context: Any,
+    report_check: dict[str, Any],
+    reason: str = "",
+) -> dict[str, Any]:
     """交付门禁阻断时把 run-state 写为 failed 并记录失败原因。
 
     阻断分支原先直接 return，run-state 停在 running，前端与续跑都会误判仍在执行。
     """
     state = context.load_state()
     conclusions = report_check.get("conclusions") or {}
-    reason = (
+    reason = reason or (
         f"交付门禁未通过：matrix_failures={len(report_check.get('matrix_failures') or [])}；"
+        f"chain={len(report_check.get('chain_failures') or [])}；"
+        f"chain_defects={len(report_check.get('chain_defects') or [])}（不拦交付）；"
         f"coverage={len(report_check.get('coverage_failures') or [])}；"
         f"conclusions={conclusions.get('passed')}/{conclusions.get('checked')}"
     )
@@ -5251,19 +5340,83 @@ def benchmark_report_check(
     from utils.benchmark_chain import build_retrieval_chain
 
     retrieval_chain = build_retrieval_chain(tool_events, dag_result)
+    # 门禁必须在清洗前跑：回执号是结论追溯的唯一锚点，先替换成「参考来源」
+    # 会让带证据的结论被判「未标注回执」。清洗只放在门禁通过后的交付落盘处。
+    # claim→receipt 一致性：正文残留的回执编号必须能在矩阵/证据索引查到；
+    # 检索台账里的 RCPT-RET/RCPT-KB 也是合法回执，不能当成断链。
+    try:
+        from utils.benchmark_report_builder import _RECEIPT_PREFIXES
+
+        from utils.benchmark_validation import _known_receipts
+
+        known = _known_receipts(matrix) if matrix else set()
+        for record in (
+            list(retrieval_chain.get("records") or [])
+            + list(retrieval_chain.get("empty_records") or [])
+        ):
+            if isinstance(record, dict):
+                receipt = str(record.get("receipt_id") or record.get("id") or "").strip()
+                if receipt:
+                    known.add(receipt)
+        broken = sorted({
+            token for token in re.findall(
+                r"(?:DAG-EV|SALES|REP|MIIT|RCPT|REC|POLICY)-[A-Za-z0-9\-]+", answer or "",
+            ) if token not in known
+        })
+        if broken:
+            matrix_failures.append(
+                "正文引用的回执编号未入证据索引：" + "、".join(broken[:8])
+            )
+    except Exception:  # noqa: BLE001 - 引用一致性检查失败不阻断其余门禁
+        pass
     chain_failures = list(retrieval_chain.get("failures") or [])
+    chain_defects = list(retrieval_chain.get("defects") or [])
+    blocking = bool(
+        matrix_failures
+        or not sections["passed"]
+        or not sales_labels["passed"]
+        or not depth["passed"]
+        or chain_failures
+        or conclusions["checked"] <= 0
+        or conclusions["passed"] != conclusions["checked"]
+    )
+    required_actions: list[str] = []
+    for text in matrix_failures[:10]:
+        required_actions.append(f"修正对标矩阵：{text}")
+    if len(matrix_failures) > 10:
+        required_actions.append(f"…另有 {len(matrix_failures) - 10} 项矩阵问题")
+    for name in sections.get("missing") or []:
+        required_actions.append(f"补齐报告章节：{name}")
+    for name in sections.get("empty") or []:
+        required_actions.append(f"补写报告章节正文：{name}")
+    for issue in sales_labels.get("issues") or []:
+        required_actions.append(f"修正销量口径：{issue}")
+    for issue in depth.get("failures") or []:
+        required_actions.append(f"补足报告深度：{issue}")
+    if conclusions["checked"] <= 0:
+        required_actions.append("补充可回溯到矩阵回执的 So What 结论")
+    for item in conclusions.get("items") or []:
+        if isinstance(item, dict) and not item.get("passed"):
+            issues = "；".join(str(issue) for issue in (item.get("issues") or []))
+            required_actions.append(
+                f"修正结论 {item.get('index') or '?'}：{issues or '证据不足'}"
+            )
+    for issue in chain_failures[:10]:
+        required_actions.append(f"补齐检索链路：{issue}")
+    warnings = list(coverage_failures) + list(chain_defects)
     return {
-        "passed": (
-            not matrix_failures
-            and sections["passed"]
-            and sales_labels["passed"]
-            and depth["passed"]
-            and not chain_failures
-            and conclusions["checked"] > 0
-            and conclusions["passed"] == conclusions["checked"]
-        ),
+        "gate_id": "benchmark-report-gate",
+        "gate_version": 1,
+        "passed": not blocking,
+        "blocking": blocking,
+        "severity": "blocking" if blocking else ("warning" if warnings else "ok"),
+        "can_continue": True,
+        "can_deliver": not blocking,
+        "required_actions": required_actions[:40],
+        "warnings": warnings,
         "retrieval_chain": retrieval_chain,
         "chain_failures": chain_failures,
+        "chain_defects": chain_defects,
         "matrix_failures": matrix_failures,
         "assembly_defects": assembly_defects,
         "sections": sections,
@@ -5590,16 +5743,26 @@ def store_benchmark_project(
     workspace: str = "",
     tool_events: list[dict[str, Any]] | None = None,
     model_provider: str = "",
+    delivery: str = "delivered",
 ) -> dict[str, Any]:
     """把一条已落盘的对标历史登记进项目台账（运行中与历史补登共用）。"""
 
     conclusions = report_check.get("conclusions") if isinstance(report_check.get("conclusions"), dict) else {}
     passed_count = int(conclusions.get("passed") or report_check.get("conclusions_passed") or 0)
     checked_count = int(conclusions.get("checked") or report_check.get("conclusions_checked") or 0)
-    passed = bool(report_check.get("passed"))
+    validation = (state or {}).get("validation") if isinstance(state, dict) else {}
+    validated = str((validation or {}).get("status") or "") == "passed"
+    gate_ok = (
+        bool(report_check.get("can_deliver"))
+        if "can_deliver" in report_check else bool(report_check.get("passed"))
+    )
+    # delivered 必须同时满足报告门禁与独立验收；只有 finished 不算交付。
+    delivered = delivery in {"delivered", "timeout_assembled"} and gate_ok and validated
+    passed = delivered
+    partial = delivery == "partial"
     quality_label = (
         f"七段 / So What 校验通过（{passed_count}/{checked_count}）"
-        if passed else "校验未通过（需核对）"
+        if passed else ("部分交付 · 未通过校验（仅供内部参考）" if partial else "校验未通过（需核对）")
     )
     result = {
         "answer": answer,
@@ -5641,12 +5804,32 @@ def register_benchmark_run(
     state: dict[str, Any] | None = None,
     tool_events: list[dict[str, Any]] | None = None,
     model_provider: str = "",
+    delivery: str = "delivered",
 ) -> dict[str, Any]:
     """把完成的竞品对标写入历史产出目录与项目台账（手动/调度共用入口）。"""
 
     from utils.benchmark_history import write_run
 
+    # 历史目录与项目台账保存的正文同样不能带内部标识符。
+    try:
+        from utils.benchmark_report_builder import _sanitize_report_text
+
+        answer = _sanitize_report_text(answer)
+    except Exception:  # noqa: BLE001 - 清洗失败不阻断登记
+        pass
     state = state if isinstance(state, dict) else context.load_state()
+    final_state = state.get("final") if isinstance(state.get("final"), dict) else {}
+    # run-state.final 是唯一判定结果；历史与项目台账不回退到调用方请求值。
+    delivery = str(final_state.get("delivery") or delivery)
+    validation = state.get("validation") if isinstance(state.get("validation"), dict) else {}
+    validated = str(validation.get("status") or "") == "passed"
+    gate_ok = (
+        bool(report_check.get("can_deliver"))
+        if "can_deliver" in report_check else bool(report_check.get("passed"))
+    )
+    # 唯一口径：delivered 只能由 can_deliver=true（报告门禁 + 独立验收）推出。
+    if delivery in {"delivered", "timeout_assembled"} and not (gate_ok and validated):
+        delivery = "partial"
     entry = write_run(
         run_id=context.run_id,
         question=question,
@@ -5721,6 +5904,391 @@ def benchmark_plugin_statuses(bundle: Any) -> dict[str, str]:
         plugin_id: ("wired" if states.get(plugin_id) == "ready" else "not_connected")
         for plugin_id in BENCHMARK_PLUGIN_IDS
     }
+
+
+_TRANSIENT_STREAM_ERROR_NAMES = {
+    "ReadError", "RemoteProtocolError", "ConnectError", "APIConnectionError",
+    "ProxyError", "ProtocolError", "RemoteDisconnected",
+}
+_TRANSIENT_STREAM_HINTS = (
+    "incomplete chunked read", "peer closed connection", "connection reset",
+    "server disconnected", "remotedisconnected", "connection aborted",
+)
+
+
+def _is_transient_model_stream_error(exc: BaseException) -> bool:
+    """只把模型流瞬断判为可重试；超时、取消和确定性异常都不重试。"""
+
+    if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+        return False
+    name = type(exc).__name__
+    if "Timeout" in name:
+        return False
+    if name in _TRANSIENT_STREAM_ERROR_NAMES:
+        return True
+    text = str(exc).lower()
+    return any(hint in text for hint in _TRANSIENT_STREAM_HINTS)
+
+
+async def await_with_transient_retry(
+    pump: Any,
+    *,
+    timeout: float,
+    retries: int,
+    backoff: int,
+    on_retry: Any = None,
+    deadline: float | None = None,
+) -> None:
+    """执行一次模型流；只对瞬断做有界重试，超时/取消原样抛出。
+
+    ``pump`` 是无参可等待工厂（每次重试都重新发起一整条流），重试上限由
+    ``retries`` 控制，退避为 ``backoff * attempt``（单次不超过 30s）。
+    """
+
+    attempt = 0
+    while True:
+        effective_timeout = timeout
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError()
+            effective_timeout = min(timeout, remaining)
+        try:
+            await asyncio.wait_for(pump(), timeout=effective_timeout)
+            return
+        except (TimeoutError, asyncio.CancelledError):
+            raise
+        except Exception as exc:  # noqa: BLE001 - 分类后再决定是否重试
+            if attempt >= retries or not _is_transient_model_stream_error(exc):
+                raise
+            attempt += 1
+            delay = min(30, backoff * attempt)
+            if on_retry is not None:
+                on_retry(attempt, delay, exc)
+            await asyncio.sleep(delay)
+
+
+def _digest_coverage_note(stats: dict[str, Any]) -> str:
+    """摘要覆盖声明：未覆盖维度必须自动写进报告，数据不足单独标注。"""
+    uncovered = [str(x) for x in (stats.get("uncovered_dimensions") or []) if str(x)]
+    data_gaps = [
+        str(row.get("dimension") or "")
+        for row in (stats.get("dim_floor_short") or [])
+        if isinstance(row, dict) and row.get("reason") == "证据不足" and row.get("dimension")
+    ]
+    lines: list[str] = []
+    if uncovered:
+        lines.append(
+            "> 摘要覆盖声明：本章摘要未覆盖 " + "、".join(uncovered)
+            + " 维度，依据见矩阵（benchmark-matrix.json）。"
+        )
+    if data_gaps:
+        lines.append(
+            "> 数据缺口：" + "、".join(data_gaps)
+            + " 维度证据本身不足，按数据缺口处理，不计抽样缺口。"
+        )
+    return "\n\n".join(lines) + ("\n\n" if lines else "")
+
+
+def assemble_benchmark_from_dag_evidence(
+    context: Any,
+    dag_result: dict[str, Any] | None,
+    tool_events: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """DAG 超时/中断后用已完成节点做确定性装配（0 模型、0 新检索）。
+
+    复用生产装配链补矩阵、分章、报告与门禁；只搬运已落盘证据，不补造数据。
+    返回 ``ok=False`` 时调用方保留原有部分交付逻辑。
+    """
+
+    from utils.benchmark_matrix_guard import atomic_write_text
+    from utils.benchmark_report_builder import (
+        AUTO_PARTS_REL,
+        build_minimal_report,
+        build_split_report_parts,
+    )
+    from utils.benchmark_validation import _merge_dag_evidence, close_conclusion_chains
+    from utils.report_parts import assemble_parts
+
+    dag = dag_result if isinstance(dag_result, dict) else {}
+    target = str(dag.get("target") or "").strip()
+    if not target or not (dag.get("nodes") or dag.get("evidence")):
+        return {"ok": False, "reason": "DAG 没有可装配的节点或证据"}
+    outputs_dir = Path(context.outputs_dir)
+    root = Path(getattr(context, "root", outputs_dir.parent))
+    matrix = {
+        "version": "benchmark-matrix-v1",
+        "run_id": str(getattr(context, "run_id", "") or ""),
+        "target_model": target,
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "models": [], "dimensions": [], "cells": [], "evidence": [],
+    }
+    augmented = _augment_benchmark_matrix_from_dag(matrix, dag)
+    dag_evidence_added = _merge_dag_evidence(matrix, outputs_dir)
+    _prune_so_what(matrix)
+    failed_node_ids = {
+        str(node.get("id")) for node in (dag or {}).get("nodes") or []
+        if isinstance(node, dict) and str(node.get("status") or "") == "failed"
+    }
+    normalized = _normalize_matrix_cells(matrix, failed_node_ids)
+    matrix_path = outputs_dir / "benchmark-matrix.json"
+    prewrite_errors = _prewrite_matrix_errors(matrix)
+    if prewrite_errors:
+        (outputs_dir / "benchmark-matrix-prewrite-errors.json").write_text(
+            json.dumps(prewrite_errors, ensure_ascii=False, indent=2), encoding="utf-8",
+        )
+    atomic_write_text(
+        matrix_path, json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8-sig",
+    )
+    fallback_events: list[dict[str, Any]] = []
+    fallback_path = outputs_dir / "knowledge-web-fallback.json"
+    if fallback_path.is_file():
+        try:
+            payload = json.loads(fallback_path.read_text(encoding="utf-8-sig"))
+            if isinstance(payload, dict):
+                fallback_events = list(payload.get("events") or [])
+            elif isinstance(payload, list):
+                fallback_events = payload
+        except (OSError, ValueError):
+            fallback_events = []
+    built = build_split_report_parts(
+        root, matrix, parts_rel=AUTO_PARTS_REL, fallback_events=fallback_events,
+    )
+    assembled = assemble_parts(
+        root, "outputs/benchmark-report.md", parts_rel=AUTO_PARTS_REL,
+    )
+    closure: dict[str, Any] = {}
+    if not assembled.get("passed"):
+        text = build_minimal_report(
+            target=target,
+            competitors=_benchmark_dag_competitor_names(dag),
+            reason="DAG 已完成节点可装配，但确定性分章未通过："
+                   + "；".join(str(item) for item in assembled.get("failures") or []),
+        )
+        atomic_write_text(outputs_dir / "benchmark-report.md", text, encoding="utf-8")
+    else:
+        text = (outputs_dir / "benchmark-report.md").read_text(encoding="utf-8")
+        closed, matrix2, closure = close_conclusion_chains(
+            text, matrix, outputs_dir=outputs_dir,
+        )
+        if closure.get("changed"):
+            if isinstance(matrix2, dict):
+                matrix = matrix2
+                prewrite_errors = _prewrite_matrix_errors(matrix)
+                if prewrite_errors:
+                    (outputs_dir / "benchmark-matrix-prewrite-errors.json").write_text(
+                        json.dumps(prewrite_errors, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                atomic_write_text(
+                    matrix_path,
+                    json.dumps(matrix, ensure_ascii=False, indent=2),
+                    encoding="utf-8-sig",
+                )
+            if closed:
+                (outputs_dir / "benchmark-report.md").write_text(closed, encoding="utf-8")
+                text = closed
+    check = benchmark_report_check(context, text, dag, tool_events=tool_events)
+    return {
+        "ok": True,
+        "answer": text,
+        "report_check": check,
+        "matrix": matrix,
+        "assembly": built,
+        "closure": closure,
+        "matrix_metrics": {
+            "augmented": bool(augmented),
+            "dag_evidence_added": dag_evidence_added,
+            "normalized": normalized,
+            "cells": len(matrix.get("cells") or []),
+            "models": len(matrix.get("models") or []),
+            "dimensions": len(matrix.get("dimensions") or []),
+            "evidence": len(matrix.get("evidence") or []),
+        },
+    }
+
+
+def _emit_benchmark_timeout_delivery(
+    *,
+    context: Any,
+    emit: Any,
+    question: str,
+    dag_result: dict[str, Any] | None,
+    stage: str,
+    timeout_seconds: int,
+    elapsed_ms: int = 0,
+    completed_stages: list[str] | None = None,
+    extra: dict[str, Any] | None = None,
+) -> None:
+    """阶段预算到点：落一份「部分交付」并 emit final，不再返回错误空等。"""
+
+    from utils.benchmark_partial_report import build_timeout_delivery
+
+    delivery = build_timeout_delivery(
+        run_id=context.run_id,
+        question=question,
+        root=context.root,
+        stage=stage,
+        timeout_seconds=timeout_seconds,
+        elapsed_ms=elapsed_ms,
+        dag_result=dag_result,
+        completed_stages=completed_stages,
+    )
+    report_check = {
+        "matrix_failures": [f"{stage} 阶段超时 {timeout_seconds}s"],
+        "sections": {"missing": [], "empty": []},
+        "conclusions": {"checked": 0, "passed": 0, "items": []},
+        "depth": {}, "sales_labels": {}, "assembly_defects": [],
+        "coverage_failures": [], "chain_failures": [],
+    }
+    dag = dag_result if isinstance(dag_result, dict) else {}
+    answer = delivery["answer"]
+    delivery_kind = "partial"
+    delivery_label = delivery["partial_report"]["label"]
+    blocked = True
+    timeout_assembly: dict[str, Any] | None = None
+    # 超时后先用已完成节点做一次纯装配：不重跑检索、不调模型，避免整轮作废。
+    try:
+        assembled = assemble_benchmark_from_dag_evidence(
+            context, dag, tool_events=get_tool_call_events(),
+        )
+        if assembled.get("ok"):
+            nodes = [node for node in dag.get("nodes") or [] if isinstance(node, dict)]
+            done = sum(
+                1 for node in nodes
+                if node.get("status") in ("completed", "failed", "skipped")
+            )
+            check = assembled.get("report_check") or {}
+            conclusions = check.get("conclusions") or {}
+            matrix_failures = check.get("matrix_failures") or []
+            passed = bool(check.get("passed"))
+            approved = int(conclusions.get("passed") or 0)
+            checked = int(conclusions.get("checked") or 0)
+            header = "\n".join([
+                "# 竞品对标报告 · DAG 超时自动装配",
+                "",
+                (
+                    f"> 生成方式：DAG 阶段超过 {timeout_seconds}s，用已完成节点做确定性装配"
+                    "（0 模型、0 新检索）。"
+                ),
+                (
+                    f"> 节点完成率：{done}/{len(nodes)}；矩阵门禁："
+                    f"{'通过' if not matrix_failures else f'{len(matrix_failures)} 项未通过'}；"
+                    f"结论：{approved}/{checked} 通过。"
+                ),
+                "",
+            ])
+            answer = header + str(assembled.get("answer") or "")
+            report_check = check
+            blocked = not passed
+            delivery_kind = "timeout_assembled" if passed else "timeout_assembled_partial"
+            delivery_label = (
+                f"超时自动装配 · 节点 {done}/{len(nodes)} · 门禁 "
+                f"{'通过' if passed else f'{len(matrix_failures)} 项未通过'} · 结论 "
+                f"{approved}/{checked}"
+            )
+            timeout_assembly = {
+                "nodes_done": done,
+                "nodes_total": len(nodes),
+                "matrix": assembled.get("matrix_metrics") or {},
+                "conclusions": {"passed": approved, "checked": checked},
+                "gate_passed": passed,
+            }
+            try:
+                (context.outputs_dir / "benchmark-report.md").write_text(
+                    answer, encoding="utf-8",
+                )
+            except OSError:
+                pass
+            record_tool_call(
+                "benchmark_timeout_assemble", "success",
+                f"nodes={done}/{len(nodes)}; cells="
+                f"{(assembled.get('matrix_metrics') or {}).get('cells', 0)}; "
+                f"conclusions={approved}/{checked}; passed={passed}",
+            )
+        else:
+            record_tool_call(
+                "benchmark_timeout_assemble", "warning",
+                str(assembled.get("reason") or "无可用 DAG 证据"),
+            )
+    except Exception as exc:  # noqa: BLE001 - 装配失败保留原有部分交付
+        record_tool_call(
+            "benchmark_timeout_assemble", "warning",
+            f"{type(exc).__name__}: {str(exc)[:200]}",
+        )
+    # 超时同样走独立校验收口，validation 不能停留在 pending。
+    from utils.benchmark_timeouts import record_benchmark_validation
+
+    record_benchmark_validation(context, report_check)
+    try:
+        state = context.load_state()
+    except Exception:  # noqa: BLE001 - 状态读不到仍要交付已有产物
+        state = {}
+    # 先由唯一判定入口复核 can_deliver，再登记历史，避免先写 delivered 后被改判。
+    try:
+        state = mark_benchmark_final_decision(
+            context, blocked=blocked, report_check=report_check, delivery=delivery_kind,
+            reason=(
+                f"{stage} 阶段超过 {timeout_seconds}s，"
+                + ("已完成节点装配通过门禁" if not blocked else "按部分交付收口")
+            ),
+        )
+    except Exception as exc:  # noqa: BLE001 - 最终状态写失败不掩盖部分交付
+        record_tool_call(
+            "benchmark_timeout_state", "warning", f"{type(exc).__name__}: {str(exc)[:160]}",
+        )
+        state = context.load_state()
+    final = state.get("final") if isinstance(state.get("final"), dict) else {}
+    blocked = bool(final.get("blocked", blocked))
+    delivery_kind = str(final.get("delivery") or delivery_kind)
+    registration: dict[str, Any] | None = None
+    try:
+        registration = register_benchmark_run(
+            context=context,
+            answer=answer,
+            question=question,
+            report_check=report_check,
+            trigger="manual",
+            state=state,
+            tool_events=get_tool_call_events(),
+            delivery=delivery_kind,
+        )
+    except Exception as exc:  # noqa: BLE001 - 登记失败不删已落盘的部分交付
+        record_tool_call(
+            "benchmark_timeout_register", "warning",
+            f"{type(exc).__name__}: {str(exc)[:160]}",
+        )
+    try:
+        write_benchmark_diagnostics(context, report_check)
+    except Exception:  # noqa: BLE001 - 诊断落盘失败不阻断
+        pass
+    record_tool_call(
+        "benchmark_delivery_partial" if blocked else "benchmark_delivery_assembled",
+        "warning" if blocked else "success",
+        f"stage={stage}; timeout={timeout_seconds}s; delivery={delivery_kind}",
+    )
+    emit({
+        "type": "final",
+        "run_id": context.run_id,
+        "workspace": str(context.root),
+        "plan": state.get("plan") or [],
+        "validation": state.get("validation", {}),
+        "report_check": report_check,
+        "evidence_count": len(dag.get("evidence") or []),
+        "gap_count": len(dag.get("evidence_gaps") or dag.get("gaps") or []),
+        "answer": answer,
+        "blocked": blocked,
+        "delivery": delivery_kind,
+        "delivery_label": delivery_label,
+        "timeout_assembly": timeout_assembly,
+        "gate_failures": delivery["gate_failures"],
+        "failure_counts": delivery["failure_counts"],
+        "partial_report": delivery["partial_report"],
+        "partial_summary": delivery["partial_summary"],
+        "history_id": registration["entry"]["history_id"] if registration else "",
+        "project": project_list_item(registration["project"]) if registration else None,
+        **(extra or {}),
+    })
 
 
 async def stream_benchmark_query(
@@ -6248,10 +6816,45 @@ async def stream_benchmark_query(
                 f"{type(exc).__name__}: {str(exc)[:160]}",
             )
         try:
-            mark_benchmark_delivery_failed(skill_run_context, report_check)
+            mark_benchmark_delivery_failed(
+                skill_run_context, report_check, reason=delivery_reason,
+            )
         except Exception as exc:  # noqa: BLE001 - 失败状态写不进去也不能掩盖门禁结果
             record_tool_call(
                 "benchmark_delivery_failed_state",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        partial_registration: dict[str, Any] | None = None
+        try:
+            partial_registration = register_benchmark_run(
+                context=skill_run_context,
+                answer=diagnostics_text,
+                question=question,
+                report_check=report_check,
+                trigger="manual",
+                state=skill_run_context.load_state(),
+                tool_events=get_tool_call_events(),
+                model_provider=str(config.get("active_provider", "")),
+                delivery="partial",
+            )
+        except Exception as exc:  # noqa: BLE001 - 登记失败不删已落盘的部分交付报告
+            record_tool_call(
+                "benchmark_partial_register",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        # D01：上面已把 report 阶段完成标记撤回，这里重新读 run-state，
+        # 让事件里的 plan / validation / final 与落盘状态同源，不再显示「报告阶段完成」。
+        try:
+            latest_state = skill_run_context.load_state()
+            final_common["plan"] = latest_state.get("plan") or []
+            final_common["validation"] = latest_state.get("validation", {})
+            final_common["completed_stages"] = latest_state.get("completed_stages") or []
+            final_common["final"] = latest_state.get("final", {})
+        except Exception as exc:  # noqa: BLE001 - 读不到就退回原快照，不阻断部分交付
+            record_tool_call(
+                "benchmark_blocked_state_refresh",
                 "warning",
                 f"{type(exc).__name__}: {str(exc)[:160]}",
             )
@@ -6259,22 +6862,107 @@ async def stream_benchmark_query(
             **final_common,
             "answer": diagnostics_text,
             "blocked": True,
-            "delivery": "blocked",
-            "history_id": "",
-            "project": None,
+            "delivery": "partial",
+            "delivery_label": blocked_delivery["partial_report"]["label"],
+            "gate_failures": blocked_delivery["gate_failures"],
+            "failure_counts": blocked_delivery["failure_counts"],
+            "partial_report": blocked_delivery["partial_report"],
+            "partial_summary": blocked_delivery["partial_summary"],
+            "history_id": (
+                partial_registration["entry"]["history_id"] if partial_registration else ""
+            ),
+            "project": (
+                project_list_item(partial_registration["project"])
+                if partial_registration else None
+            ),
         })
         return
+    # 报告门禁已通过也必须先完成独立验收，再由唯一判定入口决定能否 delivered。
+    # 历史 12-04 的问题正是：validation=failed（plan=0）仍直接发 delivered。
+    reconcile_benchmark_plan(
+        skill_run_context, stage="validate", status="completed",
+        summary="调度器收口：交付门禁通过，独立验收成立",
+        evidence=["report_check.passed=true"],
+    )
+    stage_state = skill_run_context.load_state()
+    finalize_benchmark_plan(
+        skill_run_context,
+        completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
+    )
+    runtime_state = skill_run_context.load_state()
+    if (runtime_state.get("validation") or {}).get("status") != "passed":
+        try:
+            # 验收只写 validation；completed 由交付判定通过后才写。
+            skill_run_context.validate(finalize_status=False)
+        except Exception as exc:  # noqa: BLE001 - 验收失败不能阻断如实标注
+            record_tool_call(
+                "benchmark_validate",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
     try:
         state = mark_benchmark_final_decision(
             skill_run_context, blocked=False, report_check=report_check,
         )
-    except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖已通过的交付
+    except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖门禁结果
         record_tool_call(
             "benchmark_final_state",
             "warning",
             f"{type(exc).__name__}: {str(exc)[:160]}",
         )
+        state = skill_run_context.load_state()
+    final = state.get("final") if isinstance(state.get("final"), dict) else {}
+    can_deliver = bool(final.get("can_deliver"))
     registration: dict[str, Any] | None = None
+    if not can_deliver:
+        # 报告门禁通过但独立验收未通过：只能部分交付，禁止 delivered。
+        from utils.benchmark_partial_report import collect_gate_failures, failure_summary
+
+        gate_failures = collect_gate_failures(report_check)
+        try:
+            registration = register_benchmark_run(
+                context=skill_run_context,
+                answer=answer,
+                question=question,
+                report_check=report_check,
+                trigger="manual",
+                state=skill_run_context.load_state(),
+                tool_events=get_tool_call_events(),
+                model_provider=str(config.get("active_provider", "")),
+                delivery="partial",
+            )
+        except Exception as exc:  # noqa: BLE001 - 登记失败不删已落盘报告
+            record_tool_call(
+                "benchmark_history_register",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
+        try:
+            latest_state = skill_run_context.load_state()
+            final_common["plan"] = latest_state.get("plan") or []
+            final_common["validation"] = latest_state.get("validation", {})
+            final_common["completed_stages"] = latest_state.get("completed_stages") or []
+            final_common["final"] = latest_state.get("final", {})
+        except Exception:  # noqa: BLE001 - 读不到就退回原快照
+            pass
+        emit({
+            **final_common,
+            "answer": answer,
+            "blocked": True,
+            "delivery": "partial",
+            "delivery_label": "部分交付 · 未通过验收",
+            "gate_failures": gate_failures,
+            "failure_counts": failure_summary(gate_failures),
+            "history_id": registration["entry"]["history_id"] if registration else "",
+            "project": project_list_item(registration["project"]) if registration else None,
+        })
+        return
+    try:
+        mark_benchmark_stage_completed(
+            skill_run_context, stage="validate", status="completed", final_blocked=False,
+        )
+    except ValueError as exc:
+        record_tool_call("benchmark_stage_completed", "warning", str(exc))
     try:
         registration = register_benchmark_run(
             context=skill_run_context,
@@ -6282,9 +6970,10 @@ async def stream_benchmark_query(
             question=question,
             report_check=report_check,
             trigger="manual",
-            state=state,
+            state=skill_run_context.load_state(),
             tool_events=get_tool_call_events(),
             model_provider=str(config.get("active_provider", "")),
+            delivery="delivered",
         )
     except Exception as exc:  # noqa: BLE001 - 登记失败不回滚已交付报告
         record_tool_call(
@@ -6292,51 +6981,19 @@ async def stream_benchmark_query(
             "warning",
             f"{type(exc).__name__}: {str(exc)[:160]}",
         )
-    if report_check["passed"]:
-        # 门禁已通过：先由调度器收口计划任务，再做包验收，避免验收只因
-        # “模型没补最后两个任务状态”而误判 needs_repair。
-        reconcile_benchmark_plan(
-            skill_run_context, stage="validate", status="completed",
-            summary="调度器收口：交付门禁通过，独立验收成立",
-            evidence=["report_check.passed=true"],
-        )
-        stage_state = skill_run_context.load_state()
-        finalize_benchmark_plan(
-            skill_run_context,
-            completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
-        )
-        # completed 只在 validation=passed 且 final.blocked=false 时写；校验未落库时
-        # 先跑一次包验收，仍不通过就保持 running，只交付不宣称完成。
-        runtime_state = skill_run_context.load_state()
-        if (runtime_state.get("validation") or {}).get("status") != "passed":
-            try:
-                # 验收通过只写 validation；completed 由下方交付门禁写。
-                skill_run_context.validate(finalize_status=False)
-            except Exception as exc:  # noqa: BLE001 - 验收失败不阻断报告交付
-                record_tool_call(
-                    "benchmark_validate",
-                    "warning",
-                    f"{type(exc).__name__}: {str(exc)[:160]}",
-                )
+    if registration:
         try:
-            mark_benchmark_stage_completed(
-                skill_run_context, stage="validate", status="completed", final_blocked=False,
-            )
-        except ValueError as exc:
-            record_tool_call("benchmark_stage_completed", "warning", str(exc))
-        if registration:
-            try:
-                from utils.benchmark_history import update_run_state_snapshot
+            from utils.benchmark_history import update_run_state_snapshot
 
-                update_run_state_snapshot(
-                    skill_run_context.run_id, skill_run_context.load_state(),
-                )
-            except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
-                record_tool_call(
-                    "benchmark_history_snapshot",
-                    "warning",
-                    f"{type(exc).__name__}: {str(exc)[:160]}",
-                )
+            update_run_state_snapshot(
+                skill_run_context.run_id, skill_run_context.load_state(),
+            )
+        except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
+            record_tool_call(
+                "benchmark_history_snapshot",
+                "warning",
+                f"{type(exc).__name__}: {str(exc)[:160]}",
+            )
     emit({
         **final_common,
         "answer": answer,
@@ -7051,18 +7708,60 @@ async def run_agent_once(
                 )
             result["answer"] = diagnostics_text
             result["blocked"] = True
-            result["delivery"] = "blocked"
+            result["delivery"] = "partial"
+            result["delivery_label"] = blocked_delivery["partial_report"]["label"]
+            result["gate_failures"] = blocked_delivery["gate_failures"]
+            result["failure_counts"] = blocked_delivery["failure_counts"]
+            result["partial_report"] = blocked_delivery["partial_report"]
+            result["partial_summary"] = blocked_delivery["partial_summary"]
+            try:
+                latest_state = skill_run_context.load_state()
+                result["plan"] = latest_state.get("plan") or result.get("plan") or []
+                result["validation"] = latest_state.get("validation", {})
+                result["completed_stages"] = latest_state.get("completed_stages") or []
+                result["final"] = latest_state.get("final", {})
+            except Exception:  # noqa: BLE001 - 读不到就退回原快照，不影响部分交付内容
+                pass
             return result
+        # 报告门禁通过后仍要先做独立验收，再由唯一判定入口决定交付。
+        reconcile_benchmark_plan(
+            skill_run_context, stage="validate", status="completed",
+            summary="调度器收口：交付门禁通过，独立验收成立",
+            evidence=["report_check.passed=true"],
+        )
+        stage_state = skill_run_context.load_state()
+        finalize_benchmark_plan(
+            skill_run_context,
+            completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
+        )
+        if (skill_run_context.load_state().get("validation") or {}).get("status") != "passed":
+            try:
+                skill_run_context.validate(finalize_status=False)
+            except Exception as exc:  # noqa: BLE001 - 验收失败不能阻断如实标注
+                record_tool_call(
+                    "benchmark_validate", "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
         try:
-            mark_benchmark_final_decision(
+            state = mark_benchmark_final_decision(
                 skill_run_context, blocked=False, report_check=report_check or {},
             )
-        except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖已通过的交付
+        except Exception as exc:  # noqa: BLE001 - 最终判定写不进去不掩盖门禁结果
             record_tool_call(
                 "benchmark_final_state",
                 "warning",
                 f"{type(exc).__name__}: {str(exc)[:160]}",
             )
+            state = skill_run_context.load_state()
+        final = state.get("final") if isinstance(state.get("final"), dict) else {}
+        can_deliver = bool(final.get("can_deliver"))
+        if can_deliver:
+            try:
+                mark_benchmark_stage_completed(
+                    skill_run_context, stage="validate", status="completed", final_blocked=False,
+                )
+            except ValueError as exc:
+                record_tool_call("benchmark_stage_completed", "warning", str(exc))
         try:
             registration = register_benchmark_run(
                 context=skill_run_context,
@@ -7070,60 +7769,35 @@ async def run_agent_once(
                 question=question,
                 report_check=report_check or {},
                 trigger=trigger,
+                state=skill_run_context.load_state(),
                 tool_events=tool_events,
                 model_provider=str(config.get("active_provider", "")),
+                delivery="delivered" if can_deliver else "partial",
             )
             result["project"] = project_list_item(registration["project"])
             result["benchmark_run"] = registration["entry"]
-            result["blocked"] = False
-            result["delivery"] = "delivered"
         except Exception as exc:  # noqa: BLE001 - 登记失败不阻断报告返回
             record_tool_call(
                 "benchmark_history_register",
                 "warning",
                 f"{type(exc).__name__}: {str(exc)[:160]}",
             )
-            result["blocked"] = False
-            result["delivery"] = "delivered"
-        if result.get("blocked") is not True:
-            reconcile_benchmark_plan(
-                skill_run_context, stage="validate", status="completed",
-                summary="调度器收口：交付门禁通过，独立验收成立",
-                evidence=["report_check.passed=true"],
-            )
-            stage_state = skill_run_context.load_state()
-            finalize_benchmark_plan(
-                skill_run_context,
-                completed_stages=list(stage_state.get("completed_stages") or []) + ["validate"],
-            )
-            # 计划状态收口后重跑一次包验收，确保 completed 有真实 validation 支撑。
-            if (skill_run_context.load_state().get("validation") or {}).get("status") != "passed":
-                try:
-                    skill_run_context.validate(finalize_status=False)
-                except Exception as exc:  # noqa: BLE001 - 验收失败不阻断已交付报告
-                    record_tool_call(
-                        "benchmark_validate", "warning",
-                        f"{type(exc).__name__}: {str(exc)[:160]}",
-                    )
+        result["blocked"] = not can_deliver
+        result["delivery"] = "delivered" if can_deliver else "partial"
+        result["final"] = final
+        if can_deliver and result.get("benchmark_run"):
             try:
-                mark_benchmark_stage_completed(
-                    skill_run_context, stage="validate", status="completed", final_blocked=False,
-                )
-            except ValueError as exc:
-                record_tool_call("benchmark_stage_completed", "warning", str(exc))
-            if result.get("benchmark_run"):
-                try:
-                    from utils.benchmark_history import update_run_state_snapshot
+                from utils.benchmark_history import update_run_state_snapshot
 
-                    update_run_state_snapshot(
-                        skill_run_context.run_id, skill_run_context.load_state(),
-                    )
-                except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
-                    record_tool_call(
-                        "benchmark_history_snapshot",
-                        "warning",
-                        f"{type(exc).__name__}: {str(exc)[:160]}",
-                    )
+                update_run_state_snapshot(
+                    skill_run_context.run_id, skill_run_context.load_state(),
+                )
+            except Exception as exc:  # noqa: BLE001 - 历史快照回填失败不影响交付
+                record_tool_call(
+                    "benchmark_history_snapshot",
+                    "warning",
+                    f"{type(exc).__name__}: {str(exc)[:160]}",
+                )
     return result
 
 
