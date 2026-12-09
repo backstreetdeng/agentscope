@@ -23,6 +23,7 @@ import queue
 import re
 from threading import Event, Lock, Thread
 import time
+import traceback
 from typing import Any, Callable
 from uuid import uuid4
 
@@ -69,6 +70,7 @@ class BenchmarkJobManager:
         self._lock = Lock()
         self._jobs: dict[str, dict[str, Any]] = {}
         self._threads: dict[str, Thread] = {}
+        self._active_runs: set[str] = set()
         self._cancel_events: dict[str, Event] = {}
         self._futures: dict[str, Any] = {}
         self._last_write: dict[str, float] = {}
@@ -379,10 +381,50 @@ class BenchmarkJobManager:
             run_id = self._queue.get()
             try:
                 self._execute(run_id)
-            except Exception:  # noqa: BLE001 - worker 不能因单个任务退出
-                pass
+            except BaseException as exc:  # noqa: BLE001 - 兜底后仍要收口为 failed
+                try:
+                    self._fail(run_id, exc, stage="worker")
+                except BaseException:
+                    traceback.print_exc()
             finally:
                 self._queue.task_done()
+
+    def _fail(self, run_id: str, error: BaseException, *, stage: str) -> None:
+        """把任意阶段异常落盘为 ``failed``：error 类型、堆栈、阶段俱全。"""
+
+        trace = "".join(
+            traceback.format_exception(type(error), error, error.__traceback__)
+        )
+        message = f"{type(error).__name__}: {error}"
+        with self._lock:
+            state = self._jobs.get(run_id)
+            if state is None or state.get("status") in self.TERMINAL_STATUSES:
+                return
+            self._append_locked(state, {
+                "type": "error",
+                "stage": stage,
+                "message": message[:500],
+                "traceback": trace[-4000:],
+            })
+            state["phase"] = "failed"
+            state["updated_at"] = _now()
+            state["error"] = {
+                "type": type(error).__name__,
+                "message": str(error),
+                "stage": stage,
+                "traceback": trace[-4000:],
+            }
+            self._transition(
+                state, "failed", who="BenchmarkJobManager._fail",
+                why=f"{stage} 阶段异常：{type(error).__name__}",
+                evidence=[{"stage": stage, "error": message[:300]}],
+            )
+            try:
+                self._write(state)
+            except BaseException:
+                # 终态写盘失败不能再吞掉：至少留下堆栈，内存态仍是 failed。
+                traceback.print_exc()
+        self._notify_terminal(run_id)
 
     def _execute(self, run_id: str) -> None:
         with self._lock:
@@ -391,66 +433,67 @@ class BenchmarkJobManager:
                 return
             if state.get("status") in self.TERMINAL_STATUSES:
                 return
-            if state.get("cancel_requested"):
-                cancelled = True
-            else:
-                cancelled = False
-                self._transition(state, "running", who="BenchmarkJobManager._execute",
-                                 why="后台 worker 开始执行")
-                state["phase"] = "starting"
-                state["updated_at"] = _now()
-                self._append_locked(state, {
-                    "type": "job_status",
-                    "status": "running",
-                    "message": "后台任务已开始执行。",
-                })
-                self._write(state)
-        if cancelled:
+            cancelled_before_start = bool(state.get("cancel_requested"))
+        if cancelled_before_start:
             self._finalize_cancelled(run_id, "排队任务已取消，未开始执行。")
             return
 
+        # 心跳必须先于任何启动落盘：启动段异常时 monitor 也能看到任务活动。
         stop = Event()
         heartbeat = Thread(
             target=self._heartbeat, args=(run_id, stop),
             name=f"benchmark-job-heartbeat-{run_id[-8:]}", daemon=True,
         )
         heartbeat.start()
+
         error: BaseException | None = None
+        stage = "startup"
         try:
+            with self._lock:
+                state = self._jobs.get(run_id)
+                if state is None:
+                    return
+                if state.get("status") in self.TERMINAL_STATUSES:
+                    return
+                cancelled_before_start = bool(state.get("cancel_requested"))
+                if not cancelled_before_start:
+                    self._active_runs.add(run_id)
+                    self._transition(
+                        state, "running", who="BenchmarkJobManager._execute",
+                        why="后台 worker 开始执行",
+                    )
+                    state["phase"] = "starting"
+                    state["updated_at"] = _now()
+                    self._append_locked(state, {
+                        "type": "job_status",
+                        "status": "running",
+                        "message": "后台任务已开始执行。",
+                    })
+                    self._write(state)
+            if cancelled_before_start:
+                self._finalize_cancelled(run_id, "排队任务已取消，未开始执行。")
+                return
+
+            stage = "execute"
             payload = deepcopy((self._jobs.get(run_id) or {}).get("payload") or {})
             self.executor(self, run_id, payload, self._make_emit(run_id))
         except BenchmarkJobCancelled:
             error = None
-        except BaseException as exc:  # noqa: BLE001 - 任务失败要落状态
+        except BaseException as exc:  # noqa: BLE001 - 任务失败必须落状态
             error = exc
         finally:
             stop.set()
+            with self._lock:
+                self._active_runs.discard(run_id)
 
+        if error is not None:
+            self._fail(run_id, error, stage=stage)
+            return
         if (
-            error is None
-            and (self._jobs.get(run_id) or {}).get("cancel_requested")
+            (self._jobs.get(run_id) or {}).get("cancel_requested")
             and self._last_event(run_id, "final") is None
         ):
             self._finalize_cancelled(run_id, "任务已按请求取消，未交付半成品。")
-            return
-        if error is not None:
-            with self._lock:
-                state = self._jobs.get(run_id)
-                if state and state.get("status") not in self.TERMINAL_STATUSES:
-                    self._append_locked(state, {
-                        "type": "error",
-                        "stage": "job",
-                        "message": f"{type(error).__name__}: {error}"[:500],
-                    })
-                    state.update(phase="failed", updated_at=_now(),
-                                 error={"type": type(error).__name__, "message": str(error)})
-                    self._transition(
-                        state, "failed", who="BenchmarkJobManager._execute",
-                        why=f"worker 异常：{type(error).__name__}",
-                        evidence=[{"error": str(error)[:300]}],
-                    )
-                    self._write(state)
-            self._notify_terminal(run_id)
             return
         self._finalize_from_events(run_id)
 
@@ -594,6 +637,10 @@ class BenchmarkJobManager:
             cancel_event.set()
             future = self._futures.get(run_id)
             was_queued = state.get("status") == "queued"
+            # 已无存活的执行体（worker 已退出或 future 已结束）时，必须当场收口。
+            alive = run_id in self._active_runs or (
+                future is not None and not future.done()
+            )
             self._write(state)
         if future is not None:
             # run_coroutine_threadsafe 返回的 Future 会把取消传播到 asyncio Task。
@@ -601,8 +648,12 @@ class BenchmarkJobManager:
                 future.cancel()
             except Exception:  # noqa: BLE001 - 已结束/不可取消时忽略
                 pass
-        if was_queued:
-            self._finalize_cancelled(run_id, "排队任务已取消，未开始执行。")
+        if was_queued or not alive:
+            self._finalize_cancelled(
+                run_id,
+                "排队任务已取消，未开始执行。" if was_queued
+                else "任务已按请求取消，未交付半成品。",
+            )
         return self.get(run_id)
 
     def attach_future(self, run_id: str, future: Any) -> None:

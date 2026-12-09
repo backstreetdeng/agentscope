@@ -182,6 +182,62 @@ class BenchmarkJobTests(unittest.TestCase):
         time.sleep(0.2)
         self.assertNotIn("排队任务", executed)
 
+    def test_startup_write_failure_marks_failed_with_error_and_traceback(self):
+        def executor(jobs, run_id, payload, emit):
+            emit({"type": "final", "run_id": "skill-never", "blocked": False})
+
+        class StartupFailManager(BenchmarkJobManager):
+            def _write(self, state):
+                if state.get("status") == "running" and state.get("phase") == "starting":
+                    raise OSError("模拟启动写盘失败")
+                super()._write(state)
+
+        manager = StartupFailManager(self.root, executor, concurrency=1)
+        job = manager.start({"question": "启动失败测试"})
+        state = wait_for(lambda: (lambda item: item if item and item["terminal"] else None)(
+            manager.get(job["job_id"])))
+        self.assertEqual(state["status"], "failed")
+        self.assertEqual(state["error"]["type"], "OSError")
+        self.assertEqual(state["error"]["stage"], "startup")
+        self.assertIn("模拟启动写盘失败", state["error"]["traceback"])
+
+        error_events = [
+            item for item in manager.events_payload(job["job_id"], 0)["events"]
+            if item.get("type") == "error"
+        ]
+        self.assertTrue(error_events)
+        self.assertEqual(error_events[-1]["stage"], "startup")
+        self.assertIn("模拟启动写盘失败", error_events[-1]["traceback"])
+
+        saved = json.loads((self.root / f"{job['job_id']}.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["status"], "failed")
+        self.assertEqual(saved["error"]["stage"], "startup")
+        self.assertIn("traceback", saved["error"])
+
+    def test_cancel_after_worker_exit_marks_cancelled(self):
+        release = __import__("threading").Event()
+
+        def executor(jobs, run_id, payload, emit):
+            emit({"type": "start", "run_id": "skill-dead-worker"})
+            while not release.wait(0.02):
+                job = jobs.get(run_id) or {}
+                if job.get("cancel_requested"):
+                    return
+
+        manager = self.make_manager(executor)
+        job = manager.start({"question": "worker 已退出取消测试"})
+        wait_for(lambda: (manager.get(job["job_id"]) or {}).get("status") == "running")
+        # 模拟 worker 线程已退出：从活动集合移除，cancel 必须当场收口。
+        manager._active_runs.discard(job["job_id"])
+        cancelled = manager.cancel(job["job_id"])
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(cancelled["phase"], "cancelled")
+        self.assertIsNone(cancelled["result"])
+        release.set()
+        events = manager.events_payload(job["job_id"], 0)["events"]
+        self.assertTrue(any(item.get("cancelled") for item in events))
+        self.assertFalse(any(item.get("type") == "final" for item in events))
+
     def test_job_and_events_survive_manager_restart(self):
         def executor(jobs, run_id, payload, emit):
             emit({"type": "start", "run_id": "skill-persist-1"})
