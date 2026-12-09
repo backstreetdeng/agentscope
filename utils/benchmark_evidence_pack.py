@@ -14,6 +14,12 @@ POWERTRAIN_KEYWORDS = (
     '续航', '电池', '能量', '电耗', '能耗', '快充', '充电', '电机', '功率',
     '三电', 'CLTC', 'kWh', 'kW', '800V', '电驱',
 )
+
+# 用户 2026-12-04 口径：电耗有 MIIT 申报值就优先用申报值；没有时允许用
+# 厂商 CLTC 标称值，但每格必须标明口径（申报值 / CLTC标称），不因口径差异判缺源。
+CONSUMPTION_METRICS = {'电耗', '能耗', '百公里电耗', '百公里耗电量'}
+CONSUMPTION_BASIS_DECLARED = '申报值'
+CONSUMPTION_BASIS_CLTC = 'CLTC标称'
 _YEAR = re.compile(r'(20\d{2})\s*(?:款|年款|年)')
 _TRIM_HINT = re.compile(r'(?:版本|款型|配置)[：: ]?([^\s，。；;]{2,24})')
 _METRIC_ALIASES = {
@@ -26,6 +32,24 @@ _METRIC_ALIASES = {
     '电机': ('电机', '电动机'),
     '功率': ('功率', 'kW'),
     '油耗': ('油耗',),
+    # 非动力板块（尺寸/底盘/智驾/座舱/价格）的同义写法：仅扩充别名，
+    # 不改变已有动力板块的匹配语义。未知指标走 question_slots 的通用槽。
+    '长度': ('长度', '车长'), '宽度': ('宽度', '车宽'),
+    '高度': ('高度', '车高'), '轴距': ('轴距',),
+    '后备厢': ('后备厢', '后备箱', '行李厢'), '乘坐空间': ('乘坐空间', '后排空间', '空间'),
+    '悬架': ('悬架', '悬挂'), '转向': ('转向', '转向系统'),
+    '制动': ('制动', '刹车', '制动器'),
+    '智驾芯片': ('智驾芯片', '芯片', 'Orin', '征程', 'ADAS'),
+    '算力': ('算力', 'TOPS'),
+    '激光雷达': ('激光雷达', 'LiDAR'), '毫米波': ('毫米波', '毫米波雷达'),
+    '摄像头': ('摄像头', '摄像'),
+    '辅助驾驶': ('辅助驾驶', '智能驾驶', '领航', 'NOA'), 'NOA': ('NOA', '领航', '辅助驾驶'),
+    '座舱芯片': ('座舱芯片', '8155', '8295', '骁龙', '芯片'),
+    '中控屏': ('中控屏', '中控屏幕', '屏幕'),
+    '车机系统': ('车机系统', '车机'), '语音': ('语音', '语音交互'),
+    '仪表屏': ('仪表屏', '液晶仪表', '仪表'), 'HUD': ('HUD', '抬头显示'),
+    '指导价': ('指导价', '售价', '价格'), '版本': ('版本', '款型'),
+    '权益': ('权益', '优惠', '补贴'), '优惠': ('优惠', '降价', '权益'),
 }
 
 # —— 指标槽位：一个问题按"要回答的具体维度"拆槽，功能存在类事实只算功能，不算数值槽。
@@ -123,6 +147,52 @@ def _slot_fuel_consumption(text: str) -> bool:
         re.search(r'油耗|馈电', text))
 
 
+def _slot_adas_chip(text: str) -> bool:
+    return bool(re.search(r'辅助驾驶芯片|智驾芯片|ADAS\s*芯片', text, re.I)) or (
+        '芯片' in text and bool(re.search(r'辅助驾驶|智驾|ADAS', text, re.I)))
+
+
+def _slot_adas_compute(text: str) -> bool:
+    return bool(re.search(r'芯片总算力|智驾算力|算力', text, re.I)) and bool(
+        re.search(r'TOPS|算力', text, re.I))
+
+
+def _slot_adas_system(text: str) -> bool:
+    # 只认系统名/功能词；“辅助驾驶等级 L2”不等于 NOA/领航/泊车功能已覆盖。
+    return bool(re.search(
+        r'辅助驾驶系统|智能驾驶系统|智驾系统|NOA|领航', text, re.I))
+
+
+def _slot_lidar(text: str) -> bool:
+    return bool(re.search(r'激光雷达|LiDAR', text, re.I))
+
+
+def _slot_mmwave(text: str) -> bool:
+    return '毫米波' in text
+
+
+def _slot_camera(text: str) -> bool:
+    return bool(re.search(r'摄像头|摄像', text))
+
+
+def _slot_guide_price(text: str) -> bool:
+    return bool(re.search(r'[\d.]+\s*万', text)) and bool(
+        re.search(r'指导价|官方价|售价|预售价|起售价', text))
+
+
+def _slot_trim_versions(text: str) -> bool:
+    return bool(re.search(r'款型|配置版本|版本数|车型版本|款数|在售', text))
+
+
+def _slot_benefits(text: str) -> bool:
+    return bool(re.search(r'权益|限时|优惠政策|选装基金|置换补贴|金融贴息', text))
+
+
+def _slot_lidar_threshold(text: str) -> bool:
+    return bool(re.search(r'激光雷达', text)) and bool(
+        re.search(r'起配|标配|选装|版本|价格|万', text))
+
+
 _CHARGE_SLOTS = (
     ('charge_power', '快充功率(kW)', _slot_charge_power),
     ('charge_time_30_80', '30-80% 充电时长', _slot_charge_time),
@@ -144,12 +214,45 @@ _CONSUMPTION_SLOTS = (
 _FUEL_SLOTS = (
     ('fuel_consumption', '馈电油耗(L/100km)', _slot_fuel_consumption),
 )
+_ADAS_CHIP_SLOTS = (
+    ('adas_chip', '智驾芯片', _slot_adas_chip),
+)
+_ADAS_COMPUTE_SLOTS = (
+    ('adas_compute', '智驾算力(TOPS)', _slot_adas_compute),
+)
+_ADAS_SYSTEM_SLOTS = (
+    ('adas_system', '辅助驾驶系统', _slot_adas_system),
+)
+_ADAS_LIDAR_SLOTS = (
+    ('adas_lidar', '激光雷达', _slot_lidar),
+)
+_ADAS_MMWAVE_SLOTS = (
+    ('adas_mmwave', '毫米波雷达', _slot_mmwave),
+)
+_ADAS_CAMERA_SLOTS = (
+    ('adas_camera', '摄像头', _slot_camera),
+)
+_PRICE_SLOTS = (
+    ('guide_price', '指导价(万元)', _slot_guide_price),
+    ('trim_versions', '版本/款型阶梯', _slot_trim_versions),
+    ('benefits', '限时权益', _slot_benefits),
+)
+_ADAS_THRESHOLD_SLOTS = (
+    ('lidar_threshold', '激光雷达起配门槛', _slot_lidar_threshold),
+)
 _SLOTS_BY_METRIC = {
     '快充': _CHARGE_SLOTS, '充电': _CHARGE_SLOTS,
     '电机': _MOTOR_SLOTS, '功率': _MOTOR_SLOTS,
     '续航': _RANGE_SLOTS, '电池': _RANGE_SLOTS,
     '电耗': _CONSUMPTION_SLOTS, '能耗': _CONSUMPTION_SLOTS,
     '油耗': _FUEL_SLOTS,
+    '智驾芯片': _ADAS_CHIP_SLOTS, '算力': _ADAS_COMPUTE_SLOTS,
+    '激光雷达': _ADAS_LIDAR_SLOTS + _ADAS_THRESHOLD_SLOTS,
+    '毫米波': _ADAS_MMWAVE_SLOTS,
+    '摄像头': _ADAS_CAMERA_SLOTS, '辅助驾驶': _ADAS_SYSTEM_SLOTS,
+    'NOA': _ADAS_SYSTEM_SLOTS,
+    '指导价': _PRICE_SLOTS, '价格': _PRICE_SLOTS, '售价': _PRICE_SLOTS,
+    '权益': _PRICE_SLOTS, '版本': _PRICE_SLOTS, '款型': _PRICE_SLOTS,
 }
 
 # 槽位元信息：需要什么数、优先从哪类源拿、下一步该打哪个工具。
@@ -188,6 +291,36 @@ _SLOT_META = {
     'fuel_consumption': {
         'need': '馈电油耗（L/100km）', 'source': 'structured',
         'miit_keyword': '馈电油耗'},
+    'adas_chip': {
+        'need': '智驾芯片型号', 'source': 'structured',
+        'miit_keyword': '辅助驾驶芯片|芯片总算力|辅助驾驶系统|辅助驾驶等级'},
+    'adas_compute': {
+        'need': '智驾算力（TOPS）', 'source': 'structured',
+        'miit_keyword': '芯片总算力|辅助驾驶芯片'},
+    'adas_system': {
+        'need': '辅助驾驶系统/功能（NOA/领航）', 'source': 'structured',
+        'miit_keyword': '辅助驾驶系统|辅助驾驶等级'},
+    'adas_lidar': {
+        'need': '激光雷达数量/品牌', 'source': 'structured',
+        'miit_keyword': '激光雷达'},
+    'adas_mmwave': {
+        'need': '毫米波雷达数量', 'source': 'structured',
+        'miit_keyword': '毫米波雷达'},
+    'adas_camera': {
+        'need': '摄像头数量', 'source': 'structured',
+        'miit_keyword': '摄像头数量'},
+    'guide_price': {
+        'need': '指导价（万元），按款型分列', 'source': 'web',
+        'miit_keyword': '指导价|价格'},
+    'trim_versions': {
+        'need': '在售版本清单与每档差价', 'source': 'web',
+        'miit_keyword': '款型|版本'},
+    'benefits': {
+        'need': '限时权益/优惠政策（元或万元）', 'source': 'web',
+        'miit_keyword': '权益'},
+    'lidar_threshold': {
+        'need': '激光雷达起配版本与起配价', 'source': 'web',
+        'miit_keyword': '激光雷达'},
     'generic': {'need': '按指标取数', 'source': 'web', 'miit_keyword': ''},
 }
 _SOURCE_TOOLS = {
@@ -928,6 +1061,13 @@ class EvidencePack:
                 and not _SOC_30_80.search(f"{claim_text} {quote}"):
             relevance = '辅助证据' if relevance == '有效证据' else relevance
             condition = condition or '未注明 30%-80% 区间（疑为 10%-97% 口径）'
+        metric_value = str(fact.get('metric') or '')
+        measure_basis = str(fact.get('measure_basis') or '')
+        if metric_value in CONSUMPTION_METRICS and not measure_basis:
+            if source_kind == 'structured':
+                measure_basis = CONSUMPTION_BASIS_DECLARED
+            elif 'CLTC' in f'{claim_text} {quote}'.upper():
+                measure_basis = CONSUMPTION_BASIS_CLTC
         self.facts.append({
             'condition': condition,
             'claim': claim_text[:300],
@@ -939,9 +1079,10 @@ class EvidencePack:
             'url': url or (source if source_kind == 'web' else ''),
             'published_at': published,
             'data_time': str(fact.get('data_time') or ''),
-            'metric': str(fact.get('metric') or ''),
+            'metric': metric_value,
             'value': str(fact.get('value') or ''),
             'unit': str(fact.get('unit') or ''),
+            'measure_basis': measure_basis,
             'receipt': str(fact.get('receipt') or ''),
             'trim_label': str(fact.get('trim_label') or ''),
         })

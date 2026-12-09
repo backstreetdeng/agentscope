@@ -7,7 +7,9 @@ from pathlib import Path
 from utils.benchmark_chain import (
     build_retrieval_chain,
     link_dag_records,
+    normalize_chain_issues,
     render_chain_records,
+    split_chain_issues,
 )
 
 
@@ -230,6 +232,75 @@ class ScopeCleaningTest(unittest.TestCase):
         self.assertEqual(target, "零跑B10")
         self.assertEqual(competitors, ["海狮05", "铂智3X"])
         self.assertEqual(notes, ["快充功率"])
+
+
+class EmptyQueryDefectTest(unittest.TestCase):
+    """空查询不拦交付：进 defects，不进 failures，也不影响 passed。"""
+
+    def test_preblocked_empty_query_is_defect_not_failure(self):
+        chain = build_retrieval_chain(
+            [_event(
+                "mcp__benchmark__benchmark_monthly_sales", "skipped_empty_query",
+                "run_id=x; query=; guard=empty_query_blocked; 查询词为空·已拦截",
+            )],
+            _dag(nodes=[]),
+        )
+        self.assertTrue(chain["passed"], chain["failures"])
+        self.assertEqual(len(chain["defects"]), 1)
+        self.assertIn("查询词为空·已拦截", chain["defects"][0])
+        self.assertFalse(any("缺查询词" in item for item in chain["failures"]))
+
+    def test_guarded_dag_node_counts_as_defect(self):
+        dag = {"nodes": [{
+            "id": "R001", "tool": "benchmark_monthly_sales", "board": "policy",
+            "status": "skipped", "guard": "empty_query_blocked",
+            "args": {"model": ""}, "question": "零跑B10 月销量", "hits": 0,
+            "attempts": 1, "started_at": "t", "finished_at": "t",
+        }]}
+        events = [_event(
+            "mcp__benchmark__benchmark_monthly_sales", "skipped_empty_query",
+            "research_node=R001; query=; guard=empty_query_blocked; 查询词为空·已拦截",
+        )]
+        chain = build_retrieval_chain(events, dag)
+        self.assertTrue(chain["passed"], chain["failures"])
+        self.assertEqual(len(chain["defects"]), 1)
+        self.assertEqual(chain["records"][0]["query"], "")
+        self.assertEqual(chain["records"][0]["status"], "skipped")
+
+    def test_legacy_empty_query_is_reclassified(self):
+        chain = {
+            "failures": [
+                "记录 RCPT-RET-0690 缺查询词（benchmark_monthly_sales），无法反查原始查询",
+                "知识库 0 命中后未执行联网后手",
+            ],
+            "defects": [],
+            "summary": {},
+        }
+        blocking, defects = split_chain_issues(chain)
+        self.assertEqual(len(blocking), 1)
+        self.assertEqual(len(defects), 1)
+        normalized = normalize_chain_issues(dict(chain))
+        self.assertFalse(normalized["passed"])
+        only_defect = normalize_chain_issues({
+            "failures": ["记录 RCPT-RET-0690 缺查询词（benchmark_monthly_sales）"],
+            "defects": [],
+            "summary": {},
+        })
+        self.assertTrue(only_defect["passed"])
+        self.assertEqual(only_defect["summary"]["defects"], 1)
+
+    def test_rendered_chain_lists_defects_separately(self):
+        chain = normalize_chain_issues({
+            "records": [{
+                "id": "RCPT-RET-0001", "board": "sales", "query": "",
+                "tool": "benchmark_monthly_sales", "result_count": 0,
+                "time": "t", "status": "skipped",
+            }],
+            "summary": {"queries": 1},
+            "failures": ["记录 RCPT-RET-0001 缺查询词（benchmark_monthly_sales）"],
+        })
+        markdown = render_chain_records(chain)
+        self.assertIn("检索链路缺陷（1 条，不拦交付）", markdown)
 
 
 if __name__ == "__main__":

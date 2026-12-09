@@ -16,6 +16,9 @@
         <div class="bm-compose__foot">
           <span class="bm-mech"><span class="bm-mech__dot"></span>自动判定 · 板块与数据源</span>
           <span class="bm-mech bm-mech--ghost">DAG 取证 → ReAct 撰写</span>
+          <label class="bm-force" for="bm-force" title="跳过同题缓存，重新取证并生成最新报告">
+            <input type="checkbox" id="bm-force"> 强制重新分析（跳过缓存）
+          </label>
           <span class="bm-compose__spacer"></span>
           <button type="submit" class="bm-btn bm-btn--primary" id="bm-run">开始对标
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -37,6 +40,8 @@
           <span class="bm-live__id" id="bm-live-id"></span>
         </div>
 
+        <div class="bm-diagnostics" id="bm-diagnostics" hidden></div>
+
         <div class="bm-process" id="bm-process">
           <div class="bm-process__head">
             <span class="bm-process__title">执行过程</span>
@@ -47,7 +52,6 @@
           <div class="bm-empty" id="bm-log-empty">等待第一条工具调用…</div>
         </div>
 
-        <div class="bm-diagnostics" id="bm-diagnostics" hidden></div>
         <div class="bm-state__actions" id="bm-state-actions"></div>
       </div>
 

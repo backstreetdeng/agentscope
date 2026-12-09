@@ -445,6 +445,11 @@ class BenchmarkMonthlySalesTool(ReadOnlyBusinessTool):
 
 
 def build_benchmark_sales_tools() -> list[ReadOnlyBusinessTool]:
-    """竞品对标月销量工具集（当前一个查询工具）。"""
+    """竞品对标月销量工具集（当前一个查询工具）。
 
-    return [BenchmarkMonthlySalesTool()]
+    2026-12-06 起统一从 ``tools.capability_registry`` 取工具。
+    """
+
+    from tools.capability_registry import build_tools
+
+    return build_tools("sales_db")

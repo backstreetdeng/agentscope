@@ -1,12 +1,16 @@
 """动力板块 DAG + ReAct 原型测试：规划、预算、补证、恢复与证据包校验。"""
 import asyncio
 import json
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from utils.benchmark_board_plan import build_powertrain_plan
-from utils.benchmark_board_react import BoardReActRuntime, quote_in_text
+from utils.benchmark_board_react import (
+    BoardReActRuntime, quote_in_text, structured_fact_candidates,
+    web_fact_candidates,
+)
 from utils.benchmark_evidence_pack import (
     EvidencePack,
     entity_present,
@@ -14,7 +18,7 @@ from utils.benchmark_evidence_pack import (
     recover_from_receipts,
     validate_entity_scope,
 )
-from utils.benchmark_research_dag import BenchmarkResearchDAG
+from utils.benchmark_research_dag import BenchmarkResearchDAG, _BOARD_DEADLINE
 
 SPEC = {'key': 'powertrain', 'label': '三电与续航充电', 'coverage': '动力与续航'}
 PAYLOAD = ('零跑B10 2027款 CLTC续航 510km 电池能量 56.2kWh '
@@ -282,6 +286,92 @@ class EvidencePackTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn('线索', reason)
         self.assertEqual(pack.facts, [])
+
+
+class StructuredFactTests(unittest.TestCase):
+    def test_hard_params_extracted_even_without_consumption_question(self):
+        """GX 的能耗问题没进板块计划时，hard_params 仍必须落成 P0 事实。"""
+
+        payload = json.dumps({
+            'success': True, 'car_id': '77912', 'model_name': '小鹏GX',
+            'type_name': '小鹏GX 2026款 增程 1585四驱Ultra',
+            'create_time': '2026-11-02',
+            'items': [
+                {'type_name': '小鹏GX 2026款 增程 1585四驱Ultra',
+                 'pz_name': '车长(mm)', 'pz_value': '5050'},
+            ],
+            'hard_params': {
+                'cltc_range_km': {'CLTC纯电续航里程(km)': '430'},
+                'curb_weight_kg': {'整备质量(kg)': '2840'},
+                'energy_consumption_kwh_100km': {'百公里耗电量(kWh/100km)': '21.8'},
+                'battery_energy_kwh': {'电池能量(kWh)': '63.3'},
+            },
+        }, ensure_ascii=False)
+        facts = structured_fact_candidates(
+            [{'tool': 'miit_get_model_detail', 'text': payload, 'receipt': 'react-284'}],
+            [{'metrics': ['长度']}], '小鹏GX',
+        )
+        pairs = {(item['metric'], item['value']) for item in facts}
+        self.assertIn(('百公里电耗', '21.8'), pairs)
+        self.assertIn(('整备质量', '2840'), pairs)
+        self.assertIn(('CLTC 续航', '430'), pairs)
+        consumption = next(item for item in facts if item['value'] == '21.8')
+        self.assertEqual(consumption['measure_basis'], '申报值')
+
+    def test_web_consumption_keeps_metric_and_marks_cltc_basis(self):
+        facts = web_fact_candidates(
+            [{
+                'tool': 'web_fetch',
+                'text': '小鹏GX 2026款 百公里耗电量 16.8kWh/100km 发布日期 2026-11-20',
+                'args': {'url': 'https://www.xiaopeng.com/gx/configuration.html'},
+                'receipt': 'R065',
+            }],
+            [{'question': '小鹏GX 百公里耗电量是多少？', 'metrics': ['电耗']}],
+            '小鹏GX', {'2026'},
+        )
+        self.assertTrue(facts)
+        self.assertEqual(facts[0]['metric'], '电耗')
+        self.assertEqual(facts[0]['measure_basis'], 'CLTC标称')
+
+    def test_evidence_pack_preserves_consumption_basis(self):
+        pack = EvidencePack('powertrain', '小鹏GX', questions=[
+            {'question': '小鹏GX 百公里耗电量', 'metrics': ['电耗']},
+        ])
+        ok, _ = pack.add_fact({
+            'claim': '小鹏GX 百公里耗电量 16.8kWh/100km',
+            'metric': '电耗', 'value': '16.8', 'unit': 'kWh/100km',
+            'quote': '小鹏GX 2026款 百公里耗电量 16.8kWh/100km',
+            'source': 'https://www.xiaopeng.com/gx/configuration.html',
+            'url': 'https://www.xiaopeng.com/gx/configuration.html',
+            'source_type': 'web_page', 'source_kind': 'web',
+            'published_at': '2026-11-20', 'measure_basis': 'CLTC标称',
+            'condition': 'CLTC 标称口径',
+        }, year='2026', powertrain='', trims=[], scope_text='小鹏GX 2026款')
+        self.assertTrue(ok)
+        self.assertEqual(pack.facts[0]['measure_basis'], 'CLTC标称')
+
+    def test_adas_chip_and_compute_extracted_from_miit(self):
+        payload = json.dumps({
+            'success': True, 'car_id': '77357', 'model_name': '零跑D19',
+            'type_name': '零跑D19 2026款 增程400尊享版 六座',
+            'create_time': '2026-11-02',
+            'items': [
+                {'type_name': '零跑D19 2026款 增程400尊享版 六座',
+                 'pz_name': '辅助驾驶芯片', 'pz_value': '●高通骁龙8797'},
+                {'type_name': '零跑D19 2026款 增程400尊享版 六座',
+                 'pz_name': '芯片总算力', 'pz_value': '●640 TOPS\n○1280 TOPS'},
+                {'type_name': '零跑D19 2026款 增程400尊享版 六座',
+                 'pz_name': '辅助驾驶系统', 'pz_value': '●Leapmotor Pilot'},
+            ],
+        }, ensure_ascii=False)
+        facts = structured_fact_candidates(
+            [{'tool': 'miit_get_model_detail', 'text': payload, 'receipt': 'react-040'}],
+            [{'metrics': ['智驾芯片', '算力', '辅助驾驶']}], '零跑D19',
+        )
+        by_metric = {item['metric']: item['value'] for item in facts}
+        self.assertIn('高通骁龙8797', by_metric.get('智驾芯片', ''))
+        self.assertIn('640 TOPS', by_metric.get('智驾算力', ''))
+        self.assertIn('Leapmotor Pilot', by_metric.get('辅助驾驶系统', ''))
 
 
 class RuntimeTests(unittest.IsolatedAsyncioTestCase):
@@ -757,6 +847,70 @@ class BoardReflectionTests(unittest.IsolatedAsyncioTestCase):
             await dag.run_react_board(SPEC)
             self.assertIs(dag.state['reflections']['powertrain'], reflection)
             self.assertEqual(len(dag.state['supplements']), before)
+
+
+class BoardReflectionDeadlineTests(unittest.IsolatedAsyncioTestCase):
+    """复盘到期行为：板块 deadline 到期不等于跳过；全局无预算时逐板块留原因。"""
+
+    async def _dag(self, tmp, reflector):
+        tools = [FakeTool('any_search', PAYLOAD)]
+        plan = make_plan()
+        dag = BenchmarkResearchDAG(
+            path=Path(tmp) / 'benchmark-dag.json', run_id='reflect-deadline',
+            target='零跑B10', questions=[], tools=tools,
+            planner=lambda _prompt: {}, board_plan=True,
+            react_boards={'powertrain'}, react_plan=plan,
+            board_reflector_factory=lambda: reflector,
+        )
+        return dag, plan
+
+    @staticmethod
+    def _rows():
+        return [{
+            'question_id': 'q1', 'question': '续航多少', 'object': '零跑B10',
+            'covered': False, 'status': 'missing', 'missing': ['range'],
+            'slots': [], 'partial_slots': [], 'slot_gaps': [],
+        }]
+
+    async def test_board_deadline_expired_but_global_budget_still_reflects(self):
+        # 板块级取证预算到期，但全局 DAG 仍有余量：照常复盘，不整块跳过。
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(respond=_echo_diagnose(
+                'source_gap', '公开渠道不发布该指标'))
+            dag, plan = await self._dag(tmp, reflector)
+            dag.deadline = time.monotonic() + 60
+            token = _BOARD_DEADLINE.set(time.monotonic() - 1)
+            try:
+                reflection = await dag.run_board_reflection(SPEC, plan, [], self._rows())
+            finally:
+                _BOARD_DEADLINE.reset(token)
+            self.assertEqual(reflection['status'], 'no_repair')
+            self.assertEqual(len(reflector.payloads), 1)
+
+    async def test_global_deadline_skip_records_reason_per_board(self):
+        # 全局预算确实不足：逐板块写 skipped 原因到 run-state 与结果，不静默消失。
+        with TemporaryDirectory() as tmp:
+            reflector = ScriptedReflector(respond=_echo_diagnose('source_gap'))
+            dag, plan = await self._dag(tmp, reflector)
+            dag.deadline = time.monotonic() - 1
+            reflection = await dag.run_board_reflection(SPEC, plan, [], self._rows())
+            self.assertEqual(reflection['status'], 'deadline_skip')
+            self.assertIn('预算', reflection['reason'])
+            self.assertEqual(reflector.payloads, [])
+            persisted = json.loads(dag.path.read_text(encoding='utf-8'))
+            saved = persisted['reflections']['powertrain']
+            self.assertEqual(saved['status'], 'deadline_skip')
+            self.assertIn('预算', saved['reason'])
+
+    async def test_board_not_run_records_reflection_skip(self):
+        # 板块入口即到期、根本没跑到复盘：也要留下逐板块 skipped 记录。
+        with TemporaryDirectory() as tmp:
+            dag, _plan = await self._dag(tmp, ScriptedReflector())
+            dag.deadline = time.monotonic() - 1
+            await dag._run_one_board(SPEC)
+            reflection = dag.state['reflections']['powertrain']
+            self.assertEqual(reflection['status'], 'skipped')
+            self.assertIn('复盘', reflection['reason'])
 
 
 if __name__ == '__main__':

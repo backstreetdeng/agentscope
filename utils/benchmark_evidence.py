@@ -7,12 +7,15 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from pathlib import Path
 from typing import Any, Callable
 
-from utils.benchmark_research_dag import BenchmarkResearchDAG, benchmark_questions
+from utils.benchmark_research_dag import (
+    BOARD_PLAN_MAX_NODES, BenchmarkResearchDAG, benchmark_questions,
+)
 from utils.benchmark_timeouts import benchmark_timeouts
 from utils.model_factory import build_model
 from utils.model_routing import route_model
@@ -78,6 +81,47 @@ def _parse_json_object(text: str) -> dict:
     return json.loads(match.group(0))
 
 
+def _compact_entity(text: str) -> str:
+    return re.sub(r"[\s\-_/·（）()【】\[\]，,。.;；:：]+", "", str(text or "")).upper()
+
+
+_BRAND_TOKENS = (
+    "广汽埃安", "埃安", "AION", "广汽", "传祺", "零跑", "LEAPMOTOR", "深蓝", "DEEPAL",
+    "小鹏", "XPENG", "理想", "LIAUTO", "问界", "AITO", "蔚来", "NIO", "乐道", "ONVO",
+    "极氪", "ZEEKR", "岚图", "VOYAH", "阿维塔", "AVATR", "智己", "IM", "奇瑞", "CHERY",
+    "风云", "吉利", "GEELY", "银河", "GALAXY", "长城", "哈弗", "HAVAL", "坦克", "TANK",
+    "魏牌", "WEY", "比亚迪", "BYD", "腾势", "DENZA", "方程豹", "FANGCHENGBAO",
+    "昊铂", "HYPTEC", "东风", "奕派", "星途", "EXEED", "捷途", "JETOUR", "领克", "LYNK",
+    "小米", "XIAOMI", "特斯拉", "TESLA", "大众", "VOLKSWAGEN", "丰田", "TOYOTA",
+    "本田", "HONDA", "日产", "NISSAN", "别克", "BUICK", "奥迪", "AUDI", "宝马", "BMW",
+    "奔驰", "BENZ", "荣威", "ROEWE", "名爵", "MG", "五菱", "WULING", "宝骏", "BAOJUN",
+)
+
+
+def _entity_core(text: str) -> str:
+    compact = _compact_entity(text)
+    for brand in sorted(_BRAND_TOKENS, key=len, reverse=True):
+        compact = compact.replace(_compact_entity(brand), "")
+    return compact
+
+
+def _target_supported_by_question(target: str, question: str) -> bool:
+    """防止模型把「埃安 Ray7」识别成同品牌在库车型（如 AION RT）。
+
+    目标车全名或去掉品牌后的车型核心词必须出现在原问题里；否则视为模型
+    臆测的替代车型，退回确定性文本切分，绝不拿别的车顶替。
+    """
+
+    target_compact = _compact_entity(target)
+    question_compact = _compact_entity(question)
+    if not target_compact:
+        return False
+    if target_compact in question_compact:
+        return True
+    core = _entity_core(target)
+    return bool(core and len(core) >= 2 and core in question_compact)
+
+
 def _fallback_entities(question: str) -> tuple[str, list[str]]:
     """模型不可用时的确定性兜底：从问题文本切出候选车型名（含诉求词清洗）。"""
     head = re.split(r"[：:]", question, maxsplit=1)[0]
@@ -86,6 +130,7 @@ def _fallback_entities(question: str) -> tuple[str, list[str]]:
     for part in parts:
         name = re.sub(r"^(?:分析|对标|比较|研究|请|帮我)", "", part.strip()).strip()
         name = re.sub(r"(?:的|之)?(?:替代逻辑|性价比|产品力).*$", "", name).strip()
+        name = re.sub(r"(?:竞品|对标|对比|分析|研究)+$", "", name).strip()
         name = clean_vehicle_candidate(name) or ""
         if name:
             names.append(name)
@@ -112,7 +157,7 @@ async def extract_scope(config: dict, question: str) -> tuple[str, list[str], li
         data = _parse_json_object(strip_thinking(reply.get_text_content()))
         target = str(data.get("target") or "").strip()
         competitors = [str(item).strip() for item in data.get("competitors", []) if str(item).strip()]
-        if target:
+        if target and _target_supported_by_question(target, question):
             return _clean_scope(target, competitors)
     except Exception:  # noqa: BLE001 - 识别失败回退确定性切分，不阻断取证
         pass
@@ -131,8 +176,8 @@ def make_planner(config: dict) -> Callable[[str], Any]:
         agent = Agent(
             name="竞品对标取证调度器",
             system_prompt="你是竞品对标取证 DAG 调度器，只输出 JSON，不输出解释。",
-            # 规划器是 DAG 第一环，输出结构化 JSON 且需要多动作/证据；
-            # Flash 4096 上限会截断，故规划步骤固定走复杂模型（Pro，8192）。
+            # 规划器是 DAG 第一环，输出结构化 JSON；默认 Flash（8192 输出额度防截断），
+            # 仅当 model_routing.allow_complex_upgrade=true 时升级 Pro。
             model=build_model(route_model(config, complex_task=True), max_tokens_override=8192),
         )
         reply = await agent.reply(UserMsg(name="调度器", content=prompt))
@@ -153,9 +198,28 @@ def evidence_context(result: dict) -> str:
     lines = [
         "【DAG 取证结果】调度器执行工具并逐字校验回执；本文本不是证据，只有下列证据可用。",
         f"目标车型：{target}；竞品：{'、'.join(competitors) or '未识别'}。",
+    ]
+    recommendation = result.get("competitor_recommendation") or {}
+    if recommendation:
+        try:
+            from utils.benchmark_pool import format_recommendation_text
+            lines.append(format_recommendation_text(recommendation))
+        except Exception:  # noqa: BLE001 - 竞品建议是增量信息，格式化失败不阻断
+            pass
+    lines.extend([
         f"已验收证据 {len(evidence)} 条（结构化 {len(structured)} / 联网 {len(web_items)}）；"
         "报告引用时必须原样使用证据 ID 与回执号，并区分来源类型：",
-    ]
+    ])
+    budget_gaps = result.get("budget_gaps") or []
+    if budget_gaps:
+        lines.append("【取证完成度｜预算耗尽，不得写成库内无数据】")
+        for item in budget_gaps:
+            budget = item.get("budget") or {}
+            lines.append(
+                f"- {item.get('label') or item.get('board')}：{item.get('text')}；"
+                f"预算={budget.get('allocated_seconds')}s（{budget.get('formula') or '动态分配'}）"
+            )
+        lines.append("报告必须把这些板块写成「取证未完成·预算耗尽（已跑 X/Y 节点）」，不得只写 coverage=false。")
     for item in evidence:
         kind = '联网' if item.get('source_kind') == 'web' else '结构化'
         lines.append(
@@ -192,6 +256,390 @@ def evidence_context(result: dict) -> str:
         "引用不到证据的结论只能写入「待核」或「数据缺口」，不得编造。"
     )
     return "\n".join(lines)
+
+
+# 指标名→矩阵维度。必须按关键词长度倒序匹配，否则「芯片总算力」会先命中
+# 「芯片」被误判成座舱芯片；「百公里耗电量」也不含连续的「电耗」。
+_DIMENSION_RULES = tuple(sorted((
+    ("轴距", "轴距"),
+    ("长度", "车长"), ("车长", "车长"),
+    ("宽度", "车宽"), ("车宽", "车宽"),
+    ("高度", "车高"), ("车高", "车高"),
+    ("悬架", "悬架形式"),
+    ("续航", "CLTC纯电续航"),
+    ("电池能量", "电池能量"), ("电池容量", "电池能量"),
+    ("电机功率", "电机功率"), ("最大功率", "电机功率"),
+    ("百公里电耗", "百公里电耗"), ("电耗", "百公里电耗"), ("耗电", "百公里电耗"),
+    ("指导价", "指导价"), ("价格", "指导价"),
+    ("销量", "月销量"), ("口碑", "口碑"),
+    ("座舱芯片", "座舱芯片"),
+    ("芯片总算力", "芯片总算力"), ("芯片", "座舱芯片"),
+    ("中控屏", "中控屏"), ("屏幕", "中控屏"),
+    ("车机系统", "车机系统"), ("智能座舱", "车机系统"), ("操作系统", "车机系统"),
+    ("辅助驾驶系统", "辅助驾驶系统"), ("辅助驾驶等级", "辅助驾驶系统"),
+    ("智驾系统", "辅助驾驶系统"), ("NOA", "辅助驾驶系统"),
+    ("算力", "芯片总算力"),
+    ("毫米波", "毫米波雷达"),
+    ("摄像头", "摄像头数量"),
+    ("激光雷达", "激光雷达"),
+    ("质保", "整车质保"),
+    ("政策", "政策事件"),
+    ("整备质量", "整备质量"),
+    ("加速", "零百加速"),
+    ("制动", "制动距离"), ("刹车", "制动距离"),
+), key=lambda item: len(item[0]), reverse=True))
+
+
+def _metric_dimension(text: Any) -> str:
+    """从指标名/摘要/摘录中推导单个矩阵维度；组合指标返回空串。"""
+    value = str(text or "").strip()
+    if not value or "、" in value:
+        return ""
+    for keyword, dimension in _DIMENSION_RULES:
+        if keyword in value:
+            return dimension
+    return ""
+
+
+def _evidence_fact_index(result: dict) -> tuple[dict, dict]:
+    """从 evidence_packs 建 (车型, 摘录)/(车型, claim) → fact 的索引。
+
+    DAG evidence 自身常常没有 dimension 字段；回执节点里的 fact 带 metric、
+    claim 和 quote，是比 source_name 更可靠的维度来源。
+    """
+    by_quote: dict[tuple[str, str], dict] = {}
+    by_claim: dict[tuple[str, str], dict] = {}
+    for pack in (result.get("evidence_packs") or {}).values():
+        if not isinstance(pack, dict):
+            continue
+        model = str(pack.get("research_object") or "").strip()
+        if not model:
+            continue
+        for fact in pack.get("facts") or []:
+            if not isinstance(fact, dict):
+                continue
+            quote = str(fact.get("quote") or "").strip()
+            claim = str(fact.get("claim") or "").strip()
+            if quote:
+                by_quote.setdefault((model, quote), fact)
+            if claim:
+                by_claim.setdefault((model, claim), fact)
+    return by_quote, by_claim
+
+
+def _evidence_model(item: dict) -> str:
+    entities = [str(x).strip() for x in (item.get("entities") or []) if str(x).strip()]
+    return entities[0] if entities else ""
+
+
+def _evidence_dimension(item: dict, by_quote: dict, by_claim: dict) -> str:
+    """推导证据所属维度：显式 dimension → 回执 fact.metric → claim/quote。"""
+    explicit = _metric_dimension(item.get("dimension"))
+    if explicit:
+        return explicit
+    model = _evidence_model(item)
+    quote = str(item.get("quote") or "").strip()
+    claim = str(item.get("summary") or "").strip()
+    fact = by_quote.get((model, quote)) or by_claim.get((model, claim)) or {}
+    for value in (fact.get("metric"), fact.get("claim"), fact.get("quote"),
+                  item.get("metric"), item.get("summary"), item.get("quote")):
+        dimension = _metric_dimension(value)
+        if dimension:
+            return dimension
+    return ""
+
+
+def _has_number(item: dict) -> bool:
+    text = " ".join(str(item.get(key) or "") for key in ("value", "summary", "quote", "note"))
+    return bool(re.search(r"\d", text))
+
+
+def _has_basis(item: dict) -> bool:
+    text = " ".join(str(item.get(key) or "") for key in ("measure_basis", "note", "summary"))
+    return bool(item.get("measure_basis")) or "口径" in text
+
+
+def _digest_rank(item: dict, target: str) -> tuple:
+    grade = str(item.get("grade") or "").upper()
+    return (
+        1 if _has_number(item) else 0,
+        1 if item.get("source_kind") == "structured" else 0,
+        1 if _has_basis(item) else 0,
+        1 if target and target in [str(x) for x in (item.get("entities") or [])] else 0,
+        {"A": 3, "B": 2, "C": 1}.get(grade, 0),
+    )
+
+
+def _digest_line(item: dict) -> str:
+    kind = "联网" if item.get("source_kind") == "web" else "结构化"
+    return (
+        f"- {item.get('id')} | {kind} | {item.get('source_name')} | "
+        f"{item.get('url_or_record_id')} | {item.get('published_at')} | "
+        f"实体={'、'.join(str(x) for x in (item.get('entities') or []))} | "
+        f"要点={str(item.get('summary') or '')[:180]}"
+    )
+
+
+def digest_plan(
+    result: dict,
+    *,
+    max_items: int = 120,
+    max_chars: int = 24000,
+    reserve_chars: int = 0,
+) -> dict:
+    """按「格保底→维保底→格轮转」选证据，并返回预算与覆盖统计。
+
+    关键点：分桶键必须是 (车型, 维度)，维度从 evidence_packs 的 fact.metric
+    推导；不能退化成按 source_name 分桶，否则 878 条 MIIT 证据会全落一桶。
+    """
+    target = str(result.get("target") or "")
+    competitors = [str(x) for x in (result.get("competitors") or [])]
+    evidence = [item for item in (result.get("evidence") or []) if isinstance(item, dict)]
+    structured = [item for item in evidence if item.get("source_kind") == "structured"]
+    web_items = [item for item in evidence if item.get("source_kind") == "web"]
+    lines = [
+        "【DAG 取证摘要｜单次调用预算受限，完整证据见落盘台账】",
+        f"目标车型：{target}；竞品：{'、'.join(competitors) or '未识别'}。",
+        f"已验收证据 {len(evidence)} 条（结构化 {len(structured)} / 联网 {len(web_items)}）；"
+        "下列按「每格至少 1 条、每维至少 2 条」保底后再按格轮转，引用时必须原样使用证据 ID，"
+        "未列出的数字不得编造；完整矩阵由确定性装配引用全量证据。",
+    ]
+    recommendation = result.get("competitor_recommendation") or {}
+    if recommendation:
+        try:
+            from utils.benchmark_pool import format_recommendation_text
+            lines.append(format_recommendation_text(recommendation))
+        except Exception:  # noqa: BLE001 - 摘要格式化失败不阻断
+            pass
+
+    by_quote, by_claim = _evidence_fact_index(result)
+    cell_buckets: dict[tuple[str, str], list[dict]] = {}
+    unclassified: list[dict] = []
+    for item in evidence:
+        model = _evidence_model(item)
+        dimension = _evidence_dimension(item, by_quote, by_claim)
+        if model and dimension:
+            cell_buckets.setdefault((model, dimension), []).append(item)
+        else:
+            unclassified.append(item)
+    cell_keys = sorted(cell_buckets)
+    for key in cell_keys:
+        cell_buckets[key].sort(key=lambda item: _digest_rank(item, target), reverse=True)
+    unclassified.sort(key=lambda item: _digest_rank(item, target), reverse=True)
+
+    line_budget = max(500, int(max_chars) - max(0, int(reserve_chars)))
+    selected: list[dict] = []
+    selected_ids: set[int] = set()
+    used_chars = len("\n".join(lines))
+    budget_stop = ""
+    char_blocked = False
+    cell_floor_unmet: list[str] = []
+
+    def add(item: dict) -> str:
+        nonlocal used_chars, char_blocked
+        if len(selected) >= max_items:
+            return "items"
+        line = _digest_line(item)
+        if used_chars + 1 + len(line) > line_budget:
+            char_blocked = True
+            return "chars"
+        lines.append(line)
+        selected.append(item)
+        selected_ids.add(id(item))
+        used_chars += 1 + len(line)
+        return ""
+
+    # 1) 每格保底 1 条；某条太长放不下时继续试同格下一条。
+    for key in cell_keys:
+        placed = False
+        for item in cell_buckets[key]:
+            if id(item) in selected_ids:
+                continue
+            outcome = add(item)
+            if not outcome:
+                placed = True
+                break
+            if outcome == "items":
+                budget_stop = "items"
+                break
+        if not placed:
+            cell_floor_unmet.append(f"{key[1]}@{key[0]}")
+        if budget_stop:
+            break
+
+    # 2) 每维保底 2 条（单格维靠同格第 2 条补齐）；证据本身不足的记为数据缺口。
+    selected_by_dim: dict[str, int] = {}
+    for item in selected:
+        dim = _evidence_dimension(item, by_quote, by_claim)
+        selected_by_dim[dim] = selected_by_dim.get(dim, 0) + 1
+    dim_floor_short: list[dict] = []
+    if not budget_stop:
+        for dimension in sorted({key[1] for key in cell_keys}):
+            while selected_by_dim.get(dimension, 0) < 2:
+                candidate = next(
+                    (item for key in cell_keys if key[1] == dimension
+                     for item in cell_buckets[key] if id(item) not in selected_ids),
+                    None,
+                )
+                if candidate is None:
+                    available = sum(len(cell_buckets[key]) for key in cell_keys
+                                    if key[1] == dimension)
+                    dim_floor_short.append({
+                        "dimension": dimension,
+                        "selected": selected_by_dim.get(dimension, 0),
+                        "available": available,
+                        "reason": "证据不足" if available < 2 else "字符预算不足",
+                    })
+                    break
+                outcome = add(candidate)
+                if outcome == "items":
+                    budget_stop = "items"
+                    break
+                if outcome == "chars":
+                    break
+                selected_by_dim[dimension] = selected_by_dim.get(dimension, 0) + 1
+            if budget_stop:
+                break
+
+    # 3) 剩余预算按格轮转，避免证据多的格独占总预算。
+    if not budget_stop:
+        cursors = {key: 0 for key in cell_keys}
+        while True:
+            progressed = False
+            for key in cell_keys:
+                bucket = cell_buckets[key]
+                index = cursors[key]
+                while index < len(bucket):
+                    item = bucket[index]
+                    index += 1
+                    if id(item) in selected_ids:
+                        continue
+                    outcome = add(item)
+                    if outcome == "items":
+                        budget_stop = "items"
+                        break
+                    if not outcome:
+                        progressed = True
+                        break
+                cursors[key] = index
+                if budget_stop:
+                    break
+            if budget_stop or not progressed:
+                break
+
+    # 4) 未分类证据只在格预算还有余量时补充，不参与格覆盖统计。
+    if not budget_stop:
+        for item in unclassified:
+            if id(item) in selected_ids:
+                continue
+            outcome = add(item)
+            if outcome == "items":
+                budget_stop = "items"
+                break
+            if outcome == "chars":
+                break
+
+    covered_keys = {key for key in cell_keys
+                    if any(id(item) in selected_ids for item in cell_buckets[key])}
+    uncovered_keys = [key for key in cell_keys if key not in covered_keys]
+    uncovered_cells = [f"{key[1]}@{key[0]}" for key in uncovered_keys]
+    uncovered_dimensions = sorted({key[1] for key in uncovered_keys})
+    if not budget_stop:
+        budget_stop = "chars" if char_blocked else "exhausted"
+    stats = {
+        "max_items": int(max_items),
+        "max_chars": int(max_chars),
+        "reserve_chars": int(reserve_chars),
+        "line_budget": line_budget,
+        "selected_items": len(selected),
+        "used_chars": used_chars,
+        "unused_items": max(0, int(max_items) - len(selected)),
+        "unused_chars": max(0, line_budget - used_chars),
+        "budget_stop": budget_stop,
+        "budget_stop_reason": {
+            "items": "条数上限先用满",
+            "chars": "字符上限先用满",
+            "exhausted": "候选证据已全部选中或剩余单条超预算",
+        }.get(budget_stop, budget_stop),
+        "eligible_cells": [f"{key[1]}@{key[0]}" for key in cell_keys],
+        "covered_cells": [f"{key[1]}@{key[0]}" for key in cell_keys if key in covered_keys],
+        "uncovered_cells": uncovered_cells,
+        "uncovered_dimensions": uncovered_dimensions,
+        "cell_floor_unmet": cell_floor_unmet,
+        "dim_floor_short": dim_floor_short,
+        "unclassified_evidence": len(unclassified),
+        "classified_evidence": len(evidence) - len(unclassified),
+    }
+    return {"selected": selected, "lines": lines, "stats": stats}
+
+
+def digest_evidence(
+    result: dict,
+    *,
+    max_items: int = 120,
+    max_chars: int = 24000,
+    reserve_chars: int = 0,
+) -> tuple[list[dict], list[str]]:
+    """按摘要预算挑选证据，返回 (被选证据, 提示行)。"""
+    plan = digest_plan(
+        result, max_items=max_items, max_chars=max_chars, reserve_chars=reserve_chars)
+    return plan["selected"], plan["lines"]
+
+
+def evidence_digest(
+    result: dict,
+    *,
+    max_items: int = 120,
+    max_chars: int = 24000,
+) -> str:
+    """报告阶段单次调用用的证据摘要（控制上下文，不替代全量装配）。
+
+    全量证据仍写入 benchmark-dag.json / 矩阵，由确定性装配消费；这里按
+    「每格至少 1 条、每维至少 2 条」保底后轮转，避免 900+ 条证据整包进模型。
+    2026-12-07 实测：906 条证据的完整上下文 159,448 字符（约 10.6 万 token），
+    报告第 16 轮 input 124,033 + max_tokens 8,192 超过 128k 上限触发 400。
+    """
+    # 预留尾部预算/覆盖声明的空间，避免提示词在截断时丢掉边界说明。
+    plan = digest_plan(
+        result, max_items=max_items, max_chars=max_chars, reserve_chars=600)
+    selected, lines, stats = plan["selected"], plan["lines"], plan["stats"]
+    evidence = [item for item in (result.get("evidence") or []) if isinstance(item, dict)]
+    remaining = len(evidence) - len(selected)
+    if remaining > 0:
+        lines.append(f"……其余 {remaining} 条证据未在摘要中展开，仅由确定性装配引用。")
+    lines.append(
+        f"摘要预算：选中 {len(selected)}/{max_items} 条，使用 {stats['used_chars']}/{stats['line_budget']} 字符；"
+        f"未用满原因={stats['budget_stop_reason']}；"
+        f"有证据格 {len(stats['covered_cells'])}/{len(stats['eligible_cells'])} 已覆盖。"
+    )
+    if stats["uncovered_dimensions"]:
+        lines.append(
+            "【摘要覆盖边界】本章摘要未覆盖以下维度："
+            + "、".join(stats["uncovered_dimensions"])
+            + "；报告正文必须在对应章节标注「本章摘要未覆盖 X 维度，依据见矩阵」，不得静默省略。"
+        )
+    if stats["dim_floor_short"]:
+        data_gaps = [row["dimension"] for row in stats["dim_floor_short"]
+                     if row.get("reason") == "证据不足"]
+        if data_gaps:
+            lines.append(
+                "【数据缺口】以下维度证据本身不足 2 条，按数据缺口处理，不计抽样缺口："
+                + "、".join(data_gaps)
+            )
+    gaps = result.get("evidence_gaps") or result.get("gaps") or []
+    if gaps:
+        lines.append("未闭环缺口：" + "；".join(str(gap)[:160] for gap in gaps[:12]))
+    missing = [str(x) for x in (result.get("coverage_missing") or [])]
+    partial = [str(x) for x in (result.get("coverage_partial") or [])]
+    if missing or partial:
+        lines.append(
+            "覆盖边界：硬缺口=" + ("、".join(missing) or "无")
+            + "；部分覆盖=" + ("、".join(partial) or "无")
+        )
+    text = "\n".join(lines)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n……摘要已按单次调用上限截断。"
+    return text
 
 
 _REACT_PROMPT = (
@@ -289,6 +737,38 @@ def make_react_decider(config: dict) -> Callable[[dict], Any]:
     return decide
 
 
+def bind_search_task(run_id: str) -> bool:
+    """把本 run 的付费检索额度归到 run_id。
+
+    search_layer 对 DeepSeek Search / EveryInfra 按任务 30 次硬上限计数；
+    不绑定就会落到 ``adhoc-YYYYMMDD`` 共享桶，多个 run 互相吃额度。
+    """
+
+    try:
+        from tools.search_layer import set_search_task_id
+
+        set_search_task_id(run_id)
+        return True
+    except Exception:  # noqa: BLE001 - 额度归账失败不阻断取证
+        return False
+
+
+def _plan_target_document(pool_resolution: dict[str, Any] | None,
+                          plan_target: str) -> dict[str, Any]:
+    """把竞品池解析结果转成计划审核用的目标车型快照。"""
+    info = dict((pool_resolution or {}).get('target') or {})
+    locked = bool(info.get('locked'))
+    series = str(info.get('series') or '')
+    return {
+        'name': str(plan_target or info.get('input') or ''),
+        'locked': locked,
+        'series': series,
+        'car_id': str(info.get('car_id') or ''),
+        'unique': bool(locked and series),
+        'reason': str(info.get('reason') or info.get('input') or ''),
+    }
+
+
 async def run_benchmark_evidence(
     *,
     config: dict,
@@ -303,40 +783,104 @@ async def run_benchmark_evidence(
     max_waves: int = 4,
     react_boards: set[str] | None = None,
     board_applicability: dict | None = None,
+    budget_gate: Any | None = None,
+    closing_reserve_seconds: int = 0,
 ) -> dict:
     """运行 DAG 取证并返回 evidence、gaps、台账与可直接注入提示词的上下文。"""
+    bind_search_task(run_id)
     if not tools:
         return {"evidence": [], "evidence_gaps": ["本次未启用任何 DAG 取证数据源"],
                 "ledger": [], "target": "", "competitors": [], "context": "",
                 "degraded": False, "degradation_reason": ""}
     target, competitors, scope_notes = await extract_scope(config, question)
-    questions = benchmark_questions(target, extra_entities=competitors)
-    # 板块适用性由题面关键词判定；ReAct 深挖只对 required 板块生效。
-    from utils.benchmark_board_plan import infer_board_applicability
+    # 先把目标车和竞品池放到库内解析/打分：后续问题清单、板块计划、DAG 都只
+    # 使用锁定后的车系名，避免整串「零跑 D19 增程 400 尊享版」0 命中。
+    pool_resolution: dict[str, Any] = {}
+    plan_target, plan_competitors = target, competitors
+    try:
+        from utils.benchmark_pool import build_pool_from_library
+        pool_resolution = await asyncio.to_thread(
+            build_pool_from_library, question, target, competitors,
+        )
+        target_info = dict(pool_resolution.get('target') or {})
+        selected = [str(item.get('name')) for item in (pool_resolution.get('selected') or []) if item.get('name')]
+        if target_info.get('locked'):
+            plan_target = str(target_info.get('series') or target)
+            if selected:
+                plan_competitors = selected
+    except Exception as exc:  # noqa: BLE001 - 库不可达时保留原抽取结果，不阻断既有链路
+        pool_resolution = {
+            'schema_version': 1,
+            'question': question,
+            'target': {'input': target, 'locked': False, 'reason': f'竞品池解析失败：{type(exc).__name__}'},
+            'status': 'pool_error',
+            'message': f'竞品池解析失败：{type(exc).__name__}',
+            'selected': [], 'qualified': [], 'evaluated': [], 'price_band': None,
+        }
+    questions = benchmark_questions(plan_target, extra_entities=plan_competitors)
+    # 板块适用性由题面关键词判定；ReAct 深挖只对 required 且有计划器的板块生效。
+    from utils.benchmark_board_plan import (
+        infer_board_applicability, plan_board, react_boards_for,
+    )
     applicability_info = infer_board_applicability(question)
     applicability = dict(board_applicability or applicability_info['board_applicability'])
     if react_boards is None:
-        react_boards = ({'powertrain'} if applicability.get('powertrain', 'required') == 'required'
-                        else set())
+        # 默认动态：required 且已有计划器的板块都纳入；环境变量可退回只跑动力板块。
+        react_boards = react_boards_for(applicability)
     react_boards = {str(item) for item in react_boards}
-    react_plan = {}
-    if 'powertrain' in react_boards:
-        from utils.benchmark_board_plan import plan_powertrain_board
-        react_plan = await plan_powertrain_board(config, question, target, competitors)
     # 超时预算统一走配置：DAG 总时限、单工具、规划器、节点与决策调用。
     timeouts = benchmark_timeouts(config)
-    limits = dict(react_plan.get('execution_limits') or {})
-    limits['max_seconds_per_node'] = timeouts['react_node_seconds']
-    limits['decision_timeout_seconds'] = timeouts['react_decision_seconds']
-    limits['decision_retries'] = timeouts['react_decision_retries']
-    if react_plan:
-        react_plan['execution_limits'] = limits
+    limits = {
+        'max_seconds_per_node': timeouts['react_node_seconds'],
+        'decision_timeout_seconds': timeouts['react_decision_seconds'],
+        'decision_retries': timeouts['react_decision_retries'],
+    }
+    # 每板块一份计划：不同板块问题模板不同，不能共用动力板块计划。
+    react_plans: dict[str, dict] = {}
+    for board_key in sorted(react_boards):
+        plan = await plan_board(config, question, plan_target, plan_competitors, board_key)
+        plan_limits = {**dict(plan.get('execution_limits') or {}), **limits}
+        plan['execution_limits'] = plan_limits
+        react_plans[board_key] = plan
+    # 计划审核与冻结：确定性检查，未通过不出图、不进入 DAG 执行。
+    from utils.benchmark_plan_gate import (
+        PlanGateError, PLAN_FILENAME, build_plan_document, freeze_plan,
+    )
+    plan_document = build_plan_document(
+        run_id=run_id,
+        question=question,
+        target=_plan_target_document(pool_resolution, plan_target),
+        competitors=plan_competitors,
+        board_applicability=applicability,
+        board_applicability_basis=applicability_info['board_applicability_basis'],
+        boards=react_plans,
+        questions=questions,
+    )
+    try:
+        frozen_plan = freeze_plan(
+            plan_document, Path(path).parent / PLAN_FILENAME,
+            who='run_benchmark_evidence',
+        )
+    except PlanGateError as exc:
+        gate = dict(exc.result or {})
+        failures = list(gate.get("failures") or [])
+        detail = '；'.join(
+            str(item.get('message') or '') for item in failures[:5]
+        ) or str(exc)
+        return {
+            'evidence': [], 'evidence_gaps': [f'计划审核未通过：{detail}'[:500]],
+            'ledger': [], 'target': plan_target, 'competitors': plan_competitors,
+            'context': '', 'degraded': True, 'degradation_reason': '计划审核未通过',
+            'plan_gate_failed': True, 'plan_gate': gate, 'plan_failures': failures,
+        }
     from utils.benchmark_ledger import HitLedger, entries_from_tier_scan
+    from utils.benchmark_cache import BenchmarkResultCache
     ledger = HitLedger(backend='postgres', run_id=run_id)
+    result_cache = BenchmarkResultCache(config)
     dag = BenchmarkResearchDAG(
-        path=path, run_id=run_id, target=target, questions=questions,
+        path=path, run_id=run_id, target=plan_target, questions=questions,
         tools=tools, planner=make_planner(config), progress=progress, event_sink=event_sink,
-        max_nodes=max(max_nodes, 96), max_waves=max_waves,
+        max_nodes=max(max_nodes, BOARD_PLAN_MAX_NODES), max_waves=max_waves,
         tool_timeout=timeouts['dag_tool_seconds'],
         model_timeout=timeouts['dag_planner_seconds'],
         max_seconds=int(max_seconds) if max_seconds else timeouts['dag_seconds'], require_board_coverage=True,
@@ -345,21 +889,64 @@ async def run_benchmark_evidence(
         react_decider_factory=(lambda: make_react_decider(config)) if react_boards else None,
         board_reflector_factory=(lambda: make_board_reflector(config)) if react_boards else None,
         hit_ledger=ledger,
-        react_plan=react_plan,
+        react_plans=react_plans,
+        board_seconds=timeouts.get('react_board_seconds'),
+        board_node_seconds=timeouts.get('react_board_node_seconds'),
+        board_overhead_seconds=timeouts.get('react_board_overhead_seconds'),
+        board_min_seconds=timeouts.get('react_board_min_seconds'),
+        board_max_seconds=timeouts.get('react_board_max_seconds'),
         board_applicability=applicability,
         board_applicability_basis=applicability_info['board_applicability_basis'],
         applicability_warning=applicability_info['applicability_warning'],
+        frozen_plan=frozen_plan,
         tiered_scan=True,
+        pool_resolution=pool_resolution,
+        result_cache=result_cache,
+        budget_gate=budget_gate,
+        closing_reserve_seconds=closing_reserve_seconds,
+        node_watchdog_seconds=timeouts.get('react_node_watchdog_seconds'),
     )
     result = await dag.run()
+    result["cache"] = result_cache.summary()
+    result["plan_freeze"] = {
+        "status": str(frozen_plan.get("status") or ""),
+        "plan_hash": str(frozen_plan.get("plan_hash") or ""),
+        "revision": int(frozen_plan.get("revision") or 1),
+        "path": str(Path(path).parent / PLAN_FILENAME),
+    }
+    # 预算耗尽导致的未覆盖必须显式写进结果与报告上下文，不能只留 coverage=false。
+    budget_gaps = list(result.get("budget_gaps") or [])
+    if budget_gaps:
+        budget_lines = [
+            f"{item.get('label') or item.get('board')}：{item.get('text')}"
+            for item in budget_gaps
+        ]
+        existing = list(result.get("evidence_gaps") or [])
+        result["evidence_gaps"] = list(dict.fromkeys(budget_lines + existing))
     # DAG 阶段完成回写：清 resume、记录 completed_stages、状态转 running。
     # 独立脚本没有 run-state 时该调用自动跳过。
     from utils.benchmark_timeouts import mark_stage_completed_file
     mark_stage_completed_file(
         Path(path).parent.parent / "run-state.json", stage="dag", status="running",
     )
-    result["target"] = target
-    result["competitors"] = competitors
+    result["target"] = plan_target
+    result["competitors"] = plan_competitors
+    result["extracted_target"] = target
+    result["extracted_competitors"] = competitors
+    if pool_resolution:
+        result["competitor_recommendation"] = pool_resolution
+        try:
+            rec_path = Path(path).parent / "benchmark-competitor-recommendation.json"
+            rec_path.write_text(
+                json.dumps(pool_resolution, ensure_ascii=False, indent=2), encoding="utf-8",
+            )
+        except OSError:
+            pass
+        status = str(pool_resolution.get("status") or "")
+        if status in ("target_unresolved", "no_peer", "insufficient", "library_unavailable", "pool_error"):
+            result["evidence_gaps"] = [
+                f"竞品建议：{pool_resolution.get('message') or status}"
+            ] + list(result.get("evidence_gaps") or [])
     if scope_notes:
         result["scope_notes"] = scope_notes
         result["evidence_gaps"] = [

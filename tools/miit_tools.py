@@ -28,6 +28,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "miit"
 
 # pz_name → 标准字段（硬参数映射表）。续航三口径并列，CLTC 为 P0 首选锚。
+# 尺寸/悬架/智驾是矩阵会引用的 P0 硬参数，且不依赖板块是否 applicable：
+# 任何一次 miit 明细查询都兜底返回，保证矩阵 P0 格挂得到已验收回执。
 HARD_PARAM_KEYS: dict[str, list[str]] = {
     "cltc_range_km": ["CLTC纯电续航里程(km)"],
     "wltc_range_km": ["WLTC纯电续航里程(km)"],
@@ -35,6 +37,20 @@ HARD_PARAM_KEYS: dict[str, list[str]] = {
     "curb_weight_kg": ["整备质量(kg)"],
     "energy_consumption_kwh_100km": ["百公里耗电量(kWh/100km)"],
     "battery_energy_kwh": ["电池能量(kWh)"],
+    "dimensions_lwh": ["长*宽*高(mm)"],
+    "length_mm": ["长度(mm)"],
+    "width_mm": ["宽度(mm)"],
+    "height_mm": ["高度(mm)"],
+    "wheelbase_mm": ["轴距(mm)"],
+    "front_suspension": ["前悬架类型"],
+    "rear_suspension": ["后悬架类型"],
+    "adas_system": ["辅助驾驶系统"],
+    "adas_chip": ["辅助驾驶芯片"],
+    "adas_compute_tops": ["芯片总算力"],
+    "lidar_count": ["激光雷达数量"],
+    "lidar_brand": ["激光雷达品牌"],
+    "mmwave_count": ["毫米波雷达数量"],
+    "camera_count": ["摄像头数量"],
 }
 
 
@@ -435,5 +451,11 @@ class MiitGetModelDetailTool(ReadOnlyBusinessTool):
 
 
 def build_miit_toolkit() -> list[ReadOnlyBusinessTool]:
-    """竞品对标 Agent 的 P0 款型配置信息只读工具集。"""
-    return [MiitSearchModelsTool(), MiitGetModelDetailTool()]
+    """竞品对标 Agent 的 P0 款型配置信息只读工具集。
+
+    2026-12-06 起统一从 ``tools.capability_registry`` 取工具；本函数只保留
+    模块入口，不再硬编码具体工具类。
+    """
+    from tools.capability_registry import build_tools
+
+    return build_tools("miit_db")

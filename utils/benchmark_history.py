@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from utils.benchmark_matrix_writer import write_matrix
+
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 HISTORY_ROOT = PROJECT_DIR / "outputs" / "mkt001-benchmark"
 
@@ -473,8 +475,9 @@ def write_run(
         except (OSError, ValueError):
             matrix = {}
     if matrix:
-        (run_dir / "benchmark-matrix.json").write_text(
-            json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8",
+        write_matrix(
+            run_dir / "benchmark-matrix.json", matrix,
+            canonicalize=False, encoding="utf-8",
         )
     (run_dir / "report.md").write_text(str(report or ""), encoding="utf-8")
 
@@ -581,8 +584,9 @@ def write_reuse_run(
     if text:
         (run_dir / "report.md").write_text(text, encoding="utf-8")
     if isinstance(matrix, dict) and matrix:
-        (run_dir / "benchmark-matrix.json").write_text(
-            json.dumps(matrix, ensure_ascii=False, indent=2, default=str), encoding="utf-8",
+        write_matrix(
+            run_dir / "benchmark-matrix.json", matrix,
+            canonicalize=False, encoding="utf-8",
         )
     reuse = {
         "mode": "full",
@@ -696,8 +700,9 @@ def _persist_history_entry(
     if report:
         (run_dir / "report.md").write_text(report, encoding="utf-8")
     if matrix:
-        (run_dir / "benchmark-matrix.json").write_text(
-            json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8",
+        write_matrix(
+            run_dir / "benchmark-matrix.json", matrix,
+            canonicalize=False, encoding="utf-8",
         )
     payload = {
         "run_id": run_id,

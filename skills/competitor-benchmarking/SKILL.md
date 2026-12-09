@@ -52,7 +52,9 @@ description: >
 
 1. `miit_*`（P0）：硬参数唯一锚——纯电续航、整备质量、能耗、电池能量
 1.1 关键配置/卖点（800V、快充倍率、座舱芯片、智驾硬件等）：证据只认工信部公告与厂商官方配置页；
-    取不到官方证据的卖点只能进 `pending_verification` 与报告「待核」，结论不得引用（见 [references/evidence-rules.md](references/evidence-rules.md) 第 6 节）
+    取不到官方证据的卖点只能进 `pending_verification` 与报告「待核」，结论不得引用（见 [references/evidence-rules.md](references/evidence-rules.md) 第 6 节）。
+    智驾硬件确认格只写库内 P0「辅助驾驶系统」名（如 HUAWEI ADS）；SE/MAX、双芯片等版本/SKU
+    差异只能写进 note 或 `pending_verification`，不得用媒体复合卖点占确认格（2026-12-04 口径）
 1.2 `benchmark_monthly_sales`（P1，库内业务数据）：车型月销量唯一来源，读
     `public.new_car_monthly_sales_detail`（上险零售口径，覆盖 2022-01~2026-05、1,580 款车）；
     矩阵/报告统一写「YYYY-MM 销量（批次 YYYYMMDD）」，禁止无月份的“最新月销量”；
@@ -62,6 +64,10 @@ description: >
     批次写 20260928、as_of 写该月；明细表与旧表批次不得混写。明细表月份 note 带「同月多行已SUM聚合」。
     未覆盖车型返回 `status=no_data`，名称不唯一返回 `status=ambiguous`（附候选名），
     矩阵标 `na` 并写明缺口，不得用联网数字替代。
+    销量只能同月比：先取对比车型集合**共同可得的最近月份**；库里没有该月，就联网补取该月数据。
+    补到同月后统一按该月取值。确实补不到同月时，不能省略销量这段、也不能跨月下结论：
+    必须逐车写清值与统计月份，指出哪台车缺哪个月、为什么对不齐，明确写「销量无法横向比较」
+    并列出已有数据。任何跨月强弱/排序结论（远超、领先、核心威胁等）一律禁止。
 1.3 政策库（P2，库内数据）：`policy_search_policies` / `policy_get_policy_detail` /
     `policy_compare_regions`，只接受车型/品牌定向且未过期的政策（结束时间不早于销量截止月
     2026-05），引用政策记录编号、可用来源链接与生效日期；只有通用/区域性补贴或仅有已过期
@@ -110,7 +116,7 @@ description: >
 
 **每轮显式产出**：已验证事实（带 `receipt_id`）+ 缺口清单 + 下轮理由。
 
-**终止条件**（满足其一）：核心维度 ≥3 独立来源；剩余缺口可忽略；预算耗尽（必须显式声明，不得静默降级）。
+**终止条件**（满足其一）：核心维度达到证据门槛（≥2 条独立回执，或 P0 公告/库内权威源单源）；剩余缺口可忽略；预算耗尽（必须显式声明，不得静默降级）。
 
 ### 2.3 冲突处理
 
@@ -143,7 +149,7 @@ description: >
 
 源层级（P0–P3）与证据四级（有效 / 辅助 / 待验证线索 / 无效）是两套口径：知识库原文 chunk 的源层级仍记 P2，但证据等级按内容逐条评定，不默认压成辅助级；生成式回答固定不进证据包。细则见 [references/evidence-rules.md](references/evidence-rules.md) 第 8 节。
 
-单元格标注状态：`confirmed`（≥3 独立来源）/ `majority` / `disputed` / `single_source` / `insufficient` / `na`。互相引用不算独立来源。
+单元格标注状态：`confirmed`（≥2 条独立回执；P0 公告/库内权威源单源成立，C 级证据可达标）/ `majority` / `disputed` / `single_source` / `insufficient` / `na`。互相引用不算独立来源；门禁见 `utils/benchmark_validation.py::validate_evidence_threshold`。
 
 ## 4. 红线规则
 

@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+import unittest
+
+from utils.benchmark_cell_state import (
+    CellStateMachine,
+    board_gap_ledger,
+    delivery_prediction,
+    delivery_verdict,
+    tool_layer,
+)
+
+
+class CellStateMachineTests(unittest.TestCase):
+    def test_stage_flow_and_terminal(self):
+        machine = CellStateMachine()
+        self.assertEqual(machine.stage("Ray7", "price"), "empty")
+        allowed, _ = machine.allow("Ray7", "price", "kb")
+        self.assertTrue(allowed)
+        self.assertEqual(machine.stage("Ray7", "price"), "collecting")
+        machine.record("Ray7", "price", "kb", "completed")
+        self.assertEqual(machine.stage("Ray7", "price"), "collecting")
+        machine.settle("Ray7", "price", "RCPT-1")
+        self.assertEqual(machine.stage("Ray7", "price"), "settled")
+        self.assertTrue(machine.terminal("Ray7", "price"))
+        self.assertFalse(machine.allow("Ray7", "price", "db")[0])
+
+    def test_layer_limit_one_and_skip_ledger(self):
+        machine = CellStateMachine()
+        self.assertTrue(machine.allow("Ray7", "size", "web")[0])
+        machine.record("Ray7", "size", "web", "completed")
+        allowed, reason = machine.allow("Ray7", "size", "web")
+        self.assertFalse(allowed)
+        self.assertEqual(reason, "budget_cell_web")
+        self.assertEqual(len(machine.rejected), 1)
+        self.assertIn("budget_cell_web", machine.cells["size::Ray7"]["note"])
+
+    def test_total_cap_three_marks_over_budget(self):
+        machine = CellStateMachine()
+        for layer in ("kb", "db", "web"):
+            self.assertTrue(machine.allow("N7", "adas", layer)[0])
+            machine.record("N7", "adas", layer, "completed")
+        self.assertEqual(machine.stage("N7", "adas"), "insufficient")
+        self.assertEqual(machine.cells["adas::N7"]["gap_reason"], "over_budget")
+        allowed, reason = machine.allow("N7", "adas", "web")
+        self.assertFalse(allowed)
+        self.assertEqual(reason, "cell_terminal")
+
+    def test_hit_settles_and_blocks_following_layers(self):
+        machine = CellStateMachine()
+        machine.allow("Ray7", "chassis", "kb")
+        machine.record("Ray7", "chassis", "kb", "hit", "RCPT-MIIT-1")
+        self.assertEqual(machine.stage("Ray7", "chassis"), "settled")
+        self.assertEqual(machine.cells["chassis::Ray7"]["receipts"], ["RCPT-MIIT-1"])
+        self.assertFalse(machine.allow("Ray7", "chassis", "db")[0])
+
+    def test_retry_cap_freezes(self):
+        machine = CellStateMachine(max_retries=2)
+        self.assertTrue(machine.retry("Ray7", "price"))
+        self.assertTrue(machine.retry("Ray7", "price"))
+        self.assertFalse(machine.retry("Ray7", "price"))
+        self.assertEqual(machine.stage("Ray7", "price"), "insufficient")
+        self.assertEqual(machine.cells["price::Ray7"]["gap_reason"], "over_budget")
+
+    def test_gap_reason_validated(self):
+        machine = CellStateMachine()
+        with self.assertRaises(ValueError):
+            machine.mark_insufficient("Ray7", "price", "unknown")
+
+    def test_gate_board_covered_and_conflict(self):
+        machine = CellStateMachine()
+        gate = machine.gate_board("price", [
+            {"object": "Ray7", "covered": True, "evidence_nodes": ["R1"]},
+            {"object": "N7", "covered": False, "conflicts": [{"metric": "价格"}]},
+        ])
+        self.assertTrue(gate["passed"])
+        self.assertEqual(gate["evidence_cells"], 1)
+        self.assertEqual(machine.stage("Ray7", "price"), "settled")
+        self.assertEqual(machine.stage("N7", "price"), "insufficient")
+        self.assertEqual(machine.cells["price::N7"]["gap_reason"], "caliber_conflict")
+
+    def test_gate_board_bound_without_evidence_fails(self):
+        machine = CellStateMachine()
+        gate = machine.gate_board("size", [
+            {"object": "Ray7", "covered": True, "evidence_nodes": []},
+        ])
+        self.assertFalse(gate["passed"])
+        self.assertIn("值未绑定到实体", gate["failures"][0])
+
+    def test_snapshot_and_gap_ledger(self):
+        machine = CellStateMachine()
+        machine.allow("Ray7", "price", "kb")
+        machine.record("Ray7", "price", "kb", "hit", "R1")
+        machine.mark_insufficient("N7", "price", "no_source", "无源")
+        snapshot = machine.snapshot()
+        self.assertEqual(snapshot["stage_counts"]["settled"], 1)
+        self.assertEqual(snapshot["stage_counts"]["insufficient"], 1)
+        gaps = board_gap_ledger(snapshot)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["reason"], "no_source")
+
+    def test_tool_layer_mapping(self):
+        self.assertEqual(tool_layer("miit_get_model_detail"), "db")
+        self.assertEqual(tool_layer("knowledge_search"), "kb")
+        self.assertEqual(tool_layer("mcp__web__web_fetch"), "web")
+        self.assertEqual(tool_layer("unknown_tool"), "web")
+
+
+class DeliveryTests(unittest.TestCase):
+    def test_blocks_hard_board_without_evidence(self):
+        verdict = delivery_verdict(
+            {"price": {"failures": [], "evidence_cells": 0}}, [],
+            hard_boards=["price"],
+        )
+        self.assertEqual(verdict["status"], "blocked")
+        self.assertIn("硬板块整块无证据", verdict["blockers"][0])
+
+    def test_blocks_evidence_misbinding(self):
+        verdict = delivery_verdict(
+            {"price": {"failures": ["price/Ray7: covered 但无证据节点"], "evidence_cells": 1}},
+            [], hard_boards=[],
+        )
+        self.assertEqual(verdict["status"], "blocked")
+
+    def test_partial_when_all_gaps_have_reason(self):
+        verdict = delivery_verdict(
+            {"price": {"failures": [], "evidence_cells": 1}},
+            [{"reason": "no_source"}, {"reason": "over_budget"}],
+            hard_boards=["price"],
+        )
+        self.assertEqual(verdict["status"], "partial")
+        self.assertEqual(verdict["gap_count"], 2)
+
+    def test_blocks_unexplained_gap(self):
+        verdict = delivery_verdict(
+            {"price": {"failures": [], "evidence_cells": 1}},
+            [{"reason": ""}], hard_boards=["price"],
+        )
+        self.assertEqual(verdict["status"], "blocked")
+        self.assertIn("缺口未写明原因", verdict["blockers"][0])
+
+    def test_prediction_only_after_sixty_percent(self):
+        blocked = {"status": "blocked"}
+        self.assertFalse(delivery_prediction(blocked, 0.59)["should_close_early"])
+        self.assertTrue(delivery_prediction(blocked, 0.60)["should_close_early"])
+        self.assertFalse(delivery_prediction({"status": "partial"}, 0.9)["should_close_early"])
+
+
+if __name__ == "__main__":
+    unittest.main()

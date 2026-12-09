@@ -12,6 +12,7 @@ reputation_*）、联网实时（P1/P2，any_search / tavily_search / agent_reac
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import inspect
 import json
@@ -25,15 +26,33 @@ from urllib.parse import urlparse
 
 from jsonschema import validate
 
+from utils.benchmark_cell_state import (
+    CellStateMachine,
+    board_gap_ledger,
+    delivery_prediction,
+    delivery_verdict,
+    tool_layer,
+)
+
 VERSION = 'benchmark-research-dag-v1'
+# 板块级 deadline：每个并发 ReAct 板块在独立上下文里设置自己的截止时间，
+# 不在共享 self.deadline 上互相覆盖（asyncio Task 会复制当前 context）。
+_BOARD_DEADLINE: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    'benchmark_board_deadline', default=None)
 # 内部结构化域（对标：P0 款型配置信息 + P2 口碑知识库）；互联网为默认兜底域。
 DOMAINS = ('miit', 'reputation')
 # 库内销量 / 自采政策 / 知识库：结构化证据源，按任务需要参与取证，不作为硬性必查项。
 EXTRA_DOMAINS = ('sales', 'policy', 'knowledge')
+# 检索链路覆盖的域：这些工具调用前必须过空查询前置校验。
+CHAIN_DOMAINS = ('knowledge', 'miit', 'sales', 'policy', 'reputation', 'internet')
 EXTRA_STRUCTURED_TOOLS = {'benchmark_monthly_sales', 'benchmark_policy_documents', 'knowledge_search'}
+# 数据形态分流：这些板块问的是参数/配置，属结构化数据，只查库内 PG，不发知识库。
+STRUCTURED_PARAM_BOARDS = {'size', 'chassis', 'powertrain', 'adas', 'cockpit'}
 # 联网检索工具（只给线索，不能单独作为证据）。
 # searxng_search 排第一：内网自建聚合检索，无鉴权、无限额、不受外部接口波动影响。
-WEB_SEARCH_TOOLS = {'searxng_search', 'any_search', 'tavily_search', 'agent_reach_search'}
+# unified_search 是 2026-12-05 新增的统一入口：跨 SearXNG/Tavily/Firecrawl/DeepSeek/
+# AgentReach 自动降级并熔断，优先尝试它，失败后再走原有单引擎链。
+WEB_SEARCH_TOOLS = {'unified_search', 'searxng_search', 'any_search', 'tavily_search', 'agent_reach_search'}
 # 联网精读工具：搜索引擎摘要仅是线索，必须精读原文后方可验收。
 # 三级链路：web_fetch（静态）→ playwright_scraper（浏览器渲染）→ firecrawl_scraper（兜底）；
 # web_reader 是内网精读服务（8020），仅配置 BENCHMARK_WEB_READER_URL 时挂载。
@@ -139,6 +158,49 @@ def domain(name: str) -> str:
         if base.startswith(prefix):
             return value
     return 'internet'
+
+
+QUERY_ARG_KEYS = ('query', 'keyword', 'model', 'car_id', 'url', 'q')
+# 只用于判断「整串都是停用词」的极端情况，不参与正常查询词匹配。
+QUERY_STOPWORDS = {
+    '的', '了', '和', '与', '及', '或', '是', '在', '有', '为', '对', '从',
+    '到', '把', '被', '让', '给', '关于', '以及', '这个', '那个', '什么',
+    '怎么', '如何', '吗', '呢', '吧', '啊', '哦', '嗯',
+    'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with',
+    'is', 'are', 'was', 'were', 'be', 'by', 'at', 'as', 'it', 'this', 'that',
+}
+
+
+def query_arg_value(args: Any) -> Any:
+    """取检索参数里的查询词；兼容 params 嵌套。无查询字段时返回 None。"""
+
+    if not isinstance(args, dict):
+        return None
+    for key in QUERY_ARG_KEYS:
+        if key in args:
+            return args.get(key)
+    params = args.get('params')
+    if isinstance(params, dict):
+        for key in QUERY_ARG_KEYS:
+            if key in params:
+                return params.get(key)
+    return None
+
+
+def is_empty_query_args(args: Any) -> bool:
+    """空串、纯空白、纯标点、纯停用词的查询词都算空查询。"""
+
+    value = query_arg_value(args)
+    if value is None:
+        if isinstance(args, dict) and any(
+            str(item).strip() for item in args.values()
+            if not isinstance(item, (dict, list))
+        ):
+            return False  # 有其它非查询参数，交给工具自身校验，避免误伤
+        return True
+    text = str(value)
+    normalized = re.sub(r'[\W_]+', '', text, flags=re.UNICODE).lower()
+    return not normalized or normalized in QUERY_STOPWORDS
 
 
 def eligible(tool: Any) -> bool:
@@ -265,6 +327,55 @@ def count_hits(text: str, tool: str = '') -> int | None:
     return len(numbered) or None
 
 
+# 联网结果可信域名（决策表）：官方/主流垂直媒体优先；命中即可信。
+_WEB_TRUSTED_DOMAINS = (
+    'miit.gov.cn', 'gov.cn', 'autohome.com.cn', 'dongchedi.com', 'yiche.com',
+    'pcauto.com.cn', 'xcar.com.cn', 'bitauto.com', 'gasgoo.com', 'cnevpost.com',
+    'd1ev.com', 'cnautonews.com', 'ithome.com', 'xchuxing.com',
+)
+
+
+def web_results_relevant(text: str, entities: list[str] | tuple[str, ...]) -> bool:
+    """联网检索质量闸门（2026-12-05 决策表「低质返回」行）。
+
+    判定：前 5 条结果里至少出现 1 个查询实体（车型名）或 1 个可信域名。
+    SearXNG 三次目标查询前 5 条全不相关（返回 GitHub/商城）时判低质，
+    不进证据、不计「已检索命中」，由检索链换下一层。
+    """
+
+    raw = str(text or '')
+    names = [str(item or '').strip() for item in (entities or []) if str(item or '').strip()]
+    if not names:
+        # 无实体可判时不放行也不拦死：按实体缺失处理，交给后续验收。
+        return True
+    results: list[str] = []
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, list):
+        results = [json.dumps(item, ensure_ascii=False) for item in payload[:5]]
+    elif isinstance(payload, dict):
+        for key in ('items', 'results', 'hits', 'docs', 'documents', 'datalist'):
+            value = payload.get(key)
+            if isinstance(value, list):
+                results = [
+                    json.dumps(item, ensure_ascii=False) if not isinstance(item, str) else item
+                    for item in value[:5]
+                ]
+                break
+    if not results:
+        # 非结构化文本：取前 3000 字判定。
+        results = [raw[:3000]]
+    for item in results:
+        lowered = item.lower()
+        if any(name in item for name in names):
+            return True
+        if any(domain in lowered for domain in _WEB_TRUSTED_DOMAINS):
+            return True
+    return False
+
+
 # 工具自身返回的"这一跳没配上/缺依赖/服务不可用"文案。命中这些标记时，
 # 回执要记 unavailable/error，不能把"没调用成功"记成"调用成功但 0 条"。
 _UNAVAILABLE_MARKERS = (
@@ -334,8 +445,8 @@ _BOARD_PROBE = {
 TIER_ORDER = ('kb', 'db', 'config', 'web')
 TIER_LABELS = {'kb': '知识库', 'db': '146业务库', 'config': '配置表接口', 'web': '联网搜索'}
 TIER_ROUNDS = 3
-WEB_SEARCH_ORDER = ('searxng_search', 'any_search', 'tavily_search', 'agent_reach_search')
-WEB_READER_ORDER = ('web_fetch', 'playwright_scraper', 'firecrawl_scraper', 'web_reader')
+WEB_SEARCH_ORDER = ('unified_search', 'searxng_search', 'any_search', 'tavily_search', 'agent_reach_search')
+WEB_READER_ORDER = ('unified_fetch', 'web_fetch', 'playwright_scraper', 'firecrawl_scraper', 'web_reader')
 # 竞品对标联网优先站点，与 tools/benchmark_web_tools.PRIORITY_SITES 保持一致：
 # 汽车之家 / 盖世汽车（中文）+ CnEVPost（英文，需用英文车型名查询才召得回）。
 PRIORITY_SITES = ('autohome.com.cn', 'gasgoo.com', 'cnevpost.com')
@@ -391,6 +502,18 @@ _TIER_SYNONYMS = {
     'motor_torque': '电机最大扭矩 N·m',
     'drive_form': '驱动形式 驱动方式 电机布局',
     'fuel_consumption': '馈电油耗 亏电油耗 L/100km',
+    'adas_chip': '智驾芯片 辅助驾驶芯片 算力 TOPS',
+    'adas_compute': '智驾算力 芯片总算力 TOPS',
+    'adas_system': '辅助驾驶系统 辅助驾驶等级 智驾系统 NOA',
+    'adas_lidar': '激光雷达 LiDAR 线数',
+    'adas_mmwave': '毫米波雷达 毫米波',
+    'adas_camera': '摄像头数量 感知摄像头 环视摄像头',
+    # 价格/版本/权益槽位：价格板块过去退化为「参数配置 官方」空查询，
+    # 这里补齐对应关键词，保证 tier 查询与槽位一一对应。
+    'guide_price': '指导价 售价 预售价 起售价 万元',
+    'trim_versions': '款型 配置版本 车型版本 每档差价',
+    'benefits': '限时权益 优惠政策 置换补贴 选装基金',
+    'lidar_threshold': '激光雷达 标配 起配 版本 价格',
 }
 _TIER_DB_KEYWORDS = {
     'charge_power': '快充功率|充电功率',
@@ -404,6 +527,16 @@ _TIER_DB_KEYWORDS = {
     'motor_torque': '电动机最大扭矩',
     'drive_form': '驱动方式|电机布局|驱动电机数',
     'fuel_consumption': '馈电油耗',
+    'adas_chip': '辅助驾驶芯片|芯片总算力|辅助驾驶系统|辅助驾驶等级',
+    'adas_compute': '芯片总算力|激光雷达|毫米波雷达|摄像头数量',
+    'adas_system': '辅助驾驶系统|辅助驾驶等级',
+    'adas_lidar': '激光雷达',
+    'adas_mmwave': '毫米波雷达',
+    'adas_camera': '摄像头数量',
+    'guide_price': '指导价|官方价|预售价|售价',
+    'trim_versions': '款型|配置版本|车型版本',
+    'benefits': '权益|限时|置换补贴',
+    'lidar_threshold': '激光雷达',
 }
 _TIER_PAD_QUERIES = ('参数配置 官方', '汽车之家 参数配置', '汽车之家 款型参数')
 _TIER_QUERY_HINTS = ('汽车之家 参数', '实测 评测', '官方 参数配置')
@@ -422,6 +555,11 @@ _BOARD_PLAYBOOK = [
         'key': 'price', 'label': '价格与版本阶梯', 'coverage': '价格与权益',
         'web': '2026年 预售价格 终端权益 配置', 'kb': '款型 价格 版本差异 权益 2026',
         'detail': '指导价',
+        # 板块级问式查询：一次覆盖目标车与全部竞品，不再每车一条关键词串。
+        'web_questions': [
+            '各版本指导价和每档差价是多少？哪个版本最值得买？',
+            '有没有限时权益或优惠政策？折算后实际多少钱？',
+        ],
     },
     {
         'key': 'size', 'label': '尺寸与空间', 'coverage': '尺寸',
@@ -432,6 +570,11 @@ _BOARD_PLAYBOOK = [
         'key': 'powertrain', 'label': '三电与续航充电', 'coverage': '动力与续航',
         'web': '续航 电池 快充 能耗', 'kb': '三电 电池供应商 快充功率 能耗 30-80%',
         'detail': '纯电续航|电池能量',
+        # 板块级问式查询：一次覆盖目标车与全部竞品，不再每车一条关键词串。
+        'web_questions': [
+            '各版本 CLTC 续航分别是多少？电池能量多大？',
+            '快充功率多大？30-80% 充电时间多长？',
+        ],
         # 联网 0 命中后的定向改写：二选一 / 量化问题。
         'web_fallbacks': [
             '电池供应商 是宁德时代还是中创新航？',
@@ -441,7 +584,11 @@ _BOARD_PLAYBOOK = [
     {
         'key': 'adas', 'label': '智驾硬件', 'coverage': '配置差异',
         'web': '智驾 激光雷达 芯片 传感器配置', 'kb': '智驾方案 激光雷达 芯片算力 传感器配置',
-        'detail': '激光雷达',
+        'detail': '辅助驾驶芯片|芯片总算力|辅助驾驶系统|激光雷达|毫米波雷达|摄像头数量',
+        'web_questions': [
+            '智驾方案是什么？激光雷达是标配还是高配才有？起配价多少？',
+            '智驾芯片算力多少 TOPS？支持城市 NOA 吗？',
+        ],
     },
     {
         'key': 'chassis', 'label': '底盘与制动', 'coverage': '底盘',
@@ -452,6 +599,9 @@ _BOARD_PLAYBOOK = [
         'key': 'cockpit', 'label': '智能座舱', 'coverage': '配置差异',
         'web': '座舱 芯片 屏幕 车机系统', 'kb': '智能座舱 芯片 屏幕 车机系统 配置',
         'detail': '中控屏幕',
+        'web_questions': [
+            '座舱芯片是什么型号？中控屏多大英寸？车机系统用的哪套？',
+        ],
     },
 ]
 # 六个可裁剪板块的固定 key（顺序与 _BOARD_PLAYBOOK 一致）。
@@ -468,8 +618,22 @@ _COVERAGE_BOARD_KEYS = {
 BOARD_PHASE_BUDGET = {'config': 3, 'web': 5, 'kb': 3, 'switch': 2, 'gap': 1, 'governance': 6}
 # 板块级复盘器补证上限：每板块一轮、最多 2 个补证节点（判据冻结，不得放宽）。
 REFLECTION_MAX_REPAIRS = 2
-# 板块模式总节点预算：识别 8 + 6 板块 × 12 + 治理 5，留余量。
-BOARD_PLAN_MAX_NODES = 96
+# 复盘所需的最小全局剩余时间：不足才允许跳过；板块级 deadline 到期不等于
+# 全局无预算，仍需按全局剩余时间决定能否复盘（到期不再一刀切跳过）。
+REFLECTION_MIN_SECONDS = 15
+# 板块模式总节点预算：识别 8 + 6 板块各最多 14 问题 + 每板块 2 补证 + 治理 5，
+# 上界抬到 132（原 96 在六板块全 ReAct 时会被逼近/击穿）。
+BOARD_PLAN_MAX_NODES = 132
+# 板块截断优先级：越靠前越先保；超预算时从尾部先砍（optional 一律先砍）。
+_BOARD_REACT_PRIORITY = ('powertrain', 'price', 'size', 'adas', 'cockpit', 'chassis')
+# 硬约束板块（与 _BENCH_BOARDS hard=True 对齐）：价格/动力/配置（智驾+座舱）。
+# 这些板块缺了结论立不住，节点预算再紧也要留出最少执行节点；软板块（尺寸/底盘）
+# 可以整块截断。此前价格板块曾因 tier scan 吃满板块时间而 8 个节点跑 0 个。
+_HARD_BOARD_KEYS = ('price', 'powertrain', 'adas', 'cockpit')
+_MIN_BOARD_NODES = 2
+# 板块内 tier scan 最多占用板块预算的比例；剩余时间必须留给 ReAct 节点执行，
+# 否则会出现「检索跑满、节点 0 个」的静默截断。
+_BOARD_TIER_SCAN_RATIO = 0.4
 
 # 对标维度（8 板块 + 政策治理维）。
 _BENCH_DIMENSIONS = [
@@ -517,11 +681,28 @@ class BenchmarkResearchDAG:
                  react_question_text: str = '', react_decider_factory: Callable | None = None,
                  board_reflector_factory: Callable | None = None,
                  hit_ledger: Any | None = None,
-                 react_plan: dict | None = None, board_applicability: dict | None = None,
+                 react_plan: dict | None = None, react_plans: dict | None = None,
+                 board_seconds: int | None = None,
+                 board_node_seconds: int | None = None,
+                 board_overhead_seconds: int | None = None,
+                 board_min_seconds: int | None = None,
+                 board_max_seconds: int | None = None,
+                 board_applicability: dict | None = None,
                  board_applicability_basis: dict | None = None,
                  applicability_warning: str = '', tiered_scan: bool = False,
+                 pool_resolution: dict | None = None,
+                 result_cache: Any | None = None,
+                 budget_gate: Any | None = None,
+                 closing_reserve_seconds: int = 0,
+                 node_watchdog_seconds: int | None = None,
                  frozen_plan: dict | None = None):
         self.path, self.run_id, self.target = path, run_id, target
+        # 结果级缓存：跨 run 复用确定性结果；只由 benchmark_cache 的白名单分类决定。
+        self.result_cache = result_cache
+        # 竞品池库内解析结果（目标车 car_id/款型 + 打分入选竞品）。
+        # 生产链路传入后，识别阶段不再用整串车名模糊匹配，也不允许 locked=false 继续跑。
+        self.pool_resolution = dict(pool_resolution or {})
+        self.pool_blocked = False
         # 板块适用性：六键 required / optional / not_applicable；缺省 required，
         # 保证题面未给范围时与裁剪前的全量行为完全一致。
         raw_applicability = dict(board_applicability or {})
@@ -546,7 +727,19 @@ class BenchmarkResearchDAG:
         self.board_reflector_factory = board_reflector_factory
         # 跨 run 命中台账：run 结束落账、建图时读账，只调检索顺序不改判据。
         self.hit_ledger = hit_ledger
+        # 每板块一份计划：不同板块问题模板不同，不能共用动力板块计划。
+        # react_plan 保留为动力板块的兼容入口（旧测试/旧调用仍可只传它）。
         self.react_plan = dict(react_plan or {})
+        self.react_plans = {str(k): dict(v) for k, v in (react_plans or {}).items()}
+        # 板块级预算：每个并发板块独立计时，按该板块实际节点数动态分配。
+        # 公式：clamp(overhead + 节点数 × per_node, min, max)，再与全局 dag_seconds 取小。
+        self.board_seconds = (int(board_seconds) if board_seconds
+                              else max(120, int(max_seconds / 3)))
+        self.board_node_seconds = int(board_node_seconds or 25)
+        self.board_overhead_seconds = int(board_overhead_seconds or 60)
+        self.board_min_seconds = int(board_min_seconds or 300)
+        self.board_max_seconds = int(board_max_seconds or 600)
+        self._board_budgets: dict[str, dict[str, Any]] = {}
         # 生产链路开启：6 板块未取到 P0/官方证据时不得把本轮标 completed。
         # 单测/离线诊断可关闭，避免用合成工具误判。
         self.require_board_coverage = bool(require_board_coverage)
@@ -559,20 +752,26 @@ class BenchmarkResearchDAG:
         self.event_sink = event_sink
         self.max_nodes, self.max_waves = max_nodes, max_waves
         self.tool_timeout, self.model_timeout = tool_timeout, model_timeout
-        self.deadline = time.monotonic() + max_seconds
+        self.started = time.monotonic()
+        self.max_seconds = int(max_seconds)
+        # 收口预留：检索/ReAct 只能用 retrieval_deadline，收口最多用满 deadline。
+        # 这样 720s 软上限到点时，节点已停手、仍有约 15% 时间做装配与验收。
+        self.closing_reserve_seconds = max(
+            0, min(self.max_seconds - 1, int(closing_reserve_seconds or 0)))
+        self.deadline = self.started + self.max_seconds
+        # 软/硬上限闸门：延长开始时 closing_only=True，DAG 只收口、不再发新检索。
+        self.budget_gate = budget_gate
+        self.node_watchdog_seconds = max(10, int(node_watchdog_seconds or 120))
         self.questions = questions or benchmark_questions(target)
-        # 下游只认冻结计划：携带冻结计划时必须校验哈希，计划被改动则拒绝建图。
+        # 下游只认冻结计划：生产链路必须携带已冻结哈希，计划被改动则拒绝建图。
         self.plan_hash = ""
         if frozen_plan is not None:
             from utils.benchmark_plan_gate import verify_frozen_plan
 
-            frozen_boards = dict(getattr(self, "react_plans", None) or {})
-            if not frozen_boards and self.react_plan:
-                frozen_boards = {"powertrain": self.react_plan}
             self.plan_hash = verify_frozen_plan(
                 frozen_plan,
                 target=target,
-                boards=frozen_boards,
+                boards=self.react_plans,
                 applicability=self.board_applicability,
                 questions=self.questions,
             )
@@ -604,6 +803,12 @@ class BenchmarkResearchDAG:
         self.state.setdefault('supplements', [])
         self.state.setdefault('tier_scan', {})
         self.state.setdefault('reflections', {})
+        # 格级状态机：每个（车型×板块）独立推进，预算与缺口都由它记账。
+        self.state.setdefault('cell_states', {})
+        self.state.setdefault('cell_gates', {})
+        self.state.setdefault('budget_metrics', {})
+        self.cell_state = CellStateMachine(self.state.get('cell_states'))
+        self._close_early = False
         # 适用性写进 state，output/台账可直接核对“跳过板块是不是判错”。
         self.state['board_applicability'] = dict(self.board_applicability)
         self.state['board_applicability_basis'] = dict(self.board_applicability_basis)
@@ -623,8 +828,15 @@ class BenchmarkResearchDAG:
             self.state['evidence'] = [e for e in self.state['evidence'] if not damaged.intersection(e['receipt_ids'])]
         self.persist()
 
+    @property
+    def retrieval_deadline(self) -> float:
+        """检索截止时间随 ``deadline`` 变化，保证测试或续跑改预算时不会失配。"""
+        return self.deadline - self.closing_reserve_seconds
+
     def persist(self):
         self.state['updated_at'] = datetime.now().isoformat(timespec='seconds')
+        self.state['cell_states'] = self.cell_state.cells
+        self.state['cell_rejections'] = list(self.cell_state.rejected)
         save(self.path, self.state)
 
     def note_planner_failure(self, wave: Any, exc: Exception) -> None:
@@ -676,7 +888,8 @@ class BenchmarkResearchDAG:
         base = tool_basename(str(action.get('tool') or ''))
         args = action.get('args') if isinstance(action.get('args'), dict) else {}
         query = str(
-            args.get('query') or args.get('keyword') or args.get('model')
+            action.get('query')
+            or args.get('query') or args.get('keyword') or args.get('model')
             or args.get('car_id') or args.get('url') or ''
         )[:160]
         record = {
@@ -769,6 +982,8 @@ class BenchmarkResearchDAG:
             'fetch_level': level, 'reader_label': READER_LABELS.get(level, ''),
             'fallback_of': node.get('fallback_of', ''),
             'error': node.get('error', ''), 'elapsed_ms': node.get('elapsed_ms'),
+            'cache_hit': bool(node.get('cache_hit')),
+            'cache_key': node.get('cache_key', ''),
             'receipt': node.get('receipt', ''),
             'board': node.get('board', ''), 'phase': node.get('phase', ''),
             'kind': node.get('kind', ''), 'calls': node.get('calls'),
@@ -776,17 +991,60 @@ class BenchmarkResearchDAG:
             'supplement': bool((node.get('question_spec') or {}).get('supplement')),
             'acceptance': node.get('acceptance') or {},
             'facts': len((node.get('pack') or {}).get('facts') or []),
+            'kb_result': node.get('kb_result') or {},
         }
         try:
             self.event_sink(payload)
         except Exception:  # noqa: BLE001 - 台账推送失败不得中断取证
             pass
 
+    def cache_lookup(self, tool: str, args: dict) -> Any | None:
+        return self.result_cache.get(tool, args) if self.result_cache is not None else None
+
+    def cache_store(self, tool: str, args: dict, text: str, *, status: str,
+                    error: str = '') -> None:
+        if self.result_cache is None:
+            return
+        try:
+            self.result_cache.put(tool, args, text, status=status, error=error)
+        except Exception:  # noqa: BLE001 - 缓存写失败不影响取证
+            pass
+
+    def _block_empty_query(self, node: dict) -> bool:
+        """空查询前置拦截：不发起下游调用，只记一条链路事件。"""
+
+        if not is_empty_query_args(node.get('args')):
+            return False
+        node.update(
+            status='skipped', hits=0, elapsed_ms=0, guard='empty_query_blocked',
+            error='查询词为空·已拦截：未发起下游调用',
+        )
+        node['attempts'] = int(node.get('attempts') or 0) + 1
+        node.setdefault('attempt_history', []).append({
+            'attempt': node['attempts'], 'status': 'skipped',
+            'error': node.get('error', ''), 'response_sha256': '',
+        })
+        self.persist()
+        self.emit_node(node)
+        try:
+            from tools.custom_tools import record_tool_call
+
+            record_tool_call(
+                node['tool'], 'skipped_empty_query',
+                f"research_node={node['id']}; query=; "
+                "guard=empty_query_blocked; 查询词为空·已拦截",
+            )
+        except Exception:  # noqa: BLE001 - 记账失败不阻断取证
+            pass
+        return True
+
     async def execute(self, node: dict):
-        if time.monotonic() >= self.deadline:
+        if time.monotonic() >= self.retrieval_deadline:
             node.update(status='failed', error='研究总时限已到，未执行该查询')
             self.persist()
             self.emit_node(node)
+            return
+        if self._block_empty_query(node):
             return
         node.pop('error', None)
         node.update(status='running', attempts=node['attempts'] + 1)
@@ -796,34 +1054,60 @@ class BenchmarkResearchDAG:
             self.progress(f"对标DAG {node['id']}：{node['domain']} / {node['question'][:65]}", 74)
         started = time.monotonic()
         text = ''
+        hit = self.cache_lookup(node['tool'], node['args'])
         try:
-            async def call():
-                result = self.tools[node['tool']].call(**node['args'])
-                if inspect.isawaitable(result):
-                    result = await result
-                if hasattr(result, '__aiter__'):
-                    return '\n'.join(result_text(x) async for x in result)
-                if getattr(result, 'is_error', False) or getattr(result, 'isError', False):
-                    raise RuntimeError(result_text(result)[:400])
-                return result_text(result)
-            text = await asyncio.wait_for(call(), timeout=min(self.tool_timeout, self.deadline - time.monotonic()))
-            receipt = self.path.parent / RECEIPT_DIR / f"{node['id']}.txt"
-            receipt.parent.mkdir(exist_ok=True)
-            receipt.write_text(text, encoding='utf-8')
-            try:
-                structured = json.loads(text)
-            except ValueError:
-                structured = {}
-            failed_result = isinstance(structured, dict) and (structured.get('success') is False or structured.get('isError') is True)
-            if failed_result or FAILURE_PATTERN.search(text):
-                node.update(receipt=str(receipt), response_sha256=hashlib.sha256(text.encode()).hexdigest(),
-                            hits=count_hits(text, tool=node['tool']))
-                raise RuntimeError(text[:400])
-            node.update(status='completed', receipt=str(receipt), response_sha256=hashlib.sha256(text.encode()).hexdigest(),
-                        response_chars=len(text), hits=count_hits(text, tool=node['tool']),
-                        retrieved_at=datetime.now().isoformat(timespec='seconds'))
+            if hit is not None:
+                text = hit.text
+                receipt = self.path.parent / RECEIPT_DIR / f"{node['id']}.txt"
+                receipt.parent.mkdir(exist_ok=True)
+                receipt.write_text(text, encoding='utf-8')
+                node.update(cache_hit=True, cache_key=hit.key, cache_receipt=hit.path)
+                if hit.status != 'ok':
+                    node.update(receipt=str(receipt),
+                                response_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                                hits=count_hits(text, tool=node['tool']))
+                    raise RuntimeError(hit.error or f'缓存命中：{hit.status}')
+                node.update(status='completed', receipt=str(receipt),
+                            response_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                            response_chars=len(text), hits=count_hits(text, tool=node['tool']),
+                            retrieved_at=datetime.now().isoformat(timespec='seconds'))
+            else:
+                async def call():
+                    result = self.tools[node['tool']].call(**node['args'])
+                    if inspect.isawaitable(result):
+                        result = await result
+                    if hasattr(result, '__aiter__'):
+                        return '\n'.join(result_text(x) async for x in result)
+                    if getattr(result, 'is_error', False) or getattr(result, 'isError', False):
+                        raise RuntimeError(result_text(result)[:400])
+                    return result_text(result)
+                text = await asyncio.wait_for(call(), timeout=min(self.tool_timeout, self.retrieval_deadline - time.monotonic()))
+                receipt = self.path.parent / RECEIPT_DIR / f"{node['id']}.txt"
+                receipt.parent.mkdir(exist_ok=True)
+                receipt.write_text(text, encoding='utf-8')
+                try:
+                    structured = json.loads(text)
+                except ValueError:
+                    structured = {}
+                failed_result = isinstance(structured, dict) and (structured.get('success') is False or structured.get('isError') is True)
+                if failed_result or FAILURE_PATTERN.search(text):
+                    node.update(receipt=str(receipt), response_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                                hits=count_hits(text, tool=node['tool']))
+                    raise RuntimeError(text[:400])
+                node.update(status='completed', receipt=str(receipt), response_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                            response_chars=len(text), hits=count_hits(text, tool=node['tool']),
+                            retrieved_at=datetime.now().isoformat(timespec='seconds'))
         except Exception as exc:
             node.update(status='failed', error=f'{type(exc).__name__}: {exc}'[:500])
+            if hit is None:
+                self.cache_store(node['tool'], node['args'], text, status='error', error=str(exc))
+        else:
+            if hit is None:
+                hits = node.get('hits')
+                self.cache_store(
+                    node['tool'], node['args'], text,
+                    status='empty' if hits == 0 else 'ok',
+                )
         node['elapsed_ms'] = int((time.monotonic() - started) * 1000)
         kb_result = self._knowledge_result(node, text)
         if kb_result:
@@ -865,14 +1149,35 @@ class BenchmarkResearchDAG:
             else:
                 verdict = 'empty'
         web_ready = bool(self._find_tool(
-            'searxng_search', 'any_search', 'tavily_search', 'agent_reach_search'))
+            'unified_search', 'searxng_search', 'any_search', 'tavily_search', 'agent_reach_search'))
         handling = {
             'strong': '进有效证据候选',
             'weak_only': '进四级评定候选（按内容评定）',
             'empty': '转联网' if web_ready else '记缺口',
             'error': '转联网' if web_ready else '记缺口',
         }[verdict]
+        warning = str(payload.get('backend_warning') or '')
+        if warning:
+            # 知识库降级必须在数据边界里显式出现，不能把备路结果写成知识库情报。
+            node['kb_warning'] = warning
+            if warning not in self.state['gaps']:
+                self.state['gaps'].append(warning)
         args = dict(node.get('args') or {})
+        preview = []
+        for item in payload.get('items') or []:
+            if not isinstance(item, dict):
+                continue
+            preview.append({
+                'title': str(item.get('title') or '')[:120],
+                'knowledge_base_name': str(item.get('knowledge_base_name') or ''),
+                'relevance': str(item.get('relevance') or ''),
+                'snippet': str(item.get('snippet') or '')[:120],
+                'domain': str(item.get('domain') or ''),
+                'document_id': str(item.get('document_id') or ''),
+                'chunk_id': str(item.get('chunk_id') or ''),
+                'published_at': str(item.get('published_at') or ''),
+                'url': str(item.get('url') or ''),
+            })
         return {
             'query': str(args.get('query') or node.get('question') or ''),
             'conditions': args,
@@ -882,6 +1187,9 @@ class BenchmarkResearchDAG:
             'verdict': verdict, 'elapsed_ms': int(node.get('elapsed_ms') or 0),
             'handling': handling, 'receipt': node.get('receipt') or '',
             'receipt_ids': list(payload.get('receipt_ids') or []),
+            'warning': warning,
+            'fallback': payload.get('fallback') or {},
+            'items': preview,
         }
 
     def maybe_reader_fallback(self, node: dict, text: str) -> None:
@@ -938,7 +1246,8 @@ class BenchmarkResearchDAG:
                        if n['status'] == 'pending' and n.get('kind') != 'react']
             if not pending:
                 return
-            terminal = {n['id'] for n in self.state['nodes'] if n['status'] in ('completed', 'failed')}
+            terminal = {n['id'] for n in self.state['nodes']
+                        if n['status'] in ('completed', 'failed', 'skipped')}
             ready = [n for n in pending if set(n['depends_on']) <= terminal][:4]
             if not ready:
                 raise ValueError('研究图依赖未就绪，禁止越过父节点执行')
@@ -979,13 +1288,35 @@ class BenchmarkResearchDAG:
         if any(e['fingerprint'] == fingerprint for e in self.state['evidence']):
             return
         next_id = max((int(e['id'].rsplit('-', 1)[1]) for e in self.state['evidence']), default=0) + 1
+        # 来源分层定级：官方域名/库内结构化来源记 A，垂直媒体（汽车之家/懂车帝等）记 B，
+        # 其余普通网页记 C。C 级证据同样可达标；confirmed 门槛由
+        # utils.benchmark_validation.validate_evidence_threshold 统一判定
+        #（≥2 条独立回执，P0 公告/库内权威源单源成立），不再按固定 3 源。
+        record_lower = record.lower()
+        node_tools = {str(n.get('tool') or '') for n in nodes}
+        structured = any(n['domain'] != 'internet' for n in nodes)
+        if structured:
+            grade = 'A'
+        elif any(host in record_lower for host in (
+            'miit.gov.cn', '.gov.cn', 'gac motor', 'gac-motor',
+        )) or any('miit' in tool for tool in node_tools):
+            grade = 'A'
+        elif any(host in record_lower for host in (
+            'autohome.com.cn', 'dongchedi.com', 'yiche.com', 'pcauto.com.cn',
+            'xcar.com.cn', 'bitauto.com',
+        )):
+            grade = 'B'
+        else:
+            grade = 'C'
         self.state['evidence'].append({'id': f'DAG-EV-{next_id:03d}',
             'source_type': nodes[0]['domain'].replace('-', '_') + '_plugin' if nodes[0]['domain'] != 'internet' else 'public_web',
             'source_kind': 'web' if nodes[0]['domain'] == 'internet' else 'structured',
             'source_name': nodes[0]['tool'], 'url_or_record_id': record,
             'published_at': date, 'entities': entities,
-            'grade': 'C', 'provenance_verified': True,
+            'grade': grade, 'provenance_verified': True,
             'verdict': 'supported',
+            'dimension': str(item.get('dimension') or ''),
+            'value': str(item.get('value') or ''),
             'summary': str(item.get('summary', ''))[:600], 'quote': quote,
             'receipt_ids': ids, 'fingerprint': fingerprint, 'retrieved_at': nodes[0]['retrieved_at']})
 
@@ -1033,9 +1364,9 @@ class BenchmarkResearchDAG:
                 'accepted_evidence': self.state['evidence'],
                 'remaining_nodes': self.max_nodes - len(self.state['nodes'])}, ensure_ascii=False)
         )
-        if time.monotonic() >= self.deadline:
+        if time.monotonic() >= self.retrieval_deadline:
             raise TimeoutError('研究总时限已到')
-        return await asyncio.wait_for(self.planner(prompt), timeout=min(self.model_timeout, self.deadline - time.monotonic()))
+        return await asyncio.wait_for(self.planner(prompt), timeout=min(self.model_timeout, self.retrieval_deadline - time.monotonic()))
 
     async def verify_candidates(self):
         """Independent source extraction; planning output need not be evidence.
@@ -1060,9 +1391,9 @@ class BenchmarkResearchDAG:
                 'questions': self.questions, 'observations': self.observations(),
                 'previous_validation_errors': errors}, ensure_ascii=False))
             try:
-                if time.monotonic() >= self.deadline:
+                if time.monotonic() >= self.retrieval_deadline:
                     raise TimeoutError('研究总时限已到，保留已核验材料')
-                result = await asyncio.wait_for(self.planner(prompt), timeout=min(self.model_timeout, self.deadline - time.monotonic()))
+                result = await asyncio.wait_for(self.planner(prompt), timeout=min(self.model_timeout, self.retrieval_deadline - time.monotonic()))
                 errors = []
                 for item in result.get('evidence', []):
                     try:
@@ -1186,15 +1517,24 @@ class BenchmarkResearchDAG:
             for label, keys, _level, _hard, domains in _BENCH_BOARDS:
                 if coverage[label]['covered'] or domain not in domains:
                     continue
+                # 销量板块必须 status=ok 且 matched=true，no_data/ambiguous 不得判 covered。
+                if domain == 'sales' and not self._sales_receipt_ok(receipt):
+                    continue
                 if any(key in text for key in keys):
                     coverage[label] = {
                         **coverage[label], 'covered': True, 'receipt_ids': [node['id']],
                     }
         # 节点内 ReAct 板块没有固定查询回执，用板块级重验收（问题指标）判定覆盖。
-        react_labels = {spec['coverage']: spec['key'] for spec in _BOARD_PLAYBOOK
-                        if spec['key'] in self.react_boards}
-        for label, board_key in react_labels.items():
-            rows = (self.state.get('react_acceptance') or {}).get(board_key)
+        # 一个覆盖板块可能由多个 ReAct 板块共享（配置差异 = 智驾 + 座舱），
+        # 需合并全部共享板块的验收行，不能只取最后一个。
+        react_keys_by_label: dict[str, list[str]] = {}
+        for spec in _BOARD_PLAYBOOK:
+            if spec['key'] in self.react_boards:
+                react_keys_by_label.setdefault(spec['coverage'], []).append(spec['key'])
+        for label, board_keys in react_keys_by_label.items():
+            rows: list[dict] = []
+            for board_key in board_keys:
+                rows.extend((self.state.get('react_acceptance') or {}).get(board_key) or [])
             if rows:
                 covered = all(row.get('covered') for row in rows)
                 evidence_ids = sorted({node_id for row in rows
@@ -1239,6 +1579,18 @@ class BenchmarkResearchDAG:
         except (OSError, ValueError, TypeError):
             return None
 
+    def _sales_receipt_ok(self, receipt_path: Any) -> bool:
+        """销量回执必须 status=ok、matched=true 且有月度明细，才允许判覆盖。"""
+        try:
+            payload = json.loads(Path(str(receipt_path or '')).read_text(encoding='utf-8'))
+        except (OSError, ValueError, TypeError):
+            return False
+        if isinstance(payload, list):
+            payload = payload[0] if payload and isinstance(payload[0], dict) else {}
+        if not isinstance(payload, dict):
+            return False
+        return str(payload.get('status') or '') == 'ok' and payload.get('matched') is True and bool(payload.get('items'))
+
     def learn_car_ids(self) -> dict[str, str]:
         """从款型配置查询回执里学出 车型 → car_id，供各板块明细查询复用。
 
@@ -1266,12 +1618,119 @@ class BenchmarkResearchDAG:
         self.state['car_ids'] = known
         return known
 
+    async def _identify_pool_from_resolution(self, resolution: dict[str, Any]) -> None:
+        """用库内分段匹配 + 六维打分结果锁定竞品池。
+
+        - 目标车未锁定时直接收口，不再用整串车名去模糊匹配；
+        - 池子 locked=false 时不继续跑板块，避免反例里 4 个节点空转；
+        - 锁定后仍补一轮 cfg/kb/web 识别回执，保留「走过必留痕」。
+        """
+        target_info = dict(resolution.get('target') or {})
+        selected = [dict(item) for item in (resolution.get('selected') or [])]
+        if not target_info.get('locked'):
+            message = str(resolution.get('message') or target_info.get('reason') or '目标车未在库内锁定')
+            self.state['pool'] = {
+                'target': self.target, 'members': [], 'locked': False,
+                'status': resolution.get('status') or 'target_unresolved',
+                'message': message, 'recommendation': resolution,
+                'rule': '目标车分段匹配锁定 car_id 与款型；未锁定不得继续竞品取证',
+            }
+            self.state['gaps'].append('竞品池未锁定：' + message + '；本轮不继续竞品取证。')
+            self.persist()
+            return
+
+        target_match = dict(target_info.get('match') or {})
+        if target_info.get('car_id'):
+            target_sources = [f"miit.ods_pz_base_info#car_id={target_info.get('car_id')}"]
+            target_reason = '目标车分段匹配锁定车系、car_id 与款型'
+        else:
+            source_name = str(target_match.get('source_name') or '官方配置页')
+            observed = str(target_match.get('observed_at') or '')
+            target_sources = [f"{source_name}（{observed}）" if observed else source_name]
+            target_reason = '目标车晚于库内入库，按官方配置页锁定车系与款型'
+        members: list[dict[str, Any]] = [{
+            'name': target_info.get('series') or self.target,
+            'car_id': str(target_info.get('car_id') or ''),
+            'trim': str(target_info.get('type_name') or ''),
+            'score': 1.0,
+            'reason': target_reason,
+            'sources': target_sources,
+            'verified': True, 'receipts': [], 'is_target': True,
+        }]
+        for item in selected:
+            members.append({
+                'name': str(item.get('name') or ''),
+                'car_id': str(item.get('car_id') or ''),
+                'trim': str(item.get('trim') or ''),
+                'score': item.get('score'),
+                'reason': '；'.join(item.get('reasons') or []),
+                'sources': list(item.get('sources') or []),
+                'verified': True, 'receipts': [], 'is_target': False,
+            })
+        members = [item for item in members if item['name']]
+        locked = bool(members) and bool(target_info.get('locked')) and bool(selected)
+        self.state['car_ids'] = {item['name']: item['car_id'] for item in members if item.get('car_id')}
+        self.state['pool'] = {
+            'target': self.target, 'members': members, 'locked': locked,
+            'status': resolution.get('status'),
+            'message': resolution.get('message'),
+            'price_band': resolution.get('price_band'),
+            'recommendation': resolution,
+            'rule': '库内存在/在售/车身级别/座位数/动力形式/价格带硬筛 + 六维打分',
+        }
+        if not locked:
+            self.state['gaps'].append(
+                '竞品池未锁定：' + str(resolution.get('message') or '库内无同级候选')
+                + '；本轮不继续竞品取证。'
+            )
+            self.persist()
+            return
+
+        # 锁定后补识别回执：知识库/联网各一次，cfg 按锁定成员逐个查。
+        entities = [item['name'] for item in members]
+        kb = self._find_tool('knowledge_search')
+        cfg = self._find_tool('miit_search_models')
+        web = self._find_tool('unified_search', 'any_search', 'tavily_search', 'agent_reach_search')
+        if kb:
+            self.add({
+                'tool': kb.name, 'args': {'query': f'{self.target} 是什么车？定位、价格、竞品有哪些？'},
+                'question': '识别目标车定位与竞品候选（知识库）',
+                'board': 'identify', 'phase': 'identify_kb',
+            })
+        if web:
+            self.add({
+                'tool': web.name, 'args': {'query': f'{self.target} 上市 售价 定位'},
+                'question': '识别目标车上市与价格带（联网）',
+                'board': 'identify', 'phase': 'identify_web',
+            })
+        if cfg:
+            for entity in entities:
+                self.add({
+                    'tool': cfg.name, 'args': {'model': entity, 'limit': 10},
+                    'question': f'锁定竞品池：{entity} 款型与 car_id',
+                    'board': 'identify', 'phase': 'identify_config',
+                })
+        await self.execute_pending()
+        for member in members:
+            member['receipts'] = [
+                node['id'] for node in self.state['nodes']
+                if node.get('status') == 'completed' and (
+                    member['name'] in str(node.get('question') or '')
+                    or any(member['name'] in str(value) for value in (node.get('args') or {}).values())
+                )
+            ]
+        self.persist()
+
     async def identify_pool(self) -> None:
         """识别阶段证据化：竞品池每个成员都要有回执，不再只靠一次模型抽取。"""
+        resolution = dict(self.pool_resolution or {})
+        if resolution:
+            await self._identify_pool_from_resolution(resolution)
+            return
         entities = self._entities()
         kb = self._find_tool('knowledge_search')
         cfg = self._find_tool('miit_search_models')
-        web = self._find_tool('any_search', 'tavily_search', 'agent_reach_search')
+        web = self._find_tool('unified_search', 'any_search', 'tavily_search', 'agent_reach_search')
         if kb:
             self.add({
                 'tool': kb.name, 'args': {'query': f'{self.target} 是什么车？定位、价格、竞品有哪些？'},
@@ -1335,7 +1794,9 @@ class BenchmarkResearchDAG:
         rep = self._find_tool('reputation_search_source_reviews', 'reputation_search_reviews')
         entities = [item['name'] for item in self._pool_members()]
         if sales:
-            for entity in entities[:3]:
+            # 销量是硬约束板块，矩阵里每个对比车型都要有库内回执；
+            # 不能只查目标车+前两个竞品，否则第 4 台车（如小鹏GX）永远挂不上销量。
+            for entity in entities:
                 added += self.add({
                     'tool': sales.name, 'args': {'model': entity},
                     'question': f'治理维：{entity} 库内月销量',
@@ -1427,20 +1888,44 @@ class BenchmarkResearchDAG:
                 continue
 
             # 2) 联网追时变变量：依赖配置节点，保证先有款型口径。
+            # 板块级合并问式查询：一次覆盖目标车 + 全部竞品，不再每车一条
+            # 关键词串（历史 724 次检索只产出 52 格的根因之一）。
             web_ids: list[str] = []
-            web = self._find_tool('any_search', 'tavily_search', 'agent_reach_search')
+            web = self._find_tool('unified_search', 'any_search', 'tavily_search', 'agent_reach_search')
             if web:
-                for entity in entities[:BOARD_PHASE_BUDGET['web']]:
-                    query = f"{entity} {spec['web']}"
-                    en_name = en_model_alias(entity)
-                    if en_name:
-                        # CnEVPost 是英文源：同一节点带英文变体，
-                        # 与汽车之家/盖世同权参与召回，不额外占节点预算。
+                merged_names = ' '.join(dict.fromkeys(entities))
+                question_tpls = list(spec.get('web_questions') or [])
+                if not question_tpls:
+                    question_tpls = [spec['web']]
+                for tpl in question_tpls[:BOARD_PHASE_BUDGET['web']]:
+                    query = f"{merged_names} {tpl}"
+                    en_name = en_model_alias(self.target)
+                    if en_name and spec['key'] == 'powertrain':
+                        # CnEVPost 是英文源：powertrain 板块带英文变体参与召回。
                         query += f" OR {en_name} cnevpost"
                     node_id = self.enqueue({
                         'tool': web.name,
                         'args': self._search_args(web, query),
-                        'question': f"{spec['label']} 联网追时变变量：{entity}",
+                        'question': f"{spec['label']} 板块级联网检索：{tpl}",
+                        'board': spec['key'], 'phase': 'web',
+                        'depends_on': config_ids[-1:],
+                    })
+                    if node_id:
+                        web_ids.append(node_id)
+                # 目标车不在款型库时，补一条工信部公告网页检索节点，
+                # 命中后可按 P0/官方配置页口径入矩阵。
+                target_in_miit = any(
+                    str(item.get('car_id') or '') for item in members
+                    if item.get('is_target') or item.get('name') == self.target
+                )
+                if not target_in_miit:
+                    miit_query = (
+                        f"{self.target} 工信部 申报公告 续航 电池 整备质量 轴距"
+                    )
+                    node_id = self.enqueue({
+                        'tool': web.name,
+                        'args': self._search_args(web, miit_query),
+                        'question': f"{spec['label']} 目标车工信部公告定位：{self.target}",
                         'board': spec['key'], 'phase': 'web',
                         'depends_on': config_ids[-1:],
                     })
@@ -1497,13 +1982,21 @@ class BenchmarkResearchDAG:
         通常有 8-10 个研究问题、3 台对象，逐问题会放大 30 次调用；板块级
         一次足够判断「有/弱/空」，后续换词/转联网由 ReAct 接续。
         """
+        if spec['key'] in STRUCTURED_PARAM_BOARDS:
+            # 结构化参数只查库内 PG；跳过知识库不是缺口，但必须留分流台账。
+            self.state.setdefault('route_skips', []).append({
+                'board': spec['key'], 'layer': 'knowledge',
+                'reason': 'structured_param_pg_only',
+            })
+            return None
         kb = self._find_tool('knowledge_search')
         if not kb:
             self.state['gaps'].append(
                 f"{spec['label']}：知识库未接入，板块入口必查环节缺失")
             return None
         members = self._pool_members()
-        names = [str(item['name']) for item in members if item.get('name')][:3]
+        # 板块入口知识库必查必须覆盖本轮全部对比对象，不能把第 4 个车型漏在门外。
+        names = [str(item['name']) for item in members if item.get('name')]
         subject = ' '.join(names) or self.target
         node_id = self.enqueue({
             'tool': kb.name,
@@ -1613,6 +2106,9 @@ class BenchmarkResearchDAG:
         - 建议调用与已尝试过的 (tool, args 签名) 重复时直接跳过并留痕；
         - 模型失败/超时 → 记 model_error 落 gaps，不阻断、不拦交付；
         - 复盘不改写任何 covered/uncovered 判定，补证后仍用同一验收器重验。
+        - 是否跳过只看**全局** DAG 剩余预算，不看板块级 deadline：板块取证预算
+          到期但全局仍有时间时照常复盘；确实无预算的板块把 skipped 原因写进
+          run-state（state['reflections']）与结果，不再整块静默消失。
         """
         board = spec['key']
         existing = self.state['reflections'].get(board)
@@ -1622,12 +2118,20 @@ class BenchmarkResearchDAG:
         reflection: dict = {'board': board, 'status': 'skipped', 'findings': [],
                             'repairs': [], 'skipped_repairs': [], 'recheck': None,
                             'reason': ''}
+        remaining = self.closing_deadline() - time.monotonic()
         if not rows:
             reflection['status'] = 'no_gap'
             reflection['reason'] = '板块验收全部 covered，无需复盘'
-        elif self.deadline_expired():
+        elif self.closing_only():
+            # 软上限后已进入收口延长：只装配/验收/落盘，不再发起新检索或补证。
+            reflection['status'] = 'closing_only'
+            reflection['reason'] = '软上限后进入收口延长，禁止发起新检索/补证'
+        elif remaining < REFLECTION_MIN_SECONDS:
             reflection['status'] = 'deadline_skip'
-            reflection['reason'] = '研究总时限已到，未复盘'
+            reflection['reason'] = (
+                f'研究总预算仅剩 {max(0, int(remaining))}s，'
+                f'不足复盘所需 {REFLECTION_MIN_SECONDS}s，未复盘'
+            )
         else:
             reflector = await self._board_reflector()
             if reflector is None:
@@ -1641,9 +2145,13 @@ class BenchmarkResearchDAG:
                     if name in mounted
                 ]
                 payload = self._reflection_payload(spec, rows, allowed_tools)
+                # 模型调用超时同时受单次模型预算与全局剩余预算约束：
+                # 板块 deadline 到期不影响复盘，但全局到点必须收手。
+                timeout = max(1.0, min(
+                    float(self.model_timeout), remaining - REFLECTION_MIN_SECONDS))
                 try:
                     diagnosis = await asyncio.wait_for(
-                        reflector(payload), timeout=self.model_timeout)
+                        reflector(payload), timeout=timeout)
                 except Exception as exc:  # noqa: BLE001 - 复盘失败只留痕，不阻断交付
                     reflection['status'] = 'model_error'
                     reflection['reason'] = f'{type(exc).__name__}: {str(exc)[:200]}'
@@ -1654,6 +2162,21 @@ class BenchmarkResearchDAG:
                                            diagnosis or {}, reflection, allowed_tools)
         self.state['reflections'][board] = reflection
         self.persist()
+        return reflection
+
+    def record_reflection_skip(self, spec: dict, reason: str) -> dict:
+        """为根本没跑到复盘的板块补一条 skipped 记录（run-state + 结果可见）。
+
+        用于板块在入口即到期、被预算截断或执行异常等分支；已有记录时不覆盖。
+        """
+        board = spec['key']
+        existing = self.state['reflections'].get(board)
+        if isinstance(existing, dict):
+            return existing
+        reflection = {'board': board, 'status': 'skipped', 'findings': [],
+                      'repairs': [], 'skipped_repairs': [], 'recheck': None,
+                      'reason': reason}
+        self.state['reflections'][board] = reflection
         return reflection
 
     def _reflection_payload(self, spec: dict, rows: list[dict],
@@ -1814,6 +2337,21 @@ class BenchmarkResearchDAG:
             created += 1
         return created
 
+    def _query_entities(self, args: dict) -> list[str]:
+        """查询里实际点名的车型实体：相关度判定只认这些名字。"""
+
+        query = ' '.join(
+            str(value) for value in (args or {}).values() if isinstance(value, str)
+        )
+        names = {str(getattr(self, 'target', '') or '').strip()}
+        try:
+            for item in self._pool_members():
+                names.add(str((item or {}).get('name') or '').strip())
+        except Exception:  # noqa: BLE001 - 池成员不可用时只按 target 判
+            pass
+        names.discard('')
+        return [name for name in names if name and name in query]
+
     async def _react_call_tool(self, tool: str, args: dict) -> dict:
         """节点内工具调用：白名单、参数归一、公开参数约束与回执落盘都走同一套。"""
         name = self.resolve_tool_name(tool)
@@ -1833,15 +2371,59 @@ class BenchmarkResearchDAG:
             args = coerce_args(args, props)
         if domain(name) == 'internet':
             public_args(args, target_tool.input_schema)
-        result = target_tool.call(**args)
-        if inspect.isawaitable(result):
-            result = await result
-        if hasattr(result, '__aiter__'):
-            text = '\n'.join(result_text(x) async for x in result)
+        if domain(name) in CHAIN_DOMAINS and is_empty_query_args(args):
+            # 空查询是程序自己生成的参数问题，不允许带着空串打到下游。
+            try:
+                from tools.custom_tools import record_tool_call
+
+                record_tool_call(
+                    name, 'skipped_empty_query',
+                    f"query=; board_react={getattr(self, '_react_seq', 0)}; "
+                    "guard=empty_query_blocked; 查询词为空·已拦截",
+                )
+            except Exception:  # noqa: BLE001 - 记账失败不阻断取证
+                pass
+            return {
+                'status': 'skipped', 'count': 0,
+                'error': '查询词为空·已拦截', 'text': '',
+                'receipt': '', 'cache_hit': False,
+            }
+        hit = self.cache_lookup(name, args)
+        cache_hit = hit is not None
+        # 联网检索质量闸门 + 熔断（2026-12-05 能力盘点决策）：同一搜索源连续
+        # 3 次返回不相关结果就停用，不再消耗预算；结果与查询实体无关时记
+        # low_quality，不进入证据、不记「已检索命中」。
+        if name in WEB_SEARCH_TOOLS and not cache_hit:
+            breaker = getattr(self, '_source_lowq_counts', {})
+            if breaker.get(name, 0) >= 3:
+                try:
+                    from tools.custom_tools import record_tool_call
+
+                    record_tool_call(
+                        name, 'degraded_source',
+                        f"query={str(args)[:120]}; guard=source_circuit_breaker; "
+                        "连续低质命中已熔断，本轮不再调用该源",
+                    )
+                except Exception:  # noqa: BLE001 - 记账失败不阻断取证
+                    pass
+                return {
+                    'status': 'degraded', 'count': 0,
+                    'error': '该搜索源连续低质已熔断，换下一层',
+                    'text': '', 'receipt': '', 'cache_hit': False,
+                }
+        if hit is not None:
+            text = hit.text
         else:
-            text = result_text(result)
-        if getattr(result, 'is_error', False) or getattr(result, 'isError', False):
-            raise RuntimeError(text[:300])
+            result = target_tool.call(**args)
+            if inspect.isawaitable(result):
+                result = await result
+            if hasattr(result, '__aiter__'):
+                text = '\n'.join(result_text(x) async for x in result)
+            else:
+                text = result_text(result)
+            if getattr(result, 'is_error', False) or getattr(result, 'isError', False):
+                self.cache_store(name, args, text, status='error', error=text[:300])
+                raise RuntimeError(text[:300])
         self._react_seq = getattr(self, '_react_seq', 0) + 1
         receipt = self.path.parent / RECEIPT_DIR / f"react-{self._react_seq:03d}.txt"
         receipt.parent.mkdir(exist_ok=True)
@@ -1867,26 +2449,71 @@ class BenchmarkResearchDAG:
                 error_text = str(payload.get('error') or payload.get('message') or '')
             elif declared == 'hit':
                 status = 'hit' if hits else 'empty'
+        if hit is not None and hit.status != 'ok':
+            status = 'error' if hit.status == 'error' else 'empty'
+            error_text = hit.error or error_text
+        # 联网检索相关度判定：命中条目里必须出现查询实体（目标车/竞品名），
+        # 否则记 low_quality——不进证据、不计「已检索命中」，并累计熔断计数。
+        if name in WEB_SEARCH_TOOLS and status == 'hit':
+            entities = self._query_entities(args)
+            if not web_results_relevant(text, entities):
+                status = 'low_quality'
+                error_text = '检索结果与查询实体无关（前 5 条无车型命中），按低质丢弃'
+                breaker = getattr(self, '_source_lowq_counts', {})
+                breaker[name] = breaker.get(name, 0) + 1
+                self._source_lowq_counts = breaker
+                try:
+                    from tools.custom_tools import record_tool_call
+
+                    record_tool_call(
+                        name, 'low_quality',
+                        f"query={query_text}; guard=relevance_gate; "
+                        f"lowq_count={breaker[name]}; 不进证据，换下一层",
+                    )
+                except Exception:  # noqa: BLE001 - 记账失败不阻断取证
+                    pass
+            else:
+                self._source_lowq_counts = {**getattr(self, '_source_lowq_counts', {}), name: 0}
         query_text = ''
         for key in ('query', 'keyword', 'model', 'car_id', 'url'):
             if args.get(key) not in (None, ''):
                 query_text = str(args.get(key))[:160]
                 break
         from tools.custom_tools import record_tool_call
-        record_tool_call(name, 'success' if status == 'hit' else status,
-                         f"query={query_text}; board_react={self._react_seq}; "
-                         f"hits={hits}; count={hits if hits is not None else 0}; status={status}")
+        record_tool_call(
+            name, 'cache_hit' if cache_hit else ('success' if status == 'hit' else status),
+            f"query={query_text}; board_react={self._react_seq}; "
+            f"hits={hits}; count={hits if hits is not None else 0}; status={status}; "
+            f"cache_hit={cache_hit}",
+        )
+        if not cache_hit:
+            cache_status = 'ok' if status == 'hit' else ('empty' if status == 'empty' else 'error')
+            self.cache_store(name, args, text, status=cache_status, error=error_text)
         return {'status': status, 'count': hits, 'error': error_text,
-                'text': text, 'receipt': str(receipt)}
+                'text': text, 'receipt': str(receipt), 'cache_hit': cache_hit}
 
     def _react_plan_for(self, spec: dict) -> dict:
-        if self.react_plan:
-            return dict(self.react_plan)
-        from utils.benchmark_board_plan import build_powertrain_plan
-        members = [item['name'] for item in self._pool_members()]
-        text = self.react_question_text or f"{self.target} {'、'.join(members[1:])} 动力续航竞品对标"
-        plan = build_powertrain_plan(text, self.target, members[1:])
-        self.state['board_plans'][spec['key']] = plan
+        """按板块取计划：优先用外部传入的 per-board 计划，缺失时按板块模板现建。
+
+        不能像旧实现那样所有板块共用 `self.react_plan`，否则尺寸/智驾等板块会
+        被套上动力板块的问题模板，覆盖判定随之失真。
+        """
+        key = spec['key']
+        cached = (self.state.get('board_plans') or {}).get(key)
+        if cached:
+            return dict(cached)
+        plan = self.react_plans.get(key)
+        if plan is None and key == 'powertrain' and self.react_plan:
+            plan = self.react_plan
+        if plan is None:
+            from utils.benchmark_board_plan import build_board_plan
+            members = [item['name'] for item in self._pool_members()]
+            text = self.react_question_text or (
+                f"{self.target} {'、'.join(members[1:])} 竞品对标")
+            plan = build_board_plan(
+                text, self.target, members[1:], board_key=key)
+        plan = dict(plan)
+        self.state['board_plans'][key] = plan
         return plan
 
     def _record_rejection(self, stage: str, node_id: str, claim: Any,
@@ -2051,14 +2678,14 @@ class BenchmarkResearchDAG:
     def _emit_tier(self, spec: dict, object_name: str, tier: str, round_no: int,
                    tool: str, args: dict, status: str, *, hits: int | None = None,
                    elapsed_ms: int | None = None, error: str = '', receipt: str = '',
-                   rid: str = '', note: str = '') -> None:
+                   rid: str = '', note: str = '', cache_hit: bool = False) -> None:
         self.emit_node({
             'id': rid or f"T-{spec['key']}-{tier}-{round_no}",
             'tool': tool, 'domain': TIER_LABELS.get(tier, tier),
             'question': f"{spec['label']}｜{TIER_LABELS.get(tier, tier)} 第{round_no}轮｜{object_name}",
             'args': args, 'status': status, 'attempts': 1, 'hits': hits,
             'elapsed_ms': elapsed_ms, 'error': error, 'receipt': receipt,
-            'note': note,
+            'note': note, 'cache_hit': cache_hit,
             'board': spec['key'], 'phase': f'tier_{tier}', 'kind': 'tier',
             'object': object_name,
         })
@@ -2078,8 +2705,10 @@ class BenchmarkResearchDAG:
                         'running', rid=rid)
         started = time.monotonic()
         status, hits, text, receipt, error = 'failed', None, '', '', ''
+        cache_hit = False
         try:
-            budget = max(1.0, min(self.tool_timeout, self.deadline - time.monotonic()))
+            budget = max(1.0, min(self.tool_timeout,
+                                  self.effective_deadline() - time.monotonic()))
             result = await asyncio.wait_for(
                 self._react_call_tool(tool_name, args), timeout=budget)
             status = str(result.get('status') or 'completed')
@@ -2087,6 +2716,7 @@ class BenchmarkResearchDAG:
             text = str(result.get('text') or '')
             receipt = str(result.get('receipt') or '')
             error = str(result.get('error') or '')
+            cache_hit = bool(result.get('cache_hit'))
             if tool_basename(tool_name) in WEB_READER_ORDER and usable_reader_text(text):
                 status, hits = 'hit', 1
             elif status == 'hit' and not hits:
@@ -2102,6 +2732,9 @@ class BenchmarkResearchDAG:
         elif status == 'unavailable':
             note = (f"{tool_basename(tool_name)} 不可用（{error[:80] or '未返回原因'}），"
                     f"切下一跳 {next_tool or '无可用源'}")
+        elif status == 'skipped':
+            note = (f"{tool_basename(tool_name)} 查询词为空·已拦截，未发起下游调用；"
+                    f"切下一跳 {next_tool or '无可用源'}")
         else:
             note = (f"{tool_basename(tool_name)} 打空（status={status}, hits={hits}, "
                     f"{elapsed}ms），切下一跳 {next_tool or '无可用源'}")
@@ -2111,16 +2744,17 @@ class BenchmarkResearchDAG:
             'query': query, 'args': dict(args or {}), 'status': status,
             'hits': hits, 'elapsed_ms': elapsed, 'error': error,
             'receipt': receipt, 'next': next_tool or '', 'note': note,
+            'cache_hit': cache_hit,
         }
         attempts.append(attempt)
         observations.append({
             'tool': tool_basename(tool_name), 'args': dict(args or {}),
             'status': status, 'count': hits, 'text': text, 'receipt': receipt,
-            'elapsed_ms': elapsed, 'tier': tier,
+            'elapsed_ms': elapsed, 'tier': tier, 'cache_hit': cache_hit,
         })
         self._emit_tier(spec, object_name, tier, round_no, tool_name, args,
                         status, hits=hits, elapsed_ms=elapsed, error=error,
-                        receipt=receipt, rid=rid, note=note)
+                        receipt=receipt, rid=rid, note=note, cache_hit=cache_hit)
         return attempt
 
     def _tier_note(self, spec: dict, object_name: str, tier: str, round_no: int,
@@ -2172,17 +2806,46 @@ class BenchmarkResearchDAG:
             spec['key'], object_name, 'knowledge_search', queries)
         attempts: list[dict] = []
         observations: list[dict] = []
-        # 第一层：知识库，3 轮多组关键词。
+        board = spec['key']
+        # 第一层：知识库。格级预算每层 1 次，命中即停，不再打满 3 轮。
         kb = self._find_tool('knowledge_search')
-        for index, query in enumerate(queries, 1):
+        if spec['key'] in STRUCTURED_PARAM_BOARDS:
+            # 参数/配置类问题只走库内 PG；知识库只接非结构化资料。
+            self._tier_note(spec, object_name, 'kb', 1,
+                            '结构化参数板块：按数据形态只查库内 PG，不查知识库', attempts)
+            kb = None
+        for index, query in enumerate(queries if kb else [], 1):
             if self.deadline_expired():
                 self._tier_note(spec, object_name, 'kb', index, '研究总时限已到', attempts)
                 break
             if not kb:
                 self._tier_note(spec, object_name, 'kb', index, '知识库工具未挂载', attempts)
                 continue
-            await self._tier_attempt(spec, object_name, 'kb', index, kb,
-                                     {'query': query}, attempts, observations)
+            if self._query_blocked('knowledge_search', query):
+                self.note_skip({'tool': 'knowledge_search', 'board': board,
+                                'phase': 'tier_kb', 'query': query},
+                               'empty_query_blacklist', f'{object_name}/kb')
+                break
+            allowed, reason = self.cell_state.allow(object_name, board, 'kb')
+            if not allowed:
+                self.note_skip({'tool': 'knowledge_search', 'board': board,
+                                'phase': 'tier_kb', 'query': query},
+                               reason, f'{object_name}/kb')
+                break
+            result = await self._tier_attempt(
+                spec, object_name, 'kb', index, kb, {'query': query},
+                attempts, observations)
+            self._note_query_empty('knowledge_search', query, result['status'],
+                                   int(result.get('hits') or 0))
+            self.cell_state.record(object_name, board, 'kb', result['status'],
+                                   receipt=str(result.get('receipt') or ''))
+            if self.cell_state.stage(object_name, board) == 'settled':
+                self.state['budget_metrics'].setdefault('early_stop', []).append({
+                    'board': board, 'model': object_name, 'layer': 'kb',
+                    'reason': '前层命中即停',
+                })
+                return {'attempts': attempts, 'observations': observations,
+                        'slots': [slot[1] for slot in slots], 'car_id': car_id}
         # 第二层：146 业务库。先补 car_id（备选：多个车型名），再按 3 组参数关键词查明细。
         detail = self._find_tool('miit_get_model_detail')
         search = self._find_tool('miit_search_models')
@@ -2199,6 +2862,7 @@ class BenchmarkResearchDAG:
                     if learned:
                         car_id = learned
                         break
+        db_allowed, db_reason = self.cell_state.allow(object_name, board, 'db')
         for index, keyword in enumerate(
                 self._ledger_reordered(spec['key'], object_name,
                                        'miit_get_model_detail',
@@ -2206,44 +2870,85 @@ class BenchmarkResearchDAG:
             if self.deadline_expired():
                 self._tier_note(spec, object_name, 'db', index, '研究总时限已到', attempts)
                 break
+            if not db_allowed:
+                self.note_skip({'tool': 'miit_get_model_detail', 'board': board,
+                                'phase': 'tier_db', 'query': keyword},
+                               db_reason, f'{object_name}/db')
+                break
+            if self._query_blocked('miit_get_model_detail', keyword):
+                self.note_skip({'tool': 'miit_get_model_detail', 'board': board,
+                                'phase': 'tier_db', 'query': keyword},
+                               'empty_query_blacklist', f'{object_name}/db')
+                break
             if detail and car_id:
-                await self._tier_attempt(
+                result = await self._tier_attempt(
                     spec, object_name, 'db', index, detail,
                     {'car_id': car_id, 'keyword': keyword}, attempts, observations)
+                self._note_query_empty('miit_get_model_detail', keyword,
+                                       result['status'], int(result.get('hits') or 0))
+                self.cell_state.record(object_name, board, 'db', result['status'],
+                                       receipt=str(result.get('receipt') or ''))
             else:
                 self._tier_note(spec, object_name, 'db', index,
                                 '款型配置库工具未挂载或缺少 car_id', attempts)
-        # 第二层补充（固定路径）：汽车之家款型级参数接口，按 car_id 直达，优先于联网碰搜索。
+            # 每层预算 1 次：无论命中与否都不再打第 2 组关键词。
+            break
+        if self.cell_state.stage(object_name, board) == 'settled':
+            return {'attempts': attempts, 'observations': observations,
+                    'slots': [slot[1] for slot in slots], 'car_id': car_id}
+        # 第二层补充（固定路径）：汽车之家款型级参数接口，按 car_id 直达；仍算 db 层。
         if car_id:
             from utils.benchmark_config_pages import autohome_api_url
             api_url = autohome_api_url(car_id)
             api_readers = [self._find_tool(name) for name in WEB_READER_ORDER]
             api_readers = [tool for tool in api_readers if tool]
-            if api_readers:
+            allowed, reason = self.cell_state.allow(object_name, board, 'db')
+            if not api_readers:
+                self._tier_note(spec, object_name, 'config', 1,
+                                '抓取/精读工具未挂载，无法直达款型参数接口', attempts)
+            elif not allowed:
+                self.note_skip({'tool': 'autohome_config', 'board': board,
+                                'phase': 'tier_config', 'query': api_url},
+                               reason, f'{object_name}/config')
+            else:
                 for position, tool in enumerate(api_readers):
                     next_tool = (tool_basename(api_readers[position + 1].name)
                                  if position + 1 < len(api_readers) else '')
                     result = await self._tier_attempt(
                         spec, object_name, 'config', 1, tool,
                         {'url': api_url}, attempts, observations, next_tool=next_tool)
+                    self.cell_state.record(object_name, board, 'db', result['status'],
+                                           receipt=str(result.get('receipt') or ''))
                     if result['status'] == 'hit':
                         break
-            else:
-                self._tier_note(spec, object_name, 'config', 1,
-                                '抓取/精读工具未挂载，无法直达款型参数接口', attempts)
+            if self.cell_state.stage(object_name, board) == 'settled':
+                return {'attempts': attempts, 'observations': observations,
+                        'slots': [slot[1] for slot in slots], 'car_id': car_id}
         else:
             self._tier_note(spec, object_name, 'config', 1,
                             '缺少款型 car_id，无法构造款型级参数接口', attempts)
         # 第三层：联网搜索，3 轮多组关键词；同一轮按 SearXNG→any→tavily→agent_reach 轮转。
         search_tools = [self._find_tool(name) for name in WEB_SEARCH_ORDER]
         search_tools = [tool for tool in search_tools if tool]
+        # 联网层同样只打 1 次；搜索只给线索，命中后由下面的精读取正文再定级。
         for index, query in enumerate(queries, 1):
             if self.deadline_expired():
                 self._tier_note(spec, object_name, 'web', index, '研究总时限已到', attempts)
                 break
             if not search_tools:
                 self._tier_note(spec, object_name, 'web', index, '联网搜索工具未挂载', attempts)
-                continue
+                break
+            if self._query_blocked('web_search', query):
+                self.note_skip({'tool': 'web_search', 'board': board,
+                                'phase': 'tier_web', 'query': query},
+                               'empty_query_blacklist', f'{object_name}/web')
+                break
+            allowed, reason = self.cell_state.allow(object_name, board, 'web')
+            if not allowed:
+                self.note_skip({'tool': 'web_search', 'board': board,
+                                'phase': 'tier_web', 'query': query},
+                               reason, f'{object_name}/web')
+                break
             hit = False
             for position, tool in enumerate(search_tools):
                 next_tool = (tool_basename(search_tools[position + 1].name)
@@ -2254,20 +2959,19 @@ class BenchmarkResearchDAG:
                 if result['status'] == 'hit' and result.get('hits'):
                     hit = True
                     break
+            # 搜索命中只算拿到线索，不算格已收口；正文由精读决定。
+            self._note_query_empty('web_search', query,
+                                   'hit' if hit else 'empty', 1 if hit else 0)
+            self.cell_state.record(object_name, board, 'web', 'completed')
             if not hit:
-                # 本轮所有联网源都打空：把结论补进最后一跳的回执，不额外造一条假"调用记录"，
-                # 避免台账把汇总说明当成一次真实检索。
                 round_rows = [row for row in attempts
                               if row.get('tier') == 'web' and row.get('round') == index]
                 if round_rows:
                     last_note = str(round_rows[-1].get('note') or '')
                     round_rows[-1]['note'] = (
                         f"{last_note}；" if last_note else ''
-                    ) + f"第{index}轮全部联网源打空，转下一轮/记缺口"
-            # 连打会让 SearXNG 上游引擎降级返回无关页；轮与轮之间留出间隔。
-            if index < len(queries) and TIER_WEB_GAP_SECONDS:
-                await asyncio.sleep(min(
-                    TIER_WEB_GAP_SECONDS, max(0.0, self.deadline - time.monotonic())))
+                    ) + "联网层预算已用尽，转记缺口"
+            break
         # 第三层补充：对命中摘要里的 URL 做精读，仍按 web_fetch→playwright→firecrawl 轮转。
         urls: list[str] = []
         for item in observations:
@@ -2289,7 +2993,13 @@ class BenchmarkResearchDAG:
                     {'url': url}, attempts, observations, next_tool=next_tool)
                 if result['status'] == 'hit' or usable_reader_text(
                         str(observations[-1].get('text') or '')):
+                    self.cell_state.settle(
+                        object_name, board, str(result.get('receipt') or ''))
                     break
+        if not self.cell_state.terminal(object_name, board):
+            # 三层都打过仍无可用正文：冻结为 insufficient 并记原因，不再硬凑。
+            self.cell_state.mark_insufficient(
+                object_name, board, 'no_source', '三级检索未命中或正文不可用')
         return {'attempts': attempts, 'observations': observations,
                 'slots': [slot[1] for slot in slots], 'car_id': car_id}
 
@@ -2302,8 +3012,13 @@ class BenchmarkResearchDAG:
         board_log = self.state['tier_scan'].setdefault(spec['key'], {})
         members = {item['name']: item for item in self._pool_members()}
         car_ids = self.learn_car_ids()
-        for object_spec in objects[:3]:
+        # 三级检索必须覆盖本轮全部对比对象（目标 + 3 个竞品），
+        # 旧逻辑只扫前 3 个，会把第 4 个车型的 P0 数据整段漏掉。
+        skipped_objects = 0
+        for index, object_spec in enumerate(objects):
             if self.deadline_expired():
+                # 三级检索被板块预算截断也必须进 skip 台账，不能静默少扫对象。
+                skipped_objects = len(objects) - index
                 break
             object_name = str(object_spec.get('model') or object_spec.get('name') or '')
             if not object_name or object_name in board_log:
@@ -2336,6 +3051,13 @@ class BenchmarkResearchDAG:
             board_log[object_name] = await self._tier_scan_object(
                 spec, object_name, slots, car_id, year)
             self.persist()
+        if skipped_objects:
+            self.note_skip(
+                {'tool': 'tier_scan', 'board': spec['key'], 'phase': 'tier_scan',
+                 'query': spec['label']},
+                'budget_tier_scan',
+                f'剩余 {skipped_objects} 个对象未扫（板块预算已截断）',
+            )
         self.persist()
 
     async def execute_react_node(self, node: dict, spec: dict, plan: dict) -> None:
@@ -2343,6 +3065,23 @@ class BenchmarkResearchDAG:
         if node['status'] == 'completed':
             return
         if node.get('attempts', 0) >= 2:
+            reason = '重试次数已达上限（2），节点未再执行'
+            node.update(status='failed', error=node.get('error') or reason)
+            if reason not in self.state['gaps']:
+                self.state['gaps'].append(f"节点 {node['id']} {reason}")
+            self.persist()
+            self.emit_node({**node, 'hits': None})
+            return
+        if self.closing_only():
+            # 软上限后已进入收口延长：节点保留原状态并记 skip，不再发起新 ReAct。
+            node.update(status='skipped', error='收口延长期间禁止发起新 ReAct')
+            self.note_skip(
+                {'tool': 'board_react', 'board': spec['key'], 'phase': 'react',
+                 'query': node.get('question') or ''},
+                'closing_only_extension', str(node.get('id') or ''),
+            )
+            self.persist()
+            self.emit_node({**node, 'hits': None})
             return
         if self.deadline_expired():
             node.update(status='failed', error='研究总时限已到，未执行该 ReAct 节点')
@@ -2354,6 +3093,9 @@ class BenchmarkResearchDAG:
         node.update(status='running', attempts=node.get('attempts', 0) + 1)
         self.emit_node({**node, 'hits': None})
         object_name = str(node.get('object') or self.target)
+        if int(node.get('attempts') or 0) > 1:
+            # 单格重试上限 2 次；超限直接冻结，不再让同一格无限重试。
+            self.cell_state.retry(object_name, spec['key'])
         object_spec = next(
             (item for item in plan.get('research_objects') or []
              if item.get('model') == object_name), {}
@@ -2381,10 +3123,54 @@ class BenchmarkResearchDAG:
             if seeded is not None:
                 runtime_seeds.append(seeded)
                 node['reflection_seeded'] = True
+        async def cell_call_tool(tool: str, args: dict) -> dict:
+            """ReAct 调用同样受格级三层预算约束，触顶写 skip 台账。"""
+
+            layer = tool_layer(tool)
+            query = str((args or {}).get('query') or (args or {}).get('keyword')
+                        or (args or {}).get('url') or '')[:160]
+            blocked = self._query_blocked(tool, query)
+            if blocked:
+                self.note_skip({'tool': tool, 'board': spec['key'],
+                                'phase': 'react', 'query': query},
+                               'empty_query_blacklist', f'{object_name}/{layer}')
+                return {
+                    'status': 'skipped', 'count': 0, 'receipt': '',
+                    'error': '同签名查询已空跑过，短期黑名单跳过',
+                    'text': json.dumps({
+                        'status': 'skipped', 'reason': 'empty_query_blacklist',
+                        'message': '同一 query 签名此前零命中，短期不再重试；缺口头写入台账',
+                    }, ensure_ascii=False),
+                }
+            allowed, reason = self.cell_state.allow(
+                object_name, spec['key'], layer)
+            if not allowed:
+                query = str((args or {}).get('query') or (args or {}).get('keyword')
+                            or (args or {}).get('url') or '')[:160]
+                self.note_skip({'tool': tool, 'board': spec['key'],
+                                'phase': 'react', 'query': query},
+                               reason, f'{object_name}/{layer}')
+                return {
+                    'status': 'skipped', 'count': 0, 'receipt': '',
+                    'error': f'格级预算拒绝：{reason}',
+                    'text': json.dumps({
+                        'status': 'skipped', 'reason': reason,
+                        'message': '该格该层预算已用尽，不再重复调用；缺口头写入台账',
+                    }, ensure_ascii=False),
+                }
+            result = await self._react_call_tool(tool, args)
+            self._note_query_empty(tool, query, str(result.get('status') or ''),
+                                   int(result.get('hits') or result.get('count') or 0))
+            self.cell_state.record(
+                object_name, spec['key'], layer,
+                str(result.get('status') or ''), receipt=str(result.get('receipt') or ''),
+            )
+            return result
+
         runtime = BoardReActRuntime(
             board=spec['key'], research_object=object_name,
             questions=[question_spec],
-            call_tool=self._react_call_tool,
+            call_tool=cell_call_tool,
             decide=await self._react_decider(),
             allowed_tools=allowed_tools,
             tool_schemas=tool_schemas,
@@ -2399,8 +3185,31 @@ class BenchmarkResearchDAG:
             trims=object_spec.get('trims') or [],
         )
         started = time.monotonic()
+        watchdog_seconds = max(10, int(self.node_watchdog_seconds))
+        remaining = max(1.0, self.retrieval_deadline - time.monotonic())
         try:
-            result = await runtime.run()
+            result = await asyncio.wait_for(
+                runtime.run(), timeout=min(float(watchdog_seconds), remaining))
+        except asyncio.TimeoutError:
+            # 单节点看门狗：超上限即标 failed 继续，不拖垮整图；耗时与原因进台账。
+            elapsed = int((time.monotonic() - started) * 1000)
+            reason = f'单节点看门狗超时 {watchdog_seconds}s，已标 failed 并继续'
+            node.update(status='failed', error=reason, runtime_status='timeout',
+                        watchdog_timeout=True,
+                        elapsed_ms=int(node.get('elapsed_ms') or 0) + elapsed)
+            node.setdefault('attempt_history', []).append({
+                'attempt': node['attempts'], 'status': 'failed', 'runtime_status': 'timeout',
+                'calls': 0, 'facts': 0, 'elapsed_ms': elapsed, 'stop_reason': reason,
+            })
+            self.state.setdefault('watchdog_timeouts', []).append({
+                'node': node['id'], 'board': spec['key'], 'object': object_name,
+                'seconds': watchdog_seconds, 'elapsed_ms': elapsed,
+            })
+            self.state['gaps'].append(
+                f"{spec['label']} 节点 {node['id']} {reason}")
+            self.persist()
+            self.emit_node({**node, 'hits': 0})
+            return
         except Exception as exc:  # noqa: BLE001 - 单节点失败不拖垮整图
             elapsed = int((time.monotonic() - started) * 1000)
             node.update(status='failed', error=f'{type(exc).__name__}: {str(exc)[:300]}',
@@ -2412,7 +3221,8 @@ class BenchmarkResearchDAG:
                 'stop_reason': node['error'],
             })
             self.state['react_traces'][node['id']] = [{'error': node['error']}]
-            self.state['gaps'].append(f"动力板块节点 {node['id']} 失败：{node['error']}")
+            self.state['gaps'].append(
+                f"{spec['label']} 节点 {node['id']} 失败：{node['error']}")
             if node['attempts'] >= 2:
                 self._queue_acceptance_supplements(
                     spec, node, object_name,
@@ -2428,7 +3238,7 @@ class BenchmarkResearchDAG:
         if runtime_ok and unanswered:
             # 三级检索已跑完仍缺数据：不再拦节点/交付，只把缺口交给报告做数据边界声明。
             self.state['gaps'].append(
-                f"动力板块节点 {node['id']} 验收未覆盖（不拦交付，写入数据边界声明）："
+                f"{spec['label']} 节点 {node['id']} 验收未覆盖（不拦交付，写入数据边界声明）："
                 + '；'.join(str(row.get('question') or '') for row in unanswered)[:300]
             )
         node.update(
@@ -2524,7 +3334,7 @@ class BenchmarkResearchDAG:
                 by_id[node_id] for node_id in node_ids
                 if node_id in by_id and by_id[node_id]['status'] in ('pending', 'failed')
                 and by_id[node_id].get('attempts', 0) < 2
-                and all(by_id.get(dep, {}).get('status') in ('completed', 'failed')
+                and all(by_id.get(dep, {}).get('status') in ('completed', 'failed', 'skipped')
                         for dep in by_id[node_id].get('depends_on') or [])
                 and node_id not in executed
             ]
@@ -2618,6 +3428,7 @@ class BenchmarkResearchDAG:
 
     async def run_react_board(self, spec: dict) -> None:
         """单板块计划 → 建节点 → 节点内 ReAct → 证据包 → 受控补证。"""
+        board_started = time.monotonic()
         plan = self._react_plan_for(spec)
         self.state['board_plans'][spec['key']] = plan
         limits = plan.get('execution_limits') or {}
@@ -2634,6 +3445,12 @@ class BenchmarkResearchDAG:
             # 板块内入口：超时后不再排新节点，已建节点照常执行与保留。
             if self.deadline_expired():
                 timed_out = True
+                self.note_skip(
+                    {'tool': 'board_react', 'board': spec['key'], 'phase': 'react',
+                     'query': question.get('question') or spec['label']},
+                    'budget_board_nodes',
+                    f'已建 {len(created)}/{len(questions)} 节点，板块时间截断',
+                )
                 break
             key = (spec['key'], question.get('id'), question.get('object'))
             node = existing.get(key)
@@ -2654,28 +3471,93 @@ class BenchmarkResearchDAG:
         timed_out = timed_out or self.deadline_expired()
         acceptance = self._react_board_acceptance(spec, plan, node_ids)
         self.state['react_acceptance'][spec['key']] = acceptance
+        # 板块级中间门禁：只校验这批格（绑定/等级/出处），坏格不扩散成整篇失败。
+        gate = self.cell_state.gate_board(spec['key'], acceptance)
+        self.state['cell_gates'][spec['key']] = gate
+        if gate['failures']:
+            for failure in gate['failures']:
+                gap_text = f"{spec['label']} 板块门禁：{failure}"
+                if gap_text not in self.state['gaps']:
+                    self.state['gaps'].append(gap_text)
+        # 节点是否已全部收口，是区分「节点没跑完」与「节点跑完但收尾超时」的唯一依据。
+        nodes_finished = (
+            bool(created)
+            and len(created) >= len(questions)
+            and all(node.get('status') in ('completed', 'failed', 'skipped') for node, _ in created)
+        )
+        wrapup = {'step': 'reflection', 'elapsed_ms': 0, 'timed_out': False}
         # 板块级复盘：只诊断缺口成因并产出一次有界补证；不改写已有判定，
         # 补证节点执行后仍用同一验收器重验（反思过程，不反思结论）。
-        reflection = await self.run_board_reflection(spec, plan, node_ids, acceptance)
-        if reflection.get('repairs') and self._materialize_reflection_repairs(spec, plan, node_ids):
-            gap_before = sum(1 for row in acceptance if not row.get('covered'))
-            await self.execute_react_nodes(spec, plan, node_ids)
-            acceptance = self._react_board_acceptance(spec, plan, node_ids)
-            self.state['react_acceptance'][spec['key']] = acceptance
-            reflection['recheck'] = {
-                'gap_rows_before': gap_before,
-                'gap_rows_after': sum(1 for row in acceptance if not row.get('covered')),
-            }
-        else:
-            reflection['recheck'] = None
+        # 复盘与补证改用全局 DAG 剩余预算：板块 deadline 只约束取证，不能因为
+        # 板块自身预算到期就把全局仍有时间的复盘整块跳过。
+        wrap_started = time.monotonic()
+        wrap_token = _BOARD_DEADLINE.set(self.closing_deadline())
+        try:
+            reflection = await self.run_board_reflection(spec, plan, node_ids, acceptance)
+            wrapup['elapsed_ms'] = int((time.monotonic() - wrap_started) * 1000)
+            if reflection.get('status') in ('deadline_skip', 'skipped', 'closing_only') and nodes_finished:
+                wrapup['timed_out'] = True
+            if (reflection.get('repairs') and not self.closing_only()
+                    and self._materialize_reflection_repairs(spec, plan, node_ids)):
+                wrapup['step'] = 'recheck'
+                gap_before = sum(1 for row in acceptance if not row.get('covered'))
+                recheck_started = time.monotonic()
+                await self.execute_react_nodes(spec, plan, node_ids)
+                acceptance = self._react_board_acceptance(spec, plan, node_ids)
+                self.state['react_acceptance'][spec['key']] = acceptance
+                gate = self.cell_state.gate_board(spec['key'], acceptance)
+                self.state['cell_gates'][spec['key']] = gate
+                reflection['recheck'] = {
+                    'gap_rows_before': gap_before,
+                    'gap_rows_after': sum(1 for row in acceptance if not row.get('covered')),
+                }
+                wrapup['elapsed_ms'] = int((time.monotonic() - recheck_started) * 1000)
+                if self.deadline_expired() and nodes_finished:
+                    wrapup['timed_out'] = True
+            else:
+                reflection['recheck'] = None
+        finally:
+            _BOARD_DEADLINE.reset(wrap_token)
+        # 节点全部完成且复盘/补证未被全局预算截断，就不算「取证未完成」：
+        # 只把板块用时超过独立分配预算这件事留在 budget 字段里。
+        if nodes_finished:
+            timed_out = wrapup['timed_out']
         packs = [self.state['evidence_packs'].get(node_id) or {}
                  for node_id in node_ids]
         facts = sum(len(pack.get('facts') or []) for pack in packs)
         answerable = [row for row in acceptance if row.get('covered')]
         partial = [row for row in acceptance if row.get('status') == 'partial']
+        budget = dict(self._board_budgets.get(spec['key']) or self.board_budget(spec))
+        nodes_total = len(questions)
+        nodes_run = sum(
+            1 for node, _ in created
+            if node.get('status') in ('completed', 'failed', 'skipped')
+        )
+        timeout_phase = ''
+        budget_note = ''
+        if timed_out:
+            timeout_phase, budget_note = self.board_timeout_state(
+                nodes_finished=nodes_finished, wrapup=wrapup,
+                nodes_run=nodes_run, nodes_total=nodes_total,
+            )
+        if timed_out:
+            gap_text = f"{spec['label']}：{budget_note}"
+            if gap_text not in self.state['gaps']:
+                self.state['gaps'].append(gap_text)
         self.state['board_log'].append({
             'board': spec['key'], 'label': spec['label'],
             'nodes': len(node_ids),
+            'nodes_run': nodes_run, 'nodes_total': nodes_total,
+            'budget_exhausted': timed_out, 'budget_note': budget_note,
+            'budget': budget,
+            'timeout_phase': timeout_phase,
+            'wrapup': dict(wrapup),
+            'budget_formula': budget.get('formula', ''),
+            'budget_allocated_seconds': budget.get('allocated_seconds'),
+            'budget_effective_seconds': budget.get('effective_seconds'),
+            'remaining_dag_seconds': max(0, int(self.retrieval_deadline - time.monotonic())),
+            # 板块级 ReAct 墙钟耗时（建节点→执行→复盘→复验收口），并行时互不覆盖。
+            'elapsed_ms': int((time.monotonic() - board_started) * 1000),
             'skips': sum(1 for item in self.state['skips'] if item.get('board') == spec['key']),
             'covered': bool(acceptance) and len(answerable) == len(acceptance),
             'answered': len(answerable), 'partial': len(partial),
@@ -2689,7 +3571,7 @@ class BenchmarkResearchDAG:
                                     if row.get('status') == 'uncovered'],
             'mode': 'timeout' if timed_out else 'react', 'facts': facts,
             'timeout': timed_out,
-            'reason': ('研究总时限已到，停止为该板块排新节点；已完成节点产物保留'
+            'reason': (budget_note or '研究总时限已到，停止为该板块排新节点；已完成节点产物保留'
                        if timed_out else ''),
             'applicability': self.board_applicability.get(spec['key'], 'required'),
             'matched': (self.board_applicability_basis.get(spec['key']) or {}).get('matched', []),
@@ -2705,15 +3587,148 @@ class BenchmarkResearchDAG:
             'acceptance': acceptance,
             'reflection': {
                 'status': reflection.get('status'),
+                'reason': reflection.get('reason'),
                 'findings': len(reflection.get('findings') or []),
                 'repairs': len(reflection.get('repairs') or []),
                 'skipped_repairs': len(reflection.get('skipped_repairs') or []),
                 'recheck': reflection.get('recheck'),
             },
         })
+        # 每板块收口后刷新交付预判与预算度量，供六成预算处提前收口和下一轮调预算。
+        self.delivery_status()
+        self.persist()
+
+    def board_node_count(self, spec: dict) -> int:
+        """该板块实际要跑的节点数：计划问题数、已建节点数取大，再加有界补证节点。"""
+        key = spec['key']
+        plan = (self.state.get('board_plans') or {}).get(key) or self.react_plans.get(key) or {}
+        planned = len(plan.get('research_questions') or [])
+        created = sum(1 for node in self.state['nodes'] if node.get('board') == key)
+        return max(1, planned, created) + REFLECTION_MAX_REPAIRS
+
+    def board_budget(self, spec: dict) -> dict[str, Any]:
+        """按实际节点数动态分配板块预算，并受全局 dag_seconds 剩余时间约束。
+
+        公式：clamp(overhead + 节点数 × per_node, min, max)，再与全局截止时间取小。
+        """
+        node_count = self.board_node_count(spec)
+        raw_seconds = self.board_overhead_seconds + node_count * self.board_node_seconds
+        allocated = max(self.board_min_seconds, min(self.board_max_seconds, raw_seconds))
+        remaining = max(0, int(self.retrieval_deadline - time.monotonic()))
+        effective = min(allocated, remaining) if remaining else 0
+        return {
+            'node_count': node_count,
+            'per_node_seconds': self.board_node_seconds,
+            'overhead_seconds': self.board_overhead_seconds,
+            'raw_seconds': raw_seconds,
+            'allocated_seconds': allocated,
+            'effective_seconds': effective,
+            'remaining_dag_seconds': remaining,
+            'formula': (
+                f'clamp({self.board_overhead_seconds}+{node_count}×{self.board_node_seconds}, '
+                f'{self.board_min_seconds}, {self.board_max_seconds})={allocated}'
+            ),
+        }
+
+    def effective_deadline(self) -> float:
+        """检索生效截止时间：板块 deadline 与检索 deadline 取小，不占用收口预留。"""
+        board_deadline = _BOARD_DEADLINE.get()
+        if board_deadline is None:
+            return self.retrieval_deadline
+        return min(board_deadline, self.retrieval_deadline)
 
     def deadline_expired(self) -> bool:
-        return time.monotonic() >= self.deadline
+        """检索/ReAct 是否到期；收口预留时间内仍可装配与验收。"""
+        return time.monotonic() >= self.effective_deadline()
+
+    def closing_deadline(self) -> float:
+        """收口截止时间：软上限延长后取硬上限，否则取阶段总预算。"""
+        if self.budget_gate is not None and getattr(self.budget_gate, 'extended', False):
+            hard = int(getattr(self.budget_gate, 'hard_seconds', 0) or 0)
+            return self.started + max(self.max_seconds, hard)
+        return self.deadline
+
+    def closing_expired(self) -> bool:
+        return time.monotonic() >= self.closing_deadline()
+
+    def closing_only(self) -> bool:
+        """软上限后已进入收口延长：禁止发起新检索或 ReAct。"""
+        return bool(self.budget_gate is not None
+                    and getattr(self.budget_gate, 'closing_only', False))
+
+    def _query_signature(self, tool: str, query: Any) -> str:
+        text = re.sub(r'\s+', '', str(query or '')).lower()[:160]
+        return f"{tool_basename(tool)}::{text}"
+
+    def _query_blocked(self, tool: str, query: Any) -> str:
+        """短期空查询黑名单：同签名已空跑过就不再重试。"""
+
+        record = (self.state.get('empty_query_blacklist') or {}).get(
+            self._query_signature(tool, query))
+        return str((record or {}).get('status') or '')
+
+    def _note_query_empty(self, tool: str, query: Any, status: str,
+                          hits: int = 0) -> None:
+        if str(status or '') not in ('empty', 'failed', 'error', 'timeout') and hits:
+            return
+        self.state.setdefault('empty_query_blacklist', {})[
+            self._query_signature(tool, query)
+        ] = {'status': str(status or 'empty'), 'hits': int(hits or 0),
+             'time': datetime.now().isoformat(timespec='seconds')}
+
+    def elapsed_ratio(self) -> float:
+        """全局预算已用比例；用于六成预算处的交付预判。"""
+
+        remaining = max(0.0, self.deadline - time.monotonic())
+        elapsed = max(0.0, time.monotonic() - self.started)
+        total = elapsed + remaining
+        return (elapsed / total) if total > 0 else 1.0
+
+    def delivery_status(self) -> dict:
+        """分层交付判定 + 六成预算预判；结果写入 budget_metrics 供下一轮调预算。"""
+
+        gates = dict(self.state.get('cell_gates') or {})
+        snapshot = self.cell_state.snapshot()
+        gaps = board_gap_ledger(snapshot)
+        hard = [key for key, value in self.board_applicability.items()
+                if value == 'required']
+        verdict = delivery_verdict(gates, gaps, hard_boards=hard)
+        missing = [key for key in hard if key not in gates]
+        if missing:
+            prediction = {
+                'elapsed_ratio': round(self.elapsed_ratio(), 4),
+                'should_close_early': False,
+                'reason': '硬板块尚未完成，不做提前收口',
+                'missing_hard_boards': missing,
+            }
+        else:
+            prediction = delivery_prediction(verdict, self.elapsed_ratio())
+        metrics = self.state['budget_metrics']
+        metrics['delivery_verdict'] = verdict
+        metrics['delivery_prediction'] = prediction
+        metrics['gap_count'] = len(gaps)
+        metrics['gaps'] = gaps
+        metrics['cell_snapshot'] = {
+            key: snapshot[key]
+            for key in ('stage_counts', 'calls_by_layer', 'total_calls', 'retries', 'settled')
+        }
+        metrics['rejected_count'] = len(self.cell_state.rejected)
+        return prediction
+
+    def board_timeout_state(self, *, nodes_finished: bool, wrapup: dict,
+                            nodes_run: int, nodes_total: int) -> tuple[str, str]:
+        """区分两种板块超时：节点没跑完 vs 节点跑完但收尾超时。
+
+        字段与文案必须分开，否则「8/8 节点已跑满还写预算耗尽」会误导复盘。
+        """
+        if nodes_finished and (wrapup or {}).get('timed_out'):
+            step = str((wrapup or {}).get('step') or 'reflection')
+            step_label = '重验' if step == 'recheck' else '复盘'
+            return 'wrapup', (
+                f"节点已完成，收尾（{step_label}）超时"
+                f"（步骤：{step}，耗时 {int((wrapup or {}).get('elapsed_ms') or 0)}ms）"
+            )
+        return 'nodes', f'取证未完成·预算耗尽（已跑 {nodes_run}/{nodes_total} 节点）'
 
     def note_board_timeout(self, spec: dict, reason: str = '') -> None:
         """把板块标成 mode=timeout：只记录停止排新工作，不改已完成节点与覆盖。"""
@@ -2722,36 +3737,198 @@ class BenchmarkResearchDAG:
             if entry.get('board') == key and entry.get('mode') == 'timeout':
                 return
         nodes = [node for node in self.state['nodes'] if node.get('board') == key]
+        budget = dict(self._board_budgets.get(key) or self.board_budget(spec))
+        plan = (self.state.get('board_plans') or {}).get(key) or self.react_plans.get(key) or {}
+        nodes_total = max(budget.get('node_count', 0) - REFLECTION_MAX_REPAIRS,
+                          len(plan.get('research_questions') or []), 0)
+        nodes_run = sum(
+            1 for node in nodes if node.get('status') in ('completed', 'failed', 'skipped')
+        )
+        budget_note = f'取证未完成·预算耗尽（已跑 {nodes_run}/{nodes_total} 节点）'
         self.state['board_log'].append({
             'board': key, 'label': spec['label'], 'nodes': len(nodes),
+            'nodes_run': nodes_run, 'nodes_total': nodes_total,
+            'budget_exhausted': True, 'budget_note': budget_note,
+            'budget': budget,
+            'timeout_phase': 'nodes',
+            'wrapup': {'step': '', 'elapsed_ms': 0, 'timed_out': False},
+            'budget_formula': budget.get('formula', ''),
+            'budget_allocated_seconds': budget.get('allocated_seconds'),
+            'budget_effective_seconds': budget.get('effective_seconds'),
+            'remaining_dag_seconds': max(0, int(self.retrieval_deadline - time.monotonic())),
             'skips': sum(1 for item in self.state['skips'] if item.get('board') == key),
             'covered': False, 'mode': 'timeout',
             'applicability': self.board_applicability.get(key, 'required'),
-            'reason': reason or '研究总时限已到，停止排新工作；已完成节点产物保留',
+            'reason': reason or budget_note,
         })
+        gap_text = f"{spec['label']}：{budget_note}"
+        if gap_text not in self.state['gaps']:
+            self.state['gaps'].append(gap_text)
         blocked = self.state.setdefault('timeout_boards', [])
         if key not in blocked:
             blocked.append(key)
+        # 板块超时同样进 skip 台账：此前只在 board_log 记 timeout，
+        # skips 里看不到，复盘会误以为该板块“没排过”。
+        self.note_skip(
+            {'tool': 'board_react', 'board': key, 'phase': 'react', 'query': spec['label']},
+            'budget_board_timeout', reason or budget_note,
+        )
+        self.persist()
+
+    def _note_board_trimmed(self, spec: dict, reason: str) -> None:
+        """板块因预算/并发上限未执行：台账明示 trimmed，不静默丢。"""
+        key = spec['key']
+        if any(entry.get('board') == key and entry.get('mode') == 'budget_trim'
+               for entry in self.state['board_log']):
+            return
+        self.state['board_log'].append({
+            'board': key, 'label': spec['label'], 'nodes': 0,
+            'skips': sum(1 for item in self.state['skips'] if item.get('board') == key),
+            'covered': False, 'mode': 'budget_trim',
+            'applicability': self.board_applicability.get(key, 'required'),
+            'reason': reason,
+        })
+        self.note_skip({'tool': 'board_react', 'board': key, 'phase': 'react',
+                        'query': spec['label']}, 'budget_board_trim', reason)
+        self.record_reflection_skip(spec, f'板块未执行，未复盘：{reason}')
+        self.persist()
+
+    def select_react_board_specs(self) -> list[dict]:
+        """挑选本轮真正执行的 ReAct 板块：required 优先，再按固定优先级，超预算先砍低优先级。
+
+        截断策略（不得静默丢）：optional 板块排最后先砍；仍超节点预算时按
+        _BOARD_REACT_PRIORITY 从尾部继续砍，并把 trimmed 原因写进板块台账与 skips。
+        """
+        candidates = [spec for spec in _BOARD_PLAYBOOK if spec['key'] in self.react_boards]
+        if not candidates:
+            return []
+
+        def rank(spec: dict) -> tuple[int, int]:
+            status = self.board_applicability.get(spec['key'], 'required')
+            pos = (_BOARD_REACT_PRIORITY.index(spec['key'])
+                   if spec['key'] in _BOARD_REACT_PRIORITY else 99)
+            return (0 if status == 'required' else 1, pos)
+
+        ordered = sorted(candidates, key=rank)
+        try:
+            limit = max(0, int(os.getenv('BENCHMARK_MAX_REACT_BOARDS', '0') or '0'))
+        except (TypeError, ValueError):
+            limit = 0
+        if limit and len(ordered) > limit:
+            for spec in ordered[limit:]:
+                self._note_board_trimmed(spec, f'并发板块上限 {limit}，按优先级截断')
+            ordered = ordered[:limit]
+        remaining = self.max_nodes - len(self.state['nodes'])
+        kept: list[dict] = []
+        used = 0
+        for index, spec in enumerate(ordered):
+            plan = self._react_plan_for(spec)
+            need = len(plan.get('research_questions') or []) + REFLECTION_MAX_REPAIRS
+            # 给排在后面的硬约束板块预留最小节点数，防止前面的板块把预算吃光。
+            later_hard_reserve = sum(
+                _MIN_BOARD_NODES for later in ordered[index + 1:]
+                if later['key'] in _HARD_BOARD_KEYS
+            )
+            available = remaining - used - later_hard_reserve
+            is_hard = spec['key'] in _HARD_BOARD_KEYS
+            if kept and need > available and not (is_hard and _MIN_BOARD_NODES <= remaining - used):
+                self._note_board_trimmed(
+                    spec,
+                    f'节点预算不足：还需 {need}，可用 {max(0, available)}'
+                    f'（已为后续硬板块预留 {later_hard_reserve}）',
+                )
+                continue
+            if is_hard and need > available:
+                # 预算只够最小执行量：保留硬板块，后续 add_react_node 会在
+                # max_nodes 处逐条记 skip，不会静默消失。
+                self.note_skip(
+                    {'tool': 'board_react', 'board': spec['key'], 'phase': 'react',
+                     'query': spec['label']},
+                    'budget_board_min_nodes',
+                    f'need={need}; available={max(0, available)}; 按最小节点 {_MIN_BOARD_NODES} 保留',
+                )
+            kept.append(spec)
+            used += need
+        return kept
+
+    async def _run_one_board(self, spec: dict) -> None:
+        """在板块级 deadline 下跑单个板块；异常只影响本板块。"""
+        budget = self.board_budget(spec)
+        self._board_budgets[spec['key']] = budget
+        deadline = min(time.monotonic() + budget['effective_seconds'], self.retrieval_deadline)
+        token = _BOARD_DEADLINE.set(deadline)
+        try:
+            prediction = self.delivery_status()
+            if prediction.get('should_close_early'):
+                self._close_early = True
+                reason = str(prediction.get('reason') or '六成预算预判不可交付，提前收口')
+                self.note_board_timeout(spec, reason=reason)
+                self.record_reflection_skip(spec, reason)
+                self.persist()
+                return
+            if self.deadline_expired():
+                reason = '板块入口即到期：研究总预算已耗尽，未执行取证与复盘'
+                self.note_board_timeout(spec, reason=reason)
+                self.record_reflection_skip(spec, reason)
+                self.persist()
+                return
+            if self.board_applicability.get(spec['key'], 'required') == 'required':
+                # 为 ReAct 节点预留时间：tier scan 最多占用板块预算的 40%，
+                # 否则价格这类问题多、检索重的硬板块会出现「检索跑满、节点 0 个」。
+                plan = self._react_plan_for(spec)
+                node_count = len(plan.get('research_questions') or [])
+                now = time.monotonic()
+                tier_deadline = deadline
+                if node_count > 0 and deadline > now:
+                    tier_deadline = min(deadline, now + (deadline - now) * _BOARD_TIER_SCAN_RATIO)
+                tier_token = _BOARD_DEADLINE.set(tier_deadline)
+                try:
+                    await self.run_board_tier_scan(spec)
+                finally:
+                    _BOARD_DEADLINE.reset(tier_token)
+            await self.run_react_board(spec)
+        except Exception as exc:  # noqa: BLE001 - 单板块异常不拖垮其他板块
+            reason = (f'板块执行异常，未完成复盘：'
+                      f'{type(exc).__name__}: {str(exc)[:200]}')
+            self.state['gaps'].append(f"{spec['label']} 板块执行异常（不阻断其他板块）：{reason}")
+            self.record_reflection_skip(spec, reason)
+            self.note_board_timeout(spec, reason=f'板块执行异常：{type(exc).__name__}')
+        finally:
+            _BOARD_DEADLINE.reset(token)
+
+    async def run_react_boards(self, specs: list[dict]) -> None:
+        """板块并行执行：各板块独立 deadline、独立节点预算，互不共用全局一刀切。"""
+        if not specs:
+            return
+        results = await asyncio.gather(
+            *(self._run_one_board(spec) for spec in specs), return_exceptions=True)
+        for spec, result in zip(specs, results):
+            if isinstance(result, BaseException):
+                reason = f'板块任务异常，未复盘：{type(result).__name__}: {str(result)[:200]}'
+                self.state['gaps'].append(f"{spec['label']} 板块任务异常：{reason}")
+                self.record_reflection_skip(spec, reason)
         self.persist()
 
     async def run_board_plan(self) -> None:
         """取证图先冻结再执行：识别 → 冻结 6 板块节点 → 拓扑执行（只并行不重排）。"""
         await self.identify_pool()
+        if self.pool_resolution and not (self.state.get('pool') or {}).get('locked'):
+            # 池子没锁定时不得继续空转板块取证；gap 已在 identify 阶段写入。
+            self.pool_blocked = True
+            self.require_board_coverage = False
+            self.persist()
+            return
         self.build_board_graph()
         await self.execute_pending()
-        for spec in _BOARD_PLAYBOOK:
-            if spec['key'] in self.react_boards:
-                if self.deadline_expired():
-                    self.note_board_timeout(spec)
-                    continue
-                if self.board_applicability.get(spec['key'], 'required') == 'required':
-                    await self.run_board_tier_scan(spec)
-                await self.run_react_board(spec)
+        # 板块并行：先按优先级/预算选出本轮板块，再一次性并发执行。
+        await self.run_react_boards(self.select_react_board_specs())
         for spec in _BOARD_PLAYBOOK:
             if spec['key'] in self.react_boards:
                 continue
             if self.deadline_expired():
-                self.note_board_timeout(spec)
+                reason = '研究总预算已耗尽，板块未执行，未复盘'
+                self.note_board_timeout(spec, reason=reason)
+                self.record_reflection_skip(spec, reason)
                 continue
             applicability = self.board_applicability.get(spec['key'], 'required')
             coverage = self.board_coverage().get(spec['coverage']) or {}
@@ -2783,18 +3960,27 @@ class BenchmarkResearchDAG:
                 return
             by_id = {node['id']: node for node in self.state['nodes']}
             terminal = {node['id'] for node in self.state['nodes']
-                        if node['status'] in ('completed', 'failed')}
+                        if node['status'] in ('completed', 'failed', 'skipped')}
             progressed = False
             for node in pending:
                 deps = set(node.get('depends_on') or [])
                 if not deps <= terminal:
                     continue
-                if any(by_id[dep]['status'] != 'completed' for dep in deps):
+                if any(by_id[dep]['status'] not in ('completed', 'skipped') for dep in deps):
                     node.update(status='failed', error='上游依赖未通过，补证未执行')
+                    gap = f"节点 {node['id']} 未收口：上游依赖未通过，补证未执行"
+                    if gap not in self.state['gaps']:
+                        self.state['gaps'].append(gap)
                     self.persist()
                     progressed = True
                     continue
                 if node.get('attempts', 0) >= 2:
+                    reason = '重试次数已达上限（2），节点未再执行'
+                    node.update(status='failed', error=node.get('error') or reason)
+                    if reason not in self.state['gaps']:
+                        self.state['gaps'].append(f"节点 {node['id']} {reason}")
+                    self.persist()
+                    progressed = True
                     continue
                 if self.deadline_expired():
                     node.update(status='failed', error='研究总时限已到，未执行该 ReAct 节点')
@@ -2814,6 +4000,28 @@ class BenchmarkResearchDAG:
                 progressed = True
             if not progressed:
                 return
+
+    def close_unfinished_nodes(self, reason: str = '') -> list[str]:
+        """收口时把仍 pending 的节点如实标 failed，禁止把未派发留在完成态。
+
+        典型场景：节点重试已达 2 次后状态机不再派发，但旧逻辑只 `continue`，
+        节点永远停在 pending，下游依赖节点也永远不入队。
+        """
+        closed: list[str] = []
+        for node in self.state['nodes']:
+            if node.get('status') != 'pending':
+                continue
+            detail = reason or (
+                '重试次数已达上限（2），节点未再执行'
+                if node.get('attempts', 0) >= 2 else '节点未派发：依赖未满足')
+            node.update(status='failed', error=node.get('error') or detail)
+            closed.append(str(node.get('id') or ''))
+            gap = f"节点 {node.get('id')} 未收口：{detail}"
+            if gap not in self.state['gaps']:
+                self.state['gaps'].append(gap)
+        if closed:
+            self.persist()
+        return closed
 
     def board_gap_actions(self) -> list[dict]:
         """对未覆盖板块发起确定性定向补证（miit 明细按参数名取）。
@@ -2919,7 +4127,7 @@ class BenchmarkResearchDAG:
             self.max_nodes = max(self.max_nodes, BOARD_PLAN_MAX_NODES)
             await self.run_board_plan()
         for wave in (range(self.state.get('wave', 0), self.max_waves) if not self.board_plan else []):
-            if self.deadline - time.monotonic() < 120:
+            if self.retrieval_deadline - time.monotonic() < 120:
                 self.state['gaps'].append('研究总时限临近，停止扩展并保留剩余时间核验来源')
                 break
             self.state['wave'] = wave
@@ -3030,7 +4238,14 @@ class BenchmarkResearchDAG:
                 self.state['gaps'].append(
                     '软约束板块缺证据（不拦交付，报告须显式标注）：' + '、'.join(soft_missing)
                 )
-        self.state['status'] = 'completed'
+        self.close_unfinished_nodes()
+        if self.pool_blocked and not self.state['evidence']:
+            # 竞品池未锁定且没有任何取证，不是「完成」：如实标 blocked，
+            # 避免 7 秒空跑被当成有效 DAG 结果。
+            self.state['status'] = 'blocked'
+            self.state['gaps'].append('竞品池未锁定且无任何取证节点，DAG 未完成。')
+        else:
+            self.state['status'] = 'completed'
         self.persist()
         return self.output()
 
@@ -3061,6 +4276,7 @@ class BenchmarkResearchDAG:
                 'facts': len((n.get('pack') or {}).get('facts') or []),
                 'switches': len(n.get('switches') or []),
                 'invalid_args': len(n.get('invalid_args') or []),
+                'kb_result': n.get('kb_result') or {},
             })
         return rows
 
@@ -3101,8 +4317,22 @@ class BenchmarkResearchDAG:
         for item in self.state['evidence']:
             key = str(item.get('source_kind') or 'unknown')
             kinds[key] = kinds.get(key, 0) + 1
+        budget_gaps = []
+        for row in self.state.get('board_log') or []:
+            if not (row.get('budget_exhausted') or row.get('mode') == 'timeout'):
+                continue
+            nodes_run = int(row.get('nodes_run') or 0)
+            nodes_total = int(row.get('nodes_total') or 0)
+            text = row.get('budget_note') or f'取证未完成·预算耗尽（已跑 {nodes_run}/{nodes_total} 节点）'
+            budget_gaps.append({
+                'board': row.get('board'), 'label': row.get('label'),
+                'nodes_run': nodes_run, 'nodes_total': nodes_total,
+                'budget': row.get('budget') or {},
+                'text': text,
+            })
         return {'evidence': self.state['evidence'], 'evidence_gaps': list(dict.fromkeys(self.state['gaps'])),
                 'evidence_source_kinds': kinds,
+                'budget_gaps': budget_gaps,
                 'ledger': ledger,
                 'skips': list(self.state.get('skips') or []),
                 'pool': dict(self.state.get('pool') or {}),
@@ -3130,6 +4360,21 @@ class BenchmarkResearchDAG:
                 'coverage_blocking': False,
                 'coverage_incomplete': bool(self.state.get('coverage_incomplete')),
                 'tier_scan': dict(self.state.get('tier_scan') or {}),
+                'cell_gates': dict(self.state.get('cell_gates') or {}),
+                'cell_states': dict(self.state.get('cell_states') or {}),
+                'budget_metrics': dict(self.state.get('budget_metrics') or {}),
+                'budget_window': {
+                    'max_seconds': self.max_seconds,
+                    'closing_reserve_seconds': self.closing_reserve_seconds,
+                    'retrieval_deadline_remaining_seconds': max(
+                        0, int(self.retrieval_deadline - time.monotonic())),
+                    'closing_only': self.closing_only(),
+                    'extended': bool(getattr(self.budget_gate, 'extended', False)),
+                },
+                'watchdog_timeouts': list(self.state.get('watchdog_timeouts') or []),
+                'route_skips': list(self.state.get('route_skips') or []),
+                'empty_query_blacklist': dict(
+                    self.state.get('empty_query_blacklist') or {}),
                 'research': {'version': VERSION, 'path': str(self.path), 'nodes': len(self.state['nodes']),
                              'board_coverage': coverage,
                              'board_applicability': dict(self.board_applicability),
@@ -3178,7 +4423,7 @@ def validate_research_ledger(path: Path) -> list[str]:
                 continue
             if not receipt.is_file() or hashlib.sha256(receipt.read_text(encoding='utf-8').encode()).hexdigest() != node.get('response_sha256'):
                 errors.append(f"{node['id']}: receipt hash mismatch")
-        elif node['status'] not in ('failed',):
+        elif node['status'] not in ('failed', 'skipped'):
             errors.append(f"{node['id']}: not terminal")
     validator = BenchmarkResearchDAG.__new__(BenchmarkResearchDAG)
     validator.target, validator.questions = state['target'], state.get('questions', [])

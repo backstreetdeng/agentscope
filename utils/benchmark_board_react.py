@@ -27,6 +27,34 @@ from utils.benchmark_evidence_pack import (
 ToolCaller = Callable[[str, dict], Awaitable[dict]]
 Decider = Callable[[dict], Awaitable[dict]]
 
+# miit_get_model_detail 的 hard_params 是每款车必返的 P0 硬参数。
+# 它们与当前板块问题无关，但矩阵会引用，必须无条件落成 DAG 证据，
+# 不能因为“这一板块没问电耗”就丢掉。
+_HARD_PARAM_FIELDS = (
+    ('cltc_range_km', 'CLTC 续航', 'CLTC 续航'),
+    ('curb_weight_kg', '整备质量', '整备质量'),
+    ('energy_consumption_kwh_100km', '百公里电耗', '百公里电耗'),
+    ('battery_energy_kwh', '电池能量', '电池能量'),
+    # 尺寸/悬架：底盘板块判 not_applicable、尺寸节点转联网时，矩阵仍会引用这几列；
+    # 只要本车任一次 miit 查询命中，就把 P0 值落成证据。
+    ('dimensions_lwh', '长*宽*高(mm)', '尺寸'),
+    ('length_mm', '长度(mm)', '长度'),
+    ('width_mm', '宽度(mm)', '宽度'),
+    ('height_mm', '高度(mm)', '高度'),
+    ('wheelbase_mm', '轴距(mm)', '轴距'),
+    ('front_suspension', '前悬架类型', '悬架'),
+    ('rear_suspension', '后悬架类型', '悬架'),
+    # 智驾：确认格只取 P0「辅助驾驶系统」；版本/SKU 差异（如 SE/MAX）由装配阶段
+    # 移到 note，不占确认格。芯片/算力/雷达等传感器参数一并落证据备查。
+    ('adas_system', '辅助驾驶系统', '智驾'),
+    ('adas_chip', '辅助驾驶芯片', '智驾'),
+    ('adas_compute_tops', '芯片总算力', '智驾'),
+    ('lidar_count', '激光雷达数量', '激光雷达'),
+    ('lidar_brand', '激光雷达品牌', '激光雷达'),
+    ('mmwave_count', '毫米波雷达数量', '毫米波'),
+    ('camera_count', '摄像头数量', '摄像头'),
+)
+
 
 def _signature(tool: str, args: dict) -> str:
     return hashlib.sha256(
@@ -51,11 +79,13 @@ def quote_in_text(quote: str, text: str) -> bool:
     return bool(compact_quote) and compact_quote in compact_text
 
 
-# 联网检索的同源轮转链：SearXNG（内网、无限额）优先，失败后依次换
-# any_search / tavily / agent_reach，避免「只有一条联网腿，腿断了就收摊」。
-WEB_SEARCH_CHAIN = ('searxng_search', 'any_search', 'tavily_search', 'agent_reach_search')
+# 联网检索的同源轮转链：统一检索入口优先（内部按 agent_reach → tavily → searxng
+# → firecrawl → deepseek 降级并熔断），失败后再依次换旧单引擎，避免「腿断了就收摊」。
+WEB_SEARCH_CHAIN = ('unified_search', 'searxng_search', 'any_search',
+                    'tavily_search', 'agent_reach_search')
 _WEB_TOOL_NAMES = frozenset(WEB_SEARCH_CHAIN) | {
-    'web_fetch', 'playwright_scraper', 'firecrawl_scraper', 'web_reader'}
+    'unified_fetch', 'social_search', 'web_fetch', 'playwright_scraper',
+    'firecrawl_scraper', 'web_reader'}
 
 # 指标词 → 允许的单位：用于从联网摘要/正文里做确定性抽取，避免只靠模型自报。
 _METRIC_UNITS = {
@@ -70,7 +100,8 @@ _MEASURE = re.compile(r'(\d+(?:\.\d+)?)\s*(kWh/100km|kWh|km(?!\s*/\s*h)|kW|N·m|
 # 指标词的同义写法：研究问题用「快充」，摘要里常写「充电功率」。
 _METRIC_ALIASES = {
     '快充': ('快充', '充电', '闪充'), '充电': ('充电', '快充', '闪充'),
-    '电耗': ('电耗', '能耗'), '能耗': ('能耗', '电耗'),
+    '电耗': ('电耗', '耗电', '耗电量', '能耗'),
+    '能耗': ('能耗', '耗电', '耗电量', '电耗'),
     '电机': ('电机', '功率'), '功率': ('功率',),
     '续航': ('续航',), '电池': ('电池',), '扭矩': ('扭矩',),
 }
@@ -159,6 +190,13 @@ def web_fact_candidates(observations: list[dict], questions: list[dict],
                 if not picked:
                     continue
                 value, unit, _pos = picked
+                condition = ''
+                measure_basis = ''
+                if metric in ('电耗', '能耗'):
+                    # 用户 2026-12-04 口径：有 MIIT 申报值优先用申报值；
+                    # 没有时允许用厂商 CLTC 标称值，但必须标明口径。
+                    measure_basis = 'CLTC标称'
+                    condition = 'CLTC 标称口径，与工信部申报值口径不同'
                 key = (url, metric, value, unit)
                 if key in seen:
                     continue
@@ -169,6 +207,7 @@ def web_fact_candidates(observations: list[dict], questions: list[dict],
                     'quote': snippet.strip()[:250], 'source': url, 'url': url,
                     'source_type': 'search_summary', 'source_kind': 'web',
                     'published_at': published, 'receipt': str(observation.get('receipt') or ''),
+                    'measure_basis': measure_basis, 'condition': condition,
                     '_scope': scope, '_year': '',
                 })
                 break
@@ -188,10 +227,9 @@ def structured_fact_candidates(observations: list[dict], questions: list[dict],
             if name and name not in metrics:
                 metrics.append(name)
     slots = question_slots(metrics)
-    if not slots:
-        return []
     found: list[dict] = []
     seen: set[tuple] = set()
+    found_pairs: set[tuple[str, str]] = set()
     for observation in observations:
         tool = str(observation.get('tool') or '')
         if not tool.startswith('miit_'):
@@ -203,7 +241,7 @@ def structured_fact_candidates(observations: list[dict], questions: list[dict],
             continue
         items = data.get('items') if isinstance(data, dict) else data
         if not isinstance(items, list):
-            continue
+            items = []
         root_date = ''
         if isinstance(data, dict):
             root_date = str(data.get('create_time') or data.get('updated_at') or '')[:10]
@@ -218,6 +256,9 @@ def structured_fact_candidates(observations: list[dict], questions: list[dict],
             stamp = f'{type_name} {pz_name} {pz_value}'
             if object_name and not entity_present(object_name, stamp):
                 continue
+            # 槽位只按“参数名+参数值”判定；款型名里的“四驱/激光雷达版”等词不是参数，
+            # 否则 GX「四驱Ultra」会把车长/电耗等每一行都误判成驱动形式。
+            slot_stamp = f'{pz_name} {pz_value}'
             published = str(item.get('create_time') or item.get('update_time')
                             or root_date or '')[:10]
             quote = f'"pz_name": {json.dumps(pz_name, ensure_ascii=False)}, ' \
@@ -226,7 +267,7 @@ def structured_fact_candidates(observations: list[dict], questions: list[dict],
                 quote = f'{pz_name}={pz_value}'
             for slot_id, label, matcher in slots:
                 try:
-                    matched = bool(matcher(stamp))
+                    matched = bool(matcher(slot_stamp))
                 except Exception:  # noqa: BLE001 - 槽位判定失败按未命中处理
                     matched = False
                 if not matched:
@@ -235,18 +276,84 @@ def structured_fact_candidates(observations: list[dict], questions: list[dict],
                 if key in seen:
                     continue
                 seen.add(key)
+                metric_name = label.split('(')[0].strip() or slot_id
+                found_pairs.add((metric_name, pz_value))
+                measure_basis = (
+                    '申报值' if slot_id == 'consumption'
+                    or '电耗' in metric_name or '耗电量' in pz_name else '')
                 found.append({
                     # 事实原文只写 pz_name/pz_value；不能用槽位标签（如“30-80%”）反向证明自己。
                     'claim': f'{object_name} {pz_name} {pz_value}'[:300],
-                    'metric': label.split('(')[0].strip() or slot_id,
+                    'metric': metric_name,
                     'value': pz_value, 'unit': '',
                     'quote': quote[:250], 'source': tool, 'url': '',
                     'source_type': 'structured', 'source_kind': 'structured',
                     'published_at': published,
+                    'measure_basis': measure_basis,
                     'receipt': str(observation.get('receipt') or ''),
                     '_scope': stamp, '_year': '',
                 })
-    return found[:12]
+        # 硬参数兜底：任何一次 miit 回执都带 hard_params，按车型落成 P0 事实。
+        hard = data.get('hard_params') if isinstance(data, dict) else None
+        if not isinstance(hard, dict):
+            continue
+        type_name = str(data.get('type_name') or data.get('model_name') or '')
+        if object_name and not entity_present(object_name, type_name):
+            continue
+        for group_key, metric_name, _label in _HARD_PARAM_FIELDS:
+            rows = hard.get(group_key) or {}
+            if not isinstance(rows, dict):
+                continue
+            for pz_name, pz_value in rows.items():
+                pz_name = str(pz_name or '').strip()
+                pz_value = str(pz_value or '').strip()
+                if not pz_name or not pz_value or (metric_name, pz_value) in found_pairs:
+                    continue
+                quote = f'"pz_name": {json.dumps(pz_name, ensure_ascii=False)}, ' \
+                        f'"pz_value": {json.dumps(pz_value, ensure_ascii=False)}'
+                if quote not in text:
+                    quote = f'{pz_name}={pz_value}'
+                found_pairs.add((metric_name, pz_value))
+                measure_basis = '申报值' if group_key == 'energy_consumption_kwh_100km' else ''
+                found.append({
+                    'claim': f'{object_name} {pz_name} {pz_value}'[:300],
+                    'metric': metric_name,
+                    'value': pz_value, 'unit': '',
+                    'quote': quote[:250], 'source': tool, 'url': '',
+                    'source_type': 'structured', 'source_kind': 'structured',
+                    'published_at': str(data.get('create_time') or root_date or '')[:10],
+                    'measure_basis': measure_basis,
+                    'receipt': str(observation.get('receipt') or ''),
+                    '_scope': f'{type_name} {pz_name} {pz_value}', '_year': '',
+                })
+        # 前/后悬架在库里是两行，矩阵却按「前…+后…」写成一格；
+        # 合成一条同时含前后行的证据，否则 P0 悬架格永远匹配不上。
+        front = hard.get('front_suspension') or {}
+        rear = hard.get('rear_suspension') or {}
+        if isinstance(front, dict) and isinstance(rear, dict) and front and rear:
+            f_name, f_value = next(iter(front.items()))
+            r_name, r_value = next(iter(rear.items()))
+            f_value, r_value = str(f_value).strip(), str(r_value).strip()
+            combined = f'前{f_value}；后{r_value}'
+            if f_value and r_value and ('悬架形式', combined) not in found_pairs:
+                quote = (
+                    f'"pz_name": {json.dumps(f_name, ensure_ascii=False)}, '
+                    f'"pz_value": {json.dumps(f_value, ensure_ascii=False)} ; '
+                    f'"pz_name": {json.dumps(r_name, ensure_ascii=False)}, '
+                    f'"pz_value": {json.dumps(r_value, ensure_ascii=False)}'
+                )
+                found_pairs.add(('悬架形式', combined))
+                found.append({
+                    'claim': f'{object_name} 悬架形式 {combined}'[:300],
+                    'metric': '悬架形式', 'value': combined, 'unit': '',
+                    'quote': quote[:250], 'source': tool, 'url': '',
+                    'source_type': 'structured', 'source_kind': 'structured',
+                    'published_at': str(data.get('create_time') or root_date or '')[:10],
+                    'measure_basis': '',
+                    'receipt': str(observation.get('receipt') or ''),
+                    '_scope': f'{type_name} 前悬架类型 后悬架类型', '_year': '',
+                })
+    return found[:40]
 
 
 class ReactDecisionTimeout(RuntimeError):

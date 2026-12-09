@@ -23,7 +23,6 @@ from tools.custom_tools import (
     build_business_toolkit,
     record_tool_call,
 )
-from tools.knowledge_tools import KnowledgeSearchTool
 from tools.miit_tools import build_miit_toolkit
 from utils.model_factory import build_model
 from utils.model_routing import route_model
@@ -50,7 +49,8 @@ DATA_SOURCE_CATALOG: dict[str, dict[str, Any]] = {
 }
 DEFAULT_SOURCES = tuple(name for name, meta in DATA_SOURCE_CATALOG.items() if meta["available"])
 
-WEB_TOOL_NAMES = frozenset({"searxng_search", "any_search", "tavily_search", "agent_reach_search",
+WEB_TOOL_NAMES = frozenset({"unified_search", "unified_fetch", "social_search", "searxng_search",
+                            "any_search", "tavily_search", "agent_reach_search",
                             "web_fetch", "playwright_scraper", "firecrawl_scraper", "web_reader"})
 INTERVIEW_TOOL_NAMES = frozenset({"interview_evidence_search", "battle_search"})
 
@@ -205,15 +205,26 @@ BENCHMARK_PROMPT = """
 - 推断与事实分离：事实进矩阵，判断进 So What 且带置信度。
 
 交付要求：
-1. 最终答复输出 Markdown 报告，严格按 skill 包 references/report-standard.md 的七段结构：
-   结论先行 → 目标与竞品池 → 数据与口径 → 分维度判读 → 档位判断 → 证据索引 → 数据缺口。
+1. 最终答复按分章方式交付，禁止一次成稿：先写 01-摘要与 02-结论先行（摘要未定稿
+   不得开始分章），再逐章写 03–10，每章独立调用 workspace_write_text 写入
+   working/report-parts/，文件名按序号排序；结构对齐 skill 包
+   references/report-standard.md §1.1（结论先行 → 目标与竞品池 → 数据与口径 →
+   价格与版本阶梯 → 尺寸与空间 → 三电与续航充电 → 智驾硬件 → 底盘与制动 →
+   智能座舱 → 证据索引 → 数据缺口）。
 2. 同时将矩阵 JSON 写入 outputs/benchmark-matrix.json（契约 assets/matrix-schema.json）。
+   矩阵较大时允许分片：先写 working/matrix-part1.json（run_id/target_model/dimensions/models/
+   trim_selection）与 working/matrix-part2.json（cells/so_what/gaps/pending_verification），
+   每片都必须是独立合法 JSON；分片写完后必须执行合并生成 outputs/benchmark-matrix.json。
+   不得只写分片或调试文件就结束；也不要在矩阵落盘前花时间研究校验器源码。
    必须分两段：车型级回答"谁在打谁"（销量、价格带、份额、定位、轴距、悬架形式），
    款型级回答"买哪款、差在哪"（指导价、续航、电池、智驾硬件、座椅材质）。
    选款规则写入 trim_selection，禁止默认最低配或顶配代表车型：
    - full_table：主表全列所有款型；
    - same_price_aligned：判定取同价位对齐款（写 aligned_price_band）；
    - stated_alternative：其他选法必须在 note 说明理由。
+   款型密度硬要求：trim_selection.rule 必须是 full_table 或 same_price_aligned；
+   每个主对比车型至少 2 个款型的 cells（level=trim），单款型矩阵不得通过深度门禁；
+   版本级事实（metric 含「版本」「款型」「档」）必须落成带 trim 的格，不得丢弃。
 {
   "target_model": "目标车型",
   "dimensions": [{"name":"动力与续航","category":"hard_spec","anchor":"P0","level":"trim"},
@@ -223,14 +234,29 @@ BENCHMARK_PROMPT = """
   "models": [{"name":"目标车型","is_target":true,"pool_evidence":["入选依据"],
               "trim_count":6,"trim_year_coverage":["2027款"]}, ...],
   "trim_selection": {"rule":"same_price_aligned","note":"主表全列 6 款；判定取 10-12 万对齐款","aligned_price_band":"10-12万"},
-  "cells": [{"model":"车型","trim":"款型名（level=trim 必填）","dimension":"维度","level":"model|trim","value":"值","unit":"单位","status":"confirmed|majority|disputed|single_source|insufficient|na","receipt_id":"证据标识","as_of":"YYYY-MM-DD","source_tier":"P0|P1|P2|P3","evidence_origin":"miit|oem_config","source_url":"官方配置页URL","note":"库内数据/联网数据 + 口径与批次"}],
+  "cells": [{"model":"车型","trim":"款型名（level=trim 必填）","dimension":"维度","level":"model|trim","value":"值","unit":"单位","status":"confirmed|majority|disputed|single_source|insufficient|na","receipt_id":"证据标识","as_of":"YYYY-MM-DD","evidence_origin":"miit|oem_config|p2_fallback","measure_basis":"申报值|CLTC标称","source_url":"官方配置页URL","source_attempts":[{"tier":"P0","source":"miit.ods_pz_detail_info","query":"car_id=75222 AND pz_name='辅助驾驶芯片'","result":"hit|empty|no_field|error|not_configured","detail":"返回 1 行/0 行/报错原文"}],"downgraded":false,"downgrade_reason":"","note":"库内数据/联网数据 + 口径与批次"}],
   "so_what": [{"finding":"判断","type":"opportunity|threat","confidence":"high|medium|low","evidence_receipt_ids":["..."],"horizon":"short_term|mid_term"}],
   "gaps": ["缺口声明"],
   "pending_verification": [{"claim":"待核卖点短语（如 800V 高压平台）","model":"车型","reason":"未取得款型配置库/官方配置页证据的原因","as_of":"YYYY-MM-DD"}]
 }
-3. 硬参数维度 category 必须为 hard_spec、source_tier 必须为 P0；无款型配置记录时标 insufficient 并注明"款型配置库无记录"。
-   款型级硬参数（续航/电池/电耗/整备质量）cells 必须带 trim；缺 trim 的硬参数格判不合格。
-   「配置差异」维度 category=config，其非 na 格必须带 evidence_origin（miit/oem_config）、source_tier（P0/P1）、receipt_id 与 trim。
+3. 证据等级按 P0→P1→P2 顺序降级，不得跳级：
+   - P0 有值必须用 P0；P0 无值才可用 P1，P1 无值才可用 P2。
+   - P1/P2 格必须带 source_attempts：逐条写 tier/source/query/result/detail，
+     至少覆盖所有更高等级（P1 至少 1 条 P0；P2 至少 1 条 P0 + 1 条 P1）。
+     任何更高等级 result=hit 即不得降级；缺尝试轨迹或 downgrade_reason 判不合格。
+   - P1/P2 格必须带 downgraded=true 和 downgrade_reason；P2 格 evidence_origin 写 p2_fallback，
+     note 标明「降级取值：原因」。已有 P0/P1 值却用 P2 一律打回。
+   - 硬参数维度 category=hard_spec；默认 P0，P0 无值按上述阶梯降级并带穷尽证明。
+     款型级硬参数（续航/电池/电耗/整备质量）cells 必须带 trim；缺 trim 的硬参数格判不合格。
+   - 「配置差异」维度 category=config，其非 na 格必须带 evidence_origin
+     （miit/oem_config；P2 降级用 p2_fallback）、source_tier、receipt_id 与 trim。
+   - 电耗格：有 MIIT 申报值优先用申报值；没有时允许用厂商 CLTC 标称值进矩阵并参与结论，
+     每格 measure_basis 写「申报值」或「CLTC标称」。同表两车口径不同时在 note 注明
+     「口径差异」即可，不判缺源、不拦截；近似值可用于推理。
+   trim_selection.aligned_price_band 必须直接取矩阵「指导价」格的真实端点（如 21.98-26.98万），
+   不得四舍五入、不得自行拼接；结论里的「同价位（X-Y万）」只能引用这个值。
+   智驾硬件必须优先取款型配置库的 辅助驾驶芯片/芯片总算力/辅助驾驶系统/辅助驾驶等级/
+   激光雷达/毫米波雷达/摄像头数量，按车系 car_id 直查；P0 无值时按阶梯降级并留尝试轨迹。
 3.0 动力板块必须拆成两个独立维度，不得合并：
    - 「电机功率」：value 只写 kW 数值（如 132），category=hard_spec、anchor=P0、level=trim；
    - 「驱动形式」：value 只能取 前置前驱/前置后驱/后置后驱/四驱/双电机/单电机 等形态词，
@@ -480,61 +506,63 @@ def build_benchmark_data_source_tools() -> tuple[list[ToolBase], dict[str, str]]
 
 
 class ToolResultCache(ToolMiddlewareBase):
-    """报告阶段的只读工具结果缓存：同一运行内按 (tool, 参数) 复用结果。
+    """报告阶段的结果级缓存，复用 ``utils.benchmark_cache`` 的严格白名单。
 
-    DAG 已完成取证后，写作 Agent 仍会重复调用同一检索（实测一次运行有 103 次
-    多余调用）。这里在报告 Agent 侧做进程内记忆化：命中直接回放已拿到的 chunk，
-    并记一条 ``cache_hit``，不再消耗一次真实检索预算。只挂到只读工具上，
-    写文件等有副作用的工具不缓存。
+    只缓存款型硬参数、car_id 映射、官方配置页与检索 URL 清单；月销量、价格权益、
+    政策时效、口碑/访谈与“最新/当前”类查询一律直连。命中记 ``cache_hit``，
+    且跨 run 复用；批次变化由缓存键自然失效。
     """
 
-    def __init__(self) -> None:
-        self._cache: dict[tuple[str, str], list[ToolChunk]] = {}
+    def __init__(self, cache: Any | None = None) -> None:
+        if cache is None:
+            from utils.benchmark_cache import BenchmarkResultCache
+
+            cache = BenchmarkResultCache()
+        self.cache = cache
         self.hits = 0
         self.misses = 0
 
     async def on_tool_call(self, tool, input_kwargs, next_handler):
-        try:
-            args_key = json.dumps(
-                input_kwargs, sort_keys=True, ensure_ascii=False, default=str,
-            )
-        except Exception:  # noqa: BLE001 - 参数无法序列化时不缓存
+        name = str(getattr(tool, "name", ""))
+        args = dict(input_kwargs or {})
+        if self.cache.classify(name, args) is None:
             async for chunk in next_handler(**input_kwargs):
                 yield chunk
             return
-        key = (str(getattr(tool, "name", "")), args_key)
-        cached = self._cache.get(key)
-        if cached is not None:
+        hit = self.cache.get(name, args)
+        if hit is not None and hit.status == "ok":
             self.hits += 1
             record_tool_call(
-                key[0], "cache_hit",
-                f"args={args_key[:180]}; hit={self.hits}; miss={self.misses}",
+                name, "cache_hit",
+                f"args={json.dumps(args, ensure_ascii=False, default=str)[:160]}; "
+                f"hit={self.hits}; miss={self.misses}; category={hit.category}",
             )
-            for chunk in cached:
-                # 重放时新建 chunk（新 id），避免与上一轮响应 id 冲突。
-                yield ToolChunk(
-                    content=list(chunk.content),
-                    state=chunk.state,
-                    is_last=chunk.is_last,
-                    metadata=dict(chunk.metadata),
-                )
+            yield ToolChunk(content=[TextBlock(text=hit.text)])
             return
 
         self.misses += 1
         collected: list[ToolChunk] = []
+        texts: list[str] = []
         async for chunk in next_handler(**input_kwargs):
             collected.append(chunk.model_copy(deep=True))
+            texts.append("".join(
+                str(getattr(block, "text", "") or "") for block in (chunk.content or [])
+            ))
             yield chunk
         states = {str(getattr(chunk, "state", "")).lower() for chunk in collected}
         failed = any(state in {"error", "denied", "interrupted"} for state in states)
-        if collected and not failed:
-            self._cache[key] = collected
+        text = "\n".join(part for part in texts if part)
+        status = "error" if failed else ("empty" if not text.strip() else "ok")
+        try:
+            self.cache.put(name, args, text, status=status)
+        except Exception:  # noqa: BLE001 - 缓存写失败不影响调用
+            pass
 
 
-def attach_tool_result_cache(tools: list[Any]) -> ToolResultCache:
+def attach_tool_result_cache(tools: list[Any], cache: Any | None = None) -> ToolResultCache:
     """给只读、非外部工具挂上结果缓存；返回缓存实例便于统计。"""
 
-    cache = ToolResultCache()
+    middleware = ToolResultCache(cache)
     for tool in tools:
         if not getattr(tool, "is_read_only", False):
             continue
@@ -547,7 +575,7 @@ def attach_tool_result_cache(tools: list[Any]) -> ToolResultCache:
                 tool._middlewares = middlewares
             except Exception:  # noqa: BLE001 - 个别工具禁止挂载时跳过
                 continue
-        middlewares.append(cache)
+        middlewares.append(middleware)
     return cache
 
 
@@ -560,6 +588,7 @@ def build_benchmark_agent(
     data_source_status: dict[str, str] | None = None,
     knowledge_trace_path: str | None = None,
     enabled_sources: list[str] | tuple[str, ...] | None = None,
+    middlewares: list[Any] | None = None,
 ) -> Agent:
     """创建竞品对标智能体：P0 款型配置 + 库内销量 + 政策/口碑/访谈/问卷 + 联网工具。
 
@@ -598,7 +627,10 @@ def build_benchmark_agent(
         status["sales"] = "wired"
     if "knowledge" in enabled:
         # 2026-12-01：自建 knowledge schema 退役，knowledge_search 改为检索 WeKnora。
-        tools.append(KnowledgeSearchTool(trace_path=knowledge_trace_path))
+        # 2026-12-06：工具从统一能力注册表取，模块内不再硬编码类名。
+        from tools.capability_registry import build_tools
+
+        tools.extend(build_tools("knowledge_gateway", knowledge_trace_path=knowledge_trace_path))
         status["knowledge"] = "wired"
 
     insight_tools: list[Any] = []
@@ -661,8 +693,10 @@ def build_benchmark_agent(
             "success" if status[source] == "wired" else status[source],
             f"source={source}; status={status[source]}",
         )
-    # 报告阶段只读工具加 (tool,args) 记忆化，命中记 cache_hit，减少重复检索。
-    attach_tool_result_cache(tools)
+    # 报告阶段只读工具加结果级缓存；命中记 cache_hit，减少重复检索。
+    from utils.benchmark_cache import BenchmarkResultCache
+
+    attach_tool_result_cache(tools, BenchmarkResultCache(config))
     record_tool_call(
         "benchmark_tool_cache", "success",
         f"attached={sum(1 for t in tools if getattr(t, 'is_read_only', False))}",
@@ -670,10 +704,12 @@ def build_benchmark_agent(
     return Agent(
         name=agent_cfg["name"],
         system_prompt=system_prompt,
-        # 对标任务需 30+ 轮取证并一次性写出整份矩阵 JSON，属复杂 Agent 任务：
-        # 走复杂模型（默认 deepseek-v4-pro，输出额度 8192），避免 Flash 4096 截断 JSON。
-        model=build_model(route_model(config, complex_task=True)),
+        # 沿用请求选定的 provider：默认 deepseek-v4-flash（678api）；用户显式选择
+        # deepseek_pro（直连）时保持直连，复杂任务不会自动跨端点升级。
+        # 保留 8192 输出额度避免整份矩阵 JSON 被 4096 截断。
+        model=build_model(route_model(config, complex_task=True), max_tokens_override=8192),
         toolkit=Toolkit(tools=tools),
+        middlewares=list(middlewares or []),
         react_config=ReActConfig(
             max_iters=int(max_iters_override or agent_cfg.get("max_iters", 12)),
         ),
@@ -699,8 +735,10 @@ def build_benchmark_dag_tools(
             if "policy_" in str(getattr(tool, "name", ""))
         )
     if "knowledge" in enabled:
-        # 2026-12-01：knowledge_search 已是 WeKnora 替代实现。
-        tools.append(KnowledgeSearchTool(trace_path=knowledge_trace_path))
+        # 2026-12-01：knowledge_search 已是 WeKnora 替代实现；2026-12-06 改从注册表取。
+        from tools.capability_registry import build_tools
+
+        tools.extend(build_tools("knowledge_gateway", knowledge_trace_path=knowledge_trace_path))
     if "web" in enabled:
         # SearXNG 排第一：内网自建、无限额；web_reader 仅在配置内网地址后挂载。
         tools.extend(build_benchmark_web_tools(evidence_trace_path=knowledge_trace_path))

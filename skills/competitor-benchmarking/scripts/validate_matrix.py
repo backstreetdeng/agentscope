@@ -155,6 +155,22 @@ def official_checks(matrix: dict, report_text: str | None) -> list[dict]:
     return checks
 
 
+def _provenance_context(matrix_path: Path) -> dict:
+    """矩阵同级目录下读取 DAG 已验收证据与回执目录，供回执存在性/状态校验。"""
+    context: dict = {}
+    dag_path = matrix_path.parent / "benchmark-dag.json"
+    if dag_path.is_file():
+        try:
+            state = json.loads(dag_path.read_text(encoding="utf-8-sig"))
+            context["dag_evidence"] = list(state.get("evidence") or [])
+        except (OSError, ValueError):
+            context["dag_evidence"] = []
+    receipts_dir = matrix_path.parent / "benchmark-receipts"
+    if receipts_dir.is_dir():
+        context["receipts_dir"] = receipts_dir
+    return context
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print("usage: validate_matrix.py <matrix.json> [--miit-dsn DSN] [--report report.md]", file=sys.stderr)
@@ -181,7 +197,7 @@ def main() -> int:
                 report_path = Path(run_root) / report_path
         if report_path.is_file():
             report_text = report_path.read_text(encoding="utf-8")
-    failures = validate_matrix(matrix, miit_dsn)
+    failures = validate_matrix(matrix, miit_dsn, **_provenance_context(matrix_path))
     defects = collect_so_what_defects(matrix) + collect_evidence_index_defects(matrix)
     checks = official_checks(matrix, report_text)
     checks_failed = [item["id"] for item in checks if not item.get("passed")]

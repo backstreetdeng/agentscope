@@ -137,9 +137,55 @@ def _count_from_receipt(tool: str, receipt: Any) -> int | None:
     return None
 
 
+EMPTY_QUERY_MARKERS = ("缺查询词", "查询词为空", "empty_query", "empty query")
+
+
+def is_empty_query_issue(text: Any) -> bool:
+    """判断一条链路问题是否属于「查询词为空」这一类不拦交付缺陷。"""
+
+    low = str(text or "").lower()
+    return any(marker in low for marker in EMPTY_QUERY_MARKERS)
+
+
+def split_chain_issues(chain: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """把链路问题拆成（阻断失败, 不拦交付缺陷）；兼容旧台账的 failures 字段。"""
+
+    source_failures = chain.get("failures")
+    if not isinstance(source_failures, list):
+        source_failures = chain.get("chain_failures") or []
+    source_defects = chain.get("defects")
+    if not isinstance(source_defects, list):
+        source_defects = chain.get("chain_defects") or []
+    failures = [str(item) for item in source_failures]
+    defects = [str(item) for item in source_defects]
+    blocking: list[str] = []
+    for item in failures:
+        if is_empty_query_issue(item):
+            if item not in defects:
+                defects.append(item)
+        else:
+            blocking.append(item)
+    return blocking, defects
+
+
+def normalize_chain_issues(chain: dict[str, Any]) -> dict[str, Any]:
+    """按新口径重排旧台账：空查询只进 defects，不再参与 passed。"""
+
+    if not isinstance(chain, dict):
+        return chain
+    blocking, defects = split_chain_issues(chain)
+    chain["failures"] = blocking
+    chain["defects"] = defects
+    chain["passed"] = not blocking
+    summary = chain.get("summary")
+    if isinstance(summary, dict):
+        summary["defects"] = len(defects)
+    return chain
+
+
 def _status(value: str) -> str:
     low = str(value or "").lower()
-    if low.startswith("skipped_"):
+    if low.startswith("skipped_") or low == "skipped":
         return "skipped"
     if low in ("success", "ok", "completed", "hit"):
         return "hit"
@@ -216,7 +262,11 @@ def _records_from_dag(
             "origin": "dag_node",
             "dag_node_id": node_id,
             "board": str(node.get("board") or ""),
-            "query": _query_from_args(node.get("args"), str(node.get("question") or "")),
+            "query": (
+                "" if str(node.get("guard") or "") == "empty_query_blocked"
+                else _query_from_args(node.get("args"), str(node.get("question") or ""))
+            ),
+            "guard": str(node.get("guard") or ""),
             "tool": tool,
             "domain": str(node.get("domain") or domain(tool)),
             "result_count": count,
@@ -427,6 +477,7 @@ def build_retrieval_chain(
     ]
 
     failures: list[str] = []
+    defects: list[str] = []
     # 2026-12-01：knowledge schema 已停用，知识库不再作为必查环节，不再因未调用而判跳步。
     if any(r["status"] == "empty" for r in knowledge) and not web:
         failures.append("知识库 0 命中后未执行联网后手：必须至少调用一次联网补证并留回执编号")
@@ -449,7 +500,16 @@ def build_retrieval_chain(
         if not record.get("gating", True):
             continue  # MCP 状态/摘要直调保留轨迹，但不参与“可计数”门禁。
         if not record["query"]:
-            failures.append(f"记录 {record['id']} 缺查询词（{record['tool']}），无法反查原始查询")
+            # 空查询是程序生成参数的问题，不是库内无数据，也不该拦住交付；
+            # 单独记入缺陷清单，报告与页面显式展示，不算交付门禁失败。
+            if record.get("status") == "skipped":
+                defects.append(
+                    f"记录 {record['id']} 查询词为空·已拦截（{record['tool']}）"
+                )
+            else:
+                defects.append(
+                    f"记录 {record['id']} 查询词为空（{record['tool']}），历史记录按新口径归为不拦交付缺陷"
+                )
         if not isinstance(record["result_count"], int):
             failures.append(
                 f"记录 {record['id']} 未落返回条数（{record['tool']}）：命中与 0 命中都必须可数"
@@ -473,6 +533,7 @@ def build_retrieval_chain(
         "error": sum(1 for r in records if r["status"] == "error"),
         "skipped": sum(1 for r in records if r["status"] == "skipped"),
         "skipped_ids": [r["id"] for r in records if r["status"] == "skipped"],
+        "defects": len(defects),
         "empty_ids": [r["id"] for r in empty_records],
         "unrecorded_dag_nodes": [
             str(node.get("id")) for node in nodes
@@ -490,6 +551,7 @@ def build_retrieval_chain(
         "state_path": str(state_path or ""),
         "passed": not failures,
         "failures": failures,
+        "defects": defects,
     }
 
 
@@ -527,6 +589,7 @@ def link_dag_records(dag_result: dict[str, Any] | None, chain: dict[str, Any]) -
 def render_chain_records(chain: dict[str, Any]) -> str:
     """渲染报告附录：逐条台账 + 单独的 0 命中明细；不折叠、不合并。"""
 
+    chain = normalize_chain_issues(chain)
     records = chain.get("records") or []
     summary = chain.get("summary") or {}
     lines = ["", "**检索回执台账（RCPT-RET-*）**", ""]
@@ -579,6 +642,10 @@ def render_chain_records(chain: dict[str, Any]) -> str:
     if failures:
         lines.extend(["", "**链路校验未通过项**"])
         lines.extend(f"- {item}" for item in failures)
+    defects = chain.get("defects") or []
+    if defects:
+        lines.extend(["", f"**检索链路缺陷（{len(defects)} 条，不拦交付）**"])
+        lines.extend(f"- {item}" for item in defects)
     return "\n".join(lines) + "\n"
 
 

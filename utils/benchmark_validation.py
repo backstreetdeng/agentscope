@@ -15,6 +15,15 @@ from typing import Any
 from jsonschema import validate as _jsonschema_validate
 from jsonschema.exceptions import ValidationError
 
+from utils.benchmark_contract import (
+    CONTRACT_VERSION,
+    canonical_dimension as _contract_canonical_dimension,
+    cell_tier as _contract_cell_tier,
+    evidence_tier as _contract_evidence_tier,
+    ledger_index as _contract_ledger_index,
+    receipt_ids as _contract_receipt_ids,
+)
+
 _SCHEMA_PATH = Path(__file__).resolve().parents[1] / "skills" / "competitor-benchmarking" / "assets" / "matrix-schema.json"
 
 # 价格阶梯四级：禁止合并为单一"价格"维度。
@@ -30,56 +39,170 @@ def _hard_dimensions(matrix: dict[str, Any]) -> set[str]:
     return {d["name"] for d in matrix.get("dimensions", []) if d.get("category") == "hard_spec"}
 
 
+def _matrix_ledger(
+    matrix: dict[str, Any], dag_evidence: list[dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """合并矩阵内证据与外部 DAG 证据，得到唯一的等级台账。"""
+
+    evidence = list(matrix.get("evidence") or []) + list(dag_evidence or [])
+    return _contract_ledger_index(evidence)
+
+
+def _cell_tier(cell: dict[str, Any], ledger: dict[str, dict[str, Any]]) -> str:
+    """格等级只从台账派生；调用方不得读取格上的 source_tier。"""
+
+    return _contract_cell_tier(cell, ledger)
+
+
 def validate_schema(matrix: dict[str, Any]) -> list[str]:
-    """契约校验：assets/matrix-schema.json。"""
+    """契约校验：assets/matrix-schema.json。
+
+    新契约只对带 contract_version 的矩阵生效；历史快照按旧 required 校验，
+    避免把新字段缺失追溯成旧产物回归。
+    """
+    schema = _schema()
+    if matrix.get("contract_version") != CONTRACT_VERSION:
+        item = schema.get("properties", {}).get("cells", {}).get("items", {})
+        item["required"] = ["model", "dimension", "value", "status", "receipt_id", "as_of"]
     try:
-        _jsonschema_validate(matrix, _schema())
+        _jsonschema_validate(matrix, schema)
         return []
     except ValidationError as exc:
         return [f"schema 校验失败：{exc.message} @ {'/'.join(str(p) for p in exc.absolute_path)}"]
 
 
+HARD_KEY_DIMENSIONS = {
+    # 五类硬板块的关键槽位：缺失即阻断交付，不得静默跳过。
+    # 兼容板块键（price/powertrain/chassis/...）与参数名两套写法。
+    "price", "powertrain", "chassis", "sales", "adas", "cockpit", "size",
+    "指导价", "先享价", "限时价", "经销商价", "价格权益",
+    "CLTC纯电续航", "电池能量", "百公里电耗", "电机功率",
+    "座舱芯片", "车机系统", "质保", "配置差异",
+    "辅助驾驶系统", "芯片总算力", "激光雷达", "毫米波雷达", "摄像头数量",
+    "悬架形式", "车长", "车宽", "车高", "轴距",
+    "月销量", "销量", "口碑",
+}
+CONTRACT_CELL_FIELDS = ("source_tier", "unit", "source_type", "missing_reason")
+
+
 def validate_cells(matrix: dict[str, Any]) -> list[str]:
-    """单元格完整性：receipt_id / as_of / source_tier / status；disputed 双边呈现。"""
+    """单元格完整性：固定契约字段 + 回执/日期 + 缺失分层。
+
+    - 每个格必须有 source_tier / unit / source_type / missing_reason；
+    - missing 不再静默跳过：硬板块关键槽位缺失直接 blocking；
+    - soft 槽位缺失走 missing_cell_warnings，不阻断但进入报告警告。
+    """
     errors: list[str] = []
+    strict = matrix.get("contract_version") == CONTRACT_VERSION
     for c in matrix.get("cells", []):
         model = c.get("model", "?")
         dim = c.get("dimension", "?")
         status = c.get("status")
-        if status == "na":
+        if strict:
+            absent = [key for key in CONTRACT_CELL_FIELDS if key not in c]
+            if absent:
+                errors.append(f"{dim}/{model}: 缺少契约字段 {absent}")
+            if not str(c.get("source_tier") or "").strip():
+                errors.append(f"{dim}/{model}: 缺少 source_tier")
+            if not str(c.get("source_type") or "").strip():
+                errors.append(f"{dim}/{model}: 缺少 source_type")
+        if status in ("na", "missing"):
+            reason = str(c.get("missing_reason") or "").strip()
+            if not reason and strict:
+                errors.append(f"{dim}/{model}: {status} 格缺少 missing_reason")
+            if strict and status == "missing" and dim in HARD_KEY_DIMENSIONS:
+                errors.append(
+                    f"{dim}/{model}: 关键槽位缺失（blocking），不得静默跳过：{reason or '未写原因'}"
+                )
             continue
+        if strict and c.get("partial_missing"):
+            errors.append(f"{dim}/{model}: 部分字段缺失，不得按完整值交付")
         if not c.get("receipt_id"):
-            errors.append(f"{dim}/{model}: 非 na 格缺少 receipt_id")
+            errors.append(f"{dim}/{model}: 非 na/missing 格缺少 receipt_id")
         if not c.get("as_of"):
             errors.append(f"{dim}/{model}: 缺少 as_of")
-        if not c.get("source_tier"):
-            errors.append(f"{dim}/{model}: 缺少 source_tier")
-        if status == "disputed":
+        if status in ("disputed", "conflict"):
             note = c.get("note") or ""
-            if not any(k in note for k in ("口径", "时效", "立场")):
-                errors.append(f"{dim}/{model}: disputed 格 note 未标注冲突类型（口径/时效/立场）")
+            if not any(k in note for k in ("口径", "时效", "立场", "来源")):
+                errors.append(f"{dim}/{model}: {status} 格 note 未标注冲突类型/两组来源")
+    return errors
+
+
+def missing_cell_warnings(matrix: dict[str, Any]) -> list[str]:
+    """软板块缺失/硬板块 na：只告警，不阻断；硬板块 missing 已由 validate_cells 阻断。"""
+    if matrix.get("contract_version") != CONTRACT_VERSION:
+        return []
+    warnings: list[str] = []
+    for c in matrix.get("cells", []):
+        status = str(c.get("status") or "")
+        dim = str(c.get("dimension") or "")
+        if status not in ("na", "missing"):
+            continue
+        if status == "missing" and dim in HARD_KEY_DIMENSIONS:
+            continue
+        warnings.append(
+            f"{dim}/{c.get('model')}: {status}（{c.get('missing_reason') or '未写原因'}）"
+        )
+    return warnings
+
+
+def validate_p2_downgrade(matrix: dict[str, Any]) -> list[str]:
+    """P2 单源（非 config 板块）也必须带穷尽证明，防止指导价等市场槽位绕过降级校验。"""
+    if matrix.get("contract_version") != CONTRACT_VERSION:
+        return []
+    config_dims = {
+        str(item.get("name"))
+        for item in matrix.get("dimensions", [])
+        if item.get("category") == CONFIG_CATEGORY
+    }
+    errors: list[str] = []
+    for c in matrix.get("cells", []):
+        if str(c.get("source_tier") or "") != "P2":
+            continue
+        dim = str(c.get("dimension") or "")
+        if dim in config_dims or str(c.get("status") or "") in ("na", "missing"):
+            continue
+        label = f"{dim}/{c.get('model')}"
+        attempts = c.get("source_attempts")
+        if not isinstance(attempts, list) or not attempts:
+            errors.append(f"{label}: P2 单源缺少 source_attempts（P0/P1 穷尽证明）")
+        if not c.get("downgraded"):
+            errors.append(f"{label}: P2 单源必须标 downgraded=true")
+        if not str(c.get("downgrade_reason") or "").strip():
+            errors.append(f"{label}: P2 单源必须写 downgrade_reason")
+        if str(c.get("evidence_origin") or "") != "p2_fallback":
+            errors.append(f"{label}: P2 单源 evidence_origin 必须写 p2_fallback")
     return errors
 
 
 def validate_p0_anchor(matrix: dict[str, Any], miit_dsn: str | None = None) -> list[str]:
-    """硬参数 P0 锚定校验（声明层；连库对账 S7 执行）。
+    """硬参数等级校验（声明层；连库对账 S7 执行）。
 
-    规则：硬参数格非 insufficient 时 source_tier 必须为 P0 且带 receipt_id；
-    insufficient 格必须注明"无申报记录"，不得用媒体值顶替。
+    规则：优先 P0；P0 无值可按 P0→P1→P2 降级，但 P1/P2 必须带取源尝试轨迹
+    和降级理由，且更高等级不得有值；insufficient 格必须注明"无申报记录"。
     """
     errors: list[str] = []
     hard = _hard_dimensions(matrix)
+    ledger = _matrix_ledger(matrix)
     for c in matrix.get("cells", []):
         if c.get("dimension") not in hard:
             continue
         model = c.get("model", "?")
         dim = c.get("dimension", "?")
+        if c.get("status") in ("inferred", "na", "missing"):
+            # 无已验收回执时允许降级为 inferred/na/missing，不强制 P0 锚定。
+            continue
         if c.get("status") == "insufficient":
             if "无申报" not in (c.get("note") or ""):
                 errors.append(f"{dim}/{model}: insufficient 但未注明无申报记录")
             continue
-        if c.get("source_tier") != "P0":
-            errors.append(f"{dim}/{model}: 硬参数必须以 P0（款型配置信息）为锚，当前 {c.get('source_tier')}")
+        tier = _cell_tier(c, ledger)
+        if tier == "P0":
+            pass
+        elif tier in {"P1", "P2"}:
+            errors.extend(_source_attempt_issues(c, tier))
+        else:
+            errors.append(f"{dim}/{model}: 硬参数等级只能是 P0/P1/P2，当前 {tier}")
         if not c.get("receipt_id"):
             errors.append(f"{dim}/{model}: 硬参数缺少 receipt_id")
     return errors
@@ -95,15 +218,174 @@ def validate_price_tiers(matrix: dict[str, Any]) -> list[str]:
     return errors
 
 
-# 关键配置/卖点：只认厂商官方配置页与工信部公告，媒体转述不算证据。
+# 关键配置/卖点：只认厂商官方配置页与工信部公告；P0/P1 都没有时，
+# 允许带穷尽证明降级到 P2，并在单元格标明降级原因。
 CONFIG_CATEGORY = "config"
-CONFIG_ORIGINS = {"miit": "工信部公告", "oem_config": "厂商官方配置页"}
+CONFIG_ORIGINS = {
+    "miit": "工信部公告",
+    "oem_config": "厂商官方配置页",
+    "p2_fallback": "P2 降级来源（已穷尽 P0/P1）",
+}
+
+_DOWNGRADE_REQUIRED_TIERS = {"P1": ("P0",), "P2": ("P0", "P1")}
+_ATTEMPT_HIT_RESULTS = {"hit", "found", "命中", "有值", "有"}
+_ATTEMPT_NO_VALUE_RESULTS = {
+    "empty", "no_field", "not_configured", "error", "blocked",
+    "空", "无", "无字段", "报错", "未接入", "失败",
+}
+
+
+def _source_attempt_proof_issues(cell: dict[str, Any], final_tier: str) -> list[str]:
+    """P1/P2 降级必须带逐条取源轨迹，且更高等级没有任何 hit。"""
+
+    label = f"{cell.get('dimension')}/{cell.get('model')}"
+    attempts = cell.get("source_attempts")
+    if not isinstance(attempts, list) or not attempts:
+        return [f"{label}: {final_tier} 降级缺少取源尝试轨迹 source_attempts"]
+    issues: list[str] = []
+    by_tier: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for index, attempt in enumerate(attempts, start=1):
+        if not isinstance(attempt, dict):
+            issues.append(f"{label}: source_attempts[{index}] 不是对象")
+            continue
+        tier = str(attempt.get("tier") or "").upper()
+        source = str(attempt.get("source") or attempt.get("table") or attempt.get("url") or "").strip()
+        query = str(attempt.get("query") or attempt.get("field") or "").strip()
+        result = str(attempt.get("result") or "").strip()
+        if tier not in {"P0", "P1", "P2"}:
+            issues.append(f"{label}: source_attempts[{index}] tier 必须是 P0/P1/P2")
+        if not source:
+            issues.append(f"{label}: source_attempts[{index}] 缺少 source（表名/URL）")
+        if not query:
+            issues.append(f"{label}: source_attempts[{index}] 缺少 query（字段/检索词）")
+        if result.lower() not in _ATTEMPT_HIT_RESULTS | _ATTEMPT_NO_VALUE_RESULTS:
+            issues.append(f"{label}: source_attempts[{index}] result 需写 hit/empty/no_field/error")
+        by_tier.setdefault(tier, []).append((result.lower(), attempt))
+    for required in _DOWNGRADE_REQUIRED_TIERS.get(final_tier, ()):
+        rows = by_tier.get(required) or []
+        if not rows:
+            issues.append(f"{label}: 降级到 {final_tier} 前缺少 {required} 取源尝试")
+            continue
+        if any(result in _ATTEMPT_HIT_RESULTS for result, _ in rows):
+            issues.append(
+                f"{label}: {required} 已有值（result=hit）却降级到 {final_tier}，"
+                "必须使用高等级值")
+    return issues
+
+
+def _source_attempt_issues(cell: dict[str, Any], final_tier: str) -> list[str]:
+    issues = _source_attempt_proof_issues(cell, final_tier)
+    if not cell.get("downgraded"):
+        issues.append(f"{cell.get('dimension')}/{cell.get('model')}: 降级格必须标 downgraded=true")
+    if not str(cell.get("downgrade_reason") or "").strip():
+        issues.append(f"{cell.get('dimension')}/{cell.get('model')}: 降级格必须写 downgrade_reason")
+    return issues
+
+
+def _evidence_tier(item: dict[str, Any]) -> str:
+    return _contract_evidence_tier(item)
+
+
+def _evidence_trim_compatible(
+    cell: dict[str, Any], text: str, item: dict[str, Any],
+    value_trim: dict[tuple[str, float], str],
+) -> bool:
+    """证据款型与本格款型是否一致；证据没写款型时按同车型的值反查。"""
+    cell_trim = _normalized_trim(cell.get("trim") or "")
+    if not cell_trim:
+        return True
+    evidence_trim = ""
+    match = re.search(r"specname[\"']?\s*[:=]\s*[\"']([^\"']+)", text)
+    if match:
+        evidence_trim = match.group(1)
+    if not evidence_trim:
+        for entity in item.get("entities") or []:
+            if "款" in str(entity):
+                evidence_trim = str(entity)
+                break
+    if not evidence_trim:
+        model = str(cell.get("model") or "")
+        for number in _numbers_in_text(text):
+            mapped = value_trim.get((model, round(float(number), 4)))
+            if mapped:
+                evidence_trim = mapped
+                break
+    normalized = _normalized_trim(evidence_trim)
+    if not normalized:
+        return True
+    return (normalized == cell_trim or normalized in cell_trim
+            or cell_trim in normalized)
+
+
+def validate_downgrade_against_evidence(
+    matrix: dict[str, Any], dag_evidence: list[dict[str, Any]] | None,
+) -> list[str]:
+    """台账里已有更高等级结构化证据时，不允许再降级到 P1/P2。"""
+
+    if not dag_evidence:
+        return []
+    # 车型内按价格/续航等数值反查款型，避免“702 的证据逼 530 升级”。
+    value_trim: dict[tuple[str, float], str] = {}
+    for row in matrix.get("cells") or []:
+        if not isinstance(row, dict) or not row.get("trim"):
+            continue
+        model_key = str(row.get("model") or "")
+        for number in _numbers_in_text(str(row.get("value") or "")):
+            value_trim.setdefault((model_key, round(float(number), 4)), str(row["trim"]))
+    errors: list[str] = []
+    ledger = _matrix_ledger(matrix, dag_evidence)
+    for cell in matrix.get("cells") or []:
+        if str(cell.get("status") or "").lower() in ("na", "missing", "insufficient", "inferred"):
+            # 无值格不参与“降级到 P2”的判定；它们已在缺失字段里说明原因。
+            continue
+        tier = _cell_tier(cell, ledger)
+        if tier not in {"P1", "P2"}:
+            continue
+        dimension = str(cell.get("dimension") or "")
+        model = str(cell.get("model") or "")
+        rule = _dimension_rule(dimension)
+        higher = ("P0",) if tier == "P1" else ("P0", "P1")
+        for item in dag_evidence:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("verdict") or "") != "supported" or not item.get("provenance_verified"):
+                continue
+            if str(item.get("relevance") or "") in ("无效证据", "待验证线索"):
+                continue
+            if not any(_model_match(entity, model) for entity in (item.get("entities") or [])):
+                continue
+            text = f"{item.get('summary') or ''} {item.get('quote') or ''}"
+            pz_name = re.search(r"pz_name[\"']?\s*[:=]\s*[\"']([^\"']+)", text)
+            pz_hit = bool(pz_name) and any(
+                keyword in pz_name.group(1) for keyword in rule["keywords"])
+            # 款型名里常带“后驱/四驱”，如“702后驱EMB激光宁德版厂商指导价”。
+            # 带款型描述的摘要必须字段名本身对得上，否则尺寸/价格证据会误命中
+            # 驱动形式规则。
+            if "款" in text or "版" in text:
+                if not pz_hit:
+                    continue
+            elif not any(keyword in text for keyword in rule["keywords"]):
+                continue
+            if rule.get("forbidden") and any(word in text for word in rule["forbidden"]):
+                continue
+            if not _numbers_in_text(text):
+                continue
+            if not _evidence_trim_compatible(cell, text, item, value_trim):
+                continue
+            evidence_tier = _evidence_tier(item)
+            if evidence_tier in higher:
+                errors.append(
+                    f"{dimension}/{model}: 台账已有 {evidence_tier} 证据 {item.get('id')}，"
+                    f"不得降级到 {tier}")
+                break
+    return errors
 
 
 def validate_config_evidence(matrix: dict[str, Any]) -> list[str]:
-    """关键配置/卖点证据校验：来源限官方配置页/工信部公告，缺证据只能进待核区。"""
+    """关键配置/卖点证据校验：P0/P1 优先；P2 仅在带穷尽证明时放行。"""
 
     errors: list[str] = []
+    ledger = _matrix_ledger(matrix)
     config_dims = {
         str(item.get("name"))
         for item in matrix.get("dimensions", [])
@@ -114,18 +396,71 @@ def validate_config_evidence(matrix: dict[str, Any]) -> list[str]:
             continue
         model = cell.get("model", "?")
         dim = cell.get("dimension", "?")
-        if cell.get("status") == "na":
+        if cell.get("status") in ("na", "missing"):
             continue
         origin = cell.get("evidence_origin")
         if origin not in CONFIG_ORIGINS:
-            errors.append(f"{dim}/{model}: 配置证据须标注 evidence_origin 为 miit 或 oem_config")
-        if cell.get("source_tier") not in {"P0", "P1"}:
-            errors.append(f"{dim}/{model}: 配置证据只认官方配置页(P1)与工信部公告(P0)，当前 {cell.get('source_tier')}")
+            errors.append(
+                f"{dim}/{model}: 配置证据须标注 evidence_origin 为 miit/oem_config"
+                "（P2 降级用 p2_fallback）")
+        tier = _cell_tier(cell, ledger)
+        if tier not in {"P0", "P1", "P2"}:
+            errors.append(f"{dim}/{model}: 配置证据等级只能是 P0/P1/P2，当前 {tier}")
+        elif tier in {"P1", "P2"}:
+            errors.extend(_source_attempt_issues(cell, tier))
+            if tier == "P2" and origin != "p2_fallback":
+                errors.append(f"{dim}/{model}: P2 降级格 evidence_origin 必须写 p2_fallback")
         if not cell.get("receipt_id"):
             errors.append(f"{dim}/{model}: 配置格缺少 receipt_id（公告记录号或官方配置页 URL）")
     for index, item in enumerate(matrix.get("pending_verification") or [], start=1):
         if not isinstance(item, dict) or not str(item.get("claim", "")).strip():
             errors.append(f"pending_verification[{index}]: 待核卖点缺少 claim 字段")
+    return errors
+
+
+def _is_consumption_dim(dimension: Any) -> bool:
+    text = str(dimension or "")
+    return "耗电量" in text or "电耗" in text
+
+
+def _normalized_consumption_basis(value: Any) -> str:
+    text = str(value or "").strip()
+    if text in ("申报值", "工信部申报值"):
+        return "申报值"
+    if text in ("CLTC标称", "厂商CLTC标称", "CLTC"):
+        return "CLTC标称"
+    return ""
+
+
+def _consumption_basis(cell: dict[str, Any]) -> str:
+    basis = _normalized_consumption_basis(cell.get("measure_basis"))
+    if basis:
+        return basis
+    note = str(cell.get("note") or "")
+    if "CLTC" in note.upper():
+        return "CLTC标称"
+    if "申报值" in note or "申报" in note:
+        return "申报值"
+    return ""
+
+
+def validate_consumption_basis(matrix: dict[str, Any]) -> list[str]:
+    """电耗格必须标明口径；CLTC 标称值允许进矩阵，不因口径差异判缺源。"""
+
+    errors: list[str] = []
+    ledger = _matrix_ledger(matrix)
+    for cell in matrix.get("cells") or []:
+        if not _is_consumption_dim(cell.get("dimension")):
+            continue
+        if str(cell.get("status") or "") == "na" or not str(cell.get("value") or "").strip():
+            continue
+        label = f"{cell.get('dimension')}/{cell.get('model')}"
+        basis = _consumption_basis(cell)
+        if not basis:
+            errors.append(f"{label}: 电耗格必须标明口径（申报值 / CLTC标称）")
+            continue
+        if basis == "CLTC标称" and _cell_tier(cell, ledger) == "P0":
+            errors.append(f"{label}: CLTC标称 不能标 P0（工信部申报值才可标 P0）")
     return errors
 
 
@@ -232,6 +567,18 @@ _EVIDENCE_RE = re.compile(
 _YEAR_RE = re.compile(r"^(19|20)\d{2}$")
 # “5 款车/3 项/2 档”之类量词不是结论数据。
 _QUANTIFIER_RE = re.compile(r"\d+(?:\.\d+)?\s*(?:款|项|档|名|条|段|种|类|次|倍|席|家|个|位)")
+# 单元格备注里的回执编号/批次/car_id 是索引不是数据：先剔除再抽数字，
+# 否则 DAG-EV-014 会被当成数值 14，给“数字与回执同格”造成假通过。
+_FACT_NOISE_RE = re.compile(
+    r"car_id\s*=\s*\d+|批次\s*\d{6,8}(?:-[0-9A-Za-z]+)?|batch\s*[:：]?\s*\d{6,8}",
+    re.I,
+)
+
+
+def _clean_fact_blob(text: str) -> str:
+    """去掉单元格文本中的回执编号、批次、car_id 等索引噪声，只留事实数字。"""
+
+    return _FACT_NOISE_RE.sub(" ", _EVIDENCE_RE.sub(" ", str(text or "")))
 
 
 def _receipt_list(value: Any) -> list[str]:
@@ -293,7 +640,7 @@ def _matrix_numbers(matrix: dict[str, Any]) -> set[float]:
         if item.get("name") and item.get("category")
     }
     for cell in matrix.get("cells", []):
-        text = f"{cell.get('value', '')} {cell.get('note', '')}"
+        text = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
         found = _numbers_in_text(text)
         values.update(found)
         if not found:
@@ -324,12 +671,23 @@ def _finding_numbers(text: str, names: tuple[str, ...] = ()) -> list[float]:
             cleaned = cleaned.replace(name, " ")
     cleaned = _EVIDENCE_RE.sub(" ", cleaned)
     cleaned = re.sub(r"/\s*100\s*km(?:/h)?", " ", cleaned, flags=re.I)
+    # 年月（2026-05、2026年5月）是时间口径，不是结论数据。
+    cleaned = re.sub(r"20\d{2}\s*[-/年]\s*\d{1,2}\s*月?", " ", cleaned)
     # 车型名里的数字（海狮05、铂智3X）是名称不是数据；仅当数字后无单位/量词时才按名称剔除。
     cleaned = re.sub(r"[\u4e00-\u9fff]\d+(?:\.\d+)?(?=\s|$|[，。、；：（）()])", " ", cleaned)
-    cleaned = re.sub(r"\d+(?:\.\d+)?\s*万(?:元)?(?:级|档|区间|以下|以上)", " ", cleaned)
-    # 款型名（540行政版/610激光雷达版/630智航版）中的数字同样是名称。
+    # 价格带表述（12-14万价位段、15万级、20万档）是口径不是数值，整体剔除。
     cleaned = re.sub(
-        r"\d{2,4}\s*(?:行政版|激光雷达版|智航版|领航版|舒享版|闪充版|暗影极客版|限量版|尊享版|豪华版|Pro|Max|Ultra)",
+        r"(?:\d+(?:\.\d+)?\s*[-–~至]\s*)?\d+(?:\.\d+)?\s*万(?:元)?"
+        r"(?:级|档|区间|以下|以上|价位段|价位|价格段)",
+        " ",
+        cleaned,
+    )
+    # 尺寸口径（“5 米级”“4.9 米档”）同样是量级表述，不是可核对的数据点。
+    cleaned = re.sub(r"\d+(?:\.\d+)?\s*米(?:级|档|以上|以下)", " ", cleaned)
+    # 款型名（540行政版/610激光雷达版/635智充版）中的数字同样是名称。
+    cleaned = re.sub(
+        r"\d{2,4}\s*(?:行政版|激光雷达版|智航版|领航版|舒享版|闪充版|智充版|"
+        r"暗影极客版|限量版|尊享版|豪华版|Pro|Max|Ultra)",
         " ",
         cleaned,
         flags=re.I,
@@ -412,7 +770,7 @@ def _cell_facts(matrix: dict[str, Any]) -> list[dict[str, Any]]:
         raw_receipts = set(_receipt_list(cell.get("receipt_id")))
         if not raw_receipts:
             continue
-        blob = f"{cell.get('value', '')} {cell.get('note', '')}"
+        blob = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
         facts.append(
             {
                 "model": str(cell.get("model") or ""),
@@ -427,13 +785,119 @@ def _cell_facts(matrix: dict[str, Any]) -> list[dict[str, Any]]:
     return facts
 
 
+def _evidence_facts(matrix: dict[str, Any]) -> list[dict[str, Any]]:
+    """证据台账里可被结论直接引用的数字事实（归属取证据实体）。"""
+
+    facts: list[dict[str, Any]] = []
+    for item in matrix.get("evidence") or []:
+        if not isinstance(item, dict):
+            continue
+        rid = str(item.get("id") or "")
+        entities = [str(entity) for entity in (item.get("entities") or []) if entity]
+        if not rid or not entities:
+            continue
+        blob = re.sub(r"DAG-EV-\d+", " ", f"{item.get('summary', '')} {item.get('quote', '')}")
+        blob = _clean_fact_blob(blob)
+        facts.append({
+            "model": entities[0],
+            "dimension": "",
+            "numbers": set(_numbers_in_text(blob)),
+            "derivable": set(_finding_numbers(blob)),
+            "receipts": {rid},
+            "raw_receipts": {rid},
+        })
+    return facts
+
+
+def _name_aliases(name: str) -> list[str]:
+    """车型全名的可匹配别名：全名、去年款/括号后缀、以及含字母的核心名。
+
+    报告中常写“零跑B10”“元PLUS”，矩阵里却是“零跑B10 2027款（2026年上市）”
+    “比亚迪元PLUS”。实体识别若只认全名，会把同一实体误判成跨实体，导致
+    “数字与回执不在同一单元格”的假失败。别名只用于实体归一，数字仍须
+    落在同实体且同回执的单元格，不放宽任何数值校验。
+    """
+
+    name = str(name or "").strip()
+    if not name:
+        return []
+    aliases = [name]
+    base = re.sub(r"[（(][^）)]*[）)]", "", name).strip()
+    if base:
+        aliases.append(base)
+    short = re.sub(r"\s*20\d{2}\s*年?\s*款?.*$", "", base or name).strip()
+    if short:
+        aliases.append(short)
+    # 从任一汉字位置起的、含字母且不含空格的后缀（比亚迪元PLUS → 元PLUS）。
+    for index, char in enumerate(name):
+        if "\u4e00" <= char <= "\u9fff":
+            candidate = name[index:].strip()
+            if (len(candidate) >= 3 and re.search(r"[A-Za-z]", candidate)
+                    and " " not in candidate):
+                aliases.append(candidate)
+    return list(dict.fromkeys(alias for alias in aliases if alias))
+
+
 def _entities_in_text(text: str, names: list[str]) -> list[str]:
     compact = str(text or "").replace(" ", "")
-    hits = [
-        name for name in sorted(names, key=len, reverse=True)
-        if name and (name in text or name.replace(" ", "") in compact)
-    ]
+    hits: list[str] = []
+    for name in sorted(names, key=len, reverse=True):
+        if not name:
+            continue
+        for alias in sorted(_name_aliases(name), key=len, reverse=True):
+            if alias in text or alias.replace(" ", "") in compact:
+                hits.append(name)
+                break
     return list(dict.fromkeys(hits))
+
+
+def _attribution_map(
+    text: str, names: list[str], strip_names: tuple[str, ...] = (),
+) -> list[tuple[float, list[str]]]:
+    """把结论里的数字绑定到最近的归属车型（用于区分“引用”与“比较”）。
+
+    按句切分，数字归属同句内最近的、位于其前的车型名；前面没有则取最近的后置名。
+    无任何车型名的句子里，数字记为空归属，门禁会按“未标注归属”判失败。
+    """
+
+    alias_to_model: dict[str, str] = {}
+    for name in names:
+        for alias in _name_aliases(name):
+            alias_to_model.setdefault(alias, name)
+    pairs: list[tuple[float, list[str]]] = []
+    for sentence in re.split(r"[。；;\n]", str(text or "")):
+        if not sentence.strip():
+            continue
+        positions: list[tuple[int, int, str]] = []
+        for alias, model in alias_to_model.items():
+            start = 0
+            while True:
+                index = sentence.find(alias, start)
+                if index < 0:
+                    break
+                positions.append((index, index + len(alias), model))
+                start = index + 1
+        if not positions:
+            for number in _finding_numbers(sentence, strip_names):
+                pairs.append((number, []))
+            continue
+        for match in re.finditer(r"\d[\d,]*\.?\d*", sentence):
+            raw = match.group(0).replace(",", "")
+            try:
+                number = float(raw)
+            except ValueError:
+                continue
+            before = [row for row in positions if row[1] <= match.start()]
+            if before:
+                model = max(before, key=lambda row: row[1])[2]
+            else:
+                after = [row for row in positions if row[0] >= match.end()]
+                if not after:
+                    pairs.append((number, []))
+                    continue
+                model = min(after, key=lambda row: row[0])[2]
+            pairs.append((number, [model]))
+    return pairs
 
 
 def _derived_numbers(facts: list[dict[str, Any]]) -> set[float]:
@@ -486,11 +950,32 @@ def _cell_binding_issues(
             f"与结论实体（{'、'.join(entities)}）不一致"
         ]
     derived = _derived_numbers(entity_pool)
+    # 引用 vs 比较：多车对照句允许跨车取值，但每个数字必须带归属车型；
+    # 单车引用仍要求数字落在所引回执的同车格里。
+    comparison = len(entities) >= 2
+    attribution = _attribution_map(text, names, strip_names)
     issues: list[str] = []
     for token in numbers:
         if any(_number_traceable(token, fact["numbers"]) for fact in entity_pool):
             continue
         if _number_traceable(token, derived):
+            continue
+        owners = {
+            model
+            for number, models in attribution
+            if _number_traceable(token, {number})
+            for model in models
+        }
+        if comparison and owners:
+            owner_facts = [fact for fact in facts if fact["model"] in owners]
+            union_derived = _derived_numbers(entity_pool + owner_facts)
+            if any(_number_traceable(token, fact["numbers"]) for fact in owner_facts) \
+                    or _number_traceable(token, union_derived):
+                continue
+            shown = int(token) if float(token).is_integer() else token
+            issues.append(
+                f"数字 {shown} 标注归属 {'、'.join(sorted(owners))}，但该车证据中没有该值"
+            )
             continue
         cross = sorted({
             fact["model"] for fact in facts
@@ -500,8 +985,9 @@ def _cell_binding_issues(
             f"（该值只出现在 {'、'.join(cross[:3])} 的单元格，跨实体同值不算通过）"
             if cross else ""
         )
+        suffix = "" if owners else "；且未标注归属车型"
         shown = int(token) if float(token).is_integer() else token
-        issues.append(f"数字 {shown} 与所引回执不在同一单元格或实体不一致{extra}")
+        issues.append(f"数字 {shown} 与所引回执不在同一单元格或实体不一致{extra}{suffix}")
     return issues
 
 
@@ -540,7 +1026,12 @@ def _finding_issues(
             claim_text = claim_text.replace(rid, " ")
     direction = any(word in text for word in _DIRECTION_WORDS)
     mechanism = any(word in text for word in _MECHANISM_WORDS)
-    strip_names = tuple(model_names or ()) + tuple(trim_names or ())
+    alias_names = tuple(
+        alias for name in (model_names or ()) for alias in _name_aliases(name)
+    )
+    strip_names = tuple(dict.fromkeys(
+        tuple(model_names or ()) + tuple(trim_names or ()) + alias_names
+    ))
     numbers = _finding_numbers(claim_text, strip_names)
     if len(text) < 12 or (not direction and not numbers and not mechanism):
         issues.append("未回答“所以呢”：缺少对象、方向或幅度/机制")
@@ -598,6 +1089,54 @@ def validate_so_what(matrix: dict[str, Any], *, require: bool = True) -> list[st
             continue
         finding = str(entry.get("finding", ""))
         receipts = _receipt_list(entry.get("evidence_receipt_ids"))
+        # 主语规则：结论必须是「目标车 vs 竞品」的取舍判断，不是竞品单方描述。
+        # 目标车名与至少一个竞品名都出现，或显式声明「结论未形成」，否则判失败。
+        target_name = ""
+        competitor_names: list[str] = []
+        for model in matrix.get("models") or []:
+            if not isinstance(model, dict):
+                continue
+            name = str(model.get("name") or "")
+            if not name:
+                continue
+            if model.get("is_target"):
+                target_name = name
+            else:
+                competitor_names.append(name)
+        if target_name:
+            def _name_mentioned(name: str, text: str) -> bool:
+                """车型名别名匹配：全文/去年款后缀/去品牌前缀任一命中即算提及。"""
+                name = str(name or "").strip()
+                if not name:
+                    return False
+                if name in text:
+                    return True
+                core = re.sub(r"\s*20\d{2}\s*款.*$", "", name)
+                core = re.sub(r"（[^）]*）", "", core).strip()
+                if core and core != name and core in text:
+                    return True
+                for brand in ("零跑", "比亚迪", "广汽埃安", "广汽", "吉利银河", "吉利",
+                              "长安深蓝", "深蓝", "小鹏", "蔚来", "理想", "东风日产",
+                              "日产", "奇瑞", "上汽", "东风"):
+                    if core.startswith(brand) and core[len(brand):] \
+                            and core[len(brand):] in text:
+                        return True
+                return False
+
+            mentions_target = (
+                _name_mentioned(target_name, finding)
+                or "目标" in finding or "本品" in finding
+            )
+            mentions_competitor = (
+                any(_name_mentioned(name, finding) for name in competitor_names)
+                or "竞品" in finding
+            )
+            declares_gap = ("结论未形成" in finding) or ("无法" in finding and "结论" in finding)
+            if (not mentions_target) and mentions_competitor and not declares_gap:
+                failures.append(
+                    f"{label}: 结论主语不得是竞品单方描述；必须是「目标车 vs 竞品」"
+                    "的取舍判断（点名目标车/本品），禁止用竞品单方事实生成「对本品意味着」"
+                )
         # 矩阵外编号是装配缺陷（见 collect_so_what_defects），这里只用矩阵内编号做绑定，
         # 避免把“引用粒度没落格”和“数字与回执脱钩”混为一谈。
         cited_known = {item for item in receipts if item in known}
@@ -719,6 +1258,26 @@ def collect_evidence_index_defects(matrix: dict[str, Any]) -> list[dict[str, Any
 _CONCLUSION_HEADINGS = ("结论", "so what", "战略判断", "策略建议", "判读", "机会与威胁")
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.、])\s+(.*)$")
 _HEADING_RE = re.compile(r"^(#{1,6})\s*(.+)$")
+# 这些章节即使层级比“结论先行”更深，也必须是结论段的终点。
+# 反例：模型稿用 `# 02 结论先行`（H1）+ `## 01b 竞品建议`（H2），
+# 旧逻辑把“层级更深”一律当子标题，导致参考来源/证据索引整段被当结论校验。
+_NON_CONCLUSION_SECTION_KEYS = (
+    "摘要", "目标与竞品池", "竞品建议", "数据与口径", "分维度判读",
+    "档位判断", "核心判定矩阵", "派生指标", "证据索引", "数据缺口",
+    "检索链路", "参考来源", "数据边界", "附录",
+)
+
+
+def _is_non_conclusion_section(title: str) -> bool:
+    normalized = re.sub(r"[\s\d.、：:（）()【】\[\]]+", "", title or "")
+    for key in _NON_CONCLUSION_SECTION_KEYS:
+        if key not in normalized:
+            continue
+        # “核心判定矩阵（摘要版）”是结论先行内部的摘要子节，不是章节终点。
+        if key == "核心判定矩阵" and "摘要" in normalized:
+            continue
+        return True
+    return False
 
 
 def _conclusion_lines(report: str) -> list[str]:
@@ -742,10 +1301,15 @@ def _conclusion_lines(report: str) -> list[str]:
             title = heading.group(2).lower()
             # “分维度判读”是分维度章节，不是结论段；否则其下描述性条目会被误当结论校验。
             is_dimension_section = "分维度" in title or "维度判读" in title
-            is_conclusion = any(key in title for key in _CONCLUSION_HEADINGS) and not is_dimension_section
+            is_conclusion = (
+                any(key in title for key in _CONCLUSION_HEADINGS)
+                and not is_dimension_section
+                and not _is_non_conclusion_section(heading.group(2))
+            )
             if in_section:
-                if level > section_level:
-                    # 结论段内部的子标题不结束本段。
+                if level > section_level and not _is_non_conclusion_section(title):
+                    # 结论段内部的子标题不结束本段；但参考来源/证据索引/
+                    # 数据缺口等章节即便层级更深也必须截断。
                     continue
                 flush()
             in_section = is_conclusion
@@ -762,8 +1326,13 @@ def _conclusion_lines(report: str) -> list[str]:
             section_items.append(text)
             continue
         stripped = raw.strip()
-        if stripped and not stripped.startswith("|") and not stripped.startswith(">"):
-            section_paragraphs.append(stripped)
+        if not stripped or stripped.startswith("|") or stripped.startswith(">"):
+            continue
+        # “**So What 1｜机会：…**”这类整行加粗是结论的小标题，不是结论正文；
+        # 紧随其后的段落才是带证据的判断。
+        if re.fullmatch(r"\*\*.+\*\*", stripped):
+            continue
+        section_paragraphs.append(stripped)
     flush()
     return [item for item in collected if item]
 
@@ -781,7 +1350,7 @@ def check_report_conclusions(report: str, matrix: dict[str, Any] | None = None) 
     known = _known_receipts(matrix) if matrix else None
     allowed = _matrix_numbers(matrix) if matrix else None
     pending = _pending_claims(matrix) if matrix else ()
-    cell_facts = _cell_facts(matrix) if matrix else None
+    cell_facts = (_cell_facts(matrix) + _evidence_facts(matrix)) if matrix else None
     model_names = _matrix_model_names(matrix) if matrix else []
     trim_names = _matrix_trim_names(matrix) if matrix else []
     receipt_alias = _receipt_alias_map(matrix) if matrix else {}
@@ -815,11 +1384,11 @@ def check_report_conclusions(report: str, matrix: dict[str, Any] | None = None) 
 # 七段固定结构（report-standard.md §1）：顺序与名称不一致即判不合格。
 REPORT_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("结论先行", ("结论先行",)),
-    ("目标与竞品池", ("目标与竞品池", "竞品池")),
+    ("目标与竞品池", ("目标与竞品池", "竞品池", "竞品建议")),
     ("数据与口径", ("数据与口径",)),
     ("分维度判读", ("分维度判读", "分维度")),
     ("档位判断", ("档位判断",)),
-    ("证据索引", ("证据索引",)),
+    ("参考来源", ("参考来源", "证据索引")),
     ("数据缺口", ("数据缺口",)),
 )
 
@@ -879,6 +1448,13 @@ def check_report_sections(report: str) -> dict[str, Any]:
 
 SALES_DIM_HINT = "销量"
 POLICY_DIM_HINT = "政策"
+SALES_GAP_MARKER = "销量无法横向比较"
+# 只有这类强弱/排序表述才受“跨月禁比”约束；纯披露不误伤。
+_SALES_RANK_WORDS = (
+    "远超", "领先", "高于", "低于", "更强", "更好", "更弱", "第一", "最大", "最小",
+    "核心威胁", "超越", "胜过", "倍于", "销量冠军", "超过", "卖得更好", "卖得更多",
+    "最多", "最少", "最强", "最弱",
+)
 _MONTH_RE = re.compile(r"(20\d{2})-(0[1-9]|1[0-2])")
 _BATCH_RE = re.compile(
     r"(?:批次|batch)\s*[:：]?\s*(\d{6,8})|(?<!\d)(20\d{6})(?:-[0-9a-zA-Z]+)?",
@@ -926,6 +1502,83 @@ def validate_sales_labels(matrix: dict[str, Any]) -> list[str]:
             errors.append(f"{dim}/{model}: 销量格 note 未标注导入批次（批次 YYYYMMDD）")
         if "库内" not in note:
             errors.append(f"{dim}/{model}: 销量格 note 未标注「库内数据」口径")
+    return errors
+
+
+def validate_sales_comparability(matrix: dict[str, Any]) -> list[str]:
+    """销量只能同月比。
+
+    规则（2026-12-04 二次拍板）：
+    1. 优先对齐到对比集合的共同可得最近月份（装配期 `align_sales_cells` 负责）；
+    2. 补不到同月时，必须输出「销量无法横向比较」缺口说明（各车值+月份、缺哪个月、原因），
+       不允许省略该段；
+    3. 任何跨月强弱/排序结论一律拦，即使写了缺口说明也不放行。
+    """
+
+    errors: list[str] = []
+    dims = _dimension_names(matrix, SALES_DIM_HINT)
+    if not dims:
+        return errors
+    cells = [
+        cell for cell in matrix.get("cells", [])
+        if cell.get("dimension") in dims and cell.get("status") != "na"
+    ]
+    if not cells:
+        return errors
+    month_by_value: dict[str, set[str]] = {}
+    months: set[str] = set()
+    for cell in cells:
+        match = _MONTH_RE.search(str(cell.get("as_of") or ""))
+        if not match:
+            continue  # 缺月份由 validate_sales_labels 拦
+        month = match.group(0)
+        months.add(month)
+        for number in re.findall(r"\d{3,6}", str(cell.get("value") or "")):
+            month_by_value.setdefault(number, set()).add(month)
+
+    alignment = matrix.get("sales_comparability") or {}
+    if len(months) > 1:
+        if str(alignment.get("status") or "") != "gap":
+            errors.append(
+                "销量月份不一致：必须先取对比集合共同可得的最近月份（库内没有则联网补取）；"
+                "补不到时必须输出「销量无法横向比较」缺口说明，不得省略该段"
+            )
+        else:
+            summary = str(alignment.get("summary") or "")
+            if SALES_GAP_MARKER not in summary:
+                errors.append(f"销量缺口说明必须写明「{SALES_GAP_MARKER}」")
+            entries = {
+                str(entry.get("model")): entry
+                for entry in (alignment.get("models") or [])
+                if isinstance(entry, dict)
+            }
+            for cell in cells:
+                entry = entries.get(str(cell.get("model")))
+                if not entry or not entry.get("month"):
+                    errors.append(
+                        f"{cell.get('dimension')}/{cell.get('model')}: "
+                        "销量缺口说明缺少该车的值与统计月份"
+                    )
+            if not alignment.get("missing"):
+                errors.append("销量缺口说明必须写明哪台车缺哪个月以及缺口原因")
+
+    # 跨月强弱/排序一律拦；纯披露（不含强弱词）不误伤。
+    for index, finding in enumerate(matrix.get("so_what") or [], start=1):
+        text = finding if isinstance(finding, str) else json.dumps(finding, ensure_ascii=False)
+        used = [
+            number for number in month_by_value
+            if re.search(r"(?<!\d)" + re.escape(number) + r"(?!\d)", text)
+        ]
+        used_months: set[str] = set()
+        for number in used:
+            used_months |= month_by_value[number]
+        if len(used_months) <= 1:
+            continue
+        if any(word in text for word in _SALES_RANK_WORDS):
+            errors.append(
+                f"so_what[{index}]: 不同月份销量不得直接做强弱/排序结论"
+                f"（涉及 {sorted(used_months)}）；请对齐同月，或只做「{SALES_GAP_MARKER}」的如实披露"
+            )
     return errors
 
 
@@ -984,21 +1637,19 @@ def _clean_sales_line(line: str) -> str:
 
 
 def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None) -> dict[str, Any]:
-    """报告销量表述门禁：引用销量数量（≥100）必须带 YYYY-MM 截止月份与导入批次。
+    """报告销量表述门禁：引用销量数量（≥100）必须带 YYYY-MM 截止月份。
 
-    月份与批次可以在同一行、所属小节标题（如「2026-08 月销量（批次 20260928）」），
-    也可以在该销量表格的表头（表头含「销量/辆」且带月份与批次，表体行只写数字）。
+    导入批次属于内部标识，保留在矩阵单元格 note 供审计，不要求、也不允许
+    出现在交付报告正文；报告只对读者写「来源名 + 截止月份」。
+    月份可以在同一行、所属小节标题，也可以在销量表表头。
     表格是正文的主要渲染路径，必须与列表行同样受检，不能因单元格不带「销量」二字就漏检。
     """
 
     issues: list[str] = []
     checked = 0
     section_month: str | None = None
-    section_batch: str | None = None
     table_month: str | None = None
-    table_batch: str | None = None
     context_month: str | None = None
-    context_batch: str | None = None
     in_table = False
     in_sales_table = False
     for index, raw in enumerate(str(report or "").splitlines(), start=1):
@@ -1008,12 +1659,10 @@ def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None)
         if line.startswith("#"):
             found = _MONTH_RE.search(line)
             section_month = found.group(0) if found else None
-            batch = _BATCH_RE.search(line)
-            section_batch = batch.group(0) if batch else None
             in_table = False
             in_sales_table = False
-            table_month = table_batch = None
-            context_month = context_batch = None
+            table_month = None
+            context_month = None
             continue
         if line.startswith("|"):
             cells = [cell.strip() for cell in line.strip("|").split("|")]
@@ -1025,8 +1674,6 @@ def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None)
                 if in_sales_table:
                     month = _MONTH_RE.search(line)
                     table_month = month.group(0) if month else None
-                    batch = _BATCH_RE.search(line)
-                    table_batch = batch.group(0) if batch else None
                 continue
             if not in_sales_table or separator:
                 continue
@@ -1036,25 +1683,18 @@ def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None)
                 continue
             checked += 1
             month = _MONTH_RE.search(line)
-            batch = _BATCH_RE.search(line)
             if not (month or table_month or context_month or section_month):
                 issues.append(f"第 {index} 行销量表格缺少截止月份（YYYY-MM）：{line[:80]}")
-            if not (batch or table_batch or context_batch or section_batch):
-                issues.append(f"第 {index} 行销量表格缺少导入批次（批次 YYYYMMDD）：{line[:80]}")
             continue
         # 非表格行离开表格上下文。
         in_table = False
         in_sales_table = False
-        table_month = table_batch = None
+        table_month = None
         if SALES_DIM_HINT not in line:
             continue
-        # 表前的加粗口径行（「**2026-05 销量（批次 …）**」）同样可作为表体行的口径来源。
         found_month = _MONTH_RE.search(line)
         if found_month:
             context_month = found_month.group(0)
-        found_batch = _BATCH_RE.search(line)
-        if found_batch:
-            context_batch = found_batch.group(0)
         cleaned = _clean_sales_line(line)
         numbers = [value for value in _finding_numbers(cleaned) if value >= 100]
         if not numbers:
@@ -1065,8 +1705,6 @@ def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None)
         checked += 1
         if not _MONTH_RE.search(line) and not section_month:
             issues.append(f"第 {index} 行销量表述缺少截止月份（YYYY-MM）：{line[:80]}")
-        if not _BATCH_RE.search(line) and not section_batch:
-            issues.append(f"第 {index} 行销量表述缺少导入批次（批次 YYYYMMDD）：{line[:80]}")
     # 假通过修复：矩阵有非 na 月销量，但报告里一条可校验的销量表述都没有，判不通过。
     if matrix and checked == 0:
         sales_dims = _dimension_names(matrix, SALES_DIM_HINT)
@@ -1077,7 +1715,7 @@ def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None)
         if has_sales_value:
             issues.append(
                 "报告未出现可校验的销量表述，但矩阵含月销量数据："
-                "正文或表格必须写「YYYY-MM 销量（批次 YYYYMMDD）」"
+                "正文或表格必须写「YYYY-MM 销量」"
             )
     return {"checked": checked, "passed": not issues, "issues": issues}
 
@@ -1153,7 +1791,7 @@ def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dic
     sections = _sections(lines)
     content_sections = [
         section for section in sections
-        if not any(key in section["title"] for key in ("证据索引", "数据缺口", "附录"))
+        if not any(key in section["title"] for key in ("参考来源", "证据索引", "数据缺口", "附录"))
     ]
     tables = _table_rows(lines)
     # 每章的表数（按行号归属）。
@@ -1344,24 +1982,647 @@ def validate_pool_scope(matrix: dict[str, Any]) -> list[str]:
     return failures
 
 
+_CONFIRMED_STATUSES = {"confirmed", "verified", "ok", "pass"}
+
+# 证据门槛（2026-12-05）：confirmed 需 ≥2 条独立回执；例外是 P0 公告/库内权威源
+# 单源、价格台账单源，以及已穷尽 P0/P1 的 P2 降级单源。C 级证据即可达标，
+# 不强制 A/B 二级；单条非权威来源必须降为 single_source。
+_AUTHORITATIVE_ORIGINS = {
+    "miit", "autohome_param", "sales", "policy", "price_ledger", "oem_config",
+}
+_AUTHORITATIVE_DIM_TOKENS = ("销量", "政策")
+_PRICE_DIMENSIONS = {"指导价", "先享价", "限时价", "经销商价", "价格权益"}
+
+# 参数槽位白名单：维度名 -> 允许的单位、必须命中的参数关键词、必须排除的串槽关键词。
+# D09：电机功率与充电功率是两个槽位，不能把「最大充电功率」回执写成「电机功率」。
+_DIMENSION_RULES: dict[str, dict[str, Any]] = {
+    "CLTC纯电续航": {"unit": {"km"}, "keywords": ("CLTC", "纯电续航", "续航"), "forbidden": ()},
+    "WLTC纯电续航": {"unit": {"km"}, "keywords": ("WLTC", "纯电续航", "续航"), "forbidden": ()},
+    "电池能量": {
+        "unit": {"kWh", "kwh"},
+        "keywords": ("电池能量", "电池容量", "电池组容量", "带电量", "kWh"),
+        "forbidden": (),
+    },
+    "整备质量": {"unit": {"kg"}, "keywords": ("整备质量", "kg"), "forbidden": ()},
+    # 中控屏是“英寸”口径，必须排在通用“尺寸”之前，避免被车宽/车长证据误命中。
+    "中控屏幕尺寸": {
+        "unit": {"英寸", "寸", "in"},
+        "keywords": ("中控屏幕", "中控屏", "屏幕尺寸", "英寸", "寸"),
+        "forbidden": ("车长", "车宽", "车高", "轴距", "宽度", "长度", "高度"),
+    },
+    # 尺寸允许命中任一维（长/宽/高/轴距）即算有支撑：证据常按单维拆行，
+    # 强制三数同现会把「值其实对、只是证据拆行」的格误判成阻断。
+    # forbidden 挡掉「中控屏幕尺寸 / 轮毂尺寸」这类同名不同物的干扰项。
+    "尺寸": {
+        "unit": {"mm", "米", "m"},
+        "keywords": ("长度", "宽度", "高度", "轴距", "尺寸", "车长", "车宽", "车高", "长*宽*高"),
+        "forbidden": ("屏幕尺寸", "中控屏幕", "仪表盘尺寸", "轮毂尺寸", "轮胎尺寸", "备胎尺寸"),
+    },
+    "悬架形式": {
+        "unit": set(),
+        "keywords": ("悬架", "悬架类型", "双叉臂", "多连杆", "五连杆", "麦弗逊"),
+        "forbidden": (),
+    },
+    "百公里耗电量": {"unit": {"kWh/100km", "kwh/100km"}, "keywords": ("百公里耗电", "电耗", "耗电量"), "forbidden": ()},
+    "智驾硬件": {
+        "unit": set(),
+        "keywords": ("智驾", "辅助驾驶", "芯片", "算力", "激光雷达", "毫米波", "摄像头", "NOA"),
+        "forbidden": (),
+    },
+    "电机功率": {
+        "unit": {"kW", "kw"},
+        "keywords": ("电机功率", "驱动电机", "峰值功率", "总功率", "电动机总功率", "最大功率", "电机"),
+        "forbidden": ("充电功率", "快充功率", "最大充电功率"),
+    },
+    "充电功率": {
+        "unit": {"kW", "kw"},
+        "keywords": ("充电功率", "快充功率", "最大充电", "充电"),
+        "forbidden": ("电机功率", "驱动电机", "峰值功率"),
+    },
+    "轴距": {"unit": {"mm"}, "keywords": ("轴距",), "forbidden": ()},
+    "指导价": {"unit": {"万元"}, "keywords": ("指导价", "价格", "万元"), "forbidden": ()},
+    "电池快充时间": {"unit": {"分钟", "min"}, "keywords": ("快充时间", "快充", "充电时间"), "forbidden": ()},
+    "驱动形式": {
+        "unit": set(),
+        "keywords": ("驱动形式", "驱动方式", "驱动", "四驱", "后驱", "前驱", "后置", "前置"),
+        "forbidden": (),
+    },
+    "月销量": {"unit": {"辆", "台"}, "keywords": ("销量", "辆"), "forbidden": ()},
+}
+
+
+def _norm_text(value: Any) -> str:
+    return re.sub(r"[\s\-_·/（）()，,。:：|]+", "", str(value or "")).upper()
+
+
+def _series_key(name: Any) -> str:
+    """把「零跑D19 2026款 增程400尊享版 六座」压成「零跑D19」，用于同车系匹配。"""
+    text = _norm_text(name)
+    text = re.split(r"20\d{2}", text)[0]
+    for word in ("增程", "纯电", "插混", "插电混动", "混动", "款", "版", "座", "EV", "DM"):
+        text = text.replace(word, "")
+    return text
+
+
+def _num_equal(left: Any, right: Any) -> bool:
+    try:
+        return abs(float(str(left).replace(",", "")) - float(str(right).replace(",", ""))) < 1e-6
+    except (TypeError, ValueError):
+        return _norm_text(left) == _norm_text(right)
+
+
+def _number_variants(number: str, price: bool) -> set[str]:
+    """数值的等价写法；价格维度同时接受「元 ↔ 万元」两种量纲。"""
+    variants = {number}
+    if not price:
+        return variants
+    try:
+        num = float(number)
+    except ValueError:
+        return variants
+    for scaled in (num * 10000, num / 10000):
+        text = f"{scaled:.6f}".rstrip("0").rstrip(".")
+        if text and text != "0":
+            variants.add(text)
+    return variants
+
+
+def _value_in_text(value: Any, text: str, *, price: bool = False) -> bool:
+    numbers = re.findall(r"\d+(?:\.\d+)?", str(value or ""))
+    if numbers:
+        # 千分位先归一（289,800 → 289800），否则 28.98 与 289,800 对不上。
+        haystack = str(text or "").replace(",", "").replace("，", "")
+        for number in numbers:
+            for variant in _number_variants(number, price):
+                pattern = r"(?<![\d.])" + re.escape(variant) + r"(?![\d.])"
+                if re.search(pattern, str(text or "")) or re.search(pattern, haystack):
+                    return True
+        return False
+    token = _norm_text(value)
+    normalized_text = _norm_text(text)
+    if token and token in normalized_text:
+        return True
+    # 非数值配置（如「后置后驱」）允许按两字片段命中，避免整词写法差异。
+    chunks = [token[i:i + 2] for i in range(0, len(token) - 1, 2)]
+    return any(len(chunk) >= 2 and chunk in normalized_text for chunk in chunks)
+
+
+def _dimension_rule(dimension: str) -> dict[str, Any]:
+    dimension = _contract_canonical_dimension(dimension)
+    if dimension in _DIMENSION_RULES:
+        return _DIMENSION_RULES[dimension]
+    for key, rule in _DIMENSION_RULES.items():
+        # 只允许「具体维度包含规则键」（如 前悬架形式 -> 悬架形式）；
+        # 不再反向匹配，避免 尺寸 被 中控屏幕尺寸 抢走。
+        if key in dimension:
+            return rule
+    return {"unit": set(), "keywords": (dimension,), "forbidden": ()}
+
+
+def _load_receipts(receipts_dir: Any) -> list[dict[str, Any]]:
+    base = Path(receipts_dir) if receipts_dir else None
+    if not base or not base.is_dir():
+        return []
+    rows: list[dict[str, Any]] = []
+    for path in sorted(base.glob("*.txt")):
+        try:
+            raw = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        payload = None
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            payload = None
+        rows.append({"id": path.stem, "raw": raw, "payload": payload})
+    return rows
+
+
+def _model_match(left: Any, right: Any) -> bool:
+    left_key, right_key = _series_key(left), _series_key(right)
+    return bool(left_key and right_key) and (left_key == right_key or left_key in right_key or right_key in left_key)
+
+
+def _find_dag_evidence(cell: dict[str, Any], evidence: list[dict[str, Any]], rule: dict[str, Any]) -> dict[str, Any] | None:
+    for item in evidence:
+        if str(item.get("verdict") or "") != "supported" or not item.get("provenance_verified"):
+            continue
+        relevance = str(item.get("relevance") or "")
+        if relevance in ("无效证据", "待验证线索"):
+            continue
+        if not any(_model_match(entity, cell.get("model")) for entity in (item.get("entities") or [])):
+            continue
+        text = f"{item.get('summary') or ''} {item.get('quote') or ''}"
+        if not any(keyword in text for keyword in rule["keywords"]):
+            continue
+        if _value_supported(
+            cell.get("value"), text,
+            dimension=str(cell.get("dimension") or ""), unit=str(cell.get("unit") or ""),
+        ):
+            return item
+    return None
+
+
+def _sales_supported(cell: dict[str, Any], receipts: list[dict[str, Any]]) -> tuple[bool, str]:
+    """销量格必须有 status=ok、matched=true 的真实回执，且月份/数值能对上。"""
+    value = cell.get("value")
+    as_of = str(cell.get("as_of") or "")
+    candidates: list[tuple[str, bool, bool]] = []
+    for row in receipts:
+        payload = row.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        storage = str(payload.get("storage_table") or "").lower()
+        if "sales" not in storage and "销量" not in str(row.get("raw") or ""):
+            continue
+        if str(payload.get("status") or "") != "ok" or payload.get("matched") is not True:
+            continue
+        if not _model_match(cell.get("model"), payload.get("model") or payload.get("matched_model")):
+            continue
+        items = payload.get("items") or []
+        month_ok = not as_of or any(str(item.get("month")) == as_of for item in items)
+        value_ok = any(_num_equal(item.get("sales_volume"), value) for item in items)
+        # 聚合口径（近 3 月均）只接受整数舍入后完全相等，不设浮点容差。
+        if not value_ok and any(token in str(value) for token in ("近3月", "近 3 月", "3月均", "三月均")):
+            recent = payload.get("recent_3m_avg")
+            numbers = _numbers_in_text(value)
+            try:
+                value_ok = bool(numbers) and recent is not None and any(
+                    round(float(number)) == round(float(recent)) for number in numbers
+                )
+            except (TypeError, ValueError):
+                value_ok = False
+        if not items:
+            value_ok = _value_in_text(value, str(row.get("raw") or ""))
+            month_ok = not as_of or as_of in str(row.get("raw") or "")
+        candidates.append((str(row.get("id")), month_ok, value_ok))
+    if not candidates:
+        return False, "无 status=ok 且 matched=true 的销量回执文件，不得给出数值"
+    if not any(month_ok and value_ok for _, month_ok, value_ok in candidates):
+        return False, f"销量回执不支持 {as_of or '?'} 的 {value} 辆（候选：{candidates[:3]}）"
+    return True, ""
+
+
+def _sales_history(receipts: list[dict[str, Any]]) -> dict[str, dict[str, dict[str, Any]]]:
+    """按车型聚合销量回执的逐月数值；联网补取的销量回执同样纳入。"""
+
+    history: dict[str, dict[str, dict[str, Any]]] = {}
+    for row in receipts:
+        payload = row.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("status") or "") != "ok" or payload.get("matched") is not True:
+            continue
+        raw = str(row.get("raw") or "")
+        if "sales" not in str(payload.get("storage_table") or "").lower() and "销量" not in raw:
+            continue
+        key = _series_key(payload.get("model") or payload.get("matched_model"))
+        if not key:
+            continue
+        bucket = history.setdefault(key, {})
+        for item in payload.get("items") or []:
+            month = str(item.get("month") or "")
+            value = item.get("sales_volume")
+            if not month or value is None:
+                continue
+            bucket.setdefault(month, {
+                "value": value,
+                "batch": item.get("import_batch") or payload.get("import_batch") or "",
+                "receipt": str(row.get("id") or ""),
+            })
+    return history
+
+
+def align_sales_cells(matrix: dict[str, Any], receipts_dir: Any) -> dict[str, Any] | None:
+    """把销量格对齐到对比集合共同可得的最近月份；对不齐则落缺口说明。"""
+
+    dims = _dimension_names(matrix, SALES_DIM_HINT)
+    cells = [
+        cell for cell in matrix.get("cells") or []
+        if cell.get("dimension") in dims and cell.get("status") != "na"
+    ]
+    if not cells:
+        return None
+    history = _sales_history(_load_receipts(receipts_dir))
+    pairs = [(cell, _series_key(cell.get("model"))) for cell in cells]
+    month_sets = [set(history.get(key, {})) for _, key in pairs]
+    common = set.intersection(*month_sets) if all(month_sets) else set()
+    if common:
+        month = max(common)
+        for cell, key in pairs:
+            record = history[key][month]
+            cell["value"] = str(record["value"])
+            cell["as_of"] = month
+            cell["stat_month"] = month
+            note = str(cell.get("note") or "")
+            tag = f"共同可得最近月 {month}"
+            if tag not in note:
+                batch = record.get("batch") or ""
+                cell["note"] = f"{note}；{tag}（批次 {batch}）" if note else f"{tag}（批次 {batch}）"
+        matrix["sales_comparability"] = {"status": "aligned", "month": month}
+        return {"status": "aligned", "month": month}
+
+    # 无共同月时，目标月取「覆盖车型最多、同覆盖下最近」的月份，
+    # 这样只需补最少的缺月车型（例：GX 缺 2026-05 时只补 GX 一台）。
+    coverage: dict[str, int] = {}
+    for _, key in pairs:
+        for month in history.get(key, {}):
+            coverage[month] = coverage.get(month, 0) + 1
+    target = max(coverage, key=lambda month: (coverage[month], month)) if coverage else ""
+    entries: list[dict[str, Any]] = []
+    missing: list[dict[str, Any]] = []
+    for cell, key in pairs:
+        months = sorted(history.get(key, {}))
+        cell_month = _MONTH_RE.search(str(cell.get("as_of") or ""))
+        latest = months[-1] if months else (cell_month.group(0) if cell_month else "")
+        value = history[key][latest]["value"] if latest in history.get(key, {}) else cell.get("value")
+        if latest:
+            # 对不齐也要把各车自己的值+统计月份落到格上，供缺口说明与校验核对。
+            cell["as_of"] = latest
+            cell["stat_month"] = latest
+            cell["value"] = str(value)
+            note = str(cell.get("note") or "")
+            tag = f"统计月份 {latest}"
+            if tag not in note:
+                batch = (history.get(key, {}).get(latest) or {}).get("batch") or ""
+                cell["note"] = f"{note}；{tag}" + (f"（批次 {batch}）" if batch else "")
+        entries.append({"model": cell.get("model"), "month": latest, "value": value})
+        if target and target not in months:
+            missing.append({
+                "model": cell.get("model"),
+                "month": target,
+                "reason": "库内无该月明细，联网补取失败或未完成" if months else "库内无销量记录",
+            })
+    detail = "；".join(
+        f"{entry['model']} {entry['month'] or '无月份'}={entry['value']}" for entry in entries
+    )
+    gap = "；".join(
+        f"{item['model']} 缺 {item['month']}（{item['reason']}）" for item in missing
+    ) or "各车可用月份无交集"
+    summary = (
+        f"{SALES_GAP_MARKER}：{detail}。缺口：{gap}。"
+        f"目标共同月 {target or '无'}；缺月车辆已标注，禁止跨月排序。"
+    )
+    matrix["sales_comparability"] = {
+        "status": "gap", "target_month": target,
+        "models": entries, "missing": missing, "summary": summary,
+    }
+    for cell, _ in pairs:
+        note = str(cell.get("note") or "")
+        if SALES_GAP_MARKER not in note:
+            cell["note"] = f"{note}；{SALES_GAP_MARKER}，见缺口说明" if note else f"{SALES_GAP_MARKER}，见缺口说明"
+    return {"status": "gap", "target_month": target, "summary": summary}
+
+
+def _cell_declares_conflict(cell: dict[str, Any]) -> bool:
+    status = str(cell.get("status") or "").lower()
+    note = str(cell.get("note") or "")
+    return status in ("conflict", "disputed") and ("来源" in note or "冲突" in note)
+
+
+def validate_cell_provenance(
+    matrix: dict[str, Any],
+    dag_evidence: list[dict[str, Any]] | None = None,
+    receipts_dir: Any = None,
+) -> list[str]:
+    """矩阵写入前/验收时的回执存在性与状态校验（D03/D04/D09）。
+
+    - 销量：必须命中 status=ok、matched=true 的回执文件，且 as_of/数值可对上；
+    - P0：必须有 DAG 已验收证据（verdict=supported、provenance_verified），
+      无证据只能标 inferred/na；值必须能在回执原文中找到；
+    - 电机功率/充电功率拆槽：引用「最大充电功率」的回执不得标成电机功率；
+    - 冲突：回执原文或单元格 note 明确写冲突时，confirmed 一律拦截。
+    """
+    if dag_evidence is None and receipts_dir is None:
+        return []
+    evidence = list(dag_evidence or [])
+    # 装配层会从 miit 现读参数并写入矩阵台账（source_kind=structured，属 P0）。
+    # 这些条目不在外部 DAG 列表里，验收时一并纳入查找。
+    for item in matrix.get("evidence") or []:
+        if isinstance(item, dict) and str(item.get("source_kind") or "") == "structured":
+            evidence.append(item)
+    receipts = _load_receipts(receipts_dir)
+    evidence_by_id = {str(item.get("id")): item for item in evidence}
+    ledger = _matrix_ledger(matrix, evidence)
+    failures: list[str] = []
+    for index, cell in enumerate(matrix.get("cells") or []):
+        if str(cell.get("status") or "").lower() not in _CONFIRMED_STATUSES:
+            continue
+        dimension = str(cell.get("dimension") or "")
+        label = f"矩阵第{index + 1}格 {cell.get('model')}/{dimension}"
+
+        if "销量" in dimension:
+            passed, reason = _sales_supported(cell, receipts)
+            if not passed:
+                failures.append(f"{label}：{reason}")
+            continue
+
+        rule = _dimension_rule(dimension)
+        # receipt_id 允许字符串或列表（confirmed 格挂多条独立回执）。
+        receipt_ids = _receipt_list(cell.get("receipt_id"))
+        if not receipt_ids:
+            receipt_ids = [""]
+        evidence_items = [evidence_by_id.get(rid) for rid in receipt_ids if rid]
+        evidence_item = evidence_items[0] if evidence_items else None
+        bad_receipts = [
+            rid for rid, item in zip(receipt_ids, evidence_items)
+            if rid.startswith("DAG-EV-") and item is None
+        ]
+        if bad_receipts:
+            failures.append(
+                f"{label}：引用的 {'、'.join(bad_receipts)} 不在 DAG 已验收证据中，只能标 inferred/na"
+            )
+            continue
+        if evidence_item is None:
+            evidence_item = _find_dag_evidence(cell, evidence, rule)
+
+        if _cell_tier(cell, ledger) == "P0" and evidence_item is None:
+            failures.append(
+                f"{label}：P0 无已验收回执（DAG evidence/verdict=supported），只能标 inferred/na"
+            )
+            continue
+        if evidence_item is not None:
+            if str(evidence_item.get("verdict") or "") != "supported" or not evidence_item.get("provenance_verified"):
+                failures.append(
+                    f"{label}：回执 {evidence_item.get('id')} 未通过验收"
+                    f"（verdict={evidence_item.get('verdict')}）"
+                )
+                continue
+            text = f"{evidence_item.get('summary') or ''} {evidence_item.get('quote') or ''}"
+            quote = str(evidence_item.get("quote") or "")
+            if not _value_supported(
+                cell.get("value"), text,
+                dimension=dimension, unit=str(cell.get("unit") or ""),
+            ):
+                failures.append(
+                    f"{label}：值 {cell.get('value')} 未在回执 {evidence_item.get('id')} 中出现"
+                )
+            if rule["forbidden"] and any(word in quote for word in rule["forbidden"]):
+                if not any(word in quote for word in rule["keywords"]):
+                    failures.append(
+                        f"{label}：槽位错配，回执 {evidence_item.get('id')} 是"
+                        f"{'充电功率' if '充电功率' in quote else '其他参数'}，不是电机功率"
+                    )
+            if ("冲突" in text and "无冲突" not in text) and not _cell_declares_conflict(cell):
+                failures.append(
+                    f"{label}：回执 {evidence_item.get('id')} 含冲突值，必须以 conflict 标注并写明两组来源"
+                )
+        if "冲突" in str(cell.get("note") or "") and not _cell_declares_conflict(cell):
+            failures.append(f"{label}：note 已写冲突但 status 仍为 confirmed，必须改 conflict 并写明来源")
+
+        allowed_units = {unit.lower() for unit in rule.get("unit") or set()}
+        if allowed_units:
+            unit = str(cell.get("unit") or "").strip().lower()
+            if not unit:
+                failures.append(f"{label}：缺少单位，无法核对参数槽位（允许 {sorted(allowed_units)}）")
+            elif unit not in allowed_units:
+                failures.append(f"{label}：单位 {cell.get('unit')} 不在白名单 {sorted(allowed_units)}")
+    return failures
+
+
+def _independent_receipt_count(
+    cell: dict[str, Any], evidence_by_id: dict[str, dict[str, Any]],
+) -> int:
+    """按来源身份去重后的回执条数（同一 URL/同一来源只算 1 条）。"""
+
+    identities: set[str] = set()
+    for rid in _receipt_list(cell.get("receipt_id")):
+        item = evidence_by_id.get(rid) or {}
+        identity = (
+            item.get("url") or item.get("source_url") or item.get("source_name")
+            or item.get("source") or item.get("record_id") or rid
+        )
+        identities.add(str(identity))
+    return len(identities)
+
+
+def _exhaustion_proof(cell: dict[str, Any]) -> bool:
+    """P2 降级单源是否已穷尽 P0/P1（两条均无值）且标了 downgraded。"""
+
+    if not cell.get("downgraded"):
+        return False
+    results: dict[str, str] = {}
+    for attempt in cell.get("source_attempts") or []:
+        if not isinstance(attempt, dict):
+            continue
+        results[str(attempt.get("tier") or "").upper()] = str(
+            attempt.get("result") or "").lower()
+    if "P0" not in results or "P1" not in results:
+        return False
+    return (results["P0"] in _ATTEMPT_NO_VALUE_RESULTS
+            and results["P1"] in _ATTEMPT_NO_VALUE_RESULTS)
+
+
+def validate_evidence_threshold(
+    matrix: dict[str, Any],
+    dag_evidence: list[dict[str, Any]] | None = None,
+) -> list[str]:
+    """confirmed 证据门槛：≥2 条独立回执，或权威源单源（P0 公告/库内/价格台账）。
+
+    「两条即可、C 级达标」指不要求 A/B 高等级；但非权威单源不能写 confirmed。
+    """
+
+    evidence_by_id = {
+        str(item.get("id")): item
+        for item in (dag_evidence or [])
+        if isinstance(item, dict) and item.get("id")
+    }
+    ledger = _matrix_ledger(matrix, dag_evidence)
+    failures: list[str] = []
+    for index, cell in enumerate(matrix.get("cells") or []):
+        if str(cell.get("status") or "").lower() not in _CONFIRMED_STATUSES:
+            continue
+        dimension = str(cell.get("dimension") or "")
+        if _cell_tier(cell, ledger) == "P0":
+            continue  # P0 公告单源成立
+        if any(token in dimension for token in _AUTHORITATIVE_DIM_TOKENS):
+            continue  # 销量/政策有独立唯一来源校验
+        if dimension in _PRICE_DIMENSIONS:
+            continue  # 价格台账为唯一可信结构化源
+        if str(cell.get("evidence_origin") or "") in _AUTHORITATIVE_ORIGINS:
+            continue
+        if str(cell.get("note") or "").startswith("库内数据"):
+            continue
+        if _exhaustion_proof(cell):
+            continue  # 已穷尽 P0/P1 的降级单源
+        count = _independent_receipt_count(cell, evidence_by_id)
+        if count < 2:
+            failures.append(
+                f"矩阵第{index + 1}格 {cell.get('model')}/{dimension}: confirmed 需 "
+                f"≥2 条独立回执，或 P0 公告/库内权威源单源；当前 {count} 条。"
+                "C 级证据可达标，单条非权威源请标 single_source"
+            )
+    return failures
+
+
+def _norm_model_name(name: Any) -> str:
+    return re.sub(r"[\s\-_·/（）()]", "", str(name or "")).upper()
+
+
+def validate_competitor_recommendation(matrix: dict[str, Any]) -> list[str]:
+    """矩阵竞品必须来自库内六维打分的入选名单，停产/跨级车不得靠字面替换混入。
+
+    只有本轮 DAG 产出 competitor_recommendation 时才校验；旧矩阵/离线样例不受影响。
+    """
+    recommendation = matrix.get("competitor_recommendation")
+    if not isinstance(recommendation, dict) or not recommendation:
+        return []
+    selected = [str(item.get("name") or "") for item in (recommendation.get("selected") or [])]
+    if not selected:
+        # 无同级候选时矩阵只能保留目标车；如有竞品，由下面的「不在入选名单」统一报错。
+        selected = []
+    evaluated = {
+        _norm_model_name(item.get("name")): item
+        for item in (recommendation.get("evaluated") or [])
+    }
+    failures: list[str] = []
+    for item in matrix.get("models") or []:
+        if item.get("is_target"):
+            continue
+        name = str(item.get("name") or "")
+        norm = _norm_model_name(name)
+        if any(norm and (_norm_model_name(chosen) in norm or norm in _norm_model_name(chosen))
+               for chosen in selected):
+            continue
+        row = evaluated.get(norm)
+        if row and not row.get("included"):
+            reasons = "；".join(str(reason) for reason in (row.get("failures") or []))
+            failures.append(
+                f"竞品「{name}」未通过库内竞品建议硬筛：{reasons or '不在入选名单'}；"
+                "不得用字面相近车型或跨级车替代"
+            )
+        else:
+            failures.append(
+                f"竞品「{name}」不在库内竞品建议 selected 名单，不得写入矩阵"
+            )
+    return failures
+
+
+def _normalized_trim(text: str) -> str:
+    return re.sub(r"[\s：:（）()·\-—]+", "", str(text or "")).lower()
+
+
+def scope_source_attempts_to_cell(
+    matrix: dict[str, Any], dag_evidence: list[dict[str, Any]] | None = None,
+) -> int:
+    """把取源轨迹按「车型+款型+维度」重新定级，纠正跨款型/跨维度的假 hit。
+
+    历史事故：530 款型的中控/续航格挂上 car_id=79413（702 款型）的 P0 hit，
+    或所有格都带 benchmark_monthly_sales 的 P1 hit，导致降级校验误判。
+    """
+    evidence = list(matrix.get("evidence") or []) + list(dag_evidence or [])
+    car_trim: dict[str, str] = {}
+    for item in evidence:
+        if not isinstance(item, dict):
+            continue
+        text = f"{item.get('summary') or ''} {item.get('quote') or ''}"
+        spec_id = re.search(r"specid[\"']?\s*[:=]\s*[\"']?(\d+)", text)
+        spec_name = re.search(r"specname[\"']?\s*[:=]\s*[\"']([^\"']+)", text)
+        if spec_id and spec_name:
+            car_trim[spec_id.group(1)] = spec_name.group(1)
+    sales_dims = _dimension_names(matrix, SALES_DIM_HINT)
+    changed = 0
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        attempts = cell.get("source_attempts")
+        if not isinstance(attempts, list):
+            continue
+        dimension = str(cell.get("dimension") or "")
+        trim = _normalized_trim(cell.get("trim") or "")
+        for attempt in attempts:
+            if not isinstance(attempt, dict):
+                continue
+            tier = str(attempt.get("tier") or "").upper()
+            result = str(attempt.get("result") or "").lower()
+            if tier not in {"P0", "P1"} or result not in _ATTEMPT_HIT_RESULTS:
+                continue
+            source = str(attempt.get("source") or attempt.get("table") or "")
+            query = str(attempt.get("query") or attempt.get("field") or "")
+            if tier == "P1" and "sales" in source.lower() and dimension not in sales_dims:
+                attempt["result"] = "no_field"
+                attempt["note"] = "销售库不覆盖该维度，不计为命中"
+                changed += 1
+                continue
+            car_id = re.search(r"car_id\s*=\s*['\"]?(\d+)", query)
+            if tier == "P0" and car_id:
+                mapped_trim = car_trim.get(car_id.group(1))
+                if mapped_trim and trim and _normalized_trim(mapped_trim) != trim:
+                    attempt["result"] = "no_field"
+                    attempt["note"] = f"car_id={car_id.group(1)} 属于其他款型，不计入本格"
+                    changed += 1
+    return changed
+
+
 def validate_matrix(
     matrix: dict[str, Any],
     miit_dsn: str | None = None,
     *,
     require_so_what: bool = True,
+    dag_evidence: list[dict[str, Any]] | None = None,
+    receipts_dir: Any = None,
 ) -> list[str]:
     """聚合全部交叉校验规则，返回失败列表（空列表即通过）。"""
     failures: list[str] = []
+    scope_source_attempts_to_cell(matrix, dag_evidence)
     failures += validate_schema(matrix)
     failures += validate_cells(matrix)
     failures += validate_p0_anchor(matrix, miit_dsn)
     failures += validate_price_tiers(matrix)
     failures += validate_config_evidence(matrix)
+    failures += validate_p2_downgrade(matrix)
+    failures += validate_downgrade_against_evidence(matrix, dag_evidence)
+    failures += validate_consumption_basis(matrix)
     failures += validate_drive_form(matrix)
     failures += validate_sales_labels(matrix)
+    failures += validate_sales_comparability(matrix)
     failures += validate_policy_evidence(matrix)
     failures += validate_comparison_levels(matrix)
+    failures += validate_aligned_price_band(matrix)
     failures += validate_pool_scope(matrix)
+    failures += validate_competitor_recommendation(matrix)
+    failures += validate_cell_provenance(matrix, dag_evidence, receipts_dir)
+    failures += validate_evidence_threshold(matrix, dag_evidence)
     failures += validate_so_what(matrix, require=require_so_what)
     return failures
 
@@ -1472,7 +2733,6 @@ def _add_fact_cell(
     receipt: str,
     note: str,
     *,
-    source_tier: str = "P1",
     status: str = "single_source",
     evidence_origin: str = "",
 ) -> bool:
@@ -1493,7 +2753,6 @@ def _add_fact_cell(
         "status": status,
         "receipt_id": receipt,
         "as_of": as_of,
-        "source_tier": source_tier,
         "note": note,
     }
     if evidence_origin:
@@ -1582,7 +2841,6 @@ def _ensure_report_facts(
                 match.group(1).replace(" ", ""),
                 dag_id.group(0),
                 "库内数据｜款型配置库",
-                source_tier="P0",
                 status="confirmed",
                 evidence_origin="miit",
             ))
@@ -1629,11 +2887,26 @@ def _sync_report_evidence(matrix: dict[str, Any], report: str) -> int:
     return added
 
 
+def _evidence_index_ids(matrix: dict[str, Any]) -> set[str]:
+    """只统计 evidence 数组里已入索引的编号（不含单元格引用）。"""
+
+    ids: set[str] = set()
+    for item in matrix.get("evidence") or []:
+        if not isinstance(item, dict):
+            continue
+        ids.update(_receipt_list(item.get("id")))
+        ids.update(_receipt_list(item.get("receipt_ids")))
+    return ids
+
+
 def _merge_dag_evidence(matrix: dict[str, Any], outputs_dir: Path | str | None) -> int:
     """从 benchmark-dag.json 收集所有 DAG-EV-* 证据条目，合并进矩阵 evidence。
 
     与 _sync_report_evidence 互补：后者从报告"证据索引"段抽取编号，
-    本函数从 DAG 原始取证文件提取完整证据 ID，覆盖正文直接引用的 DAG-EV-*。
+    本函数从 DAG 原始取证文件提取完整证据条目（含 quote/来源/日期），
+    覆盖矩阵单元格和结论直接引用、但 evidence 数组尚未收录的 DAG-EV-*。
+    注意：已入索引的判定只看 evidence 数组本身，不能把单元格引用当成已入索引，
+    否则会出现「引用了但索引里没有」的暗账。
     """
 
     if not outputs_dir:
@@ -1646,15 +2919,17 @@ def _merge_dag_evidence(matrix: dict[str, Any], outputs_dir: Path | str | None) 
     except (OSError, ValueError):
         return 0
 
-    known = _known_receipts(matrix)
+    known = _evidence_index_ids(matrix)
     evidence = matrix.setdefault("evidence", [])
-    ids: set[str] = set()
+    items: dict[str, dict[str, Any]] = {}
 
     def walk(node: Any) -> None:
         if isinstance(node, dict):
             nid = node.get("id")
             if isinstance(nid, str) and nid.startswith("DAG-EV-"):
-                ids.add(nid)
+                current = items.get(nid)
+                if current is None or len(node) > len(current):
+                    items[nid] = node
             for val in node.values():
                 walk(val)
         elif isinstance(node, list):
@@ -1663,10 +2938,12 @@ def _merge_dag_evidence(matrix: dict[str, Any], outputs_dir: Path | str | None) 
 
     walk(dag)
     added = 0
-    for rid in sorted(ids):
+    for rid in sorted(items):
         if rid in known:
             continue
-        evidence.append({"id": rid, "source": "benchmark_dag"})
+        entry = dict(items[rid])
+        entry.setdefault("source", "benchmark_dag")
+        evidence.append(entry)
         known.add(rid)
         added += 1
     return added
@@ -1746,7 +3023,7 @@ def _scan_cells(
         receipts = [rid for rid in _receipt_list(cell.get("receipt_id")) if rid in known]
         if not receipts:
             continue
-        blob = f"{cell.get('value', '')} {cell.get('note', '')}"
+        blob = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
         cell_numbers = _numbers_in_text(blob)
         if numbers and cell_numbers and any(
             abs(number - value) <= (0.5 if float(number).is_integer() else 0.05)
@@ -1758,15 +3035,75 @@ def _scan_cells(
             add(model_hits, receipts)
 
 
-def _append_inline_receipts(report: str, matrix: dict[str, Any]) -> tuple[str, int]:
-    """给“判读/结论”段中缺回执的条目补矩阵内真实回执编号。"""
+def _strip_receipt_tokens(text: str, known: set[str]) -> str:
+    """删掉结论里模型自带的回执编号与“（依据 …）”后缀，回执一律由 harness 重新绑定。"""
+
+    out = _EVIDENCE_RE.sub(" ", str(text or ""))
+    for rid in sorted(known, key=len, reverse=True):
+        if rid:
+            out = out.replace(rid, " ")
+    # 只删“依据 …”本身，保留同一括号里的“置信度/来源”等说明。
+    out = re.sub(r"（\s*依据\s*[^；）]*[；;]?\s*", "（", out)
+    out = re.sub(r"[（(]\s*[）)]", " ", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def _bind_receipts_for_text(
+    text: str,
+    facts: list[dict[str, Any]],
+    cells: list[dict[str, Any]],
+    known: set[str],
+    names: list[str],
+) -> tuple[list[str], list[float]]:
+    """按“同实体 + 同数字”从矩阵事实里确定性绑定回执；返回（回执, 无法绑定数字）。"""
+
+    numbers = _finding_numbers(text, tuple(names))
+    entities = _entities_in_text(text, names)
+    pool = [fact for fact in facts if not entities or fact["model"] in entities]
+    receipts: list[str] = []
+
+    def add(items: set[str]) -> None:
+        for rid in sorted(items):
+            if rid and ":empty" not in rid and rid not in receipts:
+                receipts.append(rid)
+
+    unresolved: list[float] = []
+    for token in numbers:
+        matched = [fact for fact in pool if _number_traceable(token, fact["numbers"])]
+        if matched:
+            for fact in matched:
+                add(fact["raw_receipts"])
+        else:
+            unresolved.append(token)
+    # 差值/比值等派生数字允许由已命中的同实体事实复算；无归属车型时不做派生，
+    # 否则跨实体碰巧凑出的数值会掩盖“数字无出处”，缺口台账失真。
+    if unresolved and receipts and entities:
+        cited = [fact for fact in pool if fact["receipts"] & set(receipts)]
+        derived = _derived_numbers(cited)
+        unresolved = [token for token in unresolved if not _number_traceable(token, derived)]
+    # 没有数字（纯定性判断）时退回维度/车型命中的矩阵回执。
+    if not receipts and not numbers:
+        receipts = [rid for rid in _candidate_receipts(text, cells, known) if ":empty" not in rid]
+    return receipts[:8], unresolved
+
+
+def _bind_conclusion_receipts(
+    report: str, matrix: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """结论段回执确定性注入：模型只写结论文本，回执由 harness 按矩阵绑定。
+
+    每条结论先剔除模型自带的回执号，再按“同实体 + 同数字”绑定矩阵内真实回执；
+    绑定不到任何回执或仍有数字无出处时记入 ``gaps``，门禁照常判失败，不靠模型自觉。
+    """
 
     known = _known_receipts(matrix)
     cells = [cell for cell in matrix.get("cells", []) if cell.get("receipt_id")]
+    facts = _cell_facts(matrix) + _evidence_facts(matrix)
+    names = _matrix_model_names(matrix)
+    ledger: dict[str, Any] = {"bound": [], "gaps": [], "changed": 0}
     top_heading = ""
     sub_heading = ""
     output: list[str] = []
-    changed = 0
     for raw in str(report or "").splitlines():
         heading = _HEADING_RE.match(raw.strip())
         if heading:
@@ -1781,24 +3118,43 @@ def _append_inline_receipts(report: str, matrix: dict[str, Any]) -> tuple[str, i
             output.append(raw)
             continue
         item = _LIST_ITEM_RE.match(raw)
-        if not item:
-            output.append(raw)
-            continue
-        text = item.group(1).strip()
+        if item:
+            text = item.group(1).strip()
+        else:
+            stripped = raw.strip()
+            # 表头/表格、引用、整行加粗的小标题不是结论正文。
+            if (
+                not stripped
+                or stripped.startswith("|")
+                or stripped.startswith(">")
+                or re.fullmatch(r"\*\*.+\*\*", stripped)
+            ):
+                output.append(raw)
+                continue
+            text = stripped
         if re.match(r"^(证据|依据|来源|receipt|置信度|类型|时间窗)[:：]", text, re.I):
             output.append(raw)
             continue
-        if _EVIDENCE_RE.search(text):
-            output.append(raw)
-            continue
-        candidates = _candidate_receipts(text, cells, known)
-        if candidates:
-            new_text = f"{text.rstrip()}（依据 {'、'.join(candidates)}）"
-            output.append(raw.replace(text, new_text, 1))
-            changed += 1
+        body = _strip_receipt_tokens(text, known)
+        receipts, unresolved = _bind_receipts_for_text(body, facts, cells, known, names)
+        if receipts:
+            new_text = f"{body.rstrip()}（依据 {'、'.join(receipts)}）"
         else:
-            output.append(raw)
-    return "\n".join(output), changed
+            new_text = body.rstrip()
+        ledger["bound"].append({"text": body[:140], "receipts": receipts})
+        if not receipts or unresolved:
+            ledger["gaps"].append({
+                "text": body[:140],
+                "reason": "no_receipt" if not receipts else "unbound_numbers",
+                "unresolved_numbers": [
+                    int(value) if float(value).is_integer() else value for value in unresolved
+                ],
+                "bound_receipts": receipts,
+            })
+        if new_text != text:
+            ledger["changed"] += 1
+        output.append(raw.replace(text, new_text, 1))
+    return "\n".join(output), ledger
 
 
 def _archive_gap_bullets(report: str, matrix: dict[str, Any]) -> tuple[str, int]:
@@ -1849,6 +3205,843 @@ def _archive_gap_bullets(report: str, matrix: dict[str, Any]) -> tuple[str, int]
     return "\n".join(kept), len(archived)
 
 
+def _complete_so_what_receipts(matrix: dict[str, Any]) -> int:
+    """给 So What 补齐“同实体、确实含该数字”的矩阵回执（只补真实来源）。
+
+    例：结论写“610km 长续航”，矩阵同实体单元格已有 610（DAG-EV-198），
+    但 evidence_receipt_ids 只列了销量回执。这里把该单元格回执补进结论，
+    不新增、不改写任何数字；数字找不到同实体来源时保持原样，门禁照常判失败。
+    """
+
+    names = _matrix_model_names(matrix)
+    facts = _cell_facts(matrix)
+    alias = _receipt_alias_map(matrix)
+    updated = 0
+    for entry in matrix.get("so_what") or []:
+        if not isinstance(entry, dict):
+            continue
+        finding = str(entry.get("finding") or "")
+        if not finding:
+            continue
+        receipts = list(dict.fromkeys(_receipt_list(entry.get("evidence_receipt_ids"))))
+        numbers = _finding_numbers(finding, tuple(names))
+        if not numbers:
+            continue
+        entities = _entities_in_text(finding, names)
+        cited = _resolve_receipts(set(receipts), alias)
+        pool = [fact for fact in facts if fact["receipts"] & cited]
+        entity_pool = [fact for fact in pool if not entities or fact["model"] in entities]
+        appended: list[str] = []
+        for token in numbers:
+            if any(_number_traceable(token, fact["numbers"]) for fact in entity_pool):
+                continue
+            if _number_traceable(token, _derived_numbers(entity_pool)):
+                continue
+            for fact in facts:
+                if entities and fact["model"] not in entities:
+                    continue
+                if not _number_traceable(token, fact["numbers"]):
+                    continue
+                if fact["receipts"] & cited:
+                    continue
+                for rid in sorted(fact["raw_receipts"]):
+                    if rid and rid not in receipts:
+                        receipts.append(rid)
+                        appended.append(rid)
+            cited = _resolve_receipts(set(receipts), alias)
+            pool = [fact for fact in facts if fact["receipts"] & cited]
+            entity_pool = [fact for fact in pool if not entities or fact["model"] in entities]
+        if appended:
+            entry["evidence_receipt_ids"] = receipts
+            updated += 1
+    return updated
+
+
+def _sync_so_what_report_receipts(report: str, matrix: dict[str, Any]) -> tuple[str, int]:
+    """把补齐后的 So What 回执同步到报告“依据 …”内联列表，不改置信度与正文。"""
+
+    lines = str(report or "").splitlines()
+    changed = 0
+    for entry in matrix.get("so_what") or []:
+        if not isinstance(entry, dict):
+            continue
+        finding = str(entry.get("finding") or "").strip()
+        if not finding:
+            continue
+        receipts = "、".join(dict.fromkeys(_receipt_list(entry.get("evidence_receipt_ids"))))
+        if not receipts:
+            continue
+        for index, line in enumerate(lines):
+            if finding not in line:
+                continue
+            new_line = re.sub(
+                r"（依据\s*[^；）]*",
+                lambda _m: f"（依据 {receipts}",
+                line,
+                count=1,
+            )
+            if new_line != line:
+                lines[index] = new_line
+                changed += 1
+            break
+    return "\n".join(lines), changed
+
+
+# ---------------------------------------------------------------------------
+# 价格带与回执绑定（装配阶段确定性校准，不放宽门禁）
+#
+# 1) 同价位对齐的价格带只能由矩阵里的指导价端点派生，不能由模型自拼；
+# 2) So What 里写错的价格带按同一条派生值回写，避免结论与矩阵脱钩；
+# 3) P0 格引用的 DAG-EV 若不含该值、但台账里有同实体同维度的强证据，
+#    自动把回执改绑到真正含该值的证据（找不到就保持原样，门禁照常失败）。
+# ---------------------------------------------------------------------------
+
+_PRICE_BAND_VALUE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*[-–~至]\s*(\d+(?:\.\d+)?)\s*万")
+_PRICE_BAND_CLAIM_RE = re.compile(
+    r"(同价位|价格带|价位段|价位区间)\s*[（(]\s*"
+    r"(\d+(?:\.\d+)?)\s*[-–~至]\s*(\d+(?:\.\d+)?)\s*万\s*[)）]")
+
+
+def _format_band_number(value: float) -> str:
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+def _guidance_price_cells(
+    matrix: dict[str, Any],
+) -> list[tuple[float, float, bool]]:
+    """返回每个指导价格 (低, 高, 是否靶心车型)，用于核对价格带端点。"""
+
+    target_names = {
+        _norm_model_name(item.get("name"))
+        for item in matrix.get("models") or []
+        if item.get("is_target")
+    }
+    cells: list[tuple[float, float, bool]] = []
+    for cell in matrix.get("cells") or []:
+        if "指导价" not in str(cell.get("dimension") or ""):
+            continue
+        if str(cell.get("status") or "").lower() == "na":
+            continue
+        values = _numbers_in_text(_clean_fact_blob(str(cell.get("value") or "")))
+        if len(values) >= 2:
+            low, high = min(values[:2]), max(values[:2])
+        elif values:
+            low = high = values[0]
+        else:
+            continue
+        cells.append((low, high, _norm_model_name(cell.get("model")) in target_names))
+    return cells
+
+
+def _band_endpoint_tolerance(value: float) -> float:
+    # 整数万允许 ±1 的取整（10.98→11、12.98→13），小数端点必须精确到 0.05。
+    return 1.0 if float(value).is_integer() else 0.05
+
+
+def _band_matches_cells(
+    low: float, high: float, cells: list[tuple[float, float, bool]],
+) -> bool:
+    for cell_low, cell_high, _is_target in cells:
+        if (abs(low - cell_low) <= _band_endpoint_tolerance(low)
+                and abs(high - cell_high) <= _band_endpoint_tolerance(high)):
+            return True
+    return False
+
+
+def _derive_aligned_price_band(matrix: dict[str, Any]) -> str:
+    """取单个真实指导价格派生对齐价格带，禁止跨款型拼低/高。
+
+    历史事故：把 Ray7 530 的限时低点 11.47 和 702 的指导价高点 13.38
+    拼成「11.47-13.38万」，两个端点不属于同一款型。这里只选一个价格格：
+    优先靶心车型；同一车型有多个款型时取跨度最大者（tie 取更低起点），
+    找不到就直接返回空，交给门禁标注不可比。
+    """
+
+    cells = _guidance_price_cells(matrix)
+    target_cells = [cell for cell in cells if cell[2]]
+    usable = target_cells or cells
+    if not usable:
+        return ""
+    low, high, _is_target = max(
+        usable, key=lambda cell: (cell[1] - cell[0], -cell[0]),
+    )
+    if high < low:
+        low, high = high, low
+    return f"{_format_band_number(low)}-{_format_band_number(high)}万"
+
+
+def normalize_aligned_price_band(matrix: dict[str, Any]) -> list[tuple[str, str]]:
+    """把同价位价格带校准为矩阵指导价派生值，并回写 So What 中的价格带表述。"""
+
+    selection = matrix.get("trim_selection")
+    if not isinstance(selection, dict) or selection.get("rule") != "same_price_aligned":
+        return []
+    band = _derive_aligned_price_band(matrix)
+    if not band:
+        return []
+    if str(selection.get("aligned_price_band") or "") != band:
+        selection["aligned_price_band"] = band
+        note = str(selection.get("note") or "")
+        if "价格带按矩阵指导价校准" not in note:
+            selection["note"] = (
+                f"{note}；" if note else ""
+            ) + f"价格带按矩阵指导价校准为 {band}"
+    price_cells = _guidance_price_cells(matrix)
+    target_cells = [cell for cell in price_cells if cell[2]]
+    claim_cells = target_cells or price_cells
+    changes: list[tuple[str, str]] = []
+    for entry in matrix.get("so_what") or []:
+        if not isinstance(entry, dict):
+            continue
+        finding = str(entry.get("finding") or "")
+        if not finding:
+            continue
+
+        def _replace(match: re.Match[str]) -> str:
+            low, high = float(match.group(2)), float(match.group(3))
+            if claim_cells and _band_matches_cells(low, high, claim_cells):
+                return match.group(0)
+            replacement = f"{match.group(1)}（{band}）"
+            changes.append((match.group(0), replacement))
+            return replacement
+
+        entry["finding"] = _PRICE_BAND_CLAIM_RE.sub(_replace, finding)
+    return changes
+
+
+def validate_aligned_price_band(matrix: dict[str, Any]) -> list[str]:
+    """同价位价格带的两个端点必须能在矩阵指导价中找到，禁止模型自拼。"""
+
+    selection = matrix.get("trim_selection")
+    if not isinstance(selection, dict) or selection.get("rule") != "same_price_aligned":
+        return []
+    band = str(selection.get("aligned_price_band") or "")
+    if not band:
+        return []
+    values = _numbers_in_text(band)
+    if len(values) < 2:
+        return ["trim_selection.aligned_price_band 必须写成「下限-上限万」"]
+    price_cells = _guidance_price_cells(matrix)
+    if not price_cells:
+        return []
+    target_cells = [cell for cell in price_cells if cell[2]]
+    allowed_cells = target_cells or price_cells
+    low, high = values[0], values[1]
+    failures: list[str] = []
+    if not _band_matches_cells(low, high, allowed_cells):
+        failures.append(
+            f"trim_selection.aligned_price_band「{band}」不是任何单个指导价格"
+            "（含靶心车型）的区间端点，不得把不同车型的低/高拼在一起"
+        )
+    if low > high:
+        failures.append("trim_selection.aligned_price_band 下限不能大于上限")
+    return failures
+
+
+def fill_missing_config_origins(matrix: dict[str, Any]) -> int:
+    """配置格缺 evidence_origin 时，按已引用的证据类型确定性补标。
+
+    只补来源类型这一层可推导的元数据（miit / oem_config），不改值、不改
+    source_tier，也不接受媒体转述；证据本身不合格时门禁仍会判失败。
+    """
+
+    config_dims = {
+        str(item.get("name"))
+        for item in matrix.get("dimensions") or []
+        if item.get("category") == CONFIG_CATEGORY
+    }
+    evidence = matrix.get("evidence")
+    if not config_dims or not isinstance(evidence, list):
+        return 0
+    by_id = {
+        str(item.get("id")): item for item in evidence if isinstance(item, dict)
+    }
+    filled = 0
+    for cell in matrix.get("cells") or []:
+        if str(cell.get("dimension") or "") not in config_dims:
+            continue
+        if str(cell.get("status") or "") == "na":
+            continue
+        if cell.get("evidence_origin") in CONFIG_ORIGINS:
+            continue
+        item = by_id.get(str(cell.get("receipt_id") or ""))
+        if item is None:
+            continue
+        blob = " ".join(str(item.get(key) or "") for key in (
+            "source", "source_name", "source_kind", "summary", "quote", "url",
+        ))
+        if (str(item.get("source_kind") or "") == "structured"
+                or "pz_name" in blob
+                or str(item.get("source") or "").startswith("miit")):
+            cell["evidence_origin"] = "miit"
+            filled += 1
+        elif any(token in blob for token in ("官方配置页", "官网配置", "configuration")):
+            cell["evidence_origin"] = "oem_config"
+            filled += 1
+    return filled
+
+
+# 悬架形式的可判别类型词：值里写了哪几种，回执里就必须各出现一次。
+_SUSPENSION_TOKENS = ("双叉臂", "多连杆", "五连杆", "麦弗逊", "扭力梁", "整体桥", "空气悬架")
+
+
+def _value_supported(
+    value: Any, text: str, *, dimension: str = "", unit: str = "",
+) -> bool:
+    """值是否被回执支撑：悬架按类型词全命中，价格按元/万元两种量纲，其余按数值/文本。"""
+
+    dimension = _contract_canonical_dimension(dimension)
+    if "悬架" in dimension:
+        tokens = [token for token in _SUSPENSION_TOKENS if token in str(value or "")]
+        return bool(tokens) and all(token in str(text or "") for token in tokens)
+    price = "价" in dimension or str(unit or "") == "万元"
+    return _value_in_text(value, text, price=price)
+
+
+def _pz_value_from_text(text: str) -> str:
+    match = re.search(r'"pz_value"\s*:\s*"([^"]+)"', str(text or ""))
+    return match.group(1) if match else ""
+
+
+def repair_adas_confirmed_cells(matrix: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """智驾硬件确认格以库内 P0「辅助驾驶系统」为准，媒体复合卖点不入确认格。
+
+    口径（用户 2026-12-04 拍板 A）：确认格写 P0 系统名（如 HUAWEI ADS），
+    SE/MAX 等版本/SKU 差异移入 note；找不到唯一 P0 证据时不改，门禁照常拦截。
+    """
+
+    evidence = matrix.get("evidence")
+    if not isinstance(evidence, list):
+        return []
+    ledger = _matrix_ledger(matrix)
+    changes: list[tuple[str, str, str]] = []
+    for cell in matrix.get("cells") or []:
+        if "智驾" not in str(cell.get("dimension") or ""):
+            continue
+        if str(cell.get("status") or "").lower() in ("na", "insufficient"):
+            continue
+        if _cell_tier(cell, ledger) == "P0":
+            continue
+        model = str(cell.get("model") or "")
+        candidates: list[tuple[dict[str, Any], str]] = []
+        for item in evidence:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("verdict") or "") != "supported" or not item.get("provenance_verified"):
+                continue
+            if str(item.get("relevance") or "") in ("无效证据", "待验证线索"):
+                continue
+            if str(item.get("source_kind") or "") != "structured":
+                continue
+            if not any(_model_match(entity, model) for entity in (item.get("entities") or [])):
+                continue
+            pz_value = _pz_value_from_text(item.get("quote"))
+            if "辅助驾驶系统" not in str(item.get("summary") or "") and "辅助驾驶系统" not in str(item.get("quote") or ""):
+                continue
+            if pz_value:
+                candidates.append((item, pz_value))
+        if len(candidates) != 1:
+            continue
+        item, pz_value = candidates[0]
+        pz_value = pz_value.strip().lstrip("●").strip()
+        old_value = str(cell.get("value") or "").strip()
+        if not pz_value or _norm_text(pz_value) == _norm_text(old_value):
+            continue
+        cell["value"] = pz_value
+        cell["evidence_origin"] = "miit"
+        cell["receipt_id"] = str(item.get("id") or "")
+        note = str(cell.get("note") or "").strip()
+        extra = (
+            f"智驾确认值取工信部「辅助驾驶系统」；媒体口径「{old_value}」"
+            "含版本/SKU 差异，已移入待核"
+        )
+        cell["note"] = f"{note}；{extra}" if note else extra
+        changes.append((model, old_value, pz_value))
+    return changes
+
+
+def rebind_cell_receipts(matrix: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """把引错回执的 P0/硬参数格改绑到真正含该值的同实体证据。
+
+    只在“当前回执不含该值，且台账中恰好存在一条同实体、同维度、含该值的
+    已验收证据”时改绑；找不到就保持原样，门禁仍会判失败。
+    """
+
+    evidence = matrix.get("evidence")
+    if not isinstance(evidence, list) or not evidence:
+        return []
+    by_id = {
+        str(item.get("id")): item for item in evidence if isinstance(item, dict)
+    }
+    changes: list[tuple[str, str, str]] = []
+    for cell in matrix.get("cells") or []:
+        if str(cell.get("status") or "").lower() not in _CONFIRMED_STATUSES:
+            continue
+        dimension = str(cell.get("dimension") or "")
+        # 智驾/座舱配置是定性值，数字命中不等于语义支持，不做自动改绑。
+        if any(word in dimension for word in ("智驾", "座舱", "配置")):
+            continue
+        rule = _dimension_rule(dimension)
+        old_id = str(cell.get("receipt_id") or "")
+        current = by_id.get(old_id)
+        # 模型常手写 MIIT-xxxxx（car_id）当回执，这类号不在 DAG 证据里，必须改绑；
+        # 只有当前回执确实存在且已含该值时才跳过。
+        if current is not None:
+            current_text = f"{current.get('summary') or ''} {current.get('quote') or ''}"
+            if _value_supported(
+                cell.get("value"), current_text,
+                dimension=dimension, unit=str(cell.get("unit") or ""),
+            ):
+                continue
+        elif old_id.startswith("DAG-EV-"):
+            continue
+        elif dimension not in ("尺寸", "整备质量", "悬架形式"):
+            # 只有矩阵里这几列是确定性的 P0 硬参数，才允许把手写的
+            # MIIT-xxxxx 改绑到库内证据；动力/价格等列保持原判定，避免连带改动。
+            continue
+        candidates: list[dict[str, Any]] = []
+        for item in evidence:
+            if not isinstance(item, dict) or item is current:
+                continue
+            if str(item.get("verdict") or "") != "supported" or not item.get("provenance_verified"):
+                continue
+            if str(item.get("relevance") or "") in ("无效证据", "待验证线索"):
+                continue
+            if not any(_model_match(entity, cell.get("model"))
+                       for entity in (item.get("entities") or [])):
+                continue
+            text = f"{item.get('summary') or ''} {item.get('quote') or ''}"
+            if not any(keyword in text for keyword in rule["keywords"]):
+                continue
+            if not _value_supported(
+                cell.get("value"), text,
+                dimension=dimension, unit=str(cell.get("unit") or ""),
+            ):
+                continue
+            candidates.append(item)
+        if len(candidates) != 1:
+            continue
+        new_id = str(candidates[0].get("id") or "")
+        if not new_id or new_id == old_id:
+            continue
+        cell["receipt_id"] = new_id
+        if (str(candidates[0].get("source_kind") or "") == "structured"
+                and not cell.get("evidence_origin")):
+            cell["evidence_origin"] = "miit"
+        note = str(cell.get("note") or "")
+        marker = f"回执按 P0 证据校准（{old_id}→{new_id}）"
+        if marker not in note:
+            cell["note"] = f"{note}；{marker}" if note else marker
+        changes.append((str(cell.get("model") or ""), old_id, new_id))
+    return changes
+
+
+def _sync_cell_receipt_in_report(
+    report: str, model: str, old_id: str, new_id: str,
+) -> tuple[str, int]:
+    if not report or not old_id or old_id == new_id:
+        return report, 0
+    changed = 0
+    lines = str(report).splitlines()
+    for index, line in enumerate(lines):
+        if old_id in line and (not model or model in line):
+            lines[index] = line.replace(old_id, new_id)
+            changed += 1
+    return "\n".join(lines), changed
+
+
+def annotate_consumption_basis(matrix: dict[str, Any]) -> int:
+    """给电耗格补口径标注；同表混用申报值/CLTC 标称时注明差异，不判缺源。"""
+
+    evidence = matrix.get("evidence")
+    by_id = {
+        str(item.get("id")): item for item in evidence
+    } if isinstance(evidence, list) else {}
+    by_dimension: dict[str, set[str]] = {}
+    changed = 0
+    for cell in matrix.get("cells") or []:
+        dimension = str(cell.get("dimension") or "")
+        if not _is_consumption_dim(dimension):
+            continue
+        value = str(cell.get("value") or "").strip()
+        if not value:
+            continue
+        receipt_ids = _receipt_list(cell.get("receipt_id"))
+        items = [by_id[rid] for rid in receipt_ids if rid in by_id]
+        blob = " ".join(
+            str(item.get(key) or "")
+            for item in items
+            for key in ("source", "source_kind", "source_type", "summary", "quote")
+        )
+        # receipt_id 可能是字符串，也可能是 DAG 装配后的列表；两种都要能定位证据。
+        evidence_declared = bool(items) and (
+            "pz_name" in blob
+            or any(
+                str(item.get("source_kind") or "") == "structured"
+                or str(item.get("source") or "").startswith("miit")
+                for item in items
+            )
+        )
+        basis = _consumption_basis(cell)
+        if evidence_declared:
+            # 有工信部结构化申报值时一律按申报值口径，覆盖模型写的旧口径。
+            basis = "申报值"
+            existing = _normalized_consumption_basis(cell.get("measure_basis"))
+            if existing and existing != basis:
+                cell["note"] = re.sub(
+                    r"[；;]?\s*口径：(申报值|CLTC标称)", "",
+                    str(cell.get("note") or ""))
+        elif not basis:
+            if "CLTC" in blob.upper() or "CLTC" in str(cell.get("note") or "").upper():
+                basis = "CLTC标称"
+        if not basis:
+            continue
+        if _normalized_consumption_basis(cell.get("measure_basis")) != basis:
+            cell["measure_basis"] = basis
+            changed += 1
+        note = str(cell.get("note") or "")
+        marker = f"口径：{basis}"
+        if marker not in note:
+            cell["note"] = f"{note}；{marker}" if note else marker
+            changed += 1
+        by_dimension.setdefault(dimension, set()).add(basis)
+    for dimension, bases in by_dimension.items():
+        if len(bases) < 2:
+            continue
+        matrix["consumption_basis_note"] = (
+            "同表存在工信部申报值与厂商CLTC标称两种电耗口径，"
+            "数值为近似对比，不作同口径排名")
+        for cell in matrix.get("cells") or []:
+            if str(cell.get("dimension") or "") != dimension:
+                continue
+            if not str(cell.get("value") or "").strip():
+                continue
+            note = str(cell.get("note") or "")
+            marker = "口径差异：同表混用申报值与CLTC标称，数值为近似对比"
+            if marker not in note:
+                cell["note"] = f"{note}；{marker}" if note else marker
+                changed += 1
+    return changed
+
+
+def normalize_downgrade_flags(matrix: dict[str, Any]) -> int:
+    """P1/P2 有穷尽证明时补 downgraded/downgrade_reason，并在 note 标明降级。"""
+
+    changed = 0
+    ledger = _matrix_ledger(matrix)
+    for cell in matrix.get("cells") or []:
+        tier = _cell_tier(cell, ledger)
+        if tier not in {"P1", "P2"}:
+            continue
+        if _source_attempt_proof_issues(cell, tier):
+            continue
+        if not cell.get("downgraded"):
+            cell["downgraded"] = True
+            changed += 1
+        reason = str(cell.get("downgrade_reason") or "").strip()
+        if not reason:
+            attempts = [
+                item for item in cell.get("source_attempts") or []
+                if isinstance(item, dict)
+            ]
+            parts: list[str] = []
+            for required in _DOWNGRADE_REQUIRED_TIERS.get(tier, ()):
+                rows = [
+                    item for item in attempts
+                    if str(item.get("tier") or "").upper() == required
+                ]
+                if rows:
+                    last = rows[-1]
+                    parts.append(
+                        f"{required} {last.get('source') or last.get('table') or last.get('url') or ''}"
+                        f"（{last.get('query') or last.get('field') or ''}）"
+                        f"返回 {last.get('result') or ''}"
+                    )
+            reason = "；".join(parts) + (f"；降级 {tier}" if parts else f"P0/P1 无值，降级 {tier}")
+            cell["downgrade_reason"] = reason
+            changed += 1
+        note = str(cell.get("note") or "")
+        marker = f"降级取值：{reason}"
+        if marker not in note:
+            cell["note"] = f"{note}；{marker}" if note else marker
+            changed += 1
+        if tier == "P2" and cell.get("evidence_origin") not in CONFIG_ORIGINS:
+            cell["evidence_origin"] = "p2_fallback"
+            changed += 1
+    return changed
+
+
+_PLACEHOLDER_VALUE_MARKERS = (
+    "未标注", "未提供", "未披露", "未公布", "未注明", "未说明", "未获取",
+    "暂无", "不详", "未知", "待补充", "无数据", "无此项", "不适用",
+)
+
+
+def _is_placeholder_value(value: Any) -> bool:
+    """判断单元格值是否是占位符而不是真实值。"""
+    text = str(value or "").strip()
+    if not text:
+        return True
+    compact = re.sub(r"[\s（）()【】\[\]{}]", "", text)
+    if compact in {"-", "—", "–", "/", "na", "n/a", "none", "null"}:
+        return True
+    stripped = compact.strip("-—–/")
+    if stripped.lower() in {"na", "n/a", "none", "null"}:
+        return True
+    return any(marker in text for marker in _PLACEHOLDER_VALUE_MARKERS)
+
+
+def _cell_receipt_ids(cell: dict[str, Any]) -> list[str]:
+    raw = cell.get("receipt_id")
+    if isinstance(raw, (list, tuple)):
+        return [str(item).strip() for item in raw if str(item).strip()]
+    if isinstance(raw, str):
+        return [item for item in re.split(r"[,，、;\s]+", raw) if item]
+    return []
+
+
+def normalize_placeholder_cells(matrix: dict[str, Any]) -> int:
+    """把「-（未标注）」「未提供」这类占位符降成 na，不绑回执、不参与取值。
+
+    历史事故：座舱芯片格值写成「-（未标注）」仍挂 DAG-EV-356，门禁又把
+    「-（未标注）」当真实值去回执里找，结果既误导读者又误报证据缺陷。
+    """
+    changed = 0
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        status = str(cell.get("status") or "").strip().lower()
+        if status in {"na", "insufficient", "missing"}:
+            continue
+        value = cell.get("value")
+        if not _is_placeholder_value(value):
+            continue
+        original = str(value or "").strip() or "空值"
+        cell["status"] = "na"
+        cell["value"] = "na"
+        cell["receipt_id"] = []
+        cell["source_tier"] = "missing"
+        cell["source_type"] = "missing"
+        cell["missing_reason"] = f"占位符不按真实值计（原始值：{original}）"
+        cell.setdefault("unit", "")
+        note = str(cell.get("note") or "").strip()
+        marker = f"占位符不按真实值计（原始值：{original}）"
+        cell["note"] = f"{marker}；{note}" if note else marker
+        cell["placeholder_downgraded"] = True
+        changed += 1
+    return changed
+
+
+_POLICY_REGION_MARKERS = (
+    "通用", "全国性", "地方政府", "省级", "市级", "区级", "县级",
+    "城市", "省份", "地区", "消费券", "以旧换新", "报废更新",
+)
+_POLICY_BENEFIT_MARKERS = (
+    "置换", "贴息", "订金", "膨胀", "购车补贴", "金融补贴", "权益",
+    "限时", "上市权益", "首任车主", "终身质保", "充电桩",
+)
+_POLICY_TARGET_MARKERS = ("车型定向", "品牌定向")
+
+
+def normalize_report_sales_gap_months(
+    report: str, matrix: dict[str, Any],
+) -> tuple[str, int]:
+    """给「仅为打分输入/不得写入销量格」的缺口说明补上库内数据截止月份。
+
+    这类行仍引用销量数字，交付规范要求带 YYYY-MM；不补会被报告销量门禁拦。
+    """
+    month = ""
+    for line in str(report or "").splitlines():
+        if "月销量" in line:
+            match = _MONTH_RE.search(line)
+            if match:
+                month = match.group(0)
+    if not month:
+        dims = _dimension_names(matrix, SALES_DIM_HINT)
+        for cell in matrix.get("cells") or []:
+            if cell.get("dimension") not in dims:
+                continue
+            match = _MONTH_RE.search(str(cell.get("as_of") or ""))
+            if match:
+                month = match.group(0)
+                break
+    if not month:
+        return report, 0
+    markers = ("仅为库内打分输入", "不得写入销量格", "不得用联网数字替代",
+               "未附明细表批次与截止月份")
+    output: list[str] = []
+    changed = 0
+    for raw in str(report or "").splitlines():
+        line = raw.rstrip()
+        if (any(marker in line for marker in markers)
+                and _SALES_QTY_RE.search(line) and not _MONTH_RE.search(line)):
+            line = f"{line}（库内数据截止 {month}，仅作打分输入）"
+            changed += 1
+        output.append(line)
+    return "\n".join(output), changed
+
+
+def normalize_reference_years(matrix: dict[str, Any]) -> int:
+    """reference_years 只能是上一代 2025 款；把误写的其他年款改回 2025 款。"""
+    changed = 0
+    for model in matrix.get("models") or []:
+        if not isinstance(model, dict):
+            continue
+        raw = model.get("reference_years")
+        if not isinstance(raw, list):
+            continue
+        fixed: list[str] = []
+        for item in raw:
+            text = str(item)
+            match = re.match(r"^\s*(\d{4})款", text)
+            if match and match.group(1) != "2025" and "参考" in text:
+                text = text.replace(f"{match.group(1)}款", "2025款", 1)
+                changed += 1
+            fixed.append(text)
+        model["reference_years"] = fixed
+    return changed
+
+
+def normalize_policy_cells(matrix: dict[str, Any]) -> int:
+    """政策格只认车型/品牌定向权益；通用或区域性补贴降为 na，并补定向依据。"""
+    policy_dims = {
+        str(item.get("name"))
+        for item in matrix.get("dimensions") or []
+        if "政策" in str(item.get("name") or "") or "事件" in str(item.get("name") or "")
+    }
+    if not policy_dims:
+        return 0
+    evidence = {
+        str(item.get("id")): item
+        for item in matrix.get("evidence") or []
+        if isinstance(item, dict) and item.get("id")
+    }
+    changed = 0
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        if str(cell.get("dimension") or "") not in policy_dims:
+            continue
+        if str(cell.get("status") or "").strip().lower() in {"na", "insufficient", "missing"}:
+            continue
+        note = str(cell.get("note") or "").strip()
+        if any(marker in note for marker in _POLICY_TARGET_MARKERS):
+            continue
+        receipt_ids = _cell_receipt_ids(cell)
+        evidence_text = " ".join(
+            str(evidence[rid].get(key) or "")
+            for rid in receipt_ids if rid in evidence
+            for key in ("summary", "quote", "source_name", "url_or_record_id")
+        )
+        entities = [
+            str(entity)
+            for rid in receipt_ids if rid in evidence
+            for entity in (evidence[rid].get("entities") or [])
+        ]
+        model = str(cell.get("model") or "")
+        blob = " ".join((str(cell.get("value") or ""), note, evidence_text))
+        model_hit = any(_norm_model_name(entity) == _norm_model_name(model) for entity in entities)
+        benefit_hit = any(marker in blob for marker in _POLICY_BENEFIT_MARKERS)
+        region_hit = any(marker in blob for marker in _POLICY_REGION_MARKERS)
+        if region_hit and not (model_hit and benefit_hit):
+            original = str(cell.get("value") or "").strip() or "空值"
+            cell["status"] = "na"
+            cell["value"] = "na"
+            cell["receipt_id"] = []
+            cell["source_tier"] = "missing"
+            cell["source_type"] = "missing"
+            cell["missing_reason"] = f"通用/区域性补贴不计入车型级政策（原始值：{original}）"
+            cell.setdefault("unit", "")
+            cell["note"] = (
+                "通用/区域性补贴不计入车型级政策"
+                f"（原始值：{original}）" + (f"；{note}" if note else "")
+            )[:500]
+            changed += 1
+            continue
+        if model_hit and benefit_hit:
+            reference = "、".join(receipt_ids) or "无回执"
+            marker = f"车型定向（依据回执 {reference}，实体命中 {model}）"
+            cell["note"] = f"{note}；{marker}" if note else marker
+            changed += 1
+    return changed
+
+
+def align_cell_receipts_to_evidence(matrix: dict[str, Any]) -> int:
+    """把台账里同一事实的更高等级回执追加到格上（只追加回执，不写等级）。
+
+    用途：模型/旧回填常把格标成 P0，却引用联网回执；按契约等级由台账派生后，
+    这些格会降为 P2。此处仅当台账存在同车型、同维度、同值的 P0 回执时追加引用，
+    让等级自然重算为 P0；找不到就保持原样，由门禁按降级规则判失败。
+    """
+
+    evidence = matrix.get("evidence")
+    if not isinstance(evidence, list) or not evidence:
+        return 0
+    ledger = _matrix_ledger(matrix)
+    value_trim: dict[tuple[str, float], str] = {}
+    for row in matrix.get("cells") or []:
+        if not isinstance(row, dict) or not row.get("trim"):
+            continue
+        model_key = str(row.get("model") or "")
+        for number in _numbers_in_text(str(row.get("value") or "")):
+            value_trim.setdefault((model_key, round(float(number), 4)), str(row["trim"]))
+    changed = 0
+    audit: list[dict[str, Any]] = []
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        if _cell_tier(cell, ledger) == "P0":
+            continue
+        dimension = str(cell.get("dimension") or "")
+        model = str(cell.get("model") or "")
+        rule = _dimension_rule(dimension)
+        if not rule.get("keywords"):
+            continue
+        for item in evidence:
+            if not isinstance(item, dict) or _evidence_tier(item) != "P0":
+                continue
+            if not any(_model_match(str(entity), model) for entity in (item.get("entities") or [])):
+                continue
+            text = f"{item.get('summary') or ''} {item.get('quote') or ''}"
+            if not any(keyword in text for keyword in rule["keywords"]):
+                continue
+            if any(token in text for token in rule.get("forbidden") or ()):
+                continue
+            if not _cell_value_matches_evidence(cell, text):
+                continue
+            if not _evidence_trim_compatible(cell, text, item, value_trim):
+                continue
+            receipt = str(item.get("id") or "")
+            if not receipt:
+                continue
+            current = _receipt_list(cell.get("receipt_id"))
+            if receipt in current:
+                continue
+            current.append(receipt)
+            cell["receipt_id"] = current if len(current) > 1 else current[0]
+            changed += 1
+            audit.append({
+                "cell": f"{model}/{dimension}",
+                "added_receipt": receipt,
+                "reason": "台账存在同事实 P0 回执，按契约追加引用并重算等级",
+            })
+            break
+    if audit:
+        matrix.setdefault("receipt_audit", []).extend(audit)
+    return changed
+
+
+def _cell_value_matches_evidence(cell: dict[str, Any], text: str) -> bool:
+    """格上的数值必须能在候选证据正文中找到；无数值格不做自动改绑。"""
+
+    numbers = _numbers_in_text(str(cell.get("value") or ""))
+    if not numbers:
+        return False
+    evidence_numbers = _numbers_in_text(text)
+    return any(_number_traceable(number, evidence_numbers) for number in numbers)
+
+
 def close_conclusion_chains(
     report: str,
     matrix: dict[str, Any] | None,
@@ -1860,9 +4053,24 @@ def close_conclusion_chains(
     info = {
         "facts_added": 0,
         "receipts_appended": 0,
+        "conclusion_receipts_bound": 0,
+        "conclusion_receipts_gaps": [],
         "archived_gap_bullets": 0,
         "evidence_index_added": 0,
         "dag_evidence_added": 0,
+        "so_what_receipts_added": 0,
+        "so_what_receipts_synced": 0,
+        "price_bands_normalized": 0,
+        "cell_receipts_rebound": 0,
+        "adas_confirmed_repaired": 0,
+        "sales_gap_disclosed": 0,
+        "config_origins_filled": 0,
+        "consumption_basis_annotated": 0,
+        "downgrade_flags_normalized": 0,
+        "placeholder_cells_normalized": 0,
+        "policy_cells_normalized": 0,
+        "reference_years_normalized": 0,
+        "sales_gap_months_added": 0,
         "changed": False,
     }
     if not isinstance(matrix, dict):
@@ -1871,10 +4079,68 @@ def close_conclusion_chains(
     info["facts_added"] = _ensure_report_facts(report, matrix, entries)
     info["evidence_index_added"] = _sync_report_evidence(matrix, report)
     info["dag_evidence_added"] = _merge_dag_evidence(matrix, outputs_dir)
-    report, info["receipts_appended"] = _append_inline_receipts(report, matrix)
+    # 占位符先降级：不得作为真实值参与价格带/证据校验，也不得绑定回执。
+    info["placeholder_cells_normalized"] = normalize_placeholder_cells(matrix)
+    # 政策格补车型/品牌定向依据；通用或区域性补贴不计入车型级政策。
+    info["policy_cells_normalized"] = normalize_policy_cells(matrix)
+    # 纠偏取源轨迹：跨款型 car_id / 非销量维度的销售库 hit 不计为命中。
+    info["source_attempts_scoped"] = scope_source_attempts_to_cell(
+        matrix, matrix.get("evidence") if isinstance(matrix.get("evidence"), list) else None,
+    )
+    info["reference_years_normalized"] = normalize_reference_years(matrix)
+    report, info["sales_gap_months_added"] = normalize_report_sales_gap_months(report, matrix)
+    # 销量先对齐共同可得最近月；补不到同月就落「销量无法横向比较」缺口说明并写进报告。
+    receipts_dir = Path(outputs_dir) / "benchmark-receipts" if outputs_dir else None
+    sales_alignment = align_sales_cells(matrix, receipts_dir)
+    if sales_alignment and sales_alignment.get("status") == "gap":
+        summary = str(sales_alignment.get("summary") or "")
+        if summary and SALES_GAP_MARKER not in report:
+            report = report.rstrip() + "\n\n## 销量口径说明\n\n" + summary + "\n"
+            info["sales_gap_disclosed"] = 1
+    # 价格带只认矩阵指导价派生值；So What 里自拼的端点按同一派生值回写。
+    band_changes = normalize_aligned_price_band(matrix)
+    info["price_bands_normalized"] = len(band_changes)
+    for old, new in band_changes:
+        if old in report:
+            report = report.replace(old, new)
+    # 先改绑引错回执的格：口径标注依赖最终回执，顺序反了会把 MIIT 值标成 CLTC。
+    rebinds = rebind_cell_receipts(matrix)
+    info["cell_receipts_rebound"] = len(rebinds)
+    for model, old_id, new_id in rebinds:
+        report, _ = _sync_cell_receipt_in_report(report, model, old_id, new_id)
+    # 改绑到正确回执后，再按台账追加同事实 P0 回执引用（不写等级）。
+    info["cell_receipts_aligned"] = align_cell_receipts_to_evidence(matrix)
+    # 智驾确认格改取库内 P0「辅助驾驶系统」，媒体版本差异移入 note（口径 A）。
+    adas_changes = repair_adas_confirmed_cells(matrix)
+    info["adas_confirmed_repaired"] = len(adas_changes)
+    for model, old_value, new_value in adas_changes:
+        if old_value and old_value in report:
+            # 报告正文保留版本差异指路，避免把 SE/MAX 等口径直接抹掉。
+            report = report.replace(old_value, f"{new_value}（版本差异见备注）")
+    # 电耗格补口径标注；同表混用申报值与 CLTC 标称时只注明差异，不判缺源。
+    info["consumption_basis_annotated"] = annotate_consumption_basis(matrix)
+    # P1/P2 已有穷尽证明时补降级标记与理由；证明不完整则保持原样，门禁照常失败。
+    info["downgrade_flags_normalized"] = normalize_downgrade_flags(matrix)
+    # 配置格缺 evidence_origin 时按证据类型补标；来源等级仍由门禁复核。
+    info["config_origins_filled"] = fill_missing_config_origins(matrix)
+    # 结论数字若在矩阵同实体单元格已有真实回执，补进 evidence 并同步报告内联引用；
+    # 只补真实来源，找不到来源的数字保持原样，门禁仍会判失败。
+    info["so_what_receipts_added"] = _complete_so_what_receipts(matrix)
+    report, info["so_what_receipts_synced"] = _sync_so_what_report_receipts(report, matrix)
+    report, bind_ledger = _bind_conclusion_receipts(report, matrix)
+    info["receipts_appended"] = bind_ledger["changed"]
+    info["conclusion_receipts_bound"] = len(bind_ledger["bound"])
+    info["conclusion_receipts_gaps"] = bind_ledger["gaps"]
     report, info["archived_gap_bullets"] = _archive_gap_bullets(report, matrix)
     info["changed"] = any(
         info[key] for key in ("facts_added", "receipts_appended", "archived_gap_bullets",
-                              "evidence_index_added", "dag_evidence_added")
+                              "evidence_index_added", "dag_evidence_added",
+                              "so_what_receipts_added", "so_what_receipts_synced",
+                              "price_bands_normalized", "cell_receipts_rebound",
+                              "adas_confirmed_repaired",
+                              "config_origins_filled", "consumption_basis_annotated",
+                              "downgrade_flags_normalized", "placeholder_cells_normalized",
+                              "policy_cells_normalized", "source_attempts_scoped",
+                              "reference_years_normalized", "sales_gap_months_added")
     )
     return report, matrix, info

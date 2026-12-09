@@ -32,6 +32,38 @@ def _chunk(value: Any) -> ToolChunk:
     return ToolChunk(content=[TextBlock(text=text)])
 
 
+def _load_dag_evidence(outputs_dir: Path) -> list[dict[str, Any]]:
+    dag_path = outputs_dir / "benchmark-dag.json"
+    if not dag_path.is_file():
+        return []
+    try:
+        state = json.loads(dag_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    return list(state.get("evidence") or []) if isinstance(state, dict) else []
+
+
+def _prewrite_matrix_failures(content: str, outputs_dir: Path) -> list[str]:
+    """矩阵写入前的回执存在性 + 状态校验。
+
+    只读检查本轮 outputs/benchmark-dag.json 的已验收证据与 benchmark-receipts；
+    没有 DAG/回执上下文时返回空，避免影响非对标任务的同名文件写入。
+    """
+    try:
+        matrix = json.loads(content)
+    except ValueError as exc:
+        return [f"矩阵不是合法 JSON：{exc}"]
+    dag_evidence = _load_dag_evidence(outputs_dir)
+    receipts_dir = outputs_dir / "benchmark-receipts"
+    if not dag_evidence and not receipts_dir.is_dir():
+        return []
+    try:
+        from utils.benchmark_validation import validate_cell_provenance
+        return validate_cell_provenance(matrix, dag_evidence, receipts_dir)
+    except Exception as exc:  # noqa: BLE001 - 校验器异常不阻断写入，但显式报出
+        return [f"回执校验器异常：{type(exc).__name__}: {exc}"]
+
+
 class SkillRuntimeTool(ToolBase):
     """Allow tools only inside the already-authorized run workspace."""
 
@@ -263,8 +295,60 @@ class WorkspaceWriteTextTool(SkillRuntimeTool):
         resolved = self.context.workspace_path(normalized)
         if resolved.suffix.casefold() not in {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}:
             raise SkillRuntimeError("该工具只写入文本、JSON、CSV 或 YAML 文件。")
+        matrix_payload: dict[str, Any] | None = None
+        receipts_dir = self.context.outputs_dir / "benchmark-receipts"
+        if normalized == "outputs/benchmark-matrix.json":
+            try:
+                parsed = json.loads(str(content))
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, dict):
+                matrix_payload = parsed
+                from utils.benchmark_matrix_writer import canonicalize_matrix
+
+                dag_evidence = _load_dag_evidence(self.context.outputs_dir)
+                if dag_evidence or receipts_dir.is_dir():
+                    canonicalize_matrix(
+                        matrix_payload,
+                        dag_evidence=dag_evidence,
+                        receipts_dir=receipts_dir if receipts_dir.is_dir() else None,
+                    )
+                content = json.dumps(matrix_payload, ensure_ascii=False, indent=2)
+            failures = _prewrite_matrix_failures(str(content), self.context.outputs_dir)
+            if failures:
+                self.audit("rejected", f"path={normalized}; failures={len(failures)}")
+                return _chunk({
+                    "path": normalized,
+                    "ok": False,
+                    "status": "rejected",
+                    "message": "矩阵写入前回执存在性/状态校验未通过，请修正后重写。",
+                    "failures": failures[:20],
+                })
         resolved.parent.mkdir(parents=True, exist_ok=True)
-        resolved.write_text(str(content), encoding="utf-8")
+        # 模型一次性写长 JSON 时可能被截断：先校验、再原子替换；
+        # 校验不过就拒绝落盘，保留上一版可用文件，避免半截 JSON 顶掉矩阵。
+        from utils.benchmark_matrix_guard import atomic_write_text, matrix_write_errors
+
+        content = str(content)
+        if resolved.suffix.casefold() == ".json":
+            errors = matrix_write_errors(resolved, content, self.context.root)
+            if errors:
+                self.audit("error", f"path={normalized}; rejected=true; error={errors[0]}")
+                raise SkillRuntimeError(
+                    "；".join(errors)
+                    + "。本次写入未落盘，上一版文件保持不变；请修正后重写完整 JSON。"
+                )
+        if matrix_payload is not None:
+            from utils.benchmark_matrix_writer import write_matrix
+
+            write_matrix(
+                resolved, matrix_payload,
+                run_root=self.context.root,
+                receipts_dir=receipts_dir if receipts_dir.is_dir() else None,
+                canonicalize=False,
+            )
+        else:
+            atomic_write_text(resolved, content)
         if artifact_kind:
             self.context.register_artifact(resolved, str(artifact_kind))
         self.context.checkpoint("已写入运行文件", {"path": normalized, "bytes": resolved.stat().st_size})

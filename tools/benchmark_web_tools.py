@@ -283,4 +283,9 @@ def build_benchmark_web_tools(
         SearxngSearchTool(evidence_trace_path=evidence_trace_path)]
     if WEB_READER_URL:
         tools.append(WebReaderTool(evidence_trace_path=evidence_trace_path))
+    # 统一检索/抓取：SearXNG → Tavily → Firecrawl → DeepSeek → AgentReach 自动降级。
+    # 2026-12-06 起从 capability_registry 取工具，本模块不再硬编码统一层类名。
+    from tools.capability_registry import build_tools
+
+    tools.extend(build_tools("web_search", evidence_trace_path=evidence_trace_path))
     return tools

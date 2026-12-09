@@ -121,13 +121,16 @@ class LedgerDagIntegrationTest(unittest.IsolatedAsyncioTestCase):
                 tiered_scan=True,
             )
             dag.max_nodes = 20
-            # 生产链路里 tier 扫描在 run_board_plan 中先于 react 执行
-            await dag.run_board_tier_scan(SPEC)
+            # 参数板块已按数据形态分流到 PG；台账种子改在价格板块验证。
+            scan_spec = dict(SPEC)
+            scan_spec.update({"key": "price", "label": "价格与权益",
+                              "kb": "价格 权益 优惠"})
+            await dag.run_board_tier_scan(scan_spec)
             await dag.run_react_board(SPEC)
             # 台账被查询过（每个研究对象一次）
             self.assertTrue(any(entity == "零跑B10" for _b, entity in fake.lookups))
             # 种子被插入队首：tier_scan 第一条 kb 尝试应打台账种子词
-            scan = dag.state["tier_scan"]["powertrain"]["零跑B10"]
+            scan = dag.state["tier_scan"]["price"]["零跑B10"]
             kb_rows = [row for row in scan["attempts"]
                        if row.get("tool") == "knowledge_search"]
             self.assertTrue(kb_rows)
@@ -141,6 +144,29 @@ class LedgerDagIntegrationTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("ledger", payload)
             self.assertIn("零跑B10", payload["ledger"])
             self.assertEqual(payload["ledger"]["零跑B10"][0]["tool"], "knowledge_search")
+
+    async def test_structured_param_board_tier_scan_skips_knowledge(self):
+        # 数据形态分流：参数板块只查库内 PG，tier 扫描不得再发知识库请求。
+        with TemporaryDirectory() as tmp:
+            tools = [
+                FakeTool("knowledge_search", PAYLOAD),
+                FakeTool("miit_search_models", PAYLOAD),
+                FakeTool("miit_get_model_detail", PAYLOAD),
+            ]
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / "benchmark-dag.json", run_id="route-test",
+                target="零跑B10", questions=[], tools=tools,
+                planner=lambda _prompt: {}, board_plan=True,
+                tiered_scan=True,
+            )
+            await dag.run_board_tier_scan(SPEC)
+            scan = dag.state["tier_scan"]["powertrain"]["零跑B10"]
+            kb_rows = [row for row in scan["attempts"]
+                       if row.get("tool") == "knowledge_search"]
+            self.assertEqual(kb_rows, [])
+            self.assertTrue(any(
+                "结构化参数板块" in str(row.get("error") or row.get("note") or "")
+                for row in scan["attempts"]))
 
     async def test_no_ledger_keeps_original_order(self):
         with TemporaryDirectory() as tmp:

@@ -56,29 +56,61 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "仅作上一代参考的年款，如 ['2025款']；引用时款型格 note 必须标「上一代参考」，不得与在售款并列"
-          }
+          },
+          "score": { "type": "number", "description": "库内六维打分（0-1），来自 competitor_recommendation" },
+          "selection_reason": { "type": "string", "description": "入选理由：车身级别/座位/动力/价格带/尺寸/销量逐项" },
+          "sources": { "type": "array", "items": { "type": "string" }, "description": "库内来源，如 miit.ods_pz_base_info#car_id=77357" }
         }
+      }
+    },
+    "competitor_recommendation": {
+      "type": "object",
+      "description": "DAG 库内竞品建议：目标车锁定、价格带、入选/排除候选、分数、理由、来源（原样来自 benchmark-competitor-recommendation.json）",
+      "properties": {
+        "status": { "type": "string", "description": "ok / insufficient / no_peer / target_unresolved" },
+        "message": { "type": "string" },
+        "target": { "type": "object" },
+        "price_band": { "type": "object" },
+        "weights": { "type": "object" },
+        "selected": { "type": "array", "items": { "type": "object" } },
+        "evaluated": { "type": "array", "items": { "type": "object" } }
       }
     },
     "cells": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["model", "dimension", "value", "status", "receipt_id", "as_of", "source_tier"],
+        "required": ["model", "dimension", "value", "status", "receipt_id", "as_of", "source_tier", "unit", "source_type", "missing_reason"],
         "properties": {
           "model": { "type": "string" },
           "trim": { "type": "string", "description": "level=trim 的维度必填：具体款型名（含年款），如「零跑B10 2027款 540舒享版」" },
           "dimension": { "type": "string" },
-          "value": { "type": ["string", "number", "null"] },
-          "unit": { "type": "string" },
+          "value": { "type": ["string", "number"] },
+          "unit": { "type": "string", "description": "单位；复合格可为空字符串，但字段必须存在" },
           "status": {
-            "enum": ["confirmed", "majority", "disputed", "single_source", "insufficient", "na"]
+            "enum": ["confirmed", "majority", "disputed", "conflict", "inferred", "single_source", "insufficient", "missing", "na"],
+            "description": "missing=无可用回执且必须写 missing_reason；na=该维度不适用"
           },
-          "receipt_id": { "type": ["string", "array"] },
+          "receipt_id": { "type": ["string", "array"], "description": "可回溯回执编号；missing/na 格允许空字符串" },
           "as_of": { "type": "string" },
-          "source_tier": { "enum": ["P0", "P1", "P2", "P3"] },
+          "source_tier": {
+            "enum": ["P0", "P1", "P2", "P3", "missing"],
+            "description": "由唯一写入口按台账派生；无来源格写 missing，不得留空"
+          },
+          "source_type": {
+            "enum": ["structured", "online", "missing"],
+            "description": "结构化库内 / 联网 / 无来源"
+          },
+          "missing_reason": {
+            "type": "string",
+            "description": "status=missing 时必填；写清无回执、回执未支撑或数据源空缺的具体原因"
+          },
+          "partial_missing": {
+            "type": "boolean",
+            "description": "复合值只有部分字段有回执时标 true；不得按完整值交付"
+          },
           "evidence_origin": {
-            "enum": ["miit", "oem_config"],
+            "enum": ["miit", "oem_config", "p2_fallback"],
             "description": "关键配置/卖点格必填：miit=款型配置信息库（miit schema，3,459 款型 × 1,162 项参数），oem_config=厂商官方配置页；媒体转述不得使用"
           },
           "source_url": { "type": "string", "description": "官方配置页 URL 或公告查询地址" },

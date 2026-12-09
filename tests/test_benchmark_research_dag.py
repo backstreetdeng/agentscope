@@ -1,19 +1,24 @@
 """S3 单测：benchmark_research_dag 适配清单硬门槛 + 机制链路。"""
 import json
+import os
 import re
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from utils.benchmark_research_dag import (
     BenchmarkResearchDAG, _BOARD_PLAYBOOK, benchmark_questions, count_hits, domain,
-    eligible, public_args, tool_basename, validate_research_ledger, usable_reader_text,
-    RECEIPT_DIR, VERSION,
+    eligible, is_empty_query_args, public_args, tool_basename,
+    validate_research_ledger, usable_reader_text,
+    RECEIPT_DIR, VERSION, BOARD_KEYS,
 )
 from utils.benchmark_evidence_pack import (
-    fact_covers_metrics, fact_is_invalid, question_coverage, slot_gap_record,
+    fact_covers_metrics, fact_is_invalid, question_coverage, question_slots,
+    slot_gap_record,
 )
+from utils.benchmark_evidence import evidence_digest
 from utils.benchmark_board_plan import (
     build_powertrain_plan, infer_board_applicability,
 )
@@ -225,7 +230,7 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         async def planner(p):
             return {}
         d = self.dag([t], planner)
-        d.add({'tool': t.name, 'args': {}})
+        d.add({'tool': t.name, 'args': {'query': '零跑B10'}})
         await d.execute(d.state['nodes'][0])
         self.assertEqual(validate_research_ledger(self.path), [])
         Path(d.state['nodes'][0]['receipt']).write_text('tampered', encoding='utf-8')
@@ -261,7 +266,9 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
              'pz_name': '指导价/电池能量/激光雷达/中控屏幕',
              'pz_value': '全覆盖'}]}, ensure_ascii=False))
         sales = _tool('benchmark_monthly_sales', json.dumps(
-            {'latest_month_sales': 5325, 'latest_available_month': '2026-05'}, ensure_ascii=False))
+            {'status': 'ok', 'matched': True, 'latest_month_sales': 5325,
+             'latest_available_month': '2026-05',
+             'items': [{'month': '2026-05', 'sales_volume': 5325}]}, ensure_ascii=False))
         rep = _tool('reputation_search_source_reviews', json.dumps(
             {'summary': '口碑：舒适性差评'}, ensure_ascii=False))
         async def planner(p):
@@ -444,8 +451,10 @@ class BoardPlanTests(unittest.IsolatedAsyncioTestCase):
                               ensure_ascii=False)
 
         def sales(args):
-            return json.dumps({'items': [{'指标': '销量', 'month': '2026-10', 'value': 1000}]},
-                              ensure_ascii=False)
+            return json.dumps({
+                'status': 'ok', 'matched': True,
+                'items': [{'指标': '销量', 'month': '2026-10', 'sales_volume': 1000}],
+            }, ensure_ascii=False)
 
         def rep(args):
             return json.dumps({'items': [{'text': '口碑评价', 'date': '2026-10-01'}]},
@@ -562,12 +571,167 @@ class BoardApplicabilityTests(unittest.TestCase):
         self.assertEqual(app['powertrain'], 'required')
         self.assertEqual(app['cockpit'], 'optional')
 
+    def test_price_intent_cascades_size_and_config(self):
+        question = ('新能源市场20万级别的增程汽车 零跑 D19 增程 400 尊享版 的竞品分析，'
+                    '请找到三款跟它最相近的竞品分析')
+        info = infer_board_applicability(question)
+        app = info['board_applicability']
+        self.assertEqual(app['price'], 'required')
+        self.assertEqual(app['powertrain'], 'required')
+        # 价格命中时同价位对比必然带出尺寸与配置，不能只跑动力板块。
+        for key in ('size', 'adas', 'cockpit'):
+            self.assertEqual(app[key], 'required', key)
+            self.assertIn('价格命中带出', info['board_applicability_basis'][key]['reason'])
+        self.assertIn('20万级别', info['board_applicability_basis']['price']['matched'])
+
     def test_plan_embeds_applicability_and_basis(self):
         plan = build_powertrain_plan('零跑B10 动力续航对标', '零跑B10', [])
         self.assertIn('board_applicability', plan)
         self.assertEqual(plan['board_applicability']['powertrain'], 'required')
         self.assertEqual(plan['board_applicability']['price'], 'not_applicable')
         self.assertIn('matched', plan['board_applicability_basis']['powertrain'])
+
+
+class PoolResolutionGateTests(unittest.IsolatedAsyncioTestCase):
+    """反例回归：库内分段匹配未锁定时不得继续空转板块取证。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / 'benchmark-dag.json'
+
+    async def test_unlocked_pool_resolution_skips_board_nodes(self):
+        async def planner(prompt):
+            return _decision()
+
+        resolution = {
+            'target': {'input': '深蓝 S7', 'locked': False, 'reason': '车系未在库内命中'},
+            'status': 'target_unresolved',
+            'message': '目标车未在库内锁定：车系未在库内命中',
+            'selected': [],
+        }
+        dag = BenchmarkResearchDAG(
+            path=self.path, run_id='pool-blocked', target='深蓝 S7',
+            questions=benchmark_questions('深蓝 S7'),
+            tools=BoardPlanTests._tools(self), planner=planner, board_plan=True,
+            require_board_coverage=True,
+            board_applicability={key: 'required' for key in BOARD_KEYS},
+            pool_resolution=resolution,
+        )
+        result = await dag.run()
+        nodes = json.loads(self.path.read_text(encoding='utf-8'))['nodes']
+        self.assertFalse([n for n in nodes if n.get('board') not in ('identify', '')])
+        self.assertFalse(result['pool']['locked'])
+        self.assertTrue(any('未锁定' in gap for gap in result['evidence_gaps']))
+
+
+class SalesCoverageReceiptTests(unittest.TestCase):
+    """D03：销量板块 covered 必须基于 status=ok/matched=true 的回执。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _dag(self, payload):
+        receipt = Path(self.tmp.name) / 'R022.json'
+        receipt.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+        dag = BenchmarkResearchDAG(
+            path=Path(self.tmp.name) / 'benchmark-dag.json', run_id='sales-cover',
+            target='零跑D19', questions=[], tools={}, planner=None,
+        )
+        dag.state['nodes'] = [{
+            'id': 'R022', 'status': 'completed', 'domain': 'sales',
+            'receipt': str(receipt), 'tool': 'benchmark_monthly_sales',
+            'args': {'model': '零跑D19'}, 'question': 'D19 月销量',
+        }]
+        return dag
+
+    def test_no_data_receipt_does_not_cover_sales(self):
+        dag = self._dag({'status': 'no_data', 'matched': False, 'items': [],
+                         'storage_table': 'public.new_car_monthly_sales_detail'})
+        self.assertFalse(dag.board_coverage()['销量']['covered'])
+
+    def test_ok_matched_receipt_covers_sales(self):
+        dag = self._dag({'status': 'ok', 'matched': True,
+                         'items': [{'month': '2026-05', 'sales_volume': 5325}],
+                         'storage_table': 'public.new_car_monthly_sales_detail'})
+        self.assertTrue(dag.board_coverage()['销量']['covered'])
+
+
+class BoardBudgetTests(unittest.TestCase):
+    """预算按板块实际节点数动态分配，总预算受 dag_seconds 约束。"""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _dag(self, questions=10, max_seconds=900):
+        plan = {'research_questions': [{'id': f'q{i}', 'question': f'q{i}'}
+                                       for i in range(questions)]}
+        return BenchmarkResearchDAG(
+            path=Path(self.tmp.name) / 'benchmark-dag.json', run_id='budget',
+            target='零跑D19', questions=[], tools={}, planner=None,
+            max_seconds=max_seconds, react_plans={'powertrain': plan},
+        )
+
+    def test_budget_scales_with_actual_nodes(self):
+        dag = self._dag(questions=10)
+        budget = dag.board_budget({'key': 'powertrain', 'label': '动力与续航'})
+        # clamp(60 + (10+2)×25, 300, 600) = 360
+        self.assertEqual(budget['node_count'], 12)
+        self.assertEqual(budget['allocated_seconds'], 360)
+
+        dag20 = self._dag(questions=20)
+        budget20 = dag20.board_budget({'key': 'powertrain', 'label': '动力与续航'})
+        # clamp(60 + (20+2)×25, 300, 600) = 600（触顶）
+        self.assertEqual(budget20['allocated_seconds'], 600)
+        self.assertIn('22×25', budget20['formula'])
+
+    def test_budget_min_and_max_clamped(self):
+        small = self._dag(questions=1).board_budget({'key': 'powertrain', 'label': '动力'})
+        self.assertEqual(small['allocated_seconds'], 300)
+        large = self._dag(questions=40).board_budget({'key': 'powertrain', 'label': '动力'})
+        self.assertEqual(large['allocated_seconds'], 600)
+
+    def test_budget_never_exceeds_global_dag_seconds(self):
+        dag = self._dag(questions=40, max_seconds=120)
+        budget = dag.board_budget({'key': 'powertrain', 'label': '动力'})
+        self.assertLessEqual(budget['effective_seconds'], 120)
+        self.assertLessEqual(budget['effective_seconds'], budget['allocated_seconds'])
+
+    def test_timeout_note_has_run_over_total_nodes(self):
+        dag = self._dag(questions=10)
+        dag.state['nodes'] = [
+            {'id': 'R1', 'board': 'powertrain', 'status': 'completed', 'domain': 'miit', 'attempts': 1, 'tool': 'miit_search_models'},
+            {'id': 'R2', 'board': 'powertrain', 'status': 'completed', 'domain': 'miit', 'attempts': 1, 'tool': 'miit_search_models'},
+            {'id': 'R3', 'board': 'powertrain', 'status': 'failed', 'domain': 'web', 'attempts': 1, 'tool': 'any_search'},
+            {'id': 'R4', 'board': 'powertrain', 'status': 'pending', 'domain': 'web', 'attempts': 0, 'tool': 'any_search'},
+        ]
+        spec = {'key': 'powertrain', 'label': '动力与续航'}
+        dag.note_board_timeout(spec)
+        row = next(item for item in dag.state['board_log'] if item['board'] == 'powertrain')
+        self.assertTrue(row['budget_exhausted'])
+        self.assertEqual(row['nodes_run'], 3)
+        self.assertEqual(row['nodes_total'], 10)
+        self.assertEqual(row['budget_note'], '取证未完成·预算耗尽（已跑 3/10 节点）')
+        self.assertTrue(any('取证未完成·预算耗尽（已跑 3/10 节点）' in gap
+                            for gap in dag.output()['evidence_gaps']))
+        self.assertTrue(dag.output()['budget_gaps'])
+
+    def test_report_context_states_budget_exhausted(self):
+        from utils.benchmark_evidence import evidence_context
+        text = evidence_context({
+            'target': '零跑D19', 'competitors': ['风云T11'], 'evidence': [],
+            'evidence_gaps': [], 'ledger': [], 'coverage_missing': [],
+            'coverage_partial': [], 'coverage_soft_gaps': [],
+            'budget_gaps': [{
+                'board': 'powertrain', 'label': '动力与续航',
+                'nodes_run': 7, 'nodes_total': 19,
+                'text': '取证未完成·预算耗尽（已跑 7/19 节点）',
+                'budget': {'allocated_seconds': 535, 'formula': 'clamp(60+19×25, 300, 600)=535'},
+            }],
+        })
+        self.assertIn('取证未完成·预算耗尽（已跑 7/19 节点）', text)
+        self.assertIn('不得写成库内无数据', text)
 
 
 class BoardTrimDagTests(unittest.IsolatedAsyncioTestCase):
@@ -664,37 +828,35 @@ class MandatoryKbGateTests(unittest.IsolatedAsyncioTestCase):
         dag.build_board_graph()
         return dag
 
-    async def test_react_board_has_one_kb_gate_before_entry(self):
+    async def test_structured_param_board_skips_kb_gate(self):
+        # 2026-12-06 数据形态分流：参数/配置板块只查库内 PG，入口不再强制知识库。
         dag = await self._graph(boards={'powertrain'})
         nodes = dag.state['nodes']
         gates = [node for node in nodes
                  if node.get('board') == 'powertrain' and node.get('phase') == 'kb_gate']
-        self.assertEqual(len(gates), 1, '动力 ReAct 板块必须有且仅有一次板块入口 kb 必查')
-        gate = gates[0]
-        self.assertEqual(tool_basename(gate['tool']), 'knowledge_search')
-        self.assertIn('知识库必查', gate['question'])
-        self.assertIn(self.target, gate['args']['query'])
-        # ReAct 节点只能依赖 gate 进入，不能绕过知识库先跑。
+        self.assertEqual(len(gates), 0)
+        self.assertTrue(any(
+            skip.get('board') == 'powertrain' and skip.get('layer') == 'knowledge'
+            for skip in dag.state.get('route_skips') or []))
         spec = next(item for item in _BOARD_PLAYBOOK if item['key'] == 'powertrain')
         node = dag.add_react_node(spec, {
             'id': 'PQ1', 'question': '快充功率与 30-80% 充电时间',
             'metrics': ['快充'], 'object': self.target,
         })
         self.assertIsNotNone(node)
-        self.assertIn(gate['id'], node['depends_on'])
-        # ReAct 板块不再预排 config/web，入口就是 gate。
         self.assertFalse([n for n in nodes if n.get('board') == 'powertrain'
                           and n.get('phase') in ('config', 'web')])
 
-    async def test_optional_board_still_gets_one_kb_gate(self):
-        dag = await self._graph(applicability=self._applicability(cockpit='optional'))
+    async def test_non_param_board_still_gets_one_kb_gate(self):
+        # 价格/权益属非结构化资料（报告、政策、权益页），保留板块入口知识库必查。
+        dag = await self._graph(applicability=self._applicability(price='optional'))
         nodes = dag.state['nodes']
         gates = [node for node in nodes
-                 if node.get('board') == 'cockpit' and node.get('phase') == 'kb_gate']
+                 if node.get('board') == 'price' and node.get('phase') == 'kb_gate']
         self.assertEqual(len(gates), 1)
         self.assertTrue([node for node in nodes
-                         if node.get('board') == 'cockpit' and node.get('phase') == 'config'])
-        self.assertFalse([node for node in nodes if node.get('board') == 'cockpit'
+                         if node.get('board') == 'price' and node.get('phase') == 'config'])
+        self.assertFalse([node for node in nodes if node.get('board') == 'price'
                           and node.get('phase') in ('web', 'kb')])
 
     async def test_not_applicable_board_has_no_kb_gate(self):
@@ -758,6 +920,50 @@ class KnowledgeLedgerTests(unittest.IsolatedAsyncioTestCase):
                         'weak_count', 'verdict', 'elapsed_ms', 'handling', 'receipt',
                         'receipt_ids'):
                 self.assertIn(key, row)
+
+    def test_knowledge_result_carries_truncated_item_preview(self):
+        dag = self._dag()
+        payload = {
+            'status': 'hit', 'coverage': 'covered', 'count': 1,
+            'strong_count': 1, 'weak_count': 0, 'receipt_ids': ['RCPT-KB-0001'],
+            'items': [{
+                'title': '标' * 200,
+                'knowledge_base_name': '市场与用户专题库',
+                'relevance': 'strong',
+                'snippet': '摘' * 300,
+            }],
+        }
+        row = self._result(dag, payload)
+        self.assertEqual(len(row['items']), 1)
+        self.assertEqual(row['items'][0]['knowledge_base_name'], '市场与用户专题库')
+        self.assertEqual(row['items'][0]['relevance'], 'strong')
+        self.assertEqual(len(row['items'][0]['title']), 120)
+        self.assertEqual(len(row['items'][0]['snippet']), 120)
+
+    def test_emit_node_payload_carries_kb_result(self):
+        dag = self._dag()
+        events = []
+        dag.event_sink = events.append
+        node = {
+            'id': 'R001', 'tool': 'knowledge_search', 'domain': 'knowledge',
+            'question': '识别目标车定位与竞品候选（知识库）', 'args': {'query': '零跑B10'},
+            'status': 'completed', 'hits': 2, 'board': 'identify', 'phase': 'identify_kb',
+            'kb_result': {'count': 2, 'items': [{'title': 't1'}, {'title': 't2'}]},
+        }
+        dag.emit_node(node)
+        self.assertEqual(len(events), 1)
+        self.assertEqual([item['title'] for item in events[0]['kb_result']['items']], ['t1', 't2'])
+
+    def test_ledger_carries_kb_result_for_history(self):
+        dag = self._dag()
+        dag.state['nodes'] = [{
+            'id': 'R001', 'tool': 'knowledge_search', 'domain': 'knowledge',
+            'question': '识别目标车定位与竞品候选（知识库）', 'args': {'query': '零跑B10'},
+            'status': 'completed', 'hits': 2, 'board': 'identify', 'phase': 'identify_kb',
+            'kb_result': {'count': 2, 'items': [{'title': 't1'}]},
+        }]
+        row = dag.ledger()[0]
+        self.assertEqual(row['kb_result']['items'][0]['title'], 't1')
 
     def test_error_without_web_falls_back_to_gap(self):
         dag = self._dag(with_web=False)
@@ -1017,9 +1223,10 @@ class SearxngToolTests(unittest.TestCase):
         self.assertTrue(has_relevant_hit(good, '零跑B10 2027款 快充功率 800V'))
         self.assertTrue(has_relevant_hit(junk, '快充 功率'))
 
-    def test_search_chain_prefers_searxng(self):
+    def test_search_chain_prefers_unified(self):
         from utils.benchmark_board_react import WEB_SEARCH_CHAIN
-        self.assertEqual(WEB_SEARCH_CHAIN[0], 'searxng_search')
+        self.assertEqual(WEB_SEARCH_CHAIN[0], 'unified_search')
+        self.assertIn('searxng_search', WEB_SEARCH_CHAIN)
         self.assertIn('any_search', WEB_SEARCH_CHAIN)
 
     def test_plan_tool_catalog_includes_new_web_tools(self):
@@ -1096,6 +1303,230 @@ class CoverageSlotTests(unittest.TestCase):
         self.assertEqual(gap['status'], 'uncovered')
         self.assertEqual(len(gap['empty']), 3)
         self.assertTrue(all(item['need'] for item in gap['empty']))
+
+
+class GeneralBoardPlanTests(unittest.TestCase):
+    """泛化计划器：六板块各有问题模板，候选集按 required 动态生成且能一键回退。"""
+
+    ALL_BOARDS = ('price', 'size', 'powertrain', 'adas', 'chassis', 'cockpit')
+
+    def test_react_boards_for_dynamic_and_powertrain_mode(self):
+        from utils.benchmark_board_plan import react_boards_for
+
+        app = {key: 'required' for key in self.ALL_BOARDS}
+        app['chassis'] = 'not_applicable'
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('BENCHMARK_REACT_BOARDS_MODE', None)
+            self.assertEqual(react_boards_for(app),
+                             {'price', 'size', 'powertrain', 'adas', 'cockpit'})
+        with mock.patch.dict(os.environ,
+                             {'BENCHMARK_REACT_BOARDS_MODE': 'powertrain'}):
+            self.assertEqual(react_boards_for(app), {'powertrain'})
+
+    def test_non_powertrain_plan_uses_board_specific_metrics(self):
+        from utils.benchmark_board_plan import build_board_plan
+
+        size = build_board_plan('零跑B10 尺寸空间对标', '零跑B10', [], board_key='size')
+        self.assertEqual(size['board_key'], 'size')
+        self.assertEqual(size['coverage_label'], '尺寸')
+        size_metrics = {m for q in size['research_questions'] for m in q['metrics']}
+        self.assertTrue({'长度', '宽度', '高度', '轴距'} <= size_metrics)
+        self.assertFalse({'续航', '电池'} & size_metrics)
+
+        adas = build_board_plan('零跑B10 智驾对标', '零跑B10', [], board_key='adas')
+        adas_metrics = {m for q in adas['research_questions'] for m in q['metrics']}
+        self.assertTrue({'激光雷达', '算力'} <= adas_metrics)
+
+        cockpit = build_board_plan('零跑B10 座舱对标', '零跑B10', [], board_key='cockpit')
+        cockpit_metrics = {m for q in cockpit['research_questions'] for m in q['metrics']}
+        self.assertTrue({'中控屏', '车机系统'} <= cockpit_metrics)
+
+    def test_unknown_board_plan_raises(self):
+        from utils.benchmark_board_plan import build_board_plan
+        with self.assertRaises(ValueError):
+            build_board_plan('x', 'x', [], board_key='unknown')
+
+
+class PerBoardReactPlanTests(unittest.TestCase):
+    """_react_plan_for 必须按板块取计划，不能所有板块共用动力板块计划。"""
+
+    def test_react_plan_for_does_not_share_powertrain_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='per-board', target='零跑B10',
+                questions=[], tools=[], planner=None,
+                react_boards={'powertrain', 'size'},
+            )
+            pt = dag._react_plan_for({'key': 'powertrain', 'label': '三电与续航充电'})
+            size = dag._react_plan_for({'key': 'size', 'label': '尺寸与空间'})
+            self.assertEqual(pt['board_key'], 'powertrain')
+            self.assertEqual(size['board_key'], 'size')
+            pt_metrics = {m for q in pt['research_questions'] for m in q['metrics']}
+            size_metrics = {m for q in size['research_questions'] for m in q['metrics']}
+            self.assertNotEqual(pt_metrics, size_metrics)
+            self.assertIn('轴距', size_metrics)
+
+    def test_selection_trims_by_concurrency_cap_and_logs(self):
+        env = {'BENCHMARK_MAX_REACT_BOARDS': '2'}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env):
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='trim', target='零跑B10',
+                questions=[], tools=[], planner=None,
+                react_boards={'size', 'powertrain', 'adas'},
+                board_applicability={key: 'required' for key in GeneralBoardPlanTests.ALL_BOARDS},
+            )
+            dag.max_nodes = 132
+            specs = dag.select_react_board_specs()
+            # required 全为真时按 _BOARD_REACT_PRIORITY：动力 → 价格 → 尺寸 → 智驾。
+            self.assertEqual([s['key'] for s in specs], ['powertrain', 'size'])
+            trimmed = {entry['board'] for entry in dag.state['board_log']
+                       if entry.get('mode') == 'budget_trim'}
+            self.assertIn('adas', trimmed)
+            self.assertTrue(any(item.get('reason') == 'budget_board_trim'
+                                for item in dag.state['skips']))
+
+
+class EmptyQueryGuardTests(unittest.TestCase):
+    """空查询必须在发起检索前被拦截，不能带空串打到下游。"""
+
+    def test_empty_query_variants(self):
+        for args in (
+            {"query": ""}, {"query": "   "}, {"query": "！！？"}, {"query": "的"},
+            {"model": ""}, {"params": {"keyword": "  "}}, {},
+        ):
+            self.assertTrue(is_empty_query_args(args), args)
+        for args in (
+            {"query": "零跑B10 续航"}, {"model": "零跑B10"}, {"car_id": "M123"},
+            {"url": "https://example.com/a"}, {"params": {"keyword": "铂智3X"}},
+        ):
+            self.assertFalse(is_empty_query_args(args), args)
+
+    def test_dag_blocks_before_calling_downstream(self):
+        from tools.custom_tools import clear_tool_call_events, get_tool_call_events
+
+        class Dummy:
+            def __init__(self):
+                self.persisted = False
+                self.emitted = []
+
+            def persist(self):
+                self.persisted = True
+
+            def emit_node(self, node):
+                self.emitted.append(dict(node))
+
+        clear_tool_call_events()
+        dummy = Dummy()
+        node = {
+            "id": "R001", "tool": "benchmark_monthly_sales", "args": {"model": ""},
+            "status": "running", "attempts": 0, "board": "governance",
+        }
+        blocked = BenchmarkResearchDAG._block_empty_query(dummy, node)
+        self.assertTrue(blocked)
+        self.assertTrue(dummy.persisted)
+        self.assertEqual(node["status"], "skipped")
+        self.assertEqual(node["guard"], "empty_query_blocked")
+        self.assertEqual(node["hits"], 0)
+        events = get_tool_call_events()
+        self.assertTrue(any(
+            event.get("status") == "skipped_empty_query"
+            and "查询词为空·已拦截" in str(event.get("detail") or "")
+            for event in events
+        ))
+
+
+class TierScanKeywordTests(unittest.TestCase):
+    """智驾板块的取源关键词必须打到 miit 的辅助驾驶字段，不能回退到动力参数。"""
+
+    def _dag(self) -> BenchmarkResearchDAG:
+        tmp = tempfile.mkdtemp()
+        return BenchmarkResearchDAG(
+            path=Path(tmp) / 'dag.json', run_id='tier', target='零跑D19',
+            questions=[], tools=[], planner=None,
+        )
+
+    def test_adas_slots_map_to_miit_adas_keywords(self):
+        slots = question_slots(['智驾芯片', '算力'])
+        self.assertEqual([slot[0] for slot in slots], ['adas_chip', 'adas_compute'])
+        keywords = self._dag()._tier_db_keywords(slots)
+        joined = ' '.join(keywords)
+        self.assertIn('辅助驾驶芯片', joined)
+        self.assertIn('芯片总算力', joined)
+        self.assertNotIn('电动机最大功率', joined)
+
+    def test_adas_queries_are_adas_specific(self):
+        slots = question_slots(['智驾芯片', '算力', '激光雷达', '辅助驾驶'])
+        queries = self._dag()._tier_queries('零跑D19', '2026', slots)
+        joined = ' '.join(queries)
+        self.assertTrue(any(token in joined for token in ('智驾芯片', '辅助驾驶芯片')))
+        self.assertNotIn('参数配置 官方', joined)
+
+    def test_adas_playbook_detail_includes_chip(self):
+        adas = next(item for item in _BOARD_PLAYBOOK if item['key'] == 'adas')
+        self.assertIn('辅助驾驶芯片', adas['detail'])
+
+
+class PendingNodeClosureTests(unittest.IsolatedAsyncioTestCase):
+    async def test_attempts_exhausted_nodes_fail_and_release_dependents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='pending-test',
+                target='目标车', questions=[], tools=[], planner=None, max_seconds=60,
+            )
+            dag.state['nodes'] = [
+                {'id': 'R008', 'kind': 'react', 'status': 'pending', 'attempts': 2,
+                 'board': 'powertrain', 'signature': 'a', 'question': 'q',
+                 'depends_on': []},
+                {'id': 'R010', 'kind': 'react', 'status': 'pending', 'attempts': 0,
+                 'board': 'powertrain', 'signature': 'b', 'question': 'q',
+                 'depends_on': ['R008']},
+            ]
+            dag.state['board_plans'] = {'powertrain': {}}
+            await dag.drain_pending_react_nodes()
+            self.assertEqual(dag.state['nodes'][0]['status'], 'failed')
+            self.assertIn('重试次数已达上限', dag.state['nodes'][0]['error'])
+            self.assertEqual(dag.state['nodes'][1]['status'], 'failed')
+            self.assertIn('上游依赖未通过', dag.state['nodes'][1]['error'])
+            self.assertTrue(any('R008' in gap for gap in dag.state['gaps']))
+
+    def test_close_unfinished_nodes_never_leaves_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dag = BenchmarkResearchDAG(
+                path=Path(tmp) / 'dag.json', run_id='pending-test-2',
+                target='目标车', questions=[], tools=[], planner=None, max_seconds=60,
+            )
+            dag.state['nodes'] = [
+                {'id': 'R001', 'kind': 'react', 'status': 'pending', 'attempts': 0},
+                {'id': 'R002', 'kind': 'react', 'status': 'pending', 'attempts': 2},
+                {'id': 'R003', 'kind': 'react', 'status': 'completed', 'attempts': 1},
+            ]
+            closed = dag.close_unfinished_nodes()
+            self.assertEqual(closed, ['R001', 'R002'])
+            self.assertTrue(all(node['status'] != 'pending' for node in dag.state['nodes']))
+            self.assertEqual(dag.state['nodes'][2]['status'], 'completed')
+
+
+class EvidenceDigestTests(unittest.TestCase):
+    def test_digest_caps_size_and_keeps_totals(self):
+        evidence = [
+            {
+                'id': f'E{i}', 'source_kind': 'structured' if i % 2 else 'web',
+                'source_name': 'miit' if i % 2 else 'web_search',
+                'entities': ['目标车'], 'dimension': f'd{i % 8}',
+                'summary': 'x' * 300, 'quote': 'q',
+                'url_or_record_id': f'r{i}', 'published_at': '2026-01-01',
+            }
+            for i in range(300)
+        ]
+        text = evidence_digest(
+            {'target': '目标车', 'competitors': ['竞品A'],
+             'evidence': evidence, 'gaps': ['g1']},
+            max_items=60, max_chars=8000,
+        )
+        self.assertLessEqual(len(text), 8200)
+        self.assertIn('已验收证据 300 条', text)
+        self.assertIn('其余', text)
+        self.assertIn('未闭环缺口', text)
 
 
 if __name__ == '__main__':

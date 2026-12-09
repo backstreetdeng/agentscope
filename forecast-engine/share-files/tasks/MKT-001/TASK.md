@@ -93,3 +93,28 @@ Phase 2/3 已获批准立项，立项材料见 [Phase2-3-立项卡.md](Phase2-3-
 - 触发源：①款型配置信息新增批次巡检（miit base 表 create_time 增量）②上市/发布会事件监听 ③定时巡检。
 - 机制：定时任务扫描新增款型/事件 → 识别目标车型 → 自动创建对标任务（run_id）→ 走 `benchmark_research_dag` 引擎 → 交付矩阵 + So What → `validate_matrix` 验收。
 - 调度：独立于 Codex 采集自动化的调度器（周/日级）；未经授权不启用、不部署。
+
+## 2026-12-06 结构性改造（进行中）
+
+按用户当日 inbox 顺序推进，每项先用分段重放验证，不整轮空跑：
+
+1. **证据等级单一来源 + 仲裁契约**：新增 `utils/benchmark_contract.py` 与 `docs/benchmark-validation-contract.md`；格只存 `receipt_id`，`tier=台账 max`，禁止业务代码手写 tier；顺序无关与低等级覆盖高等级用例由 `tests/test_benchmark_contract.py` 覆盖。
+2. **格级状态机与三层预算**：新增 `utils/benchmark_cell_state.py`；格状态 `empty→collecting→settled/insufficient`，单格 db/kb/web 各 1 次、总上限 3、重试上限 2；板块门禁、分层交付、六成预算预判、截断进 skip 台账；`report-metrics` 写入 `dag_budget_metrics` 与 `cell_gates`。单测 `tests/test_benchmark_cell_state.py` 15 项。
+3. **分段重放**：`scripts/replay_benchmark_stage.py` 支持 `validate/assemble/report/knowledge/gates`；validate 先跑装配再进整轮门禁。153040 连续两次结果一致：矩阵 51、结论 22/30（基线 52，不新增失败）；gates 5 板块 0 失败、partial/3 缺口。
+4. **miit 参数层**：`enrich_from_autohome_params` 改读 `miit.ods_pz_base_info`/`ods_pz_detail_info`，保留公告 P0 不覆盖；Ray7（car_id=79413）实库验到尺寸/悬架与 `MIIT-79413` 回执。
+5. **知识检索主路**：`knowledge_search` 改调本机网关 `127.0.0.1:18982`（`/kb/search`、`/kb/fetch`），按资料领域传 domain；参数/配置板块只走库内 PG、不发知识库；空签名短期黑名单。153040 的 16 条历史空召回重放：改前 10 空/2 弱/4 强 → 改后 12 强命中/4 弱/0 空；网关不可用才降级 WeKnora，降级原因进回执、告警与数据边界，备路召回按空处理。
+
+验证：benchmark 单测 418 通过，知识库单测 18 通过；未提交 Git、未整轮跑 7860。
+
+## 2026-12-09 MKT-001 补齐第①步：判定矩阵写入契约统一
+
+- 唯一写入口：新增 `utils/benchmark_matrix_writer.py`；`app.py`、`skill_runtime/tools.py`、`utils/benchmark_history.py` 写矩阵统一经 `write_matrix`，禁止散落写格字段。
+- 固定契约：每格必须带 `receipt_id`、`as_of`、`source_tier`、`value`、`unit`、`source_type`、`missing_reason`；`source_tier` 由台账派生，无来源格写 `missing`，不得留空；schema 同步收紧。
+- 回执清洗单点：同一事实多来源冲突保留双方并标 `conflict`，不静默取舍；槽位不符/未验收回执剔除；配置格仅有 P2 且无 P0/P1 降级证明时显式标 `missing`。
+- 12-07 回放（返工后）：原始产物复跑矩阵侧 121 条（`run.json` 另 1 条报告侧证据索引在当前产物未复现）；121 条中真修复 58 条、schema 类型修复 1 条、部分修复 34 条、标缺失 28 条。返工后矩阵侧剩 22 条 blocking，全部为硬板块关键槽位缺失/部分缺失。
+- 缺失不再静默跳过：硬板块关键槽位 `missing`/`partial_missing` 直接 blocking；软板块缺失只进 warning。回放剩余 22 条 blocking，全部对应硬板块关键槽位；最终交付判定为 `partial`/`blocked`，不是 `delivered`。
+- 未验证值已清空：Ray7/海豹07 指导价等缺失格的 `value` 置空，原值只保留在 `note`；正文不再展示未验证数。
+- 销量聚合改为整数舍入对账：N7 1443 vs 1442.7、eπ007 1046 vs 1045.7、海豹07 976 vs 975.7，差值均 0.30，无个位数差异，未保留浮点容差。
+- chassis 4 格与 powertrain 3 格因「P0 未取到」标 `partial_missing`，只保留已验证部分；P2 单源（含指导价）缺 `source_attempts/downgraded/downgrade_reason/p2_fallback` 一律标缺失。
+- 单测：benchmark 全量 463 项通过（新增 5 项：契约字段强制、硬槽位阻断、部分缺失、P2 无证明、销量舍入）。
+- 未跑完整线上运行（仅回放 + 单测）；未占用 7860。

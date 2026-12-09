@@ -1,0 +1,13 @@
+{
+  "description": "三轮失败矩阵快照。historical=改造前整轮落盘失败项；baseline=等级改为台账派生并跑完装配后的真实失败项，作为后续回归上限。",
+  "historical": {
+    "skill-20261206-002302-a4f05919": {"matrix_failures": 4, "conclusion_failures": 0, "conclusions_checked": 1},
+    "skill-20261206-112905-333ab9da": {"matrix_failures": 11, "conclusion_failures": 79, "conclusions_checked": 79},
+    "skill-20261206-153040-6460a069": {"matrix_failures": 11, "conclusion_failures": 19, "conclusions_checked": 30}
+  },
+  "baseline": {
+    "skill-20261206-002302-a4f05919": {"matrix_failures": 17, "conclusion_failures": 1, "conclusions_checked": 1},
+    "skill-20261206-112905-333ab9da": {"matrix_failures": 55, "conclusion_failures": 2, "conclusions_checked": 4},
+    "skill-20261206-153040-6460a069": {"matrix_failures": 52, "conclusion_failures": 8, "conclusions_checked": 30}
+  }
+}

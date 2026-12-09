@@ -6,8 +6,8 @@
 - 名称：竞品对标智能体
 - 技术栈：AgentScope 2.0.3 稳定 API——`Agent` + `ReActConfig` + `Toolkit`；与 `market_strategy_agent` 平级，不经由它转发
 - 模型路由（遵循 `utils/model_routing.py`，禁止回退未授权提供方）：
-  - L1 / L2 → `deepseek-v4-flash`
-  - L3 及复杂多轮取证 → `deepseek-v4-pro`
+  - 默认全部 → `deepseek-v4-flash`
+  - 仅当 `model_routing.allow_complex_upgrade=true` 或显式传 `requested='deepseek_pro'` 时才可切 `deepseek-v4-pro`
 
 ## 工具挂载
 

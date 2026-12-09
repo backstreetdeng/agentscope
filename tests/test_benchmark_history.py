@@ -66,6 +66,71 @@ class BenchmarkHistoryTests(unittest.TestCase):
                 self.assertTrue(detail["summary"]["has_report"])
                 self.assertTrue(detail["summary"]["has_matrix"])
 
+    def test_timing_splits_queue_and_execution(self):
+        timing = history._timing_breakdown(
+            {"created_at": "2026-12-04T00:54:24+08:00",
+             "updated_at": "2026-12-04T01:23:07+08:00"},
+            {"created_at": "2026-12-04T00:29:38+08:00",
+             "updated_at": "2026-12-04T01:23:08+08:00"},
+        )
+        self.assertEqual(timing["queue_ms"], (24 * 60 + 46) * 1000)
+        self.assertEqual(timing["execution_ms"], (28 * 60 + 43) * 1000)
+        self.assertEqual(timing["duration_ms"], (53 * 60 + 29) * 1000)
+        self.assertEqual(timing["queue_text"], "24 分 46 秒")
+        self.assertEqual(timing["execution_text"], "28 分 43 秒")
+
+    def test_summary_exposes_split_timing_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            run_dir = root / "skill-20261204-005424-test"
+            run_dir.mkdir(parents=True)
+            (run_dir / "run.json").write_text(json.dumps({
+                "run_id": run_dir.name,
+                "status": "blocked",
+                "duration_ms": (53 * 60 + 29) * 1000,
+                "execution_ms": (28 * 60 + 43) * 1000,
+                "queue_ms": (24 * 60 + 46) * 1000,
+                "question": "q",
+            }, ensure_ascii=False), encoding="utf-8")
+            summary = history._summarize(run_dir)
+        self.assertEqual(summary["execution_text"], "28 分 43 秒")
+        self.assertEqual(summary["queue_text"], "24 分 46 秒")
+        self.assertEqual(summary["duration_text"], "53 分 29 秒")
+
+    def test_replayed_history_keeps_original_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp) / "skill-20261204-005424-replay"
+            run_dir.mkdir(parents=True)
+            (run_dir / "run.json").write_text(json.dumps({
+                "run_id": run_dir.name,
+                "status": "blocked",
+                "status_label": "部分交付 · 未通过校验",
+                "question": "q",
+                "gate_failures": [
+                    {"category": "装配", "title": "装配缺陷 A"},
+                    {"category": "覆盖", "title": "覆盖不足 B"},
+                    {"category": "检索链路", "title": "记录 R1 缺查询词"},
+                ],
+                "report_check": {
+                    "passed": False,
+                    "matrix_failures": [],
+                    "sections": {"passed": True},
+                    "sales_labels": {"passed": True},
+                    "depth": {"passed": True},
+                    "conclusions": {"checked": 4, "passed": 4},
+                    "chain_failures": ["记录 R1 缺查询词（benchmark_monthly_sales）"],
+                    "coverage_failures": ["销量覆盖不足"],
+                },
+            }, ensure_ascii=False), encoding="utf-8")
+            summary = history._summarize(run_dir)
+        self.assertTrue(summary["replayed"])
+        self.assertTrue(summary["report_check"]["passed"])
+        self.assertEqual(summary["status_label"], "已通过 · 新口径复判")
+        self.assertEqual(summary["original_status_label"], "部分交付 · 未通过校验")
+        self.assertEqual(summary["original_failure_count"], 3)
+        self.assertEqual(len(summary["original_gate_failures"]), 3)
+        self.assertEqual(summary["chain_defect_count"], 1)
+
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(history, "HISTORY_ROOT", Path(tmp)):

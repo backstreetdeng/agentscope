@@ -112,11 +112,14 @@ def reconcile_plan_dict(
     summary: str = "",
     reason: str = "",
     evidence: list[str] | None = None,
+    demote: bool = False,
 ) -> list[str]:
     """把绑定到某阶段的计划任务置为指定状态，返回被改写的任务 ID。
 
     ``completed`` 不覆盖模型已显式标记的 ``failed``（真失败不被洗白）；
-    ``failed``/``blocked`` 不覆盖已完成的节点。
+    ``failed``/``blocked`` 默认不覆盖已完成的节点。``demote=True`` 仅在
+    「阶段产物事后被证明不存在」时启用：允许把 completed 降为 failed，
+    避免 plan 里显示完成而交付物为空。
     """
 
     changed: list[str] = []
@@ -133,7 +136,7 @@ def reconcile_plan_dict(
             if evidence:
                 task["evidence"] = [str(item) for item in evidence][:20]
         elif status in {"failed", "blocked"}:
-            if current == "completed":
+            if current == "completed" and not demote:
                 continue
             task["status"] = status
             base = summary or f"调度器收口：{stage} 阶段未成功结束"
@@ -604,6 +607,7 @@ class SkillRunContext:
         summary: str = "",
         reason: str = "",
         evidence: list[str] | None = None,
+        demote: bool = False,
     ) -> list[str]:
         """调度器按阶段收口任务状态；不依赖模型在最后一轮自己补 update_task。"""
 
@@ -618,6 +622,7 @@ class SkillRunContext:
             summary=summary,
             reason=reason,
             evidence=evidence,
+            demote=demote,
         )
         if changed:
             self.save_state(state)
