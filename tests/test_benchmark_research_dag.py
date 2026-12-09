@@ -282,6 +282,73 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(r['coverage_passed'], r['coverage_missing'])
         self.assertEqual(r['research']['status'], 'completed')
 
+    async def test_powertrain_coverage_ignores_cross_board_questions(self):
+        """动力板块旧计划会挂价格/智驾/座舱问题，不得拖累本板块覆盖判定。"""
+        async def planner(p):
+            return _decision()
+        d = self.dag([], planner, react_boards={'powertrain'})
+        d.state['react_acceptance'] = {'powertrain': [
+            {'question_id': 'target-range-ray7', 'covered': True, 'question': '续航', 'slot_gaps': []},
+            {'question_id': 'target-consumption-ray7', 'covered': True, 'question': '电耗', 'slot_gaps': []},
+            {'question_id': 'target-charge-ray7', 'covered': True, 'question': '快充', 'slot_gaps': []},
+            {'question_id': 'target-motor-ray7', 'covered': True, 'question': '电机', 'slot_gaps': []},
+            {'question_id': 'target-price_versions-ray7', 'covered': False, 'question': '价格', 'slot_gaps': []},
+            {'question_id': 'target-adas_threshold-ray7', 'covered': False, 'question': '智驾', 'slot_gaps': []},
+            {'question_id': 'target-cockpit_spec-ray7', 'covered': False, 'question': '座舱', 'slot_gaps': []},
+        ]}
+        row = d.board_coverage()['动力与续航']
+        self.assertTrue(row['covered'])
+        ids = {item.get('question_id') for item in row.get('questions') or []}
+        self.assertEqual(ids, {
+            'target-range-ray7', 'target-consumption-ray7',
+            'target-charge-ray7', 'target-motor-ray7',
+        })
+
+    async def test_coverage_missing_detail_lists_missing_slots(self):
+        async def planner(p):
+            return _decision()
+        d = self.dag([], planner, react_boards={'powertrain'})
+        d.state['react_acceptance'] = {'powertrain': [
+            {'question_id': 'target-charge-ray7', 'covered': False,
+             'question': 'Ray7 在售款 快充功率多大？',
+             'slot_gaps': [{'empty': [
+                 {'label': '快充功率(kW)'}, {'label': '800V 平台'},
+             ]}]},
+        ]}
+        out = d.output()
+        detail = '；'.join(out['coverage_missing_detail']['动力与续航'])
+        self.assertIn('快充功率(kW)', detail)
+        self.assertIn('800V 平台', detail)
+
+    async def test_governance_reputation_passes_params(self):
+        async def _call(**args):
+            return '{"success": true}'
+
+        rep = SimpleNamespace(
+            name='reputation_search_source_reviews', description='read',
+            input_schema={'type': 'object', 'properties': {'params': {'type': 'object'}},
+                          'additionalProperties': False},
+            call=_call,
+        )
+        async def planner(p):
+            return _decision()
+        d = self.dag([rep], planner)
+        await d._queue_governance()
+        node = next(n for n in d.state['nodes'] if n['tool'] == rep.name)
+        self.assertEqual(node['args']['params']['model'], '比亚迪宋PLUS EV')
+
+    async def test_mcp_error_text_marks_node_failed(self):
+        t = _tool(
+            'mcp__reputation_data_mcp__reputation_search_source_reviews',
+            'Error executing tool reputation_search_source_reviews: 1 validation error for params',
+        )
+        async def planner(p):
+            return _decision(actions=[{'tool': t.name,
+                                       'args': {'params': {'model': 'x'}}}])
+        await self.dag([t], planner, max_waves=2).run()
+        nodes = json.loads(self.path.read_text(encoding='utf-8'))['nodes']
+        self.assertEqual(nodes[0]['status'], 'failed')
+
     async def test_not_applicable_hard_board_never_enters_hard_missing(self):
         """N/A 的硬板块不得进 hard_missing。
 

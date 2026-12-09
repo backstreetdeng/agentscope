@@ -6608,9 +6608,14 @@ def benchmark_report_check(
     coverage_failures: list[str] = []
     if isinstance(dag_result, dict) and dag_result.get("coverage_passed") is False:
         missing = [str(item) for item in dag_result.get("coverage_missing") or []]
+        detail = dag_result.get("coverage_missing_detail") or {}
+        parts = []
+        for label in missing:
+            items = [str(item) for item in (detail.get(label) or [])][:4]
+            parts.append(label + ("：" + "；".join(items) if items else ""))
         coverage_failures.append(
             "板块覆盖不足（不拦交付，报告须写数据边界声明）："
-            + ("、".join(missing) or "未知板块")
+            + (" | ".join(parts)[:600] or "未知板块")
         )
     from utils.benchmark_chain import build_retrieval_chain
 

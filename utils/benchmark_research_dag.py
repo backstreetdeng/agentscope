@@ -614,6 +614,15 @@ _COVERAGE_BOARD_KEYS = {
     '配置差异': ('adas', 'cockpit'),
     '底盘': ('chassis',),
 }
+# 覆盖判定只认本板块自己的问题。动力板块沿用旧计划时会把价格/智驾/座舱问题
+# 也挂进 powertrain 的验收行；那些问题由各自板块负责，不能拖累「动力与续航」。
+_COVERAGE_QUESTION_IDS = {
+    '价格与权益': ('guide_price', 'benefit'),
+    '动力与续航': ('range', 'consumption', 'charge', 'motor', 'erev'),
+    '配置差异': ('adas_chip', 'sensors', 'adas_func', 'cockpit_chip', 'os_voice', 'screens'),
+    '尺寸': ('body_size', 'cargo'),
+    '底盘': ('suspension', 'brake'),
+}
 # 板块 × 源预算：联网 5 次（AutoInsight 实测），配置 3 次、知识库 3 次、定向补洞 1 次。
 BOARD_PHASE_BUDGET = {'config': 3, 'web': 5, 'kb': 3, 'switch': 2, 'gap': 1, 'governance': 6}
 # 板块级复盘器补证上限：每板块一轮、最多 2 个补证节点（判据冻结，不得放宽）。
@@ -1090,7 +1099,9 @@ class BenchmarkResearchDAG:
                 except ValueError:
                     structured = {}
                 failed_result = isinstance(structured, dict) and (structured.get('success') is False or structured.get('isError') is True)
-                if failed_result or FAILURE_PATTERN.search(text):
+                # MCP 工具把 pydantic 校验错误当普通文本返回；不拦下来会把报错当证据。
+                tool_error_text = text.lstrip().startswith(('Error executing tool', 'Error calling tool'))
+                if failed_result or tool_error_text or FAILURE_PATTERN.search(text):
                     node.update(receipt=str(receipt), response_sha256=hashlib.sha256(text.encode()).hexdigest(),
                                 hits=count_hits(text, tool=node['tool']))
                     raise RuntimeError(text[:400])
@@ -1535,6 +1546,14 @@ class BenchmarkResearchDAG:
             rows: list[dict] = []
             for board_key in board_keys:
                 rows.extend((self.state.get('react_acceptance') or {}).get(board_key) or [])
+            allowed_ids = _COVERAGE_QUESTION_IDS.get(label)
+            if allowed_ids and rows:
+                rows = [
+                    row for row in rows
+                    if not str(row.get('question_id') or '')
+                    or any(f'-{qid}-' in str(row.get('question_id') or '')
+                           for qid in allowed_ids)
+                ]
             if rows:
                 covered = all(row.get('covered') for row in rows)
                 evidence_ids = sorted({node_id for row in rows
@@ -1804,10 +1823,17 @@ class BenchmarkResearchDAG:
                 })
         if rep:
             props = (getattr(rep, 'input_schema', {}) or {}).get('properties', {})
-            key = 'model' if 'model' in props else 'query'
             for entity in entities[:2]:
+                if 'params' in props:
+                    # MCP 工具把业务参数包在 params 下（SourceReviewInput.model）；
+                    # 直接传 query 会被 pydantic 判 missing，节点却因错误文本未命中
+                    # 失败模式而假装完成。
+                    args = {'params': {'model': entity, 'limit': 4}}
+                else:
+                    key = 'model' if 'model' in props else 'query'
+                    args = {key: entity}
                 added += self.add({
-                    'tool': rep.name, 'args': {key: entity},
+                    'tool': rep.name, 'args': args,
                     'question': f'治理维：{entity} 口碑原声',
                     'board': 'governance', 'phase': 'governance',
                 })
@@ -4297,6 +4323,28 @@ class BenchmarkResearchDAG:
             if row['hard'] and row.get('applicability', 'required') == 'required'
             and not row['covered']
         ]
+        # 真缺的板块要落到具体问题/槽位，报告与门禁才能按缺失标注而不是只报板块名。
+        coverage_missing_detail: dict[str, list[str]] = {}
+        for label in coverage_missing:
+            row = coverage.get(label) or {}
+            details: list[str] = []
+            for item in row.get('questions') or []:
+                if item.get('covered'):
+                    continue
+                question = str(item.get('question') or '').strip()
+                missing_slots = [
+                    str(gap.get('label') or gap.get('need') or '')
+                    for slot_gap in (item.get('slot_gaps') or [])
+                    for gap in (slot_gap.get('empty') or [])
+                ]
+                missing_slots = [slot for slot in missing_slots if slot]
+                if missing_slots:
+                    question += '（缺 ' + '、'.join(dict.fromkeys(missing_slots)) + '）'
+                if question:
+                    details.append(question)
+            coverage_missing_detail[label] = details[:8] or [
+                '未取得任何可用回执（工具报错或 0 命中）'
+            ]
         coverage_soft_gaps = [
             label for label, row in coverage.items()
             if not row['hard'] and row.get('applicability', 'required') != 'not_applicable'
@@ -4354,6 +4402,7 @@ class BenchmarkResearchDAG:
                 'plan_hash': self.plan_hash,
                 'coverage_passed': not coverage_missing,
                 'coverage_missing': coverage_missing,
+                'coverage_missing_detail': coverage_missing_detail,
                 'coverage_soft_gaps': coverage_soft_gaps,
                 'coverage_not_applicable': coverage_not_applicable,
                 'coverage_partial': coverage_partial,
@@ -4382,6 +4431,7 @@ class BenchmarkResearchDAG:
                              'applicability_warning': str(self.state.get('applicability_warning') or ''),
                              'coverage_passed': not coverage_missing,
                              'coverage_missing': coverage_missing,
+                             'coverage_missing_detail': coverage_missing_detail,
                              'coverage_soft_gaps': coverage_soft_gaps,
                              'coverage_not_applicable': coverage_not_applicable,
                              'coverage_partial': coverage_partial,
