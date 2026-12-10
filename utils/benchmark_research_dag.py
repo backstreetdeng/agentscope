@@ -545,7 +545,40 @@ TIER_WEB_GAP_SECONDS = max(0.0, float(os.getenv('BENCHMARK_TIER_WEB_GAP_SECONDS'
 _BRAND_HINTS = ('比亚迪', '零跑', '广汽埃安', '广汽', '吉利银河', '吉利', '长安', '深蓝',
                 '小鹏', '蔚来', '理想', '问界', '奇瑞', '上汽', '一汽', '东风',
                 '极氪', '领克', '五菱', '宝骏', '特斯拉', '小米', '海狮', '铂智')
-_TIER_PAD_DB = ('CLTC纯电续航里程|电池能量', '百公里耗电量|整备质量', '电动机最大功率|驱动方式')
+
+# generic 槽（非动力板块）只按指标词取库内字段，不再用动力/续航词兜底。
+_TIER_GENERIC_KEYWORDS = (
+    ('座舱芯片', '座舱芯片|车机芯片|车机智能芯片|座舱域控'),
+    ('中控屏', '中控屏|中控屏幕|仪表屏|HUD|抬头显示'),
+    ('屏幕', '中控屏|中控屏幕|仪表屏|HUD'),
+    ('车机系统', '车机系统|车机智能芯片|车联网|OTA'),
+    ('语音', '语音交互|语音控制|语音助手'),
+    ('仪表屏', '仪表屏|液晶仪表|HUD|抬头显示'),
+    ('HUD', 'HUD|抬头显示'),
+    ('激光雷达', '激光雷达|LiDAR'),
+    ('毫米波', '毫米波雷达|毫米波'),
+    ('摄像头', '摄像头数量|环视摄像头|感知摄像头'),
+    ('后备厢', '后备厢容积|行李厢容积'),
+    ('乘坐空间', '后排空间|腿部空间|乘坐空间'),
+    ('续航', 'CLTC纯电续航里程|续航里程'),
+    ('快充', '快充时间|快充功率|充电功率'),
+    ('电池', '电池能量|电池容量'),
+    ('能耗', '百公里耗电量|百公里电耗'),
+)
+
+
+def generic_db_keywords(label: str) -> str:
+    """generic 槽按指标词表生成库内查询关键词；未知指标退回指标名本身。"""
+
+    terms: list[str] = []
+    for word, keyword in _TIER_GENERIC_KEYWORDS:
+        if word in label:
+            for term in keyword.split('|'):
+                if term and term not in terms:
+                    terms.append(term)
+    if not terms:
+        terms = [part.strip() for part in re.split(r'[、,，/]', label) if part.strip()][:4]
+    return '|'.join(terms[:8])
 
 
 def matched_metric_slots(slots: list[tuple], text: str) -> list[str]:
@@ -2720,14 +2753,12 @@ class BenchmarkResearchDAG:
 
     def _tier_db_keywords(self, slots: list[tuple]) -> list[str]:
         keywords = []
-        for slot_id, _label, _matcher in slots:
+        for slot_id, label, _matcher in slots:
             keyword = _TIER_DB_KEYWORDS.get(slot_id)
+            if not keyword and slot_id == 'generic':
+                # generic 槽按指标词表取词，不再拿动力/续航兜底。
+                keyword = generic_db_keywords(str(label or ''))
             if keyword and keyword not in keywords:
-                keywords.append(keyword)
-        for keyword in _TIER_PAD_DB:
-            if len(keywords) >= TIER_ROUNDS:
-                break
-            if keyword not in keywords:
                 keywords.append(keyword)
         return keywords[:TIER_ROUNDS]
 

@@ -1565,6 +1565,43 @@ class GenericSlotMetricHitTests(unittest.TestCase):
         self.assertEqual(matched_metric_slots(slots, '车长 4960'), [])
 
 
+class GenericSlotKeywordTests(unittest.TestCase):
+    """generic 槽的库内关键词必须按指标给，不得回退到动力/续航词。"""
+
+    def _dag(self) -> BenchmarkResearchDAG:
+        tmp = tempfile.mkdtemp()
+        return BenchmarkResearchDAG(
+            path=Path(tmp) / 'dag.json', run_id='tier', target='Ray7',
+            questions=[], tools=[], planner=None,
+        )
+
+    def test_cockpit_chip_screen_keywords(self):
+        keywords = self._dag()._tier_db_keywords(question_slots(['座舱芯片、中控屏']))
+        joined = ' '.join(keywords)
+        self.assertIn('座舱芯片', joined)
+        self.assertIn('中控屏', joined)
+        self.assertNotIn('电动机最大功率', joined)
+        self.assertNotIn('CLTC纯电续航里程', joined)
+
+    def test_os_voice_keywords(self):
+        keywords = self._dag()._tier_db_keywords(question_slots(['车机系统、语音']))
+        joined = ' '.join(keywords)
+        self.assertIn('车机系统', joined)
+        self.assertIn('语音', joined)
+        self.assertNotIn('整备质量', joined)
+
+    def test_screen_keywords(self):
+        keywords = self._dag()._tier_db_keywords(question_slots(['中控屏、仪表屏']))
+        joined = ' '.join(keywords)
+        self.assertIn('中控屏幕', joined)
+        self.assertIn('仪表屏', joined)
+        self.assertNotIn('驱动方式', joined)
+
+    def test_unknown_generic_falls_back_to_metric_name(self):
+        keywords = self._dag()._tier_db_keywords(question_slots(['车载冰箱容积']))
+        self.assertEqual(keywords, ['车载冰箱容积'])
+
+
 class PendingNodeClosureTests(unittest.IsolatedAsyncioTestCase):
     async def test_attempts_exhausted_nodes_fail_and_release_dependents(self):
         with tempfile.TemporaryDirectory() as tmp:
