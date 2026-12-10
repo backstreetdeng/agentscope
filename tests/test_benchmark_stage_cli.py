@@ -156,7 +156,12 @@ class StageCliTest(unittest.TestCase):
             self.assertEqual(chip["source_tier"], "P0")
             self.assertNotEqual(chip["receipt_id"], ["DAG-EV-001"])  # 顺延改号防撞车
             self.assertIn(chip["receipt_id"][0], {ev["id"] for ev in saved["evidence"]})
-            self.assertEqual(by_dim["车机系统"]["status"], "missing")
+            self.assertEqual(chip["superseded"][-1]["value"], "龍鹰6P")
+            self.assertEqual(chip["superseded"][-1]["receipt_id"], ["MIIT-1"])
+            # 本轮没覆盖到的格：原值、原回执、原状态保留，只补取源轨迹。
+            self.assertEqual(by_dim["车机系统"]["status"], "confirmed")
+            self.assertEqual(by_dim["车机系统"]["value"], "旧系统")
+            self.assertEqual(by_dim["车机系统"]["receipt_id"], "MIIT-2")
             self.assertTrue(by_dim["车机系统"]["source_attempts"])
             self.assertEqual(by_dim["车长"]["value"], "4960")  # 其它板块原样
             self.assertEqual(by_dim["车长"]["receipt_id"], "MIIT-3")
