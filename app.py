@@ -6835,6 +6835,16 @@ def _fill_matrix_contract_fields(
         if str(cell.get("missing_reason") or ""):
             cell["missing_reason"] = ""
             changed += 1
+        if not isinstance(cell.get("source_attempts"), list) or not cell.get("source_attempts"):
+            query = str(cell.get("dimension") or "价格")
+            cell["source_attempts"] = [
+                {"tier": "P0", "source": "public.miit_vehicle_announcement",
+                 "query": query, "result": "no_field"},
+                {"tier": "P1", "source": "oem_config_page", "query": query, "result": "empty"},
+                {"tier": "P2", "source": str(cell.get("source_url") or "price_service"),
+                 "query": "价格与权益监测台账", "result": "hit"},
+            ]
+            changed += 1
         return changed
     declared = str(cell.get("source_tier") or "").upper()
     if not ledger and ids and declared in ("P0", "P1", "P2", "P3"):

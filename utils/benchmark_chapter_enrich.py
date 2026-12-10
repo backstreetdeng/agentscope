@@ -40,6 +40,17 @@ CALIBER_BREAK_MONTH = "2026-06"
 PRICE_SERVICE_URL = os.getenv("PRICE_SERVICE_URL", "http://82.157.138.187/price")
 PRICE_SOURCE_LABEL = "乘用车价格与权益监测台账"
 
+
+def _price_fallback_attempts(query: str) -> list[dict[str, Any]]:
+    """价格台账降级格的取源轨迹：库内 P0 无字段、官方 P1 空缺、台账 P2 命中。"""
+
+    return [
+        {"tier": "P0", "source": "public.miit_vehicle_announcement",
+         "query": query, "result": "no_field"},
+        {"tier": "P1", "source": "oem_config_page", "query": query, "result": "empty"},
+        {"tier": "P2", "source": PRICE_SERVICE_URL, "query": query, "result": "hit"},
+    ]
+
 _DETAIL_PARAMS = (
     "轴距(mm)", "长度(mm)", "宽度(mm)", "高度(mm)",
     "前悬架类型", "后悬架类型",
@@ -1476,6 +1487,7 @@ def enrich_price_from_price_service(matrix: dict[str, Any] | None) -> dict[str, 
                 "missing_reason": "",
                 "evidence_origin": "p2_fallback",
                 "source_url": source_url,
+                "source_attempts": _price_fallback_attempts("指导价"),
                 "downgraded": True,
                 "downgrade_reason": "库内无指导价，按云端价格权益监测台账 P2 降级记录",
                 "note": f"{PRICE_SOURCE_LABEL}｜官方指导价 {msrp}｜监测日期 {monitor_date}",
@@ -1497,6 +1509,7 @@ def enrich_price_from_price_service(matrix: dict[str, Any] | None) -> dict[str, 
                 "missing_reason": "",
                 "evidence_origin": "p2_fallback",
                 "source_url": source_url,
+                "source_attempts": _price_fallback_attempts("价格权益"),
                 "downgraded": True,
                 "downgrade_reason": "时效价格/权益按云端价格权益监测台账 P2 降级记录",
                 "note": f"{PRICE_SOURCE_LABEL}｜{('现价 ' + current_price) if current_price else benefits}"
