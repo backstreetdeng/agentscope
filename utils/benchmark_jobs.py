@@ -376,6 +376,19 @@ class BenchmarkJobManager:
                         self._jobs[run_id] = state
             return self._public(state) if state else None
 
+    def set_meta(self, run_id: str, **fields: Any) -> None:
+        """记录任务级元数据（如脱敏后的模型 key 标识），随 job 快照持久化。"""
+
+        with self._lock:
+            state = self._jobs.get(run_id)
+            if state is None:
+                return
+            meta = state.setdefault("meta", {})
+            if isinstance(meta, dict):
+                meta.update(fields)
+            state["updated_at"] = _now()
+            self._write(state)
+
     def events_payload(
         self, run_id: str, after: int = 0, limit: int | None = None,
     ) -> dict[str, Any] | None:

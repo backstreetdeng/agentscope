@@ -86,6 +86,7 @@
       "base_url": "https://www.678api.ai/v1",
       "model": "deepseek-v4.1-flash",
       "api_key_env": "API678_KEY",
+      "api_key_env_sub": "API678_KEY_SUB",
       "enabled": true,
       "stream": true,
       "temperature": 0.3,

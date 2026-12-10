@@ -83,22 +83,43 @@ def build_model(config: dict[str, Any], max_tokens_override: int | None = None):
         if provider_type == "custom_openai_compatible":
             return build_custom_adapter_from_config(provider, api_key)
 
-        return OpenAIChatModel(
-            credential=OpenAICredential(
-                api_key=api_key,
+        from utils.model_failover import FailoverOpenAIChatModel, sub_key_env
+
+        # 预检判定主 key 余额不足时，本轮直接以备 key 为主；备 key 再失败即终止。
+        sub_env = sub_key_env(provider)
+        sub_key = os.getenv(sub_env) if sub_env else ""
+        primary_key, fallback_key = api_key, sub_key
+        if sub_key and str(os.getenv("API678_KEY_PREFERRED") or "").lower() == "sub":
+            primary_key, fallback_key = sub_key, api_key
+
+        fallback = None
+        if fallback_key:
+            fallback = OpenAICredential(
+                api_key=fallback_key,
+                base_url=provider["base_url"],
+            )
+
+        model_kwargs: dict[str, Any] = {
+            "credential": OpenAICredential(
+                api_key=primary_key,
                 base_url=provider["base_url"],
             ),
-            model=provider["model"],
-            stream=bool(provider.get("stream", True)),
-            context_size=int(provider.get("context_size", 128000)),
-            client_kwargs=_proxy_client_kwargs(),
-            parameters=OpenAIChatModel.Parameters(
+            "model": provider["model"],
+            "stream": bool(provider.get("stream", True)),
+            "context_size": int(provider.get("context_size", 128000)),
+            "client_kwargs": _proxy_client_kwargs(),
+            "parameters": OpenAIChatModel.Parameters(
                 temperature=provider.get("temperature"),
                 top_p=provider.get("top_p"),
                 max_tokens=provider.get("max_tokens"),
             ),
-            extra_body=provider.get("extra_body"),
-        )
+            "extra_body": provider.get("extra_body"),
+        }
+        if fallback is not None:
+            return FailoverOpenAIChatModel(
+                fallback_credential=fallback, **model_kwargs,
+            )
+        return OpenAIChatModel(**model_kwargs)
 
     if provider_type == "ollama":
         return OllamaChatModel(

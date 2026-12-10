@@ -10511,6 +10511,41 @@ async def stream_benchmark_query(
     })
 
 
+def _preflight_benchmark_model_key(
+    config: dict[str, Any],
+    model_provider: str,
+    jobs: BenchmarkJobManager,
+    run_id: str,
+    emit: Any,
+) -> None:
+    """任务启动前的模型 key 预检：两个 key 都不可用则直接失败，不烧 token。"""
+
+    provider_name = model_provider or str(config.get("active_provider") or "")
+    provider = (config.get("providers") or {}).get(provider_name) or {}
+    if not provider.get("api_key_env_sub"):
+        return
+    from utils.model_failover import preflight_provider
+
+    result = preflight_provider(provider)
+    key_role = str(result.get("key_role") or "")
+    key_mark = str(result.get("key_id") or "")
+    jobs.set_meta(run_id, model_key=key_mark, model_key_role=key_role)
+    try:
+        emit({
+            "type": "model_key",
+            "message": f"模型密钥预检：{key_role or '未通过（任务不启动）'}",
+            "key_id": key_mark,
+            "key_role": key_role,
+            "switched": bool(result.get("switched")),
+        })
+    except Exception:  # noqa: BLE001 - 事件发送失败不改变预检结论
+        pass
+    if not result.get("ok"):
+        raise RuntimeError(
+            "API678 主备 key 均不可用，任务未启动：" + str(result.get("error") or "未知错误")
+        )
+
+
 def _execute_benchmark_job(
     jobs: BenchmarkJobManager,
     run_id: str,
@@ -10556,6 +10591,8 @@ def _execute_benchmark_job(
                 cache.log("miss", question=question, sources=sources, job_id=run_id)
 
     config = load_json_config()
+    # 主/备 key 预检：两个都不可用时任务不启动，避免先烧一半 token 再崩。
+    _preflight_benchmark_model_key(config, model_provider, jobs, run_id, emit)
     # dag/report/validate 各自有阶段预算；这里的守护值只防同步调用把事件循环
     # 占死，不再和 HTTP 连接的生命周期绑定（原 2400s 硬线随连接一起移除）。
     # 守护值要覆盖报告段最坏情况（每次尝试都可能跑满 report_seconds），
