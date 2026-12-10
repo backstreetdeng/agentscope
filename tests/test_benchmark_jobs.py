@@ -321,5 +321,85 @@ class ReportStreamRetryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(error_calls), 1)
 
 
+class SnapshotWriteTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _state(self, run_id: str = "bm-20261210-000000-abcdef12") -> dict:
+        now = "2026-12-10T00:00:00+08:00"
+        return {
+            "version": 1,
+            "job_id": run_id,
+            "kind": "competitor_benchmark",
+            "status": "running",
+            "phase": "report",
+            "progress": 55,
+            "seq": 5000,
+            "events": [],
+            "result": None,
+            "artifacts": {},
+            "payload": {"question": "x"},
+            "created_at": now,
+            "updated_at": now,
+            "created_ts": time.monotonic(),
+            "error": None,
+        }
+
+    def test_snapshot_drops_full_dag_and_caps_events(self):
+        manager = BenchmarkJobManager(self.root, lambda *args: None)
+        state = self._state()
+        state["events"] = [
+            {"type": "tool_result", "seq": index, "text": "x" * 20000}
+            for index in range(5000)
+        ]
+        state["result"] = {
+            "answer": "y" * 20000,
+            "delivery": "delivered",
+            "dag": {
+                "status": "completed",
+                "nodes": [{"id": f"N{index}"} for index in range(20000)],
+                "coverage_missing": [],
+            },
+            "report_check": {"trace": "z" * 500000},
+        }
+        snapshot = manager._snapshot(state)
+        self.assertNotIn("dag", snapshot["result"])
+        self.assertNotIn("report_check", snapshot["result"])
+        self.assertEqual(snapshot["result"]["dag_summary"]["nodes"], 20000)
+        self.assertEqual(len(snapshot["events"]), manager._JSON_EVENT_TAIL)
+        self.assertEqual(snapshot["event_count"], 5000)
+        payload = json.dumps(snapshot, ensure_ascii=False, default=str).encode("utf-8")
+        self.assertLessEqual(len(payload), manager._MAX_SNAPSHOT_BYTES)
+
+    def test_write_failure_marks_failed_and_persists_minimal(self):
+        manager = BenchmarkJobManager(self.root, lambda *args: None)
+        state = self._state()
+        manager._jobs[state["job_id"]] = state
+        real = manager._write_snapshot
+        calls: list[dict] = []
+
+        def flaky(snapshot: dict) -> None:
+            calls.append(snapshot)
+            if len(calls) == 1:
+                raise OSError("disk full")
+            real(snapshot)
+
+        manager._write_snapshot = flaky  # type: ignore[method-assign]
+        self.assertFalse(manager._write(state))
+        self.assertEqual(state["status"], "failed")
+        self.assertEqual(state["error"]["type"], "snapshot_write_failed")
+        self.assertTrue(any(item.get("stage") == "persist" for item in state["events"]))
+        disk = json.loads(
+            manager._job_path(state["job_id"]).read_text(encoding="utf-8")
+        )
+        self.assertEqual(disk["status"], "failed")
+        self.assertEqual(disk["error"]["type"], "snapshot_write_failed")
+        self.assertNotIn("result", disk)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -74,6 +74,8 @@ class BenchmarkJobManager:
         self._cancel_events: dict[str, Event] = {}
         self._futures: dict[str, Any] = {}
         self._last_write: dict[str, float] = {}
+        self._write_failed: set[str] = set()
+        self._terminal_notified: set[str] = set()
         self._queue: "queue.Queue[str]" = queue.Queue()
         self._workers: list[Thread] = []
         self._load_existing()
@@ -128,21 +130,133 @@ class BenchmarkJobManager:
 
     # job.json 只保留最近这段事件，完整历史以 events.jsonl 为准（避免长报告
     # 每秒重写数 MB 的增量思考事件）。
-    _JSON_EVENT_TAIL = 2000
+    _JSON_EVENT_TAIL = 200
+    # 快照硬上限：超过就继续砍事件，绝不让 job.json 长到 os.replace 失败。
+    _MAX_SNAPSHOT_BYTES = 1_500_000
+    _MAX_EVENT_TEXT = 4000
+    # result 里的调试大对象不进快照：DAG/tool_events 已落 outputs，检索链可从运行目录读。
+    _RESULT_HEAVY_KEYS = {"dag", "tool_events", "retrieval_chain", "report_check"}
 
-    def _write(self, state: dict[str, Any]) -> None:
-        path = self._job_path(state["job_id"])
-        temporary = path.with_suffix(".json.tmp")
-        snapshot = dict(state)
+    def _write(self, state: dict[str, Any]) -> bool:
+        """原子写快照；失败必须收口为 failed 并尽力落最小快照，绝不静默。"""
+
+        run_id = state["job_id"]
+        if run_id in self._write_failed:
+            return False
+        try:
+            self._write_snapshot(self._snapshot(state))
+            self._last_write[run_id] = time.monotonic()
+            return True
+        except BaseException as exc:  # noqa: BLE001 - 快照失败不能留在 running
+            self._handle_write_failure(state, exc)
+            return False
+
+    def _compact(self, value: Any, depth: int = 0) -> Any:
+        """截断事件里的大字段，磁盘快照只保恢复所需，完整历史在 events.jsonl。"""
+
+        if isinstance(value, str):
+            if len(value) <= self._MAX_EVENT_TEXT:
+                return value
+            return value[: self._MAX_EVENT_TEXT] + "…(截断)"
+        if depth >= 6:
+            return "…(层级过深)"
+        if isinstance(value, dict):
+            return {
+                str(key): self._compact(item, depth + 1)
+                for key, item in value.items()
+                if key not in ("events", "dag")
+            }
+        if isinstance(value, (list, tuple)):
+            return [self._compact(item, depth + 1) for item in list(value)[:100]]
+        return value
+
+    def _snapshot(self, state: dict[str, Any]) -> dict[str, Any]:
+        snapshot = {key: value for key, value in state.items() if key != "events"}
         events = state.get("events") or []
-        if len(events) > self._JSON_EVENT_TAIL:
-            snapshot["events"] = events[-self._JSON_EVENT_TAIL:]
-        temporary.write_text(
-            json.dumps(snapshot, ensure_ascii=False, default=str, indent=2),
-            encoding="utf-8",
-        )
-        temporary.replace(path)
-        self._last_write[state["job_id"]] = time.monotonic()
+        snapshot["events"] = [
+            self._compact(item) for item in events[-self._JSON_EVENT_TAIL:]
+        ]
+        snapshot["event_count"] = len(events)
+        result = state.get("result")
+        if isinstance(result, dict):
+            compact = {
+                key: self._compact(value)
+                for key, value in result.items()
+                if key not in self._RESULT_HEAVY_KEYS
+            }
+            dag = result.get("dag")
+            if isinstance(dag, dict):
+                compact["dag_summary"] = {
+                    "status": dag.get("status"),
+                    "nodes": len(dag.get("nodes") or []),
+                    "coverage_missing": dag.get("coverage_missing") or [],
+                    "artifact": "outputs/benchmark-dag.json",
+                }
+            snapshot["result"] = compact
+        else:
+            snapshot["result"] = self._compact(result)
+        # 硬上限：事件从最旧的开始砍，直到快照回到可控体积。
+        while snapshot["events"]:
+            payload = json.dumps(snapshot, ensure_ascii=False, default=str)
+            if len(payload.encode("utf-8")) <= self._MAX_SNAPSHOT_BYTES:
+                break
+            snapshot["events"] = snapshot["events"][max(1, len(snapshot["events"]) // 2):]
+        return snapshot
+
+    def _write_snapshot(self, snapshot: dict[str, Any]) -> None:
+        path = self._job_path(snapshot["job_id"])
+        temporary = path.with_suffix(".json.tmp")
+        try:
+            temporary.write_text(
+                json.dumps(snapshot, ensure_ascii=False, default=str, indent=2),
+                encoding="utf-8",
+            )
+            temporary.replace(path)
+        except BaseException:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+
+    def _handle_write_failure(
+        self, state: dict[str, Any], error: BaseException,
+    ) -> None:
+        run_id = state["job_id"]
+        self._write_failed.add(run_id)
+        message = f"快照写入失败：{type(error).__name__}: {error}"
+        state["error"] = {
+            "type": "snapshot_write_failed",
+            "message": message[:1000],
+            "stage": "persist",
+        }
+        if state.get("status") not in self.TERMINAL_STATUSES:
+            self._transition(
+                state, "failed", who="BenchmarkJobManager._write",
+                why=message[:300], evidence=[{"stage": "persist"}],
+            )
+            state["phase"] = "failed"
+        state["updated_at"] = _now()
+        persisted = self._append_locked(state, {
+            "type": "error",
+            "stage": "persist",
+            "failed": True,
+            "message": message[:500],
+            "traceback": "".join(
+                traceback.format_exception(type(error), error, error.__traceback__)
+            )[-4000:],
+        })
+        # 最小快照：去掉 events/result，只留任务状态与这条错误，保证磁盘不再是 running。
+        minimal = {
+            key: value for key, value in state.items() if key not in ("events", "result")
+        }
+        minimal["events"] = [self._compact(persisted)]
+        minimal["event_count"] = len(state.get("events") or [])
+        try:
+            self._write_snapshot(minimal)
+        except BaseException:  # noqa: BLE001 - 最小快照也失败时至少保留内存态与堆栈
+            traceback.print_exc()
+        self._notify_terminal(run_id)
 
     def _append_jsonl(self, run_id: str, event: dict[str, Any]) -> None:
         try:
@@ -359,6 +473,10 @@ class BenchmarkJobManager:
                 "message": "竞品对标任务已入队，等待后台执行。",
             })
             self._write(state)
+            write_failed = run_id in self._write_failed
+        if write_failed:
+            # 快照写不下去时任务已收口为 failed，不能再入队伪装运行。
+            return self._public(self._jobs[run_id])
         self._ensure_workers()
         self._queue.put(run_id)
         return self._public(self._jobs[run_id])
@@ -573,12 +691,13 @@ class BenchmarkJobManager:
 
     def _notify_terminal(self, run_id: str) -> None:
         """终态回调：让历史登记失败/取消/被拦也不会丢记录。"""
-        if not self.on_terminal:
+        if not self.on_terminal or run_id in self._terminal_notified:
             return
         try:
             state = self._jobs.get(run_id)
             if state is None:
                 return
+            self._terminal_notified.add(run_id)
             # 只传终态摘要，避免为了一次历史登记深拷贝整条事件流。
             snapshot = {key: value for key, value in state.items() if key != "events"}
             self.on_terminal(snapshot)
@@ -688,12 +807,17 @@ class BenchmarkJobManager:
             state.update(phase="queued", cancel_requested=False,
                          error=None, updated_at=_now())
             self._cancel_events[run_id] = Event()
+            self._write_failed.discard(run_id)
+            self._terminal_notified.discard(run_id)
             self._append_locked(state, {
                 "type": "job_status",
                 "status": "queued",
                 "message": "已按原 run_id 重新入队，从检查点续跑。",
             })
             self._write(state)
+            write_failed = run_id in self._write_failed
+        if write_failed:
+            return self.get(run_id)
         self._ensure_workers()
         self._queue.put(run_id)
         return self.get(run_id)
