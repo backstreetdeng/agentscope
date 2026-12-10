@@ -6812,6 +6812,21 @@ def _fill_matrix_contract_fields(
         return changed
 
     ids = receipt_ids(cell.get("receipt_id"))
+    # 云端价格权益台账格自带降级口径（P2 + source_url + downgrade_reason），
+    # 台账证据数组里没有对应回执时仍按其显式降级等级补齐，不能误判成 na 删值。
+    if str(cell.get("evidence_origin") or "") == "p2_fallback" and any(
+        rid.upper().startswith("PRICE-") for rid in ids
+    ):
+        if str(cell.get("source_tier") or "") != "P2":
+            cell["source_tier"] = "P2"
+            changed += 1
+        if str(cell.get("source_type") or "") != "online":
+            cell["source_type"] = "online"
+            changed += 1
+        if str(cell.get("missing_reason") or ""):
+            cell["missing_reason"] = ""
+            changed += 1
+        return changed
     declared = str(cell.get("source_tier") or "").upper()
     if not ledger and ids and declared in ("P0", "P1", "P2", "P3"):
         # 台账整体为空（分片/重建场景尚无 evidence 数组）时无法证伪：
@@ -7050,6 +7065,25 @@ def _prewrite_matrix_errors(matrix: dict[str, Any]) -> list[str]:
     from utils.benchmark_validation import validate_cells, validate_schema
 
     return list(validate_schema(matrix)) + list(validate_cells(matrix))
+
+
+def _backfill_missing_contract_fields(matrix: dict[str, Any]) -> int:
+    """归一之后新增的格（如价格台账补齐）补契约字段，仍只从台账确定性推导。"""
+
+    from utils.benchmark_contract import ledger_index
+
+    ledger = ledger_index(matrix.get("evidence"))
+    changed = 0
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        if (
+            not str(cell.get("source_tier") or "").strip()
+            or not str(cell.get("source_type") or "").strip()
+            or "missing_reason" not in cell
+        ):
+            changed += _fill_matrix_contract_fields(cell, ledger)
+    return changed
 
 
 # 模型分章与确定性分章的章节主题别名。两边编号体系不同（模型稿 02-结论先行、
@@ -8122,6 +8156,13 @@ def assemble_benchmark_report(
                 record_tool_call(
                     "benchmark_price_service_enrich", "warning",
                     f"{type(exc).__name__}: {str(exc)[:200]}",
+                )
+            # 价格台账是在结构归一之后追加新格，写入前必须再补一次契约字段。
+            backfilled = _backfill_missing_contract_fields(matrix)
+            if backfilled:
+                record_tool_call(
+                    "benchmark_matrix_contract_backfill", "info",
+                    f"{backfilled} 个新增格补齐契约字段（来源仍按台账派生）",
                 )
             prewrite_errors = _prewrite_matrix_errors(matrix)
             if prewrite_errors:

@@ -839,6 +839,89 @@ class MatrixCellNormalizeTests(unittest.TestCase):
         self.assertEqual(cell["source_tier"], "missing")
         self.assertNotEqual(cell["source_tier"], "P0")
 
+    def test_price_enrich_cells_carry_contract_fields(self):
+        from unittest.mock import patch
+
+        from utils.benchmark_chapter_enrich import enrich_price_from_price_service
+        from utils.benchmark_validation import validate_cells
+
+        matrix = {
+            "models": [{"name": "A", "is_target": True}],
+            "dimensions": [],
+            "cells": [],
+            "evidence": [],
+        }
+        record = {
+            "model_name": "A", "monitor_date": "2026-11-29",
+            "original_msrp": "10.99", "current_msrp": "10.49",
+            "source_url": "https://example.com/price",
+        }
+        with patch("utils.benchmark_chapter_enrich._price_service_fetch", return_value=[record]):
+            info = enrich_price_from_price_service(matrix)
+        self.assertGreaterEqual(info["cells_added"], 1)
+        for cell in matrix["cells"]:
+            self.assertEqual(cell["source_tier"], "P2")
+            self.assertEqual(cell["source_type"], "online")
+            self.assertIn("missing_reason", cell)
+        self.assertEqual(
+            [item for item in validate_cells(matrix) if "缺少契约字段" in item], []
+        )
+
+    def test_backfill_fills_post_normalize_cells_from_ledger(self):
+        from app import _backfill_missing_contract_fields
+
+        matrix = {
+            "evidence": [{"id": "PRICE-20261129", "tier": "P2", "source_kind": "web"}],
+            "cells": [{
+                "model": "A", "dimension": "价格权益", "value": "优惠1万",
+                "unit": "万元", "status": "single_source",
+                "receipt_id": "PRICE-20261129", "as_of": "2026-11-29",
+            }],
+        }
+        changed = _backfill_missing_contract_fields(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(changed, 2)
+        self.assertEqual(cell["value"], "优惠1万")
+        self.assertEqual(cell["source_tier"], "P2")
+        self.assertEqual(cell["source_type"], "online")
+        self.assertEqual(cell["missing_reason"], "")
+
+    def test_price_fallback_cell_without_ledger_keeps_value_at_p2(self):
+        from app import _normalize_matrix_cells
+
+        matrix = self._skeleton()
+        matrix["cells"].append({
+            "model": "A", "dimension": "价格权益", "value": "优惠1万",
+            "unit": "万元", "status": "single_source",
+            "receipt_id": "PRICE-20261129", "as_of": "2026-11-29",
+            "evidence_origin": "p2_fallback",
+            "downgrade_reason": "时效价格/权益按云端价格权益监测台账 P2 降级记录",
+            "source_url": "https://example.com/price",
+        })
+        _normalize_matrix_cells(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(cell["value"], "优惠1万")
+        self.assertEqual(cell["status"], "single_source")
+        self.assertEqual(cell["source_tier"], "P2")
+        self.assertEqual(cell["source_type"], "online")
+
+    def test_backfill_unknown_receipt_downgrades_not_upgrades(self):
+        from app import _backfill_missing_contract_fields
+
+        matrix = {
+            "evidence": [],
+            "cells": [{
+                "model": "A", "dimension": "价格权益", "value": "优惠1万",
+                "unit": "万元", "status": "single_source",
+                "receipt_id": "PRICE-UNKNOWN", "as_of": "2026-11-29",
+            }],
+        }
+        _backfill_missing_contract_fields(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(cell["status"], "na")
+        self.assertEqual(cell["source_tier"], "missing")
+        self.assertNotEqual(cell["source_tier"], "P0")
+
 
 if __name__ == "__main__":
     unittest.main()
