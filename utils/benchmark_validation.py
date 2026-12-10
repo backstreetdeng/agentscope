@@ -1642,6 +1642,47 @@ def _clean_sales_line(line: str) -> str:
     return cleaned
 
 
+def annotate_sales_months(report: str, matrix: dict[str, Any] | None = None) -> tuple[str, int]:
+    """给复述销量的正文行补「销量截止 YYYY-MM」，月份只取自矩阵销量格。
+
+    门禁规则不放松：仍然要求每条销量表述带截止月份；这里只把矩阵里已有的
+    口径日期确定性地写回报告，避免正文复述销量时漏标月份。
+    """
+
+    if not matrix:
+        return str(report or ""), 0
+    dims = _dimension_names(matrix, SALES_DIM_HINT)
+    months = [
+        _MONTH_RE.search(str(cell.get("as_of") or ""))
+        for cell in matrix.get("cells", [])
+        if cell.get("dimension") in dims
+    ]
+    months = [item.group(0) for item in months if item]
+    if not months:
+        return str(report or ""), 0
+    cutoff = max(months)
+    result = check_report_sales_labels(report, matrix)
+    pending: set[int] = set()
+    for issue in result.get("issues") or []:
+        match = re.search(r"第\s*(\d+)\s*行", issue)
+        if match:
+            pending.add(int(match.group(1)))
+    if not pending:
+        return str(report or ""), 0
+    lines = str(report or "").splitlines()
+    annotated = 0
+    for number in pending:
+        index = number - 1
+        if not (0 <= index < len(lines)):
+            continue
+        line = lines[index]
+        if _MONTH_RE.search(line):
+            continue
+        lines[index] = line.rstrip() + f"（销量截止 {cutoff}）"
+        annotated += 1
+    return "\n".join(lines) + ("\n" if str(report or "").endswith("\n") else ""), annotated
+
+
 def check_report_sales_labels(report: str, matrix: dict[str, Any] | None = None) -> dict[str, Any]:
     """报告销量表述门禁：引用销量数量（≥100）必须带 YYYY-MM 截止月份。
 
@@ -1786,6 +1827,23 @@ from utils.benchmark_derived import eval_formula as _eval_formula  # noqa: E402
 from utils.benchmark_derived import validate_derived as _validate_derived  # noqa: E402
 
 
+def _derived_value(text: str) -> float:
+    """解析派生指标「值」列：优先括号内百分比，其次首个数字。
+
+    报告常写成「−1.2 kWh/100km（−10.9%）」，算式产出的是括号里的百分比；
+    直接剥字符会拼出无效数字，因此按「括号百分比 → 首个数字」的确定顺序取值。
+    """
+
+    raw = str(text or "").replace("−", "-").replace("–", "-")
+    percent = re.search(r"[（(]\s*([+\-]?\d+(?:\.\d+)?)\s*%\s*[)）]", raw)
+    if percent:
+        return float(percent.group(1))
+    number = re.search(r"[+\-]?\d+(?:\.\d+)?", raw)
+    if not number:
+        raise ValueError(raw)
+    return float(number.group(0))
+
+
 def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dict[str, Any]:
     """报告深度门禁：章节数 / 表数 / 场景段 / 判定矩阵 / 派生指标可复算。
 
@@ -1867,7 +1925,7 @@ def check_report_depth(report: str, matrix: dict[str, Any] | None = None) -> dic
                     )
                     continue
                 try:
-                    actual = float(re.sub(r"[^\d.\-]", "", cells[value_col]))
+                    actual = _derived_value(cells[value_col])
                 except ValueError:
                     derived_failures.append(f"第 {index} 行派生值不是数字：{cells[value_col][:40]}")
                     derived_rows += 1

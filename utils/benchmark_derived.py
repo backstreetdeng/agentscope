@@ -91,6 +91,31 @@ DERIVED_METRICS: dict[str, dict[str, object]] = {
     "指导价差": {
         "unit": "万元", "inputs": ("指导价",), "formula": "A-B", "range": (-120.0, 120.0),
     },
+    # 2026-12-10 第三次 E2E 回放暴露的真实指标，同样逐项补公式/输入/单位/区间。
+    "电耗差异": {
+        "unit": "%", "inputs": ("百公里电耗",), "formula": "(A/B-1)*100", "range": (-100.0, 1000.0),
+    },
+    "整备质量差": {
+        "unit": "kg", "inputs": ("整备质量",), "formula": "A-B", "range": (-1000.0, 1000.0),
+    },
+    "算力差": {
+        "unit": "TOPS", "inputs": ("芯片总算力",), "formula": "A-B", "range": (-10000.0, 10000.0),
+    },
+    "销量体量倍数": {
+        "unit": "倍", "inputs": ("月销量",), "formula": "A/B", "range": (0.01, 10000.0),
+    },
+    "轴距/车长比": {
+        "unit": "%", "inputs": ("轴距", "车长"),
+        "formula": "轴距/车长*100", "range": (30.0, 90.0),
+    },
+    "年电费差": {
+        "unit": "元", "inputs": ("每公里电费",),
+        "formula": "(A-B)*15000", "range": (-100000.0, 100000.0),
+    },
+    "10 万公里电耗差": {
+        "unit": "kWh", "inputs": ("百公里电耗",),
+        "formula": "(A-B)*1000", "range": (-10000.0, 10000.0),
+    },
 }
 
 # 已按拍板口径退役：不得再作为派生指标写入报告。
@@ -99,6 +124,8 @@ DERIVED_METRICS: dict[str, dict[str, object]] = {
 RETIRED_METRICS: dict[str, str] = {
     "续航/电池比": "折算百公里电耗",
     "单位电量续航": "折算百公里电耗",
+    # 单位电量续航的领先幅度仍是同一口径的重复信息，统一换算成电耗相对差。
+    "单位电量续航领先幅度": "电耗相对差",
     "智驾硬件总件数": "分项列出激光雷达/毫米波雷达/摄像头数量，不作合计",
     # 原始参数不是派生指标：无算式可复算，只能进配置表按原值引用。
     "已知最高算力": "芯片总算力（在配置表按款型原值引用，不放进派生指标表）",
@@ -187,9 +214,28 @@ def validate_derived(name: str, value: float | None, unit: str = "") -> list[str
 def eval_formula(formula: str) -> float | None:
     """安全求值只含 + - * / 与括号的算式（× ÷ − 与全角括号自动归一）。
 
-    使用 AST 白名单，支持括号与标准优先级；无法解析、出现标识符或除零返回 None。
+    支持「先算 A；再 / B * 100」这类链式写法：分号+「再」后的片段接续
+    前一步结果；其余情况仍是单表达式。无法解析、出现标识符或除零返回 None。
     """
 
+    parts = re.split(r"[；;，,]\s*再\s*", str(formula or "").strip())
+    if not parts or not parts[0].strip():
+        return None
+    value = _eval_single(parts[0])
+    for part in parts[1:]:
+        if value is None:
+            return None
+        segment = part.strip()
+        if not segment:
+            return None
+        if segment[0] in "+-*/×÷−":
+            value = _eval_single(f"({value}){segment}")
+        else:
+            value = _eval_single(segment)
+    return value
+
+
+def _eval_single(formula: str) -> float | None:
     expr = (
         str(formula or "").strip()
         .replace("×", "*").replace("÷", "/").replace("−", "-")

@@ -8331,6 +8331,22 @@ def assemble_benchmark_report(
             "benchmark_report_derived_cleanup", "warning",
             f"{type(exc).__name__}: {str(exc)[:200]}",
         )
+    # 正文复述销量时可能漏写截止月份；口径日期只从矩阵销量格取，确定性补全。
+    try:
+        from utils.benchmark_validation import annotate_sales_months
+
+        text, annotated = annotate_sales_months(text, matrix)
+        if annotated:
+            path.write_text(text, encoding="utf-8")
+            record_tool_call(
+                "benchmark_report_sales_month_fix", "info",
+                f"{annotated} 行销量表述补写截止月份",
+            )
+    except Exception as exc:  # noqa: BLE001 - 补写失败不阻断装配
+        record_tool_call(
+            "benchmark_report_sales_month_fix", "warning",
+            f"{type(exc).__name__}: {str(exc)[:200]}",
+        )
     # 装配阶段确定性补齐结论断链：有回执的事实回写矩阵，缺回执的结论补矩阵内
     # 回执，非结论性缺口说明归入数据边界；门禁规则保持不变，仍由 report_check 复核。
     try:

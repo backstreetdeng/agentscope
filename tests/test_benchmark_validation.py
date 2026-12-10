@@ -14,6 +14,7 @@ from utils.benchmark_validation import (
     check_report_depth,
     check_report_sales_labels,
     annotate_consumption_basis,
+    annotate_sales_months,
     collect_so_what_defects,
     fill_missing_config_origins,
     normalize_aligned_price_band,
@@ -478,6 +479,20 @@ class SalesLabelGateTests(unittest.TestCase):
         self.assertTrue(result["passed"])
         self.assertFalse(any("批次" in issue for issue in result["issues"]))
 
+    def test_annotate_sales_months_from_matrix(self):
+        matrix = {
+            "dimensions": [{"name": "月销量"}],
+            "cells": [{
+                "model": "A", "dimension": "月销量", "value": "5930",
+                "status": "confirmed", "receipt_id": "R1", "as_of": "2026-05",
+            }],
+        }
+        report = "销量优先级建议：银河TT（5930 辆/月均）为第一优先对标对象。"
+        fixed, count = annotate_sales_months(report, matrix)
+        self.assertEqual(count, 1)
+        self.assertIn("销量截止 2026-05", fixed)
+        self.assertTrue(check_report_sales_labels(fixed, matrix)["passed"])
+
     def test_report_sales_table_accepts_bare_batch_id(self):
         # 表体只写批次 ID（20261130-…）也是可追溯的导入批次，不应强制“批次”二字。
         report = (
@@ -518,6 +533,14 @@ class DerivedMetricTests(unittest.TestCase):
         self.assertAlmostEqual(eval_formula("(0.0792-0.0588)*10000"), 204.0, places=6)
         self.assertAlmostEqual(eval_formula("(13.2/9.8-1)*100"), 34.6939, places=3)
         self.assertEqual(eval_formula("2+3*4"), 14.0)
+
+    def test_chained_formula_after_zai(self):
+        from utils.benchmark_derived import eval_formula
+
+        self.assertAlmostEqual(
+            eval_formula("62.98 - 80.02；再 / 80.02 * 100"), -21.2946, places=3
+        )
+        self.assertAlmostEqual(eval_formula("702 - 640；再 / 640 * 100"), 9.6875, places=3)
 
 
 class CitationReceiptRegexTests(unittest.TestCase):
@@ -700,6 +723,15 @@ class DepthGateTests(unittest.TestCase):
         result = check_report_depth(report)
         self.assertFalse(result["passed"])
         self.assertTrue(any("不可复算" in item for item in result["failures"]))
+
+    def test_mixed_value_and_chained_formula_pass(self):
+        report = self._deep_report() + (
+            "| 电池能量差 | Ray7 vs A06 | −17.04 kWh（−21.3%） | 62.98 - 80.02；再 / 80.02 * 100 | R1 |\n"
+            "| 10 万公里电耗差 | Ray7 vs N7 | 3400 度 | 3.4 * 100000 / 100 | R1 |\n"
+            "| 销量体量倍数 | 银河TT vs A06 | 1.32 倍 | 5930 / 4501 | R1 |\n"
+        )
+        result = check_report_depth(report)
+        self.assertTrue(result["passed"], result["failures"])
 
 
 class PolicyEvidenceGateTests(unittest.TestCase):
