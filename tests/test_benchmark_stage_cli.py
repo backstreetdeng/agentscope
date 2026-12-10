@@ -79,8 +79,6 @@ class StageCliTest(unittest.TestCase):
             self.assertEqual(boards, ["price", "size"])  # size 节点原样保留
 
     def test_board_stage_stops_when_token_budget_exceeded(self) -> None:
-        from utils.harness import RunHarness, set_active_harness
-
         async def fake_run(**kwargs):
             from utils.harness import get_active_harness
             get_active_harness().add_model_call(

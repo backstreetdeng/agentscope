@@ -53,13 +53,14 @@ class StageRun:
 
     def record(self, stage: str, *, status: str, started: float, artifacts: list[Path],
                tokens_in: int = 0, tokens_out: int = 0, tool_calls: int = 0,
-               key: str = "", error: str = "") -> dict[str, Any]:
+               model_calls: int | None = None, key: str = "", error: str = "") -> dict[str, Any]:
         entries = [str(item.relative_to(self.run_dir)) for item in artifacts if item.exists()]
         entry = {
             "status": status,
             "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "elapsed_ms": int((time.monotonic() - started) * 1000),
-            "model_calls": 1 if tokens_in or tokens_out else 0,
+            "model_calls": (model_calls if model_calls is not None
+                            else (1 if tokens_in or tokens_out else 0)),
             "input_tokens": tokens_in,
             "output_tokens": tokens_out,
             "total_tokens": tokens_in + tokens_out,
@@ -98,7 +99,8 @@ def _config() -> dict[str, Any]:
 
 
 def _question(run: StageRun) -> str:
-    for name in ("request.json", "state.json"):
+    for name in ("request.json", "state.json",
+                 "inputs/request.json", "inputs/state.json"):
         path = run.run_dir / name
         if not path.is_file():
             continue
@@ -136,7 +138,7 @@ def _freeze_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     return [plan]
 
 
-def _board_stage(run: StageRun, key: str) -> list[Path]:
+def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) -> list[Path]:
     """单板块真实执行：只装配该板块的规划、工具、ReAct 决策与复盘。
 
     产物写 outputs/board-runs/<key>/，再按板块替换回主 dag，其它板块节点保持不变。
@@ -147,35 +149,47 @@ def _board_stage(run: StageRun, key: str) -> list[Path]:
     from utils.benchmark_validation import _merge_dag_evidence
     from utils.harness import RunHarness, set_active_harness
 
-    config = _config()
+    config = config if config is not None else _config()
     question = _question(run)
+    budget = int((config.get("benchmark_board") or {}).get("token_budget") or 150_000)
     board_dir = run.outputs / "board-runs" / key
     board_dir.mkdir(parents=True, exist_ok=True)
     tools = build_benchmark_dag_tools(knowledge_trace_path=str(run.outputs))
     harness = RunHarness(f"{run.run_dir.name}-board-{key}", "competitor_benchmark")
     set_active_harness(harness)
-    result = asyncio.run(run_benchmark_evidence(
-        config=config, question=question, tools=tools, run_id=run.run_dir.name,
-        path=board_dir / "benchmark-dag.json",
-        max_seconds=240, max_nodes=16, max_waves=3,
-        react_boards={key}, board_filter={key}, token_budget=150_000,
-    ))
+    failure = ""
+    try:
+        result = asyncio.run(run_benchmark_evidence(
+            config=config, question=question, tools=tools, run_id=run.run_dir.name,
+            path=board_dir / "benchmark-dag.json",
+            max_seconds=240, max_nodes=16, max_waves=3,
+            react_boards={key}, board_filter={key}, token_budget=budget,
+        ))
+    except RuntimeError as exc:
+        if "token budget" not in str(exc):
+            raise
+        # 预算在节点执行中触发：保留主 dag 与矩阵原样，只记录本板块失败原因。
+        failure = str(exc)
+        result = {"evidence": [], "evidence_gaps": [failure]}
     summary = harness.summary([])
-    board_dag = _load_json(board_dir / "benchmark-dag.json")
+    tokens_total = int(summary.get("total_tokens") or 0)
+    dag_path = board_dir / "benchmark-dag.json"
+    board_dag = _load_json(dag_path) if dag_path.is_file() else {"nodes": []}
     board_nodes = [node for node in board_dag.get("nodes") or []
                    if isinstance(node, dict) and str(node.get("board")) == key]
-    main_dag = _load_json(run.outputs / "benchmark-dag.json")
-    kept = [node for node in main_dag.get("nodes") or []
-            if isinstance(node, dict) and str(node.get("board")) != key]
-    main_dag["nodes"] = kept + board_nodes
-    _write_json(run.outputs / "benchmark-dag.json", main_dag)
-    matrix_path = run.outputs / "benchmark-matrix.json"
-    if matrix_path.is_file():
-        matrix = _load_json(matrix_path)
-        _merge_dag_evidence(matrix, run.outputs)
-        _write_json(matrix_path, matrix)
+    if not failure and tokens_total < budget:
+        main_dag = _load_json(run.outputs / "benchmark-dag.json")
+        kept = [node for node in main_dag.get("nodes") or []
+                if isinstance(node, dict) and str(node.get("board")) != key]
+        main_dag["nodes"] = kept + board_nodes
+        _write_json(run.outputs / "benchmark-dag.json", main_dag)
+        matrix_path = run.outputs / "benchmark-matrix.json"
+        if matrix_path.is_file():
+            matrix = _load_json(matrix_path)
+            _merge_dag_evidence(matrix, run.outputs)
+            _write_json(matrix_path, matrix)
+    budget_exceeded = bool(failure) or tokens_total >= budget
     out = run.outputs / f"stage-board-{key}.json"
-    tokens_total = int(summary.get("total_tokens") or 0)
     _write_json(out, {
         "board": key,
         "mode": "live",
@@ -188,20 +202,25 @@ def _board_stage(run: StageRun, key: str) -> list[Path]:
         "total_tokens": tokens_total,
         "cost_cny": round(tokens_total * COST_PER_TOKEN, 4),
         "tool_calls": summary.get("tool_calls"),
-        "token_budget": 150_000,
-        "budget_exceeded": tokens_total >= 150_000,
+        "token_budget": budget,
+        "budget_exceeded": budget_exceeded,
         "other_boards_touched": [],
         "evidence": len(result.get("evidence") or []),
         "gaps": (result.get("evidence_gaps") or [])[:10],
-        "dag_path": str((board_dir / "benchmark-dag.json").relative_to(run.run_dir)),
+        "error": failure,
+        "dag_path": str(dag_path.relative_to(run.run_dir)),
     })
-    run.state.setdefault("_tokens", {})[f"board:{key}"] = {
+    run.state.setdefault("_tokens", {})[key] = {
         "input_tokens": summary.get("input_tokens") or 0,
         "output_tokens": summary.get("output_tokens") or 0,
+        "model_calls": summary.get("model_calls") or 0,
+        "tool_calls": summary.get("tool_calls") or 0,
     }
     _write_json(run.state_path, run.state)
-    if tokens_total >= 150_000:
-        raise SystemExit(f"板块 {key} 触发 token 上限（{tokens_total}），已停止。")
+    if budget_exceeded:
+        raise SystemExit(
+            f"板块 {key} 触发 token 上限（{tokens_total}）。"
+            + (f"原因：{failure}" if failure else ""))
     return [out]
 
 
@@ -310,7 +329,7 @@ def execute(run: StageRun, stage: str, config: dict[str, Any]) -> list[Path]:
     if stage == "freeze":
         return _freeze_stage(run, config)
     if stage.startswith("board:"):
-        return _board_stage(run, stage.split(":", 1)[1])
+        return _board_stage(run, stage.split(":", 1)[1], config)
     if stage == "evidence":
         return _evidence_stage(run, config)
     if stage == "matrix":
@@ -357,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--stage", default="")
     run_p.add_argument("--from", dest="from_stage", default="")
     run_p.add_argument("--then", default="")
+    run_p.add_argument("--token-budget", type=int, default=0)
     args = parser.parse_args(argv)
 
     run = StageRun(RUNS_DIR / args.run)
@@ -367,6 +387,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     config = _config()
+    if args.token_budget > 0:
+        config.setdefault("benchmark_board", {})["token_budget"] = args.token_budget
     stages: list[str] = []
     if args.from_stage:
         start = args.from_stage if args.from_stage.startswith("s") else f"s{args.from_stage}"
@@ -394,15 +416,17 @@ def main(argv: list[str] | None = None) -> int:
         stage_id = _stage_id(stage)
         try:
             artifacts = execute(run, stage, config)
-        except SystemExit:
+        except SystemExit as exc:
             run.record(stage, status="failed", started=started, artifacts=[],
-                       error="缺上游或校验失败")
+                       error=str(exc) or "缺上游或校验失败")
             raise
         tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
         entry = run.record(
             stage, status="completed", started=started, artifacts=artifacts,
             tokens_in=int(tokens.get("input_tokens") or 0),
             tokens_out=int(tokens.get("output_tokens") or 0),
+            model_calls=tokens.get("model_calls"),
+            tool_calls=int(tokens.get("tool_calls") or 0),
             key=_sha(artifacts[0]) if artifacts else "",
         )
         print(json.dumps({"stage": stage, "id": stage_id, **entry}, ensure_ascii=False))
