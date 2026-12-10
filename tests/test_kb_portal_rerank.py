@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import utils.kb_portal as kb_portal  # noqa: E402
-from utils.kb_portal import KbPortalClient  # noqa: E402
+from utils.kb_portal import KbPortalClient, infer_business_domain  # noqa: E402
 
 DOCS = [
     {"id": "a", "title": "零跑B10 销量报告", "folder_path": "/行业研究/销量", "created_at": "2026-12-01",
@@ -71,6 +71,33 @@ class SemanticSearchTest(unittest.TestCase):
         self.assertTrue(h["doc_id"])
         self.assertTrue(h["receipt"].startswith("RCPT-KB-"))
         self.assertEqual(hits[1]["snippet"], "整段正文内容"[:420])
+
+    def test_semantic_hits_have_domain_label(self):
+        client2 = KbPortalClient.__new__(KbPortalClient)
+        client2.base_url = "http://portal.example"
+        client2.timeout = 12.0
+        client2._token = "t"
+        client2._session = lambda: _FakeSession({"items": [
+            dict(SEMANTIC_ITEMS[0], title="某车型投诉与质量分析", evidence_excerpt="故障与召回情况"),
+            dict(SEMANTIC_ITEMS[1], title="无关键词条目", content="普通内容"),
+        ]})
+        hits = client2._knowledge_search(["质量"], 2)
+        self.assertEqual(hits[0]["business_domain"], "口碑")
+        self.assertEqual(hits[1]["business_domain"], "综合")
+
+
+class TestInferBusinessDomain(unittest.TestCase):
+    """KB 域标签映射（用户 2026-12-10 定）：关键词规则，未命中归综合。"""
+
+    def test_rules(self):
+        self.assertEqual(infer_business_domain("2026 销量与份额"), "市场")
+        self.assertEqual(infer_business_domain("电池平台技术参数"), "技术")
+        self.assertEqual(infer_business_domain("用户投诉质量"), "口碑")
+        self.assertEqual(infer_business_domain("购置税政策"), "政策")
+
+    def test_fallback(self):
+        self.assertEqual(infer_business_domain("无关键词文档"), "综合")
+        self.assertEqual(infer_business_domain("", None, ""), "综合")
 
     def test_semantic_failure_falls_back_with_note(self):
         client = _client()

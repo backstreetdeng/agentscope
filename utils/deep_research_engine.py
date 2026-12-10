@@ -842,6 +842,13 @@ def build_evidence_overview(
         lines.append("- 数据库层缺口：" + "；".join(str(g) for g in db_info["gap"]))
     if queries:
         lines.append(f"- 检索词（{len(queries)} 条）：{'；'.join(queries)}")
+    unused: list[str] = []
+    if db_info and db_info.get("queries") and not db_hits:
+        unused.append("数据库层「" + "；".join(str(q) for q in db_info["queries"][:3]) + "」0 命中")
+    if kb_info is not None and kb_info.get("queries") and not kb_hits:
+        unused.append("知识库层「" + "；".join(str(q) for q in kb_info["queries"][:3]) + "」0 命中")
+    if unused:
+        lines.append("- 查过但未采用（检索过但零命中或被过滤，不进结论）：" + "；".join(unused))
     if plan and plan.get("counter_queries"):
         lines.append(f"- 反方检索词：{'；'.join(plan['counter_queries'])}")
     if retrieval_log:

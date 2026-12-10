@@ -46,7 +46,7 @@ def quality_profile(depth: str, intent: str | None = None) -> dict[str, Any]:
     if str(intent or "").strip() == "quick_fact":
         return {
             "profile": "quick_fact",
-            "min_body_chars": 600,
+            "min_body_chars": 400,
             "min_quant_points": 3,
             "min_distinct_cites": 2,
             "min_authoritative_sources": 1,

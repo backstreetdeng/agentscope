@@ -53,6 +53,25 @@ def _read_env() -> dict[str, str]:
     return env
 
 
+# 业务域标签映射（用户 2026-12-10 定）：门户语义接口不返回 business_domain，
+# 本地按标题/片段/目录关键词映射，供报告来源清单按域阅读；无命中归「综合」。
+_DOMAIN_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("政策", ("政策", "补贴", "法规", "标准", "工信部", "公告", "准入", "双积分")),
+    ("口碑", ("口碑", "投诉", "质量", "可靠性", "故障", "满意度", "召回", "用户评价")),
+    ("技术", ("技术", "参数", "配置", "平台", "电池", "续航", "智驾", "架构", "供应链", "配套", "成本")),
+    ("市场", ("销量", "市场份额", "价格", "竞争", "格局", "渗透率", "批发", "零售", "上险", "细分", "趋势")),
+)
+
+
+def infer_business_domain(*texts: str) -> str:
+    """按关键词规则推断业务域标签；全部未命中返回「综合」。"""
+    blob = " ".join(str(t or "") for t in texts)
+    for label, keywords in _DOMAIN_RULES:
+        if any(word in blob for word in keywords):
+            return label
+    return "综合"
+
+
 class KbPortalError(Exception):
     """知识门户异常；kind ∈ unavailable|auth|timeout|http，供报告显式告警用。"""
 
@@ -267,7 +286,8 @@ class KbPortalClient:
                 "chunk_id": str(it.get("chunk_id") or ""),
                 "url": f"{self.base_url}/api/documents/{it.get('document_id')}",
                 "folder_path": "",
-                "business_domain": "",
+                "business_domain": infer_business_domain(
+                    it.get("title") or it.get("filename"), snippet),
                 "snippet": snippet,
                 "snippet_line": 0,
                 "score": float(it.get("score") or 0.0),
@@ -384,7 +404,8 @@ class KbPortalClient:
                 "doc_id": str(d.get("id") or ""),
                 "url": f"{self.base_url}/api/documents/{d.get('id')}",
                 "folder_path": folder,
-                "business_domain": folder.split("/")[0] if folder else "",
+                "business_domain": infer_business_domain(
+                    d.get("title"), snippet, folder),
                 "snippet": snippet,
                 "snippet_line": line_no,
                 "score": score,
