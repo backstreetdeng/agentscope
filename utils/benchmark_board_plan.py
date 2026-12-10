@@ -306,6 +306,16 @@ def board_plan_supported(board_key: str) -> bool:
     return str(board_key) in BOARD_KEYS
 
 
+def plan_board_keys(applicability: dict[str, str] | None) -> list[str]:
+    """计划文档覆盖的板块：required + optional；not_applicable 不生成计划。"""
+
+    app = applicability or {}
+    return [
+        key for key in BOARD_KEYS
+        if app.get(key, 'required') in ('required', 'optional')
+    ]
+
+
 def react_boards_for(applicability: dict[str, str] | None) -> set[str]:
     """题面 required 且有计划器的板块才走节点内 ReAct。
 

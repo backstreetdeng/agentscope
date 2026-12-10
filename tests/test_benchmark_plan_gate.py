@@ -71,6 +71,29 @@ def _codes(result) -> list[str]:
     return [item.get("code") for item in result["failures"] or []]
 
 
+class OptionalBoardPlanTests(unittest.TestCase):
+    def test_optional_board_must_have_plan(self) -> None:
+        """optional 板块仍要进计划文档；缺计划会被门禁挡下（运行时已按此生成）。"""
+        plan = _plan()
+        plan["board_applicability"]["chassis"] = "optional"
+        plan["board_applicability_basis"]["chassis"] = {
+            "status": "optional", "matched": ["底盘"], "reason": "题面标为可选/顺带",
+        }
+        self.assertTrue(audit_plan(plan)["passed"])
+        without = deepcopy(plan)
+        without["boards"].pop("chassis")
+        self.assertIn("board_plan_missing", _codes(audit_plan(without)))
+
+    def test_plan_board_keys_include_optional_exclude_not_applicable(self) -> None:
+        from utils.benchmark_board_plan import plan_board_keys
+
+        keys = plan_board_keys({
+            "price": "required", "size": "optional", "chassis": "not_applicable",
+            "powertrain": "required", "adas": "required", "cockpit": "optional",
+        })
+        self.assertEqual(keys, ["price", "size", "powertrain", "adas", "cockpit"])
+
+
 class PlanAuditTests(unittest.TestCase):
     def test_normal_plan_passes_and_freezes_with_consistent_hash(self) -> None:
         plan = _plan()

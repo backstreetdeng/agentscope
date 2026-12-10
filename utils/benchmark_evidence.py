@@ -820,7 +820,7 @@ async def run_benchmark_evidence(
     questions = benchmark_questions(plan_target, extra_entities=plan_competitors)
     # 板块适用性由题面关键词判定；ReAct 深挖只对 required 且有计划器的板块生效。
     from utils.benchmark_board_plan import (
-        infer_board_applicability, plan_board, react_boards_for,
+        infer_board_applicability, plan_board, plan_board_keys, react_boards_for,
     )
     applicability_info = infer_board_applicability(question)
     applicability = dict(board_applicability or applicability_info['board_applicability'])
@@ -836,8 +836,11 @@ async def run_benchmark_evidence(
         'decision_retries': timeouts['react_decision_retries'],
     }
     # 每板块一份计划：不同板块问题模板不同，不能共用动力板块计划。
+    # 计划文档要覆盖 required + optional 全部适用板块；optional 板块不跑 ReAct，
+    # 但缺计划会被计划门禁判 board_plan_missing，把整轮挡在门外。
+    plan_boards = plan_board_keys(applicability)
     react_plans: dict[str, dict] = {}
-    for board_key in sorted(react_boards):
+    for board_key in plan_boards:
         plan = await plan_board(config, question, plan_target, plan_competitors, board_key)
         plan_limits = {**dict(plan.get('execution_limits') or {}), **limits}
         plan['execution_limits'] = plan_limits
