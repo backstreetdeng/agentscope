@@ -211,7 +211,16 @@ class BenchmarkJobManager:
                 json.dumps(snapshot, ensure_ascii=False, default=str, indent=2),
                 encoding="utf-8",
             )
-            temporary.replace(path)
+            # Windows 上监控端/读端短暂读文件会让 os.replace 报 WinError 5；
+            # 这是共享冲突而非磁盘错误，短暂退避重试，不能把运行中的 job 直接判死。
+            for attempt in range(6):
+                try:
+                    temporary.replace(path)
+                    break
+                except PermissionError:
+                    if attempt == 5:
+                        raise
+                    time.sleep(0.05 * (2 ** attempt))
         except BaseException:
             try:
                 temporary.unlink(missing_ok=True)

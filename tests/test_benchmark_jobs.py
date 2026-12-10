@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 import unittest
+from unittest import mock
 
 from utils.benchmark_jobs import (
     BenchmarkJobCancelled,
@@ -374,6 +375,23 @@ class SnapshotWriteTests(unittest.TestCase):
         self.assertEqual(snapshot["event_count"], 5000)
         payload = json.dumps(snapshot, ensure_ascii=False, default=str).encode("utf-8")
         self.assertLessEqual(len(payload), manager._MAX_SNAPSHOT_BYTES)
+
+    def test_replace_retries_on_shared_read_lock(self):
+        manager = BenchmarkJobManager(self.root, lambda *args: None)
+        snapshot = manager._snapshot(self._state())
+        real_replace = Path.replace
+        calls = {"count": 0}
+
+        def flaky(source, target):
+            calls["count"] += 1
+            if calls["count"] <= 2:
+                raise PermissionError(5, "拒绝访问")
+            return real_replace(source, target)
+
+        with mock.patch.object(Path, "replace", flaky):
+            manager._write_snapshot(snapshot)
+        self.assertGreaterEqual(calls["count"], 3)
+        self.assertTrue(manager._job_path(snapshot["job_id"]).is_file())
 
     def test_write_failure_marks_failed_and_persists_minimal(self):
         manager = BenchmarkJobManager(self.root, lambda *args: None)
