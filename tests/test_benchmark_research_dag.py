@@ -10,7 +10,7 @@ from unittest import mock
 
 from utils.benchmark_research_dag import (
     BenchmarkResearchDAG, _BOARD_PLAYBOOK, benchmark_questions, count_hits, domain,
-    eligible, is_empty_query_args, public_args, tool_basename,
+    eligible, is_empty_query_args, public_args, tool_basename, matched_metric_slots,
     validate_research_ledger, usable_reader_text,
     RECEIPT_DIR, VERSION, BOARD_KEYS,
 )
@@ -1531,6 +1531,38 @@ class TierScanKeywordTests(unittest.TestCase):
     def test_adas_playbook_detail_includes_chip(self):
         adas = next(item for item in _BOARD_PLAYBOOK if item['key'] == 'adas')
         self.assertIn('辅助驾驶芯片', adas['detail'])
+
+
+class GenericSlotMetricHitTests(unittest.TestCase):
+    """非动力板块走 generic 槽时，必须按指标词+非空值判定命中。"""
+
+    def test_cockpit_chip_requires_value_and_excludes_adas_chip(self):
+        slots = question_slots(['座舱芯片、中控屏'])
+        self.assertEqual([slot[0] for slot in slots], ['generic'])
+        matcher = slots[0][2]
+        self.assertTrue(matcher('座舱芯片 高通骁龙8295P'))
+        self.assertTrue(matcher('"pz_name": "座舱芯片", "pz_value": "高通骁龙8295P"'))
+        self.assertFalse(matcher('辅助驾驶芯片 地平线J6M'))
+        self.assertFalse(matcher('车长 4960'))
+
+    def test_os_voice_does_not_match_question_phrase(self):
+        slots = question_slots(['车机系统、语音'])
+        matcher = slots[0][2]
+        self.assertFalse(matcher('车机系统与语音交互能力如何'))
+        self.assertTrue(matcher('车机智能芯片 高通骁龙8295P'))
+        self.assertTrue(matcher('语音助手 支持连续对话'))
+
+    def test_screen_metric_hits_value(self):
+        slots = question_slots(['中控屏、仪表屏'])
+        matcher = slots[0][2]
+        self.assertTrue(matcher('中控屏幕尺寸 15.6 英寸'))
+        self.assertFalse(matcher('无仪表屏'))
+
+    def test_matched_metric_slots_returns_only_hit_slots(self):
+        slots = question_slots(['座舱芯片、中控屏'])
+        self.assertEqual(
+            matched_metric_slots(slots, '座舱芯片 高通骁龙8295P'), ['generic'])
+        self.assertEqual(matched_metric_slots(slots, '车长 4960'), [])
 
 
 class PendingNodeClosureTests(unittest.IsolatedAsyncioTestCase):

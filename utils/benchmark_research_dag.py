@@ -547,6 +547,27 @@ _BRAND_HINTS = ('比亚迪', '零跑', '广汽埃安', '广汽', '吉利银河',
                 '极氪', '领克', '五菱', '宝骏', '特斯拉', '小米', '海狮', '铂智')
 _TIER_PAD_DB = ('CLTC纯电续航里程|电池能量', '百公里耗电量|整备质量', '电动机最大功率|驱动方式')
 
+
+def matched_metric_slots(slots: list[tuple], text: str) -> list[str]:
+    """按槽位匹配器判断返回文本实际命中的指标（值非空由匹配器负责）。
+
+    只有命中这里的槽才允许收口；工具返回了无关字段（例如查座舱却回动力
+    参数）不得把格判成 settled。
+    """
+
+    hits: list[str] = []
+    for slot in slots or []:
+        if not isinstance(slot, (tuple, list)) or len(slot) < 3:
+            continue
+        matcher = slot[2]
+        try:
+            ok = bool(matcher(str(text or ""))) if callable(matcher) else False
+        except Exception:  # noqa: BLE001 - 单个匹配器异常不阻断其它槽
+            ok = False
+        if ok:
+            hits.append(str(slot[0]))
+    return hits
+
 # 执行剧本（AutoInsight Ray7 方法抽取）：6 个板块各一轮，板块内按
 # 配置打底 → 联网追时变 → 知识库补解释 → 定向补洞 递进。
 # coverage 指向 _BENCH_BOARDS 的覆盖板块；智驾/座舱共用「配置差异」。
@@ -2877,7 +2898,10 @@ class BenchmarkResearchDAG:
             self._note_query_empty('knowledge_search', query, result['status'],
                                    int(result.get('hits') or 0))
             self.cell_state.record(object_name, board, 'kb', result['status'],
-                                   receipt=str(result.get('receipt') or ''))
+                                   receipt=str(result.get('receipt') or ''),
+                                   matched_metrics=matched_metric_slots(
+                                       slots, str((observations[-1] or {}).get('text') or '')
+                                       if observations else ''))
             if self.cell_state.stage(object_name, board) == 'settled':
                 self.state['budget_metrics'].setdefault('early_stop', []).append({
                     'board': board, 'model': object_name, 'layer': 'kb',
@@ -2926,7 +2950,10 @@ class BenchmarkResearchDAG:
                 self._note_query_empty('miit_get_model_detail', keyword,
                                        result['status'], int(result.get('hits') or 0))
                 self.cell_state.record(object_name, board, 'db', result['status'],
-                                       receipt=str(result.get('receipt') or ''))
+                                       receipt=str(result.get('receipt') or ''),
+                                       matched_metrics=matched_metric_slots(
+                                           slots, str((observations[-1] or {}).get('text') or '')
+                                           if observations else ''))
             else:
                 self._tier_note(spec, object_name, 'db', index,
                                 '款型配置库工具未挂载或缺少 car_id', attempts)
@@ -2957,7 +2984,10 @@ class BenchmarkResearchDAG:
                         spec, object_name, 'config', 1, tool,
                         {'url': api_url}, attempts, observations, next_tool=next_tool)
                     self.cell_state.record(object_name, board, 'db', result['status'],
-                                           receipt=str(result.get('receipt') or ''))
+                                           receipt=str(result.get('receipt') or ''),
+                                           matched_metrics=matched_metric_slots(
+                                               slots, str((observations[-1] or {}).get('text') or '')
+                                               if observations else ''))
                     if result['status'] == 'hit':
                         break
             if self.cell_state.stage(object_name, board) == 'settled':
@@ -3142,6 +3172,9 @@ class BenchmarkResearchDAG:
         question_spec = node.get('question_spec') or {
             'question': node['question'], 'metrics': [], 'object': object_name,
         }
+        from utils.benchmark_evidence_pack import question_slots
+
+        question_slots_list = question_slots(question_spec.get('metrics') or [])
         limits = plan.get('execution_limits') or {}
         mounted = {tool_basename(name) for name in self.tools}
         allowed_tools = [
@@ -3203,6 +3236,8 @@ class BenchmarkResearchDAG:
             self.cell_state.record(
                 object_name, spec['key'], layer,
                 str(result.get('status') or ''), receipt=str(result.get('receipt') or ''),
+                matched_metrics=matched_metric_slots(
+                    question_slots_list, str(result.get('text') or '')),
             )
             return result
 

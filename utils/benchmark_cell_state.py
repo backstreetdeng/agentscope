@@ -129,8 +129,13 @@ class CellStateMachine:
         return True, ""
 
     def record(self, model: str, board: str, layer: str, status: str,
-               receipt: str = "") -> None:
-        """记录一次真实调用；命中即收口，不再允许后续层调用。"""
+               receipt: str = "", matched_metrics: Iterable[str] | None = None) -> None:
+        """记录一次真实调用；只有命中且覆盖本格目标指标才收口。
+
+        ``matched_metrics`` 是该次返回里实际命中且值非空的指标槽（调用方用
+        槽位匹配器计算）。工具返回了无关字段时只记 ``attempted``，继续放行
+        其它层；多次命中都未覆盖目标指标则按 over_budget 冻结并写原因。
+        """
 
         layer = str(layer or "").lower()
         if layer not in LAYERS:
@@ -141,10 +146,21 @@ class CellStateMachine:
         cell["calls"][layer] = int(cell["calls"].get(layer) or 0) + 1
         cell["total_calls"] = int(cell.get("total_calls") or 0) + 1
         cell["updated_at"] = _now()
+        matched = [str(item) for item in (matched_metrics or []) if str(item)]
         if str(status or "").lower() in ("hit", "completed", "ok", "success") and receipt:
-            self.settle(model, board, receipt)
-        elif int(cell["total_calls"]) >= self.max_calls:
-            self.mark_insufficient(model, board, "over_budget")
+            if matched:
+                self.settle(model, board, receipt)
+                cell["matched_metrics"] = matched
+                return
+            cell.setdefault("attempted", []).append({
+                "layer": layer, "receipt": receipt, "at": _now(),
+                "reason": "命中但未覆盖目标指标",
+            })
+            cell["note"] = f"命中未覆盖目标指标（{layer}），继续下一层"[:300]
+        if int(cell["total_calls"]) >= self.max_calls:
+            reason = "over_budget"
+            note = "多次命中均未覆盖目标指标" if cell.get("attempted") else ""
+            self.mark_insufficient(model, board, reason, note)
 
     def settle(self, model: str, board: str, receipt: str = "") -> None:
         cell = self._cell(model, board)

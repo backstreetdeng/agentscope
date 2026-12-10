@@ -49,10 +49,37 @@ class CellStateMachineTests(unittest.TestCase):
     def test_hit_settles_and_blocks_following_layers(self):
         machine = CellStateMachine()
         machine.allow("Ray7", "chassis", "kb")
-        machine.record("Ray7", "chassis", "kb", "hit", "RCPT-MIIT-1")
+        machine.record("Ray7", "chassis", "kb", "hit", "RCPT-MIIT-1",
+                       matched_metrics=["悬架形式"])
         self.assertEqual(machine.stage("Ray7", "chassis"), "settled")
         self.assertEqual(machine.cells["chassis::Ray7"]["receipts"], ["RCPT-MIIT-1"])
         self.assertFalse(machine.allow("Ray7", "chassis", "db")[0])
+
+    def test_unrelated_hit_does_not_settle_and_next_layer_allowed(self):
+        machine = CellStateMachine()
+        self.assertTrue(machine.allow("Ray7", "cockpit", "db")[0])
+        machine.record("Ray7", "cockpit", "db", "hit", "R-DB-POWERTRAIN")
+        self.assertEqual(machine.stage("Ray7", "cockpit"), "collecting")
+        self.assertEqual(machine.cells["cockpit::Ray7"]["attempted"][0]["receipt"],
+                         "R-DB-POWERTRAIN")
+        self.assertTrue(machine.allow("Ray7", "cockpit", "web")[0])
+
+    def test_matched_metric_settles(self):
+        machine = CellStateMachine()
+        machine.allow("Ray7", "cockpit", "db")
+        machine.record("Ray7", "cockpit", "db", "hit", "R-DB-CHIP",
+                       matched_metrics=["座舱芯片"])
+        self.assertEqual(machine.stage("Ray7", "cockpit"), "settled")
+        self.assertEqual(machine.cells["cockpit::Ray7"]["matched_metrics"], ["座舱芯片"])
+
+    def test_three_unmatched_hits_end_insufficient_with_reason(self):
+        machine = CellStateMachine()
+        for layer in ("kb", "db", "web"):
+            self.assertTrue(machine.allow("Ray7", "cockpit", layer)[0])
+            machine.record("Ray7", "cockpit", layer, "hit", f"R-{layer}")
+        self.assertEqual(machine.stage("Ray7", "cockpit"), "insufficient")
+        self.assertEqual(machine.cells["cockpit::Ray7"]["gap_reason"], "over_budget")
+        self.assertIn("未覆盖目标指标", machine.cells["cockpit::Ray7"]["note"])
 
     def test_retry_cap_freezes(self):
         machine = CellStateMachine(max_retries=2)
@@ -90,7 +117,8 @@ class CellStateMachineTests(unittest.TestCase):
     def test_snapshot_and_gap_ledger(self):
         machine = CellStateMachine()
         machine.allow("Ray7", "price", "kb")
-        machine.record("Ray7", "price", "kb", "hit", "R1")
+        machine.record("Ray7", "price", "kb", "hit", "R1",
+                       matched_metrics=["指导价"])
         machine.mark_insufficient("N7", "price", "no_source", "无源")
         snapshot = machine.snapshot()
         self.assertEqual(snapshot["stage_counts"]["settled"], 1)

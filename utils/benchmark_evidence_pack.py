@@ -341,6 +341,56 @@ def _term_present(text: str, term: str) -> bool:
     return term in text
 
 
+_TAIL_STOP = re.compile(
+    r'^(?:与|和|及|等|的|如何|什么|多少|哪些|有无|是否|型号|参数|配置|能力|表现)')
+_TAIL_LEAD = re.compile(r'^(?:为|是|支持|采用|搭载|配备|使用)(.*)$', re.DOTALL)
+_ADAS_CONTEXT = re.compile(r'辅助驾驶|智能驾驶|智驾|ADAS')
+_PZ_VALUE = re.compile(r'pz_value"?\s*:\s*"?([^"]+)"?')
+
+
+def _alias_has_value(text: str, alias: str, name: str) -> bool:
+    """别名后面必须跟非空值，避免「座舱芯片」作为栏目名就算命中。"""
+
+    start = 0
+    while True:
+        index = text.find(alias, start)
+        if index < 0:
+            return False
+        start = index + len(alias)
+        if name == '座舱芯片' and alias == '芯片':
+            # 「辅助驾驶芯片」不是座舱芯片。
+            if _ADAS_CONTEXT.search(text[max(0, index - 8):index]):
+                continue
+        if alias == '车机' and text[start:start + 2] == '系统':
+            # 「车机」是「车机系统」的前缀，避免把标题词当成值。
+            continue
+        if alias == '语音' and text[start:start + 2] == '交互':
+            # 「语音交互」是完整指标名，不是「语音」后面的值。
+            continue
+        tail = re.split(r'[，。；;、|｜\n]', text[start:start + 48], maxsplit=1)[0]
+        matched = _PZ_VALUE.search(tail)
+        if matched:
+            return bool(matched.group(1).strip())
+        tail = tail.strip(' :：=-"\'')
+        lead = _TAIL_LEAD.match(tail)
+        if lead:
+            tail = lead.group(1).strip(' :：=-"\'')
+        if not tail or _TAIL_STOP.match(tail):
+            continue
+        token = tail.split()[0]
+        if len(token) >= 2 and re.search(r'[A-Za-z0-9\u4e00-\u9fa5]', token):
+            return True
+
+
+def metric_value_present(text: str, name: str) -> bool:
+    """指标词命中且带非空值；unknown 指标以指标名本身作为别名。"""
+
+    for alias in _METRIC_ALIASES.get(name, (name,)):
+        if _alias_has_value(text, alias, name):
+            return True
+    return False
+
+
 def _fact_text(fact: dict) -> str:
     # 覆盖判定看的是"这条证据原文说了什么"，因此把摘录也纳入匹配，
     # 避免 claim 只写了“快充 120kW”而丢掉原文里的“功率”导致槽位误判为空。
@@ -372,11 +422,17 @@ def question_slots(metrics: list[str]) -> list[tuple[str, str, Any]]:
                 seen.add(slot[0])
                 slots.append(slot)
     if not slots and metrics:
-        labels = '、'.join(metrics)
-        def _generic(text: str, names: tuple[str, ...] = tuple(metrics)) -> bool:
-            return any(_term_present(text, alias)
-                       for name in names
-                       for alias in _METRIC_ALIASES.get(name, (name,)))
+        names: list[str] = []
+        for metric in metrics:
+            for part in re.split(r'[、,，/]', str(metric)):
+                part = part.strip()
+                if part and part not in names:
+                    names.append(part)
+        labels = '、'.join(names)
+
+        def _generic(text: str, names: tuple[str, ...] = tuple(names)) -> bool:
+            return any(metric_value_present(text, name) for name in names)
+
         slots = [('generic', labels, _generic)]
     return slots
 
