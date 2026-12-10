@@ -77,6 +77,22 @@ async def _fake_call(tool: FakeTool, args: dict) -> dict:
             'text': text, 'receipt': f'{tool.name}-receipt'}
 
 
+class HeuristicQueryTest(unittest.TestCase):
+    def test_fallback_uses_board_metrics(self) -> None:
+        runtime = BoardReActRuntime(
+            board='cockpit', research_object='银河TT',
+            questions=[{'question': '银河TT 在售款 座舱芯片型号与中控屏尺寸是多少？',
+                        'metrics': ['座舱芯片', '中控屏']}],
+            call_tool=_fake_call, decide=None,
+            allowed_tools=['miit_search_models', 'any_search'],
+        )
+        decision = runtime._heuristic(
+            [{'tool': 'miit_search_models', 'args': {'model': '银河TT', 'limit': 10}}], 5)
+        self.assertEqual(decision['tool'], 'any_search')
+        self.assertIn('座舱芯片', decision['args']['query'])
+        self.assertNotIn('续航', decision['args']['query'])
+
+
 class ScriptedDecider:
     def __init__(self, script):
         self.script = script

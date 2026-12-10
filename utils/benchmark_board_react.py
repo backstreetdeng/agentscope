@@ -497,10 +497,21 @@ class BoardReActRuntime:
         used = {(item['tool'], _signature(item['tool'], item['args'])) for item in observations}
         search_tool = next((name for name in WEB_SEARCH_CHAIN
                             if name in self.allowed_tools), '')
+        # 降级查询必须用本节点自己的指标槽位，不能所有板块都套动力口径
+        # （曾出现座舱节点拿「续航 电池 快充 能耗」去查，结果零命中）。
+        metrics: list[str] = []
+        for item in self.questions:
+            for metric in item.get('metrics') or []:
+                name = str(metric or '').strip()
+                if name and name not in metrics:
+                    metrics.append(name)
+        keywords = ' '.join(metrics[:4]) or str(
+            (self.questions[0] or {}).get('question') or '').strip()
         candidates = [('miit_search_models', {'model': self.object, 'limit': 10})]
         if search_tool:
             candidates.append((search_tool, {
-                'query': f'{self.object} {self.year or ""} 续航 电池 快充 能耗',
+                'query': ' '.join(
+                    part for part in (self.object, self.year, keywords) if part).strip(),
                 'max_results': 4}))
         for tool, args in candidates:
             if tool not in self.allowed_tools:
