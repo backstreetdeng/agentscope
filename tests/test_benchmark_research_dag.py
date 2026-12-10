@@ -1601,6 +1601,21 @@ class GenericSlotKeywordTests(unittest.TestCase):
         keywords = self._dag()._tier_db_keywords(question_slots(['车载冰箱容积']))
         self.assertEqual(keywords, ['车载冰箱容积'])
 
+    def test_ledger_does_not_inject_queries_outside_wordlist(self):
+        dag = self._dag()
+
+        class FakeLedger:
+            def lookup(self, board, entity):
+                return [{"tool": "miit_get_model_detail",
+                         "query_norm": "电动机最大功率|驱动方式",
+                         "rate": 1.0, "calls": 1, "hits": 17}]
+
+        dag.hit_ledger = FakeLedger()
+        queries = ["座舱芯片|车机芯片|中控屏"]
+        self.assertEqual(
+            dag._ledger_reordered('cockpit', 'Ray7', 'miit_get_model_detail', queries),
+            queries)
+
 
 class PendingNodeClosureTests(unittest.IsolatedAsyncioTestCase):
     async def test_attempts_exhausted_nodes_fail_and_release_dependents(self):

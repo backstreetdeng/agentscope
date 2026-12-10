@@ -2876,18 +2876,14 @@ class BenchmarkResearchDAG:
 
     def _ledger_reordered(self, board: str, object_name: str, tool: str,
                           queries: list[str]) -> list[str]:
-        """台账验证过有命中的查询排到队首（不在本轮词表则插入队首，只插最优一条）。"""
+        """台账验证过有命中的查询排到队首；不在本轮词表则忽略，不引入旧词。"""
         rows = [row for row in self._ledger_seed_rows(board, object_name)
                 if str(row.get('tool') or '') == tool
                 and float(row.get('rate') or 0) > 0]
         if not rows:
             return queries
-        from utils.benchmark_ledger import denormalize_query, reorder_by_ledger
-        ordered = reorder_by_ledger(list(queries), rows)
-        first = denormalize_query(str(rows[0].get('query_norm') or ''), object_name)
-        if first and first not in ordered:
-            ordered = [first] + ordered
-        return ordered
+        from utils.benchmark_ledger import reorder_by_ledger
+        return reorder_by_ledger(list(queries), rows)
 
     async def _tier_scan_object(self, spec: dict, object_name: str, slots: list[tuple],
                                 car_id: str, year: str) -> dict:
@@ -3091,10 +3087,12 @@ class BenchmarkResearchDAG:
                 result = await self._tier_attempt(
                     spec, object_name, 'web', f'read{index}', tool,
                     {'url': url}, attempts, observations, next_tool=next_tool)
-                if result['status'] == 'hit' or usable_reader_text(
-                        str(observations[-1].get('text') or '')):
-                    self.cell_state.settle(
-                        object_name, board, str(result.get('receipt') or ''))
+                text = str(observations[-1].get('text') or '')
+                if result['status'] == 'hit' or usable_reader_text(text):
+                    # 精读同样只有命中本格指标才收口；无关正文只算线索。
+                    if matched_metric_slots(slots, text):
+                        self.cell_state.settle(
+                            object_name, board, str(result.get('receipt') or ''))
                     break
         if not self.cell_state.terminal(object_name, board):
             # 三层都打过仍无可用正文：冻结为 insufficient 并记原因，不再硬凑。
