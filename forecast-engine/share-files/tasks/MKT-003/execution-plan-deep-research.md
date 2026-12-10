@@ -5,11 +5,12 @@
 ## P0（用户可感知，必做）
 
 ### P0-1 4 源门槛按题型分档（quick_fact 档）
-- 状态：进行中（代码+单测完成，同题复跑运行中）
+- 状态：未完全闭环（机制+单测闭环；同题复跑未拿到「intent=quick_fact 且 validation passed」完整样本）
 - 目标：单指标快问 intent=quick_fact → ≥2 源且权威结构化源 ≥1；普通 L1/L2 仍 4 源、L3 5 源；不足仍如实披露，不虚构引用。
 - 验收标准：单测覆盖「quick_fact 2 源过 / 1 源拦 / 非权威拦 / 普通 L1 3 源拦 / L3 4 源拦」；同题复跑 validation=passed 且报告含分档依据行。
-- 证据：[research_report_validation.py:35-71](../../../utils/research_report_validation.py)（quality_profile 分档+权威源判定）；[deep_research_agent.py:24-28](../../../agents/deep_research_agent.py)（intent 枚举+快问指引）；[deep_research_engine.py:162-166](../../../utils/deep_research_engine.py)（parse_plan 白名单）；app.py:1201/1224（intent 注入）；单测 15 项过（tests/test_deep_research_validator.py，新增快问档 6 项）；复跑 run_id 待填。
-- 附带：快问档字数门槛 400（>300 硬下限，非无意义）。
+- 证据（已完成部分）：[research_report_validation.py:35-77,190-206](../../../utils/research_report_validation.py)（分档+权威源判定）；[deep_research_agent.py:24-28,67-69](../../../agents/deep_research_agent.py)（intent 枚举+快问结构，结论摘要标题已对齐验收）；app.py:1201/1224（intent 注入）；单测 15 项过（快问档 6 项）。
+- 复跑实录（同题「零跑B10 最新月销多少」）：run A `skill-20261210-205754-quickfact-rerun-f26dff1b`——intent=quick_fact 生效、报告含「质量门 快问档（≥2 源，其中权威结构化源 ≥1）」行，validation failed 因快问结构标题缺「结论摘要」（当轮已修 prompt）；run B `skill-20261210-210203-quickfact-rerun-027bca24`——citation 独立验收**通过**（4 源），但 t1 模型同题判成 report/L2（波动）且暴露 t3v NameError（plan 降级路径，已修 app.py:1343-1349）；run C 被验证超时中断成孤儿 run（runtime/skill-runs/skill-20261210-210950-quickfact-rerun-d109c5cc，status=running 为遗留态）。
+- 剩余边界：①t1 对该题的 quick_fact 判定存在模型波动（可考虑加确定性规则：单实体+单指标词→quick_fact）；②t3v 修复后需一次干净回归；③孤儿 run 目录待清理。
 
 ### P0-2 写作规则进提示词（结论先行/置信度/假设验证/触发规则/查过未采用）
 - 状态：已完成
@@ -18,10 +19,11 @@
 - 证据：[deep_research_agent.py:66-76](../../../agents/deep_research_agent.py)（quick_fact 结构+三情景触发规则；结论先行/假设验证表为既有 L68-69 保留）；[deep_research_engine.py:845-851](../../../utils/deep_research_engine.py)（查过未采用）；报告「检索分层」行改为 KB 先行口径（engine:839）。定向单测 42 项过。
 
 ### P0-3 并发隔离：三窗口同时发题压测
-- 状态：未开始
+- 状态：未完全闭环（首轮被测试叠加的第 4 条管线污染）
 - 目标：3 个并发 run 同时发题，run 目录/来源/报告互不串。
 - 验收标准：3 个 run_id 各自独立、报告内容与各自题面一致、无跨 run 来源污染；证据=3 个 run 目录 trace 对照。
-- 前置事实：app.py:619-626 文档串声明「run_id 绑用户+uuid，ContextVar 并发不串」——本项以实跑证实或证伪。
+- 首轮实录（temp/20261210-deep-research-e2e/concurrency_result.json）：3 题并发+第 4 条管线叠加 → 2 题因模型限流失败（KeyError('report')，错误传播健壮性问题，非串题）；成功题（元UP 价格对比）run_id/目录独立、报告含元UP、零跨题污染（cross 全 False）。app.py:619-626 per-run ContextVar 设计与成功样本一致。
+- 剩余边界：①需单独干净重跑 3 并发（不叠加其他管线）；②限流下失败节点的 KeyError('report') 需改为显式错误信息（健壮性小修）。
 
 ### P0-4 KB 域标签映射
 - 状态：已完成
