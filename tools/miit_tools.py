@@ -281,14 +281,8 @@ class MiitService:
         max_items = max(1, min(int(max_items), 600))
         hard_keys = [k for keys in HARD_PARAM_KEYS.values() for k in keys]
         # 板块取证需要按参数名定向取（如车长|轴距|悬架），否则 1,162 项里只能拿到前 30 项。
-        # 支持 `|`/`,`/`，` 分隔多个关键词，单次最多 8 个，避免 SQL 过长。
+        # 支持 `|`/`,`/`，` 分隔多个关键词，单次最多 8 个。
         terms = [item.strip() for item in re.split(r"[|,，]", keyword or "") if item.strip()][:8]
-        if terms:
-            name_filter = " AND (" + " OR ".join(["pz_name ILIKE %s"] * len(terms)) + ")"
-            filter_args: tuple = tuple(f"%{item}%" for item in terms)
-        else:
-            name_filter = ""
-            filter_args = ()
         conn = self._connect()
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
@@ -300,24 +294,19 @@ class MiitService:
                 base = cur.fetchone()
                 if base is None:
                     raise ValueError(f"款型不存在：{car_id}")
-                # 硬参数优先返回；其余明细全量取出后限量切片，同时回报真实总数。
-                cur.execute(
-                    f'SELECT pz_name, pz_value, create_time '
-                    f'FROM "{SCHEMA}".ods_pz_detail_info '
-                    f'WHERE car_id = %s AND pz_name = ANY(%s) ORDER BY pz_name',
-                    (car_id, hard_keys),
-                )
-                hard_rows = cur.fetchall()
-                cur.execute(
-                    f'SELECT pz_name, pz_value, create_time '
-                    f'FROM "{SCHEMA}".ods_pz_detail_info '
-                    f'WHERE car_id = %s AND NOT (pz_name = ANY(%s))'
-                    f'{name_filter} ORDER BY pz_name',
-                    (car_id, hard_keys, *filter_args),
-                )
-                other_all = cur.fetchall()
+                # 按 car_id 一次取全该款型全部配置，硬参数/关键词筛选都在内存里做，
+                # 不再为「硬参数」「其余明细」各发一条 SQL。
+                all_rows = _detail_rows(cur, car_id)
         finally:
             conn.close()
+        hard_set = set(hard_keys)
+        lower_terms = [item.lower() for item in terms]
+        hard_rows = [r for r in all_rows if r["pz_name"] in hard_set]
+        other_all = [
+            r for r in all_rows
+            if r["pz_name"] not in hard_set
+            and (not lower_terms or any(t in str(r["pz_name"]).lower() for t in lower_terms))
+        ]
         total_params = len(hard_rows) + len(other_all)
         other_rows = other_all[: max(0, max_items - len(hard_rows))]
         rows = hard_rows + other_rows
