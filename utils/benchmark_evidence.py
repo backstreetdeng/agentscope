@@ -815,11 +815,13 @@ def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
                  max_output_tokens: int = 0) -> Callable[[], Any]:
     """给规划/决策/复盘包一层 token 上限：调用前先预留本次最大可能消耗。
 
-    预留后仍可能越线就直接抛错，保证最后一次调用不把总量推过预算。
-    usage 记录守卫实际看到的用量快照，供阶段入口做成本归因。
+    记账分两口径：``guard_reserved_tokens`` 是按字符 1:1 估算并加 2% 安全边际的
+    预留量，只用于“下一次调用是否放行”；``actual_tokens`` 是接口 usage 的实际
+    消耗，严格验收只看它。两者不能互相代替。
     """
     if not token_budget:
         return callable_factory
+    tracker = usage if usage is not None else {}
 
     def guarded_factory() -> Any:
         inner = callable_factory()
@@ -830,19 +832,28 @@ def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
             from utils.harness import get_active_harness
 
             harness = get_active_harness()
-            if harness is not None:
-                snapshot = harness.summary([]) or {}
-                _remember_usage(usage, snapshot)
-                used = int(snapshot.get("total_tokens") or 0)
-                reserve = _call_reserve(args, max_output_tokens)
-                if used + reserve > int(token_budget):
-                    raise RuntimeError(
-                        f"benchmark token budget would be exceeded "
-                        f"({used}+{reserve}>{token_budget})")
+            snapshot = (harness.summary([]) or {}) if harness is not None else {}
+            _remember_usage(usage, snapshot)
+            actual = int(snapshot.get("total_tokens") or 0)
+            # 预留从“已发生实际消耗”和“历史预留”中取较大者起算，避免外部
+            # 已有花费被绕过；严格验收仍只看 actual_tokens。
+            reserved = max(int(tracker.get("guard_reserved_tokens") or 0), actual)
+            reserve = int(_call_reserve(args, max_output_tokens) * 1.02)
+            if reserved + reserve > int(token_budget):
+                tracker["guard_reserved_tokens"] = reserved
+                tracker["actual_tokens"] = actual
+                raise RuntimeError(
+                    f"benchmark token budget would be exceeded "
+                    f"(guard_reserved={reserved}+{reserve}>{token_budget}, "
+                    f"actual={actual})")
+            tracker["guard_reserved_tokens"] = reserved + reserve
+            tracker["actual_tokens"] = actual
             out = await inner(*args, **kwargs)
             harness = get_active_harness()
             if harness is not None:
-                _remember_usage(usage, harness.summary([]) or {})
+                snapshot = harness.summary([]) or {}
+                _remember_usage(usage, snapshot)
+                tracker["actual_tokens"] = int(snapshot.get("total_tokens") or actual)
             return out
 
         return guarded

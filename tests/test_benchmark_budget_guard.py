@@ -67,9 +67,9 @@ class TokenGuardReserveTest(unittest.TestCase):
                 asyncio.run(guarded(prompt))
             except RuntimeError:
                 break
-        self.assertEqual(calls["n"], 5)
+        self.assertEqual(calls["n"], 4)  # 每次预留 (200+800)*1.02=1020，4 次 4080，第 5 次 5100>5000
         self.assertLessEqual(harness.total, budget)
-        self.assertEqual(harness.total, budget)  # 5 次刚好填满，越线次数 0
+        self.assertEqual(harness.total, 4000)
 
     def test_call_within_reserve_proceeds(self) -> None:
         harness = _Harness()
@@ -78,6 +78,23 @@ class TokenGuardReserveTest(unittest.TestCase):
         self.assertEqual(result, "ok")
         self.assertEqual(calls, 1)
         self.assertLessEqual(harness.total, 2000)
+
+    def test_two_accounting_fields_are_not_mixed(self) -> None:
+        harness = _Harness()
+        usage: dict = {}
+        set_active_harness(harness)
+
+        async def inner(*_args, **_kwargs):
+            harness.add(300)
+            return "ok"
+
+        guarded = _token_guard(
+            lambda: inner, 5000, usage, max_output_tokens=100)()
+        asyncio.run(guarded("x" * 40))
+        # 预留 = (40+100)*1.02=142；实际 = 300；两者独立记账。
+        self.assertEqual(usage.get("guard_reserved_tokens"), 142)
+        self.assertEqual(usage.get("actual_tokens"), 300)
+        self.assertEqual(usage.get("total_tokens"), 300)
 
     def test_last_call_is_blocked_before_overshoot(self) -> None:
         harness = _Harness()
