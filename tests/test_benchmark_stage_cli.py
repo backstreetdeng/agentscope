@@ -86,6 +86,82 @@ class StageCliTest(unittest.TestCase):
             boards = sorted(node["board"] for node in dag["nodes"])
             self.assertEqual(boards, ["price", "size"])  # size 节点原样保留
 
+    def test_board_stage_rewrites_board_cells_as_group(self) -> None:
+        async def fake_run(**kwargs):
+            from utils.harness import get_active_harness
+            get_active_harness().add_model_call(model="m", input_tokens=10, output_tokens=5)
+            path = Path(kwargs["path"])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({
+                "nodes": [{"id": "n1", "board": "cockpit", "status": "completed",
+                           "question": "Ray7 座舱芯片", "tool": "miit_get_model_detail",
+                           "hits": 2}],
+                "evidence": [
+                    {"id": "DAG-EV-001", "board": "cockpit", "node_id": "n1",
+                     "entities": ["Ray7"], "source_type": "structured",
+                     "source_name": "miit_get_model_detail", "published_at": "2026-12-10",
+                     "summary": "Ray7 座舱芯片 ●高通骁龙8155"},
+                    {"id": "DAG-EV-002", "board": "cockpit", "node_id": "n1",
+                     "entities": ["Ray7"], "source_type": "structured",
+                     "source_name": "miit_get_model_detail", "published_at": "2026-12-10",
+                     "summary": "Ray7 辅助驾驶芯片 ●地平线J6M"},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+            return {"evidence": [], "evidence_gaps": [],
+                    "token_usage": {"input_tokens": 10, "output_tokens": 5,
+                                    "total_tokens": 15, "model_calls": 1}}
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(cli, "_config", return_value={}), \
+                mock.patch.dict("sys.modules", {"agents.benchmark_agent": mock.MagicMock(
+                    build_benchmark_dag_tools=lambda **_: [])}), \
+                mock.patch("utils.benchmark_evidence.run_benchmark_evidence", fake_run):
+            root = _run(Path(tmp))
+            (root / "request.json").write_text('{"question": "对比 Ray7"}', encoding="utf-8")
+            (root / "outputs" / "benchmark-dag.json").write_text(json.dumps({"nodes": [
+                {"id": "n1", "board": "cockpit", "status": "completed"},
+                {"id": "s1", "board": "size", "status": "completed"},
+            ]}, ensure_ascii=False), encoding="utf-8")
+            matrix = {
+                "cells": [
+                    {"model": "Ray7", "dimension": "座舱芯片", "value": "龍鹰6P",
+                     "status": "confirmed", "receipt_id": "MIIT-1", "source_tier": "P0",
+                     "source_type": "structured", "as_of": "2026-12-06"},
+                    {"model": "Ray7", "dimension": "车机系统", "value": "旧系统",
+                     "status": "confirmed", "receipt_id": "MIIT-2", "source_tier": "P0",
+                     "source_type": "structured", "as_of": "2026-12-06"},
+                    {"model": "Ray7", "dimension": "车长", "value": "4960",
+                     "status": "confirmed", "receipt_id": "MIIT-3", "source_tier": "P0",
+                     "source_type": "structured", "as_of": "2026-12-06"},
+                ],
+                "evidence": [
+                    {"id": "DAG-EV-001", "board": "size", "node_id": "s1",
+                     "summary": "Ray7 长度(mm) 4960"},
+                    {"id": "DAG-EV-900", "board": "cockpit", "node_id": "old-node",
+                     "summary": "旧座舱证据"},
+                ],
+            }
+            (root / "outputs" / "benchmark-matrix.json").write_text(
+                json.dumps(matrix, ensure_ascii=False), encoding="utf-8")
+            artifacts = cli._board_stage(cli.StageRun(root), "cockpit")
+            payload = json.loads(artifacts[0].read_text(encoding="utf-8"))
+            self.assertEqual(payload["matrix"]["cells_changed"], 2)
+            saved = json.loads(
+                (root / "outputs" / "benchmark-matrix.json").read_text(encoding="utf-8"))
+            by_dim = {cell["dimension"]: cell for cell in saved["cells"]}
+            chip = by_dim["座舱芯片"]
+            self.assertEqual(chip["value"], "高通骁龙8155")
+            self.assertEqual(chip["source_tier"], "P0")
+            self.assertNotEqual(chip["receipt_id"], ["DAG-EV-001"])  # 顺延改号防撞车
+            self.assertIn(chip["receipt_id"][0], {ev["id"] for ev in saved["evidence"]})
+            self.assertEqual(by_dim["车机系统"]["status"], "missing")
+            self.assertTrue(by_dim["车机系统"]["source_attempts"])
+            self.assertEqual(by_dim["车长"]["value"], "4960")  # 其它板块原样
+            self.assertEqual(by_dim["车长"]["receipt_id"], "MIIT-3")
+            evidence_ids = {ev["id"] for ev in saved["evidence"]}
+            self.assertNotIn("DAG-EV-900", evidence_ids)  # 旧板块证据被替换
+            self.assertIn("DAG-EV-001", evidence_ids)  # 其它板块证据保留
+
     def test_board_stage_stops_when_token_budget_exceeded(self) -> None:
         async def fake_run(**kwargs):
             from utils.harness import get_active_harness

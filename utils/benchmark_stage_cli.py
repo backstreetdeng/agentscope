@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import re
 import sys
 import time
 from datetime import datetime
@@ -27,6 +28,301 @@ STAGE_ORDER = ("s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9")
 BOARD_KEYS = ("price", "size", "powertrain", "adas", "chassis", "cockpit")
 # 成本口径与 harness 一致：¥25/M token。
 COST_PER_TOKEN = 25.0 / 1_000_000
+
+# 板块 → 该板块负责的矩阵维度及证据字段关键词（长词在前）。
+# 单板块复跑后按这张表整组重写该板块格子；不在表内的维度一律不动。
+BOARD_CELL_DIMENSIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "price": {
+        "指导价": ("厂商指导价", "指导价"),
+        "先享价": ("先享价",),
+        "限时价": ("限时价",),
+        "经销商价": ("经销商价", "终端价", "成交价"),
+        "价格权益": ("价格权益", "权益", "优惠"),
+    },
+    "size": {
+        "车长": ("长度(mm)", "车长", "长度"),
+        "车宽": ("宽度(mm)", "车宽", "宽度"),
+        "车高": ("高度(mm)", "车高", "高度"),
+        "轴距": ("轴距",),
+        "整备质量": ("整备质量",),
+    },
+    "powertrain": {
+        "CLTC续航": ("CLTC纯电续航里程", "CLTC续航", "CLTC纯电续航"),
+        "CLTC纯电续航": ("CLTC纯电续航里程", "CLTC纯电续航"),
+        "电池能量": ("电池能量",),
+        "电耗": ("百公里耗电量", "百公里电耗", "电耗"),
+        "百公里电耗": ("百公里耗电量", "百公里电耗"),
+        "电机功率": ("电机功率", "电动机最大功率"),
+        "驱动形式": ("驱动方式", "驱动形式"),
+    },
+    "adas": {
+        "激光雷达": ("激光雷达",),
+        "毫米波雷达": ("毫米波雷达",),
+        "摄像头数量": ("摄像头数量",),
+        "辅助驾驶系统": ("辅助驾驶系统",),
+        "辅助驾驶芯片": ("辅助驾驶芯片", "智驾芯片"),
+        "芯片总算力": ("芯片总算力", "算力"),
+    },
+    "cockpit": {
+        "智能座舱": ("智能座舱",),
+        "座舱芯片": ("座舱芯片", "车机智能芯片"),
+        "车机系统": ("车机系统",),
+        "中控屏分辨率": ("中控屏分辨率", "中控屏幕分辨率"),
+        "中控屏幕尺寸": ("中控屏幕尺寸", "中控屏尺寸"),
+    },
+    "chassis": {
+        "前悬架": ("前悬架类型", "前悬架"),
+        "后悬架": ("后悬架类型", "后悬架"),
+        "悬架形式": ("悬架形式",),
+    },
+}
+
+_EMPTY_VALUES = {"", "-", "—", "未标注", "无", "无记录", "字段为空", "null", "none"}
+_PRICE_DIMENSIONS = {"指导价", "先享价", "限时价", "经销商价"}
+
+
+def _clean_metric_tail(raw: str) -> tuple[str, str]:
+    """从「(单位) 值」尾巴里拆出 (值, 单位)，剥掉「数量/类型」等字段修饰。"""
+    unit = ""
+    text = str(raw or "").strip()
+    match = re.match(r"[（(]([^）)]*)[）)]", text)
+    if match:
+        unit = match.group(1).strip()
+        text = text[match.end():]
+    text = text.split("｜")[0].split("\n")[0].strip()
+    text = re.sub(r"^(?:数量|类型|尺寸|参数|值)\s*", "", text)
+    text = text.lstrip("：:●○ ").strip(" ；;，,")
+    if text.strip().lower() in _EMPTY_VALUES:
+        return "", ""
+    return text, unit
+
+
+def _evidence_value(ev: dict[str, Any], tokens: tuple[str, ...]) -> tuple[str, str, bool]:
+    """按字段关键词从证据摘要/引文里取值；返回 (值, 单位, 是否来自摘要)。"""
+    summary = str(ev.get("summary") or "")
+    for token in tokens:
+        index = summary.find(token)
+        if index >= 0:
+            value, unit = _clean_metric_tail(summary[index + len(token):])
+            if value:
+                return value, unit, True
+    quote = str(ev.get("quote") or "")
+    for token in tokens:
+        if token in quote:
+            match = re.search(r'pz_value"\s*:\s*"([^"]*)"', quote)
+            if match:
+                value, unit = _clean_metric_tail(match.group(1))
+                if value:
+                    return value, unit, False
+    return "", "", False
+
+
+def _pick_board_evidence(
+    evidence: list[dict[str, Any]], key: str, model: str, dimension: str,
+) -> dict[str, Any] | None:
+    """为某车型某维度挑一条本板块证据：实体匹配 + 维度关键词命中，摘要优先。"""
+    from utils.benchmark_contract import receipt_is_usable
+
+    tokens = (BOARD_CELL_DIMENSIONS.get(key) or {}).get(dimension) or (dimension,)
+    best: dict[str, Any] | None = None
+    best_score = 0
+    for ev in evidence:
+        if not isinstance(ev, dict) or str(ev.get("board") or "") != key:
+            continue
+        if not receipt_is_usable(ev):
+            continue
+        text = f"{ev.get('summary') or ''} {ev.get('quote') or ''}"
+        if not any(token in text for token in tokens):
+            continue
+        entities = [str(item) for item in (ev.get("entities") or [])]
+        if model and not (model in entities or model in text):
+            continue
+        value, unit, from_summary = _evidence_value(ev, tokens)
+        if not value:
+            continue
+        if dimension in _PRICE_DIMENSIONS and unit == "元":
+            try:
+                value = f"{float(value) / 10000:g}"
+                unit = "万元"
+            except ValueError:
+                pass
+        score = (2 if from_summary else 1) + (1 if str(ev.get("source_type")) == "structured" else 0)
+        if score > best_score:
+            best = {**ev, "_value": value, "_unit": unit}
+            best_score = score
+    return best
+
+
+def _tool_tier(tool: str) -> str:
+    name = str(tool or "")
+    if name.startswith("miit"):
+        return "P0"
+    if name.startswith("knowledge"):
+        return "P1"
+    return "P2"
+
+
+def _attempt_result(status: str, count: int) -> str:
+    status = str(status or "")
+    if status == "failed":
+        return "failed"
+    if status == "skipped":
+        return "skipped"
+    return "hit" if int(count or 0) > 0 else "empty"
+
+
+def _board_attempts(
+    board_dag: dict[str, Any], key: str, model: str,
+) -> list[dict[str, Any]]:
+    """本板块针对该车型实际尝试过的取源轨迹，供缺失格写清「已试哪些源」。"""
+    nodes = [node for node in (board_dag.get("nodes") or [])
+             if isinstance(node, dict) and str(node.get("board")) == key]
+    targeted = [node for node in nodes if model and model in str(node.get("question") or "")]
+    traces = board_dag.get("react_traces") or {}
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for node in targeted or nodes:
+        steps = traces.get(str(node.get("id"))) or []
+        if steps:
+            for step in steps:
+                if not isinstance(step, dict):
+                    continue
+                tool = str(step.get("tool") or "")
+                args = step.get("args") or {}
+                query = str(args.get("query") or args.get("model") or args.get("keyword")
+                            or node.get("question") or "")
+                row = {"tier": _tool_tier(tool), "source": tool, "query": query[:120],
+                       "result": _attempt_result(str(step.get("status")), int(step.get("count") or 0))}
+                marker = (row["source"], row["query"])
+                if marker not in seen:
+                    seen.add(marker)
+                    rows.append(row)
+        else:
+            tool = str(node.get("tool") or "")
+            row = {"tier": _tool_tier(tool), "source": tool,
+                   "query": str(node.get("question") or "")[:120],
+                   "result": _attempt_result(str(node.get("status")), int(node.get("hits") or 0))}
+            marker = (row["source"], row["query"])
+            if marker not in seen:
+                seen.add(marker)
+                rows.append(row)
+    return rows[:6]
+
+
+def _rewrite_board_matrix(
+    matrix: dict[str, Any], key: str, board_dag: dict[str, Any],
+) -> dict[str, Any]:
+    """单板块复跑后整组重写该板块格子，并替换该板块的证据台账。
+
+    板块 DAG 的 DAG-EV 编号从 001 重新开始，直接合并会与其它板块撞号被去重丢弃；
+    这里先按主台账最大编号顺延改号，再整组重写该板块格子，其它板块格子逐字节不动。
+    """
+    from utils.benchmark_contract import (
+        evidence_tier,
+        receipt_date,
+        receipt_source_type,
+    )
+
+    dimensions = BOARD_CELL_DIMENSIONS.get(key) or {}
+    nodes = [node for node in (board_dag.get("nodes") or [])
+             if isinstance(node, dict) and str(node.get("board")) == key]
+    live_node_ids = {str(node.get("id")) for node in nodes}
+    matrix_evidence = matrix.setdefault("evidence", [])
+    existing_ids = {str(ev.get("id")) for ev in matrix_evidence if isinstance(ev, dict)}
+    numbers = [int(match.group(1)) for rid in existing_ids
+               if (match := re.fullmatch(r"DAG-EV-(\d+)", rid))]
+    next_number = max(numbers or [0]) + 1
+    board_evidence: list[dict[str, Any]] = []
+    for raw in board_dag.get("evidence") or []:
+        if not isinstance(raw, dict) or str(raw.get("board") or "") != key:
+            continue
+        entry = dict(raw)
+        entry["id"] = f"DAG-EV-{next_number}"
+        next_number += 1
+        board_evidence.append(entry)
+
+    kept = [
+        ev for ev in matrix_evidence
+        if not (isinstance(ev, dict) and str(ev.get("board")) == key
+                and str(ev.get("node_id") or "") not in live_node_ids)
+    ]
+    pruned = len(matrix_evidence) - len(kept)
+    kept_ids = {str(ev.get("id")) for ev in kept if isinstance(ev, dict)}
+    added = 0
+    for entry in board_evidence:
+        if entry["id"] in kept_ids:
+            continue
+        kept.append(entry)
+        kept_ids.add(entry["id"])
+        added += 1
+    matrix["evidence"] = kept
+
+    changed = 0
+    missing = 0
+    examples: list[dict[str, Any]] = []
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        dimension = str(cell.get("dimension") or "")
+        if dimension not in dimensions:
+            continue
+        model = str(cell.get("model") or "")
+        before = {field: cell.get(field) for field in (
+            "value", "unit", "status", "receipt_id", "source_tier", "source_type",
+            "as_of", "missing_reason", "source_attempts")}
+        if str(cell.get("status") or "") == "na":
+            continue  # 不适用的格子不是缺失，不因复跑改成 missing
+        picked = _pick_board_evidence(board_evidence, key, model, dimension)
+        attempts = _board_attempts(board_dag, key, model)
+        if picked is not None:
+            tier = evidence_tier(picked)
+            source_type = receipt_source_type(picked)
+            cell.update({
+                "value": picked.get("_value") or "",
+                "unit": picked.get("_unit") or cell.get("unit") or "",
+                "status": "confirmed" if tier == "P0" else "single_source",
+                "receipt_id": [str(picked.get("id"))],
+                "as_of": receipt_date(picked) or str(cell.get("as_of") or ""),
+                "source_tier": tier,
+                "source_type": source_type,
+                "missing_reason": "",
+                "evidence_origin": "miit" if source_type == "structured" else "p2_fallback",
+                "source_attempts": attempts,
+                "note": f"板块复算｜{picked.get('source_name') or ''}｜{picked.get('summary') or ''}",
+            })
+            cell.pop("partial_missing", None)
+            cell.pop("downgraded", None)
+            cell.pop("downgrade_reason", None)
+        else:
+            cell.update({
+                "status": "missing",
+                "value": "",
+                "receipt_id": [],
+                "source_tier": "missing",
+                "source_type": "missing",
+                "missing_reason": (
+                    f"本轮 {key} 板块 {len(nodes)} 个节点未取得「{dimension}」证据"
+                ),
+                "source_attempts": attempts,
+            })
+            missing += 1
+        after = {field: cell.get(field) for field in before}
+        if before != after:
+            changed += 1
+            examples.append({
+                "model": model,
+                "dimension": dimension,
+                "before": {field: before.get(field) for field in ("value", "receipt_id", "source_tier")},
+                "after": {field: after.get(field) for field in ("value", "receipt_id", "source_tier")},
+            })
+    return {
+        "board": key,
+        "cells_changed": changed,
+        "cells_missing": missing,
+        "evidence_added": added,
+        "evidence_pruned": pruned,
+        "examples": examples[:8],
+    }
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -163,7 +459,6 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
     run.require("outputs/benchmark-dag.json")
     from agents.benchmark_agent import build_benchmark_dag_tools
     from utils.benchmark_evidence import run_benchmark_evidence
-    from utils.benchmark_validation import _merge_dag_evidence
     from utils.harness import RunHarness, set_active_harness
 
     config = config if config is not None else _config()
@@ -207,6 +502,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
     )
     gaps = [str(item) for item in (result.get("evidence_gaps") or [])]
     budget_stopped = any("token budget" in item for item in gaps)
+    matrix_stats: dict[str, Any] = {}
     if not failure and tokens_total <= budget:
         main_dag = _load_json(run.outputs / "benchmark-dag.json")
         kept = [node for node in main_dag.get("nodes") or []
@@ -216,7 +512,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         matrix_path = run.outputs / "benchmark-matrix.json"
         if matrix_path.is_file():
             matrix = _load_json(matrix_path)
-            _merge_dag_evidence(matrix, run.outputs)
+            matrix_stats = _rewrite_board_matrix(matrix, key, board_dag)
             _write_json(matrix_path, matrix)
     budget_exceeded = bool(failure) or tokens_total > budget or budget_stopped
     out = run.outputs / f"stage-board-{key}.json"
@@ -239,6 +535,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "gaps": (result.get("evidence_gaps") or [])[:10],
         "error": failure,
         "dag_path": str(dag_path.relative_to(run.run_dir)),
+        "matrix": matrix_stats,
     })
     run.state.setdefault("_tokens", {})[key] = {
         "input_tokens": input_tokens,
