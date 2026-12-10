@@ -79,6 +79,64 @@ BOARD_CELL_DIMENSIONS: dict[str, dict[str, tuple[str, ...]]] = {
 
 _EMPTY_VALUES = {"", "-", "—", "未标注", "无", "无记录", "字段为空", "null", "none"}
 _PRICE_DIMENSIONS = {"指导价", "先享价", "限时价", "经销商价"}
+_CHIP_MARKERS = (
+    "高通", "骁龙", "龍鹰", "龙鹰", "MTK", "联发科", "芯片", "Orin", "Thor",
+    "征程", "地平线", "JOURNEY", "J6M", "J5", "J3", "8295", "8155", "8255",
+    "8775", "8676", "NVIDIA", "Intel",
+)
+_OS_MARKERS = (
+    "OS", "系统", "Flyme", "DiLink", "Harmony", "Banyan", "Xmart", "SkyOS",
+    "ZEEKR", "Coffee", "NIO", "AITO", "鸿蒙", "银河N", "澎湃", "ColorOS",
+)
+_SIZE_MARKERS = ("英寸", "寸", "mm", "MM")
+_RESOLUTION_MARKERS = ("K", "P", "像素", "×", "x", "X", "1080", "2.5K", "4K")
+
+
+def _dimension_value_ok(dimension: str, value: str) -> bool:
+    """格子值语义校验：车机系统必须是系统名，芯片/屏幕维度不能串值。"""
+
+    text = str(value or "").strip()
+    if not text:
+        return False
+    low = text.lower()
+    is_chip = any(marker.lower() in low for marker in _CHIP_MARKERS)
+    is_os = any(marker.lower() in low for marker in _OS_MARKERS)
+    if dimension == "车机系统":
+        return is_os and not is_chip
+    if dimension in ("座舱芯片", "辅助驾驶芯片"):
+        return is_chip and not is_os
+    if dimension == "芯片总算力":
+        return bool(re.search(r"\d", text))
+    if dimension == "中控屏幕尺寸":
+        if is_chip or is_os:
+            return False
+        return any(marker.lower() in low for marker in _SIZE_MARKERS) and bool(re.search(r"\d", text))
+    if dimension == "中控屏分辨率":
+        if is_chip or is_os:
+            return False
+        return any(marker.lower() in low for marker in _RESOLUTION_MARKERS) and bool(re.search(r"\d", text))
+    return True
+
+
+def _semantic_reject_note(
+    evidence: list[dict[str, Any]], key: str, model: str, dimension: str,
+) -> str:
+    """找出因语义不符被拒的候选值，供 missing_reason 写清原因。"""
+
+    tokens = (BOARD_CELL_DIMENSIONS.get(key) or {}).get(dimension) or (dimension,)
+    for ev in evidence:
+        if not isinstance(ev, dict) or str(ev.get("board") or "") != key:
+            continue
+        text = f"{ev.get('summary') or ''} {ev.get('quote') or ''}"
+        if not any(token in text for token in tokens):
+            continue
+        entities = [str(item) for item in (ev.get("entities") or [])]
+        if model and not (model in entities or model in text):
+            continue
+        value, _, _ = _evidence_value(ev, tokens)
+        if value and not _dimension_value_ok(dimension, value):
+            return f"候选值「{value}」与「{dimension}」语义不符（疑似芯片/系统串值），已拒绝"
+    return ""
 
 
 def _clean_metric_tail(raw: str) -> tuple[str, str]:
@@ -139,6 +197,8 @@ def _pick_board_evidence(
             continue
         value, unit, from_summary = _evidence_value(ev, tokens)
         if not value:
+            continue
+        if not _dimension_value_ok(dimension, value):
             continue
         if dimension in _PRICE_DIMENSIONS and unit == "元":
             try:
@@ -311,6 +371,7 @@ def _rewrite_board_matrix(
     kept_count = 0
     filled = 0
     conflicts = 0
+    semantic_mismatches = 0
     examples: list[dict[str, Any]] = []
     from utils.benchmark_contract import TIER_ORDER, receipt_ids as _receipt_ids
 
@@ -331,6 +392,37 @@ def _rewrite_board_matrix(
         merged_attempts = _merge_attempts(cell.get("source_attempts"), attempts)
         old_value = str(cell.get("value") or "").strip()
         old_receipts = _receipt_ids(cell.get("receipt_id"))
+        if old_value and not _dimension_value_ok(dimension, old_value):
+            # 旧值本身就串了语义（如车机系统填芯片型号）：清为空并留审计，不静默保留。
+            cell.setdefault("superseded", []).append({
+                "value": old_value,
+                "unit": str(cell.get("unit") or ""),
+                "status": str(cell.get("status") or ""),
+                "receipt_id": old_receipts,
+                "source_tier": str(cell.get("source_tier") or ""),
+                "source_type": str(cell.get("source_type") or ""),
+                "as_of": str(cell.get("as_of") or ""),
+                "missing_reason": "semantic_mismatch",
+                "reason": "值语义与指标不符",
+                "replaced_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+            })
+            cell.update({
+                "status": "missing", "value": "", "receipt_id": [],
+                "source_tier": "missing", "source_type": "missing",
+                "missing_reason": (
+                    f"原值「{old_value}」与「{dimension}」语义不符，已清空待重查"),
+                "source_attempts": merged_attempts,
+            })
+            semantic_mismatches += 1
+            missing += 1
+            changed += 1
+            examples.append({
+                "model": model, "dimension": dimension,
+                "before": {"value": old_value, "receipt_id": old_receipts,
+                           "source_tier": str(before.get("source_tier") or "")},
+                "after": {"value": "", "receipt_id": [], "source_tier": "missing"},
+            })
+            continue
         has_old = bool(old_value or old_receipts)
         adopt = False
         reason = ""
@@ -394,13 +486,14 @@ def _rewrite_board_matrix(
                 cell["source_attempts"] = merged_attempts
             kept_count += 1
         else:
+            semantic_note = _semantic_reject_note(board_evidence, key, model, dimension)
             cell.update({
                 "status": "missing",
                 "value": "",
                 "receipt_id": [],
                 "source_tier": "missing",
                 "source_type": "missing",
-                "missing_reason": (
+                "missing_reason": semantic_note or (
                     f"本轮 {key} 板块 {len(nodes)} 个节点未取得「{dimension}」证据"
                 ),
                 "source_attempts": merged_attempts,
@@ -422,6 +515,7 @@ def _rewrite_board_matrix(
         "cells_kept": kept_count,
         "cells_filled": filled,
         "cells_conflicts": conflicts,
+        "cells_semantic_mismatch": semantic_mismatches,
         "evidence_added": added,
         "evidence_pruned": pruned,
         "examples": examples[:8],

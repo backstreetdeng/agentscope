@@ -18,6 +18,32 @@ def _run(root: Path) -> Path:
     return root
 
 
+class SemanticCellValueTests(unittest.TestCase):
+    def test_os_dimension_rejects_chip_and_accepts_os(self) -> None:
+        self.assertFalse(cli._dimension_value_ok("车机系统", "高通骁龙8295P"))
+        self.assertTrue(cli._dimension_value_ok("车机系统", "银河N OS"))
+        self.assertTrue(cli._dimension_value_ok("车机系统", "Flyme Auto"))
+
+    def test_chip_dimension_rejects_os(self) -> None:
+        self.assertTrue(cli._dimension_value_ok("座舱芯片", "高通骁龙8295P"))
+        self.assertTrue(cli._dimension_value_ok("辅助驾驶芯片", "地平线J6M"))
+        self.assertFalse(cli._dimension_value_ok("座舱芯片", "银河N OS"))
+
+    def test_screen_dimensions_reject_chip(self) -> None:
+        self.assertTrue(cli._dimension_value_ok("中控屏分辨率", "2.5K"))
+        self.assertTrue(cli._dimension_value_ok("中控屏幕尺寸", "15.6英寸"))
+        self.assertFalse(cli._dimension_value_ok("中控屏分辨率", "高通骁龙8295P"))
+
+    def test_semantic_reject_note_names_candidate(self) -> None:
+        evidence = [{
+            "board": "cockpit", "entities": ["日产N7"],
+            "summary": "日产N7 车机系统 高通骁龙8295P",
+        }]
+        note = cli._semantic_reject_note(evidence, "cockpit", "日产N7", "车机系统")
+        self.assertIn("高通骁龙8295P", note)
+        self.assertIn("语义不符", note)
+
+
 class StageCliTest(unittest.TestCase):
     def test_record_writes_stage_and_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
