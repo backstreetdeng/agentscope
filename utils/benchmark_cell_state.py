@@ -88,22 +88,28 @@ class CellStateMachine:
         self.rejected: list[dict[str, Any]] = []
 
     @staticmethod
-    def key(model: str, board: str, question_id: str = "") -> str:
-        """格键：默认 ``board::model::question_id``；旧聚合键 ``board::model`` 仍可读。"""
+    def key(model: str, board: str, question_id: str = "",
+            metric_id: str = "") -> str:
+        """格键：``board::model::question::metric``；旧聚合键仍可读。"""
 
         base = f"{str(board or '').strip()}::{str(model or '').strip()}"
         qid = str(question_id or "").strip()
+        mid = str(metric_id or "").strip()
+        if qid and mid:
+            return f"{base}::{qid}::{mid}"
         return f"{base}::{qid}" if qid else base
 
-    def _cell(self, model: str, board: str, question_id: str = "") -> dict[str, Any]:
-        key = self.key(model, board, question_id)
+    def _cell(self, model: str, board: str, question_id: str = "",
+              metric_id: str = "") -> dict[str, Any]:
+        key = self.key(model, board, question_id, metric_id)
         cell = self.cells.get(key)
         qid = str(question_id or "").strip()
+        mid = str(metric_id or "").strip()
         if cell is None:
             cell = {
                 "board": str(board or ""), "model": str(model or ""),
-                "question_id": qid,
-                "cell_granularity": "question" if qid else "board",
+                "question_id": qid, "metric_id": mid,
+                "cell_granularity": "metric" if mid else ("question" if qid else "board"),
                 "stage": "empty", "calls": {layer: 0 for layer in LAYERS},
                 "total_calls": 0, "retries": 0, "receipts": [],
                 "gap_reason": "", "note": "", "updated_at": _now(),
@@ -114,13 +120,15 @@ class CellStateMachine:
             cell["calls"].setdefault(layer, 0)
         return cell
 
-    def stage(self, model: str, board: str, question_id: str = "") -> str:
-        return str(self._cell(model, board, question_id).get("stage") or "empty")
+    def stage(self, model: str, board: str, question_id: str = "",
+              metric_id: str = "") -> str:
+        return str(self._cell(model, board, question_id, metric_id).get("stage") or "empty")
 
-    def terminal(self, model: str, board: str, question_id: str = "") -> bool:
+    def terminal(self, model: str, board: str, question_id: str = "",
+                 metric_id: str = "") -> bool:
         """只有 settled 与真无数据（no_data）是终态；预算/层数耗尽可续跑。"""
 
-        cell = self._cell(model, board, question_id)
+        cell = self._cell(model, board, question_id, metric_id)
         stage = str(cell.get("stage") or "empty")
         if stage == "settled":
             return True
@@ -130,13 +138,13 @@ class CellStateMachine:
         return False
 
     def allow(self, model: str, board: str, layer: str,
-              question_id: str = "") -> tuple[bool, str]:
+              question_id: str = "", metric_id: str = "") -> tuple[bool, str]:
         """是否允许该层再发一次请求；拒绝时返回原因并记入 rejected 台账。"""
 
         layer = str(layer or "").lower()
         if layer not in LAYERS:
             layer = "web"
-        cell = self._cell(model, board, question_id)
+        cell = self._cell(model, board, question_id, metric_id)
         stage = str(cell.get("stage") or "empty")
         if stage == "settled":
             return False, "cell_terminal"
@@ -159,7 +167,8 @@ class CellStateMachine:
             self._reject(cell, layer, reason)
             return False, reason
         if int(cell.get("total_calls") or 0) >= self.max_calls:
-            self.mark_insufficient(model, board, "over_budget", question_id=question_id)
+            self.mark_insufficient(model, board, "over_budget",
+                                   question_id=question_id, metric_id=metric_id)
             reason = "budget_cell_total"
             self._reject(cell, layer, reason)
             return False, reason
@@ -170,28 +179,45 @@ class CellStateMachine:
 
     def record(self, model: str, board: str, layer: str, status: str,
                receipt: str = "", matched_metrics: Iterable[str] | None = None,
-               question_id: str = "") -> None:
-        """记录一次真实调用；只有命中且覆盖本格目标指标才收口。
+               question_id: str = "", target_metrics: Iterable[str] | None = None,
+               metric_id: str = "") -> None:
+        """记录一次真实调用；命中哪个指标就只收口哪个指标格。
 
-        ``matched_metrics`` 是该次返回里实际命中且值非空的指标槽（调用方用
-        槽位匹配器计算）。工具返回了无关字段时只记 ``attempted``，继续放行
-        其它层；多次命中都未覆盖目标指标则按 over_budget 冻结并写原因。
+        ``target_metrics`` 非空时按指标逐格记账：本次调用覆盖到的指标各自
+        settle，未命中的指标只记 attempted，继续在其它层/ReAct 中查。
+        不传时保持旧的按题/按板块单格行为。
         """
 
+        matched = {str(item) for item in (matched_metrics or []) if str(item)}
+        targets = [str(item) for item in (target_metrics or []) if str(item)]
+        if targets:
+            for metric in dict.fromkeys(targets):
+                self._record_one(
+                    model, board, layer, status, receipt, question_id,
+                    metric_id=metric, matched=metric in matched)
+            return
+        self._record_one(
+            model, board, layer, status, receipt, question_id,
+            metric_id=metric_id, matched=sorted(matched))
+
+    def _record_one(self, model: str, board: str, layer: str, status: str,
+                    receipt: str, question_id: str, *, metric_id: str,
+                    matched: Any) -> None:
         layer = str(layer or "").lower()
         if layer not in LAYERS:
             layer = "web"
-        cell = self._cell(model, board, question_id)
+        cell = self._cell(model, board, question_id, metric_id)
         if cell["stage"] in ("settled", "insufficient"):
             return
         cell["calls"][layer] = int(cell["calls"].get(layer) or 0) + 1
         cell["total_calls"] = int(cell.get("total_calls") or 0) + 1
         cell["updated_at"] = _now()
-        matched = [str(item) for item in (matched_metrics or []) if str(item)]
         if str(status or "").lower() in ("hit", "completed", "ok", "success") and receipt:
             if matched:
-                self.settle(model, board, receipt, question_id=question_id)
-                cell["matched_metrics"] = matched
+                self.settle(model, board, receipt, question_id=question_id,
+                            metric_id=metric_id)
+                cell["matched_metrics"] = ([metric_id] if metric_id
+                                           else list(matched))
                 return
             cell.setdefault("attempted", []).append({
                 "layer": layer, "receipt": receipt, "at": _now(),
@@ -199,15 +225,15 @@ class CellStateMachine:
             })
             cell["note"] = f"命中未覆盖目标指标（{layer}），继续下一层"[:300]
         if int(cell["total_calls"]) >= self.max_calls:
-            reason = "over_budget"
+            kind = "budget_or_tier_exhausted"
             note = "多次命中均未覆盖目标指标" if cell.get("attempted") else ""
             self.mark_insufficient(
-                model, board, reason, note, question_id=question_id,
-                kind="budget_or_tier_exhausted")
+                model, board, "over_budget", note, question_id=question_id,
+                metric_id=metric_id, kind=kind)
 
     def settle(self, model: str, board: str, receipt: str = "",
-               question_id: str = "") -> None:
-        cell = self._cell(model, board, question_id)
+               question_id: str = "", metric_id: str = "") -> None:
+        cell = self._cell(model, board, question_id, metric_id)
         cell["stage"] = "settled"
         cell["gap_reason"] = ""
         cell["updated_at"] = _now()
@@ -216,14 +242,14 @@ class CellStateMachine:
 
     def mark_insufficient(self, model: str, board: str, reason: str,
                           note: str = "", question_id: str = "",
-                          kind: str | None = None) -> None:
+                          kind: str | None = None, metric_id: str = "") -> None:
         if reason not in GAP_REASONS:
             raise ValueError(f"缺口原因必须属于 {GAP_REASONS}，收到 {reason!r}")
         kind = str(kind or _GAP_REASON_KIND.get(reason) or "no_data")
         if kind not in INSUFFICIENT_KINDS:
             raise ValueError(
                 f"insufficient kind 必须属于 {INSUFFICIENT_KINDS}，收到 {kind!r}")
-        cell = self._cell(model, board, question_id)
+        cell = self._cell(model, board, question_id, metric_id)
         if cell["stage"] == "settled":
             return
         cell["stage"] = "insufficient"
@@ -295,6 +321,42 @@ class CellStateMachine:
             question_id = str(row.get("question_id") or "")
             label = f"{board}/{model}" + (f"/{question_id}" if question_id else "")
             models.add(model)
+            slots = row.get("slots") or []
+            slot_detail = row.get("slot_detail") or {}
+            metric_results = row.get("metric_results") or {}
+            if metric_results:
+                for metric, covered in metric_results.items():
+                    metric = str(metric or "")
+                    if not metric:
+                        continue
+                    if covered:
+                        self.settle(model, board, question_id=question_id,
+                                    metric_id=metric)
+                    else:
+                        kind = str(row.get("insufficient_kind") or "")
+                        if not kind:
+                            kind = ("budget_or_tier_exhausted"
+                                    if row.get("failed_nodes") else "no_data")
+                        self.mark_insufficient(
+                            model, board, "no_source", "该指标无可用证据",
+                            question_id=question_id, metric_id=metric, kind=kind)
+            elif slots:
+                for slot in slots:
+                    metric = str(slot.get("label") or slot.get("slot") or "")
+                    if not metric:
+                        continue
+                    item = slot_detail.get(str(slot.get("slot") or "")) or {}
+                    if item.get("level") == "effective":
+                        self.settle(model, board, question_id=question_id,
+                                    metric_id=metric)
+                    else:
+                        kind = str(row.get("insufficient_kind") or "")
+                        if not kind:
+                            kind = ("budget_or_tier_exhausted"
+                                    if row.get("failed_nodes") else "no_data")
+                        self.mark_insufficient(
+                            model, board, "no_source", "该指标无可用证据",
+                            question_id=question_id, metric_id=metric, kind=kind)
             evidence_nodes = sorted({
                 str(node) for node in (row.get("evidence_nodes") or [])
             })

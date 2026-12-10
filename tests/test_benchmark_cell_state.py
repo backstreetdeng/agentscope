@@ -246,6 +246,44 @@ class QuestionGranularityTests(unittest.TestCase):
         self.assertEqual(rows["银河TT"]["insufficient_kind"], "no_data")
 
 
+class MetricCellTests(unittest.TestCase):
+    def test_one_metric_hit_does_not_seal_sibling(self):
+        machine = CellStateMachine()
+        machine.record(
+            "日产N7", "cockpit", "web", "hit", "RCPT-1",
+            matched_metrics=["语音"], question_id="q1",
+            target_metrics=["车机系统", "语音"])
+        self.assertTrue(machine.terminal("日产N7", "cockpit", "q1", "语音"))
+        self.assertFalse(machine.terminal("日产N7", "cockpit", "q1", "车机系统"))
+
+    def test_metric_key_is_four_parts_and_legacy_is_read_only(self):
+        self.assertEqual(
+            CellStateMachine.key("Ray7", "cockpit", "q1", "车机系统"),
+            "cockpit::Ray7::q1::车机系统")
+        legacy = {"cockpit::Ray7::q1": {
+            "board": "cockpit", "model": "Ray7", "question_id": "q1",
+            "stage": "settled", "receipts": [], "calls": {},
+        }}
+        machine = CellStateMachine(legacy)
+        self.assertTrue(machine.terminal("Ray7", "cockpit", "q1"))
+        self.assertFalse(machine.terminal("Ray7", "cockpit", "q1", "车机系统"))
+
+    def test_gate_board_marks_metric_level_status(self):
+        machine = CellStateMachine()
+        machine.gate_board("cockpit", [{
+            "object": "日产N7", "question_id": "q1",
+            "slots": [{"slot": "os", "label": "车机系统"},
+                      {"slot": "voice", "label": "语音"}],
+            "slot_detail": {"voice": {"level": "effective"}},
+            "covered": False,
+        }])
+        self.assertTrue(machine.terminal("日产N7", "cockpit", "q1", "语音"))
+        self.assertTrue(machine.terminal("日产N7", "cockpit", "q1", "车机系统"))
+        self.assertEqual(
+            machine.cells["cockpit::日产N7::q1::车机系统"]["insufficient_kind"],
+            "no_data")
+
+
 class DeliveryTests(unittest.TestCase):
     def test_blocks_hard_board_without_evidence(self):
         verdict = delivery_verdict(

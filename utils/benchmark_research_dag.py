@@ -2905,15 +2905,19 @@ class BenchmarkResearchDAG:
         def active_questions() -> list[dict]:
             return [
                 item for item in question_specs
-                if self.cell_state.stage(
-                    object_name, board, str(item['id'])) not in ('settled', 'insufficient')
+                if not self._question_terminal(object_name, board, item)
             ]
 
         def allow_layer(layer: str) -> list[dict]:
             allowed: list[dict] = []
             for item in active_questions():
-                ok, reason = self.cell_state.allow(
-                    object_name, board, layer, str(item['id']))
+                ok = False
+                reason = ""
+                for metric in (self._question_metrics(item) or [""]):
+                    ok, reason = self.cell_state.allow(
+                        object_name, board, layer, str(item['id']), metric)
+                    if ok:
+                        break
                 if ok:
                     allowed.append(item)
                 else:
@@ -2929,7 +2933,8 @@ class BenchmarkResearchDAG:
                 qid = str(item['id'])
                 self.cell_state.record(
                     object_name, board, layer, status, receipt, question_id=qid,
-                    matched_metrics=matched_metric_slots(item['slots'], text))
+                    matched_metrics=matched_metric_slots(item['slots'], text),
+                    target_metrics=self._question_metrics(item))
 
         queries = self._tier_queries(object_name, year, slots)
         # 跨 run 学习：台账里命中过的查询词提到队首（只调顺序，不增删判据）。
@@ -3127,7 +3132,12 @@ class BenchmarkResearchDAG:
                 if result['status'] == 'hit' or usable_reader_text(text):
                     # 精读同样只有命中本题指标才收口；无关正文只算线索。
                     for item in active_questions():
-                        if matched_metric_slots(item['slots'], text):
+                        matched = matched_metric_slots(item['slots'], text)
+                        for metric in matched:
+                            self.cell_state.settle(
+                                object_name, board, str(result.get('receipt') or ''),
+                                question_id=str(item['id']), metric_id=str(metric))
+                        if not self._question_metrics(item) and matched:
                             self.cell_state.settle(
                                 object_name, board, str(result.get('receipt') or ''),
                                 question_id=str(item['id']))
@@ -3185,8 +3195,7 @@ class BenchmarkResearchDAG:
             if not question_specs:
                 continue
             if all(
-                self.cell_state.stage(object_name, spec['key'], item['id'])
-                in ('settled', 'insufficient')
+                self._question_terminal(object_name, spec['key'], item)
                 for item in question_specs
             ):
                 continue
@@ -3324,6 +3333,7 @@ class BenchmarkResearchDAG:
                 matched_metrics=matched_metric_slots(
                     question_slots_list, str(result.get('text') or '')),
                 question_id=question_id,
+                target_metrics=[str(slot) for slot in question_slots_list],
             )
             return result
 
@@ -3483,12 +3493,48 @@ class BenchmarkResearchDAG:
         self.persist()
         self.emit_node({**node, 'hits': node.get('hits')})
 
+    def _question_metrics(self, item: dict) -> list[str]:
+        """把题目槽位展开成单个指标名；generic 合并槽按 、,，/ 拆开。"""
+
+        raw = item.get('slots') or item.get('metrics') or []
+        labels: list[str] = []
+        for slot in raw:
+            if isinstance(slot, (tuple, list)) and len(slot) > 1:
+                text = str(slot[1])
+            else:
+                text = str(slot)
+            for part in re.split(r'[、,，/]', text):
+                part = part.strip()
+                if part and part not in labels:
+                    labels.append(part)
+        return labels
+
+    def _question_terminal(self, model: str, board: str, item: dict) -> bool:
+        """题目内所有指标格都终态才算整题终态；缺指标时退回按题格。"""
+
+        question_id = str(item.get('id') or '')
+        metrics = self._question_metrics(item)
+        if metrics:
+            return all(self.cell_state.terminal(model, board, question_id, metric)
+                       for metric in metrics)
+        return self.cell_state.terminal(model, board, question_id)
+
     def _node_cell_terminal(self, node: dict, board: str) -> bool:
-        """该 ReAct 节点对应的格是否已被预取收口（settled / 真无数据）。"""
+        """该 ReAct 节点对应的所有指标格是否都已终态。"""
 
         question_spec = node.get('question_spec') or {}
         question_id = str(question_spec.get('id') or '')
         model = str(node.get('object') or self.target)
+        # 门禁可能在节点首次执行前就把未覆盖指标标成 no_data；节点本身
+        # 还没尝试过时不能据此跳过，否则 ReAct 永远不执行。
+        if (not int(node.get('attempts') or 0)
+                and str(node.get('status') or '') in ('', 'pending', 'collecting')):
+            return False
+        raw_metrics = [str(item) for item in (question_spec.get('metrics') or []) if str(item)]
+        labels = self._question_metrics({'metrics': raw_metrics})
+        if labels:
+            return all(self.cell_state.terminal(model, board, question_id, metric)
+                       for metric in labels)
         return self.cell_state.terminal(model, board, question_id)
 
     async def execute_react_nodes(self, spec: dict, plan: dict, node_ids: list[str]) -> None:
@@ -3539,7 +3585,8 @@ class BenchmarkResearchDAG:
                                 node_ids: list[str]) -> list[dict]:
         """板块级重验收：按维度槽判定 covered / partial / uncovered。"""
         from utils.benchmark_evidence_pack import (
-            fact_covers_metrics, question_coverage, slot_gap_record,
+            fact_covers_metrics, metric_value_present, question_coverage,
+            slot_gap_record,
         )
 
         by_id = {node['id']: node for node in self.state['nodes']}
@@ -3591,17 +3638,28 @@ class BenchmarkResearchDAG:
                 str(node.get('id')) for node in question_nodes
                 if node.get('status') == 'failed' or str(node.get('error') or '')
             ]
+            metric_results: dict[str, bool] = {}
+            for metric in self._question_metrics({'metrics': metrics}):
+                metric_results[metric] = any(
+                    fact_covers_metrics(fact, [metric])
+                    and metric_value_present(
+                        f"{fact.get('metric') or ''}{fact.get('claim') or ''}"
+                        f"{fact.get('value') or ''}{fact.get('quote') or ''}", metric)
+                    for _, fact in kept
+                )
             rows.append({
                 'question_id': question.get('id'), 'question': question.get('question'),
                 'object': question.get('object'), 'covered': result['covered'],
                 'status': result['status'], 'missing': result['missing'],
                 'slots': result['slots'], 'partial_slots': result['partial_slots'],
+                'slot_detail': result.get('slot_detail') or {},
                 'functional_facts': result['functional_facts'],
                 'conflicts': result.get('conflicts') or [],
                 'suspicious': result.get('suspicious') or [],
                 'slot_gaps': [gap] if gap else [],
                 'evidence_nodes': evidence_nodes,
                 'failed_nodes': failed_nodes,
+                'metric_results': metric_results,
             })
         return rows
 
