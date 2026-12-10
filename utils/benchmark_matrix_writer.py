@@ -543,6 +543,22 @@ def canonicalize_matrix(
                     cell["missing_reason"] = "数据源空缺，未取得可用回执"
             else:
                 cell["missing_reason"] = str(cell.get("missing_reason") or "")
+                if not str(cell.get("source_type") or "").strip():
+                    # 类型同样只从台账主回执派生，不靠模型手写。
+                    usable = [
+                        rid for rid in receipt_ids(cell.get("receipt_id"))
+                        if rid in ledger and receipt_is_usable(ledger[rid])
+                    ]
+                    if usable:
+                        primary = max(
+                            usable,
+                            key=lambda rid: (
+                                tier_rank(evidence_tier(ledger[rid])),
+                                receipt_date(ledger[rid]),
+                                rid,
+                            ),
+                        )
+                        cell["source_type"] = receipt_source_type(ledger[primary])
     _normalize_gaps(matrix)
 
     tiers = [

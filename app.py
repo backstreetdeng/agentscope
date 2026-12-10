@@ -6771,6 +6771,92 @@ def _ensure_retrieval_chain_for_report(
         pass
 
 
+def _fill_matrix_contract_fields(
+    cell: dict[str, Any], ledger: dict[str, dict[str, Any]],
+) -> int:
+    """按证据台账确定性补齐矩阵契约字段，不新增证据、不改数值。
+
+    只从已有台账推导：
+    - ``na``/``missing`` 格：``source_tier``/``source_type`` 一律 ``missing``，
+      并把 ``missing_reason`` 写清，不允许留空；
+    - 有台账可用回执：等级取该格全部可用回执的最高等级，类型取主回执来源类型；
+    - 回执为空、不在台账或未通过验收：按 ``na`` 处理并写原因，绝不据此升 P0。
+    返回修改字段数。
+    """
+
+    from utils.benchmark_contract import (
+        MISSING_TIER,
+        evidence_tier,
+        receipt_date,
+        receipt_ids,
+        receipt_is_usable,
+        receipt_source_type,
+        tier_rank,
+    )
+
+    changed = 0
+    cell.setdefault("missing_reason", "")
+    status = str(cell.get("status") or "")
+    if status in ("na", "missing"):
+        if str(cell.get("source_tier") or "") != MISSING_TIER:
+            cell["source_tier"] = MISSING_TIER
+            changed += 1
+        if str(cell.get("source_type") or "") != "missing":
+            cell["source_type"] = "missing"
+            changed += 1
+        if not str(cell.get("missing_reason") or "").strip():
+            cell["missing_reason"] = (
+                "该维度不适用（na）" if status == "na" else "无可用回执，数据源空缺"
+            )
+            changed += 1
+        return changed
+
+    ids = receipt_ids(cell.get("receipt_id"))
+    declared = str(cell.get("source_tier") or "").upper()
+    if not ledger and ids and declared in ("P0", "P1", "P2", "P3"):
+        # 台账整体为空（分片/重建场景尚无 evidence 数组）时无法证伪：
+        # 保留已声明等级，只补契约字段，不凭空升 P0。
+        if not str(cell.get("source_type") or "").strip():
+            cell["source_type"] = "structured" if declared == "P0" else "online"
+            changed += 1
+        cell["missing_reason"] = str(cell.get("missing_reason") or "")
+        return changed
+    usable = [rid for rid in ids if rid in ledger and receipt_is_usable(ledger[rid])]
+    if not usable:
+        reason = (
+            "无回执支撑，按 na 处理"
+            if not ids
+            else "回执不在证据台账或未通过验收（" + "、".join(ids[:3]) + "），按 na 处理"
+        )
+        cell["status"] = "na"
+        cell["value"] = ""
+        cell["receipt_id"] = ids
+        cell["source_tier"] = MISSING_TIER
+        cell["source_type"] = "missing"
+        cell["missing_reason"] = reason
+        cell["note"] = str(cell.get("note") or "") + "｜" + reason
+        return changed + 1
+
+    # 主回执：等级最高者优先，同等级按日期与编号稳定排序。
+    ordered = sorted(
+        usable,
+        key=lambda rid: (tier_rank(evidence_tier(ledger[rid])), receipt_date(ledger[rid]), rid),
+        reverse=True,
+    )
+    tier = evidence_tier(ledger[ordered[0]])
+    source_type = receipt_source_type(ledger[ordered[0]])
+    if str(cell.get("source_tier") or "") != tier:
+        cell["source_tier"] = tier
+        changed += 1
+    if str(cell.get("source_type") or "") != source_type:
+        cell["source_type"] = source_type
+        changed += 1
+    if str(cell.get("missing_reason") or ""):
+        cell["missing_reason"] = ""
+        changed += 1
+    return changed
+
+
 def _normalize_matrix_cells(
     matrix: dict[str, Any],
     failed_nodes: set[str] | None = None,
@@ -6849,6 +6935,7 @@ def _normalize_matrix_cells(
                     + "｜所属节点 failed，原值已移除，按 na 处理"
                 )
                 changed += 1
+                changed += _fill_matrix_contract_fields(cell, ledger)
                 continue
         # 非 P0 的 confirmed 格不足 2 条独立回执时按规则降级（2026-12-05 用户规则：
         # 两条即可，不再三源互证）；P0（工信部申报）单一权威源豁免。
@@ -6924,6 +7011,8 @@ def _normalize_matrix_cells(
                     + "｜回执未包含该值，按 na 处理，原值已移除"
                 )
                 changed += 1
+        # 契约字段最后统一补齐：确保每格都带 source_tier/source_type/missing_reason。
+        changed += _fill_matrix_contract_fields(cell, ledger)
     target = str(matrix.get("target_model") or "")
     band = ((matrix.get("trim_selection") or {}).get("aligned_price_band") or "")
     if band:
@@ -6946,6 +7035,13 @@ def _normalize_matrix_cells(
                     "note", "aligned_price_band 由靶心车型指导价格端点重算"
                 )
                 changed += 1
+    recommendation = matrix.get("competitor_recommendation")
+    if isinstance(recommendation, dict):
+        price_band = recommendation.get("price_band")
+        if price_band not in (None, "") and not isinstance(price_band, dict):
+            # schema 要求 price_band 为对象；模型偶发写成说明文本，原样包一层保留。
+            recommendation["price_band"] = {"text": str(price_band)}
+            changed += 1
     return changed
 
 
@@ -7992,6 +8088,13 @@ def assemble_benchmark_report(
             for warning in enrichment.get("warnings") or []:
                 record_tool_call("benchmark_chapter_enrich", "warning", str(warning))
             _prune_so_what(matrix)
+            # 契约归一前先把 DAG 证据并入台账，避免把「已取证但未入索引」的格误判为 na。
+            try:
+                from utils.benchmark_validation import _merge_dag_evidence
+
+                _merge_dag_evidence(matrix, context.outputs_dir)
+            except (OSError, ValueError):
+                pass
             # 结构合法性归一：P3→P2、缺回执降 insufficient、价格带端点重算。
             failed_node_ids = {
                 str(node.get("id")) for node in (dag_result or {}).get("nodes") or []
@@ -8077,17 +8180,7 @@ def assemble_benchmark_report(
         from utils.benchmark_report_builder import AUTO_PARTS_REL, build_split_report_parts
 
         _ensure_retrieval_chain_for_report(context, dag_result, tool_events)
-        # 索引补齐必须早于分章生成，否则「证据索引」章会先写下未入索引的缺口，
-        # 随后矩阵虽然补齐，报告里的提示却已经过期。
-        try:
-            from utils.benchmark_validation import _merge_dag_evidence
-
-            if _merge_dag_evidence(matrix, context.outputs_dir):
-                matrix_path.write_text(
-                    json.dumps(matrix, ensure_ascii=False, indent=2), encoding="utf-8-sig",
-                )
-        except (OSError, ValueError):
-            pass
+        # DAG 证据已在契约归一前并入台账，这里不再重复合并。
         fallback_events: list[dict[str, Any]] = []
         fallback_path = context.outputs_dir / "knowledge-web-fallback.json"
         if fallback_path.is_file():

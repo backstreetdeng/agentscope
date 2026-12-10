@@ -728,6 +728,117 @@ class MatrixCellNormalizeTests(unittest.TestCase):
         self.assertIsInstance(matrix["gaps"][0], str)
         self.assertEqual(_prewrite_matrix_errors(matrix), [])
 
+    def _skeleton(self):
+        return {
+            "contract_version": "mkt001-v1",
+            "run_id": "test-run",
+            "target_model": "A",
+            "generated_at": "2026-12-10T00:00:00+08:00",
+            "models": [
+                {"name": "A", "is_target": True, "pool_evidence": []},
+                {"name": "B", "is_target": False, "pool_evidence": []},
+            ],
+            "dimensions": [
+                {"name": name, "category": "config", "anchor": "P0"}
+                for name in ["CLTC纯电续航", "整备质量", "百公里电耗", "电池能量"]
+            ],
+            "gaps": [],
+            "evidence": [],
+            "cells": [],
+        }
+
+    def test_contract_fields_filled_from_ledger_receipt(self):
+        from app import _normalize_matrix_cells, _prewrite_matrix_errors
+
+        matrix = self._skeleton()
+        matrix["evidence"].append({
+            "id": "DAG-EV-700", "source_kind": "structured",
+            "source_name": "miit_get_model_detail",
+            "summary": "A CLTC纯电续航里程(km) 640",
+            "verdict": "supported", "provenance_verified": True,
+        })
+        matrix["cells"].append({
+            "model": "A", "dimension": "CLTC纯电续航", "value": "640",
+            "unit": "km", "status": "single_source",
+            "receipt_id": "DAG-EV-700", "as_of": "2026-11",
+        })
+        _normalize_matrix_cells(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(cell["source_tier"], "P0")
+        self.assertEqual(cell["source_type"], "structured")
+        self.assertEqual(cell["missing_reason"], "")
+        self.assertEqual(_prewrite_matrix_errors(matrix), [])
+
+    def test_receipt_not_in_ledger_is_na_not_p0(self):
+        from app import _normalize_matrix_cells, _prewrite_matrix_errors
+
+        matrix = self._skeleton()
+        matrix["cells"].append({
+            "model": "A", "dimension": "电池能量", "value": "63.7",
+            "unit": "kWh", "status": "single_source",
+            "receipt_id": "PRICE-20261129", "as_of": "2026-11",
+        })
+        _normalize_matrix_cells(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(cell["status"], "na")
+        self.assertEqual(cell["value"], "")
+        self.assertEqual(cell["source_tier"], "missing")
+        self.assertEqual(cell["source_type"], "missing")
+        self.assertIn("证据台账", cell["missing_reason"])
+        self.assertEqual(_prewrite_matrix_errors(matrix), [])
+
+    def test_mixed_structure_cells_all_filled(self):
+        from app import _normalize_matrix_cells, _prewrite_matrix_errors
+
+        matrix = self._skeleton()
+        matrix["evidence"].append({
+            "id": "DAG-EV-701", "source_kind": "structured",
+            "source_name": "miit_get_model_detail", "summary": "A 整备质量 1895",
+            "verdict": "supported", "provenance_verified": True,
+        })
+        matrix["cells"] = [
+            {
+                "model": "A", "dimension": "整备质量", "value": "1895", "unit": "kg",
+                "status": "single_source", "receipt_id": "DAG-EV-701",
+                "as_of": "2026-11", "source_tier": "P0",
+                "source_type": "structured", "missing_reason": "",
+            },
+            {
+                "model": "B", "dimension": "整备质量", "value": "1920", "unit": "kg",
+                "status": "single_source", "receipt_id": "DAG-EV-701",
+                "as_of": "2026-11",
+            },
+            {
+                "model": "A", "dimension": "百公里电耗", "value": "", "unit": "",
+                "status": "na", "receipt_id": "",
+            },
+        ]
+        _normalize_matrix_cells(matrix)
+        for cell in matrix["cells"]:
+            self.assertIn("source_tier", cell)
+            self.assertIn("source_type", cell)
+            self.assertIn("missing_reason", cell)
+            self.assertTrue(str(cell["source_tier"]).strip())
+            self.assertTrue(str(cell["source_type"]).strip())
+        self.assertEqual(matrix["cells"][2]["source_tier"], "missing")
+        self.assertEqual(matrix["cells"][2]["source_type"], "missing")
+        self.assertTrue(matrix["cells"][2]["missing_reason"])
+        self.assertEqual(_prewrite_matrix_errors(matrix), [])
+
+    def test_no_receipt_never_upgraded_to_p0(self):
+        from app import _normalize_matrix_cells
+
+        matrix = self._skeleton()
+        matrix["cells"].append({
+            "model": "A", "dimension": "CLTC纯电续航", "value": "640",
+            "unit": "km", "status": "confirmed", "as_of": "2026-11",
+        })
+        _normalize_matrix_cells(matrix)
+        cell = matrix["cells"][0]
+        self.assertEqual(cell["status"], "na")
+        self.assertEqual(cell["source_tier"], "missing")
+        self.assertNotEqual(cell["source_tier"], "P0")
+
 
 if __name__ == "__main__":
     unittest.main()

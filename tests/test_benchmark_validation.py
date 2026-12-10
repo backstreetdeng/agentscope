@@ -1351,6 +1351,24 @@ class CellProvenanceTests(unittest.TestCase):
         self.assertTrue(failures)
         self.assertIn("无 status=ok", "；".join(failures))
 
+    def test_prewrite_hook_rejects_missing_contract_fields(self):
+        from skill_runtime.tools import _prewrite_matrix_failures
+
+        outputs = Path(self.tmp.name) / "outputs"
+        (outputs / "benchmark-receipts").mkdir(parents=True)
+        (outputs / "benchmark-dag.json").write_text(
+            json.dumps({"evidence": []}, ensure_ascii=False), encoding="utf-8",
+        )
+        cell = self._cell()
+        for key in ("source_tier", "source_type", "missing_reason"):
+            cell.pop(key, None)
+        content = json.dumps({"cells": [cell]}, ensure_ascii=False)
+        failures = _prewrite_matrix_failures(content, outputs)
+        text = "；".join(failures)
+        self.assertIn("source_tier", text)
+        self.assertIn("source_type", text)
+        self.assertIn("missing_reason", text)
+
 
 class EvidenceIndexCompletionTests(unittest.TestCase):
     """被单元格/结论引用的 DAG-EV 必须真正补进 evidence 索引，不能留暗账。"""

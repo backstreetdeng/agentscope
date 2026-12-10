@@ -59,9 +59,16 @@ def _prewrite_matrix_failures(content: str, outputs_dir: Path) -> list[str]:
         return []
     try:
         from utils.benchmark_validation import validate_cell_provenance
-        return validate_cell_provenance(matrix, dag_evidence, receipts_dir)
+        failures = validate_cell_provenance(matrix, dag_evidence, receipts_dir)
     except Exception as exc:  # noqa: BLE001 - 校验器异常不阻断写入，但显式报出
         return [f"回执校验器异常：{type(exc).__name__}: {exc}"]
+    try:
+        from utils.benchmark_matrix_writer import contract_errors
+        # 契约字段缺失也在写入前拦下，避免拖到装配阶段才暴露。
+        failures = list(failures) + contract_errors(matrix)
+    except Exception as exc:  # noqa: BLE001
+        failures = list(failures) + [f"契约校验器异常：{type(exc).__name__}: {exc}"]
+    return failures
 
 
 class SkillRuntimeTool(ToolBase):
