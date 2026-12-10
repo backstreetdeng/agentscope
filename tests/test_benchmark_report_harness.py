@@ -105,6 +105,38 @@ class ReportDraftSchemaTests(unittest.TestCase):
         self.assertIn("七段结构不齐", joined)
 
 
+class StageCostAttributionTests(unittest.TestCase):
+    def test_stage_costs_split_and_unattributed(self):
+        from utils.harness import RunHarness, record_agent_usage, set_active_harness, stage_scope
+
+        class Reply:
+            class Usage:
+                input_tokens = 1000
+                output_tokens = 100
+            usage = Usage()
+
+        harness = RunHarness("run-1", "competitor_benchmark")
+        set_active_harness(harness)
+        harness.touch_stage("入口与运行态")
+        with stage_scope("节点内ReAct"):
+            record_agent_usage(Reply(), "节点内ReAct")
+        harness.add_model_call(input_tokens=500, output_tokens=50)
+        summary = harness.summary([
+            {"name": "board_react", "status": "ok"},
+            {"name": "searxng_search", "status": "ok"},
+            {"name": "unknown_tool", "status": "ok"},
+        ])
+        stages = summary["stage_costs"]
+        self.assertEqual(stages["节点内ReAct"]["model_calls"], 1)
+        self.assertEqual(stages["节点内ReAct"]["input_tokens"], 1000)
+        self.assertEqual(stages["未归因"]["model_calls"], 1)
+        self.assertEqual(stages["节点内ReAct"]["tool_calls"], 1)
+        self.assertEqual(stages["三级检索"]["tool_calls"], 1)
+        self.assertEqual(stages["未归因"]["tool_calls"], 1)
+        self.assertEqual(summary["total_tokens"], 1650)
+        self.assertGreater(summary["cost_cny"], 0)
+
+
 class ReportTraceAndSnapshotTests(unittest.TestCase):
     def test_trace_records_rounds_and_final(self):
         with TemporaryDirectory() as tmp:

@@ -2008,6 +2008,12 @@ class BenchmarkResearchDAG:
         通常有 8-10 个研究问题、3 台对象，逐问题会放大 30 次调用；板块级
         一次足够判断「有/弱/空」，后续换词/转联网由 ReAct 接续。
         """
+        try:
+            from utils.harness import touch_stage
+
+            touch_stage("知识库强制gate")
+        except Exception:  # noqa: BLE001 - 计量失败不影响取证
+            pass
         if spec['key'] in STRUCTURED_PARAM_BOARDS:
             # 结构化参数只查库内 PG；跳过知识库不是缺口，但必须留分流台账。
             self.state.setdefault('route_skips', []).append({

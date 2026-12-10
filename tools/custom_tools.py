@@ -115,11 +115,13 @@ def record_tool_call(
         now = datetime.now(timezone.utc)
 
     try:
-        from utils.harness import get_active_trace_id
+        from utils.harness import get_active_stage, get_active_trace_id
 
         trace_id = get_active_trace_id()
+        stage = get_active_stage()
     except Exception:  # noqa: BLE001 - harness 不可用不影响审计日志
         trace_id = ""
+        stage = ""
 
     scoped = _TOOL_EVENTS_SCOPE.get()
     target = scoped if scoped is not None else TOOL_CALL_EVENTS
@@ -130,6 +132,7 @@ def record_tool_call(
             "detail": detail[:300],
             "time": now.strftime("%Y-%m-%d %H:%M:%S"),
             "trace_id": trace_id,
+            "stage": stage,
             "duration_ms": int(duration_ms) if duration_ms is not None else None,
         },
     )

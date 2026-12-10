@@ -335,7 +335,7 @@ from utils.research_numeric_audit import (
     check_unverified_in_conclusions,
     sanitize_unverified_numbers,
 )
-from utils.harness import set_active_trace
+from utils.harness import set_active_harness, set_active_trace
 from utils.research_dag import FatalError, ResearchDAG
 from utils.audio_tagging_engine import DEFAULT_TAG_TAXONOMY, run_audio_tagging_workflow
 from utils.html_ppt_builder import build_consulting_html_ppt
@@ -6527,6 +6527,13 @@ def benchmark_report_check(
 ) -> dict[str, Any]:
     """报告产出后自动检查：七段结构 / 结论 / 矩阵 / 深度 / 板块覆盖 / 检索链路。"""
 
+    try:
+        from utils.harness import touch_stage
+
+        touch_stage("校验")
+    except Exception:  # noqa: BLE001 - 计量失败不影响校验
+        pass
+
     from utils.benchmark_validation import (
         check_report_conclusions,
         check_report_depth,
@@ -9236,10 +9243,12 @@ async def stream_benchmark_query(
         resume=bool(resume_run_id),
     )
     timeouts = benchmark_timeouts(config)
-    from utils.harness import RunHarness, set_active_trace
+    from utils.harness import RunHarness, set_active_harness, set_active_trace
 
     harness = RunHarness(skill_run_context.run_id, "competitor_benchmark")
     set_active_trace(skill_run_context.run_id)
+    set_active_harness(harness)
+    harness.touch_stage("入口与运行态")
     from agents.benchmark_agent import (
         DATA_SOURCE_CATALOG,
         DISABLED_STATUS,
@@ -9681,6 +9690,7 @@ async def stream_benchmark_query(
                     model=str(config.get("active_model", "")),
                     input_tokens=tokens_in,
                     output_tokens=tokens_out,
+                    stage="报告装配",
                 )
                 report_trace.record(
                     round_no=rounds,
@@ -10988,10 +10998,12 @@ async def run_agent_once(
             run_id=resume_run_id,
             resume=bool(resume_run_id),
         )
-        from utils.harness import RunHarness, set_active_trace
+        from utils.harness import RunHarness, set_active_harness, set_active_trace
 
         harness = RunHarness(skill_run_context.run_id, "competitor_benchmark")
         set_active_trace(skill_run_context.run_id)
+        set_active_harness(harness)
+        harness.touch_stage("入口与运行态")
         record_tool_call(
             "skill_runtime_activate",
             "success",
@@ -11644,6 +11656,7 @@ async def run_agent_once(
             model=str(config.get("active_model", "")),
             input_tokens=int(getattr(usage, "input_tokens", 0) or 0) if usage else 0,
             output_tokens=int(getattr(usage, "output_tokens", 0) or 0) if usage else 0,
+            stage="报告装配",
         )
     report_check = (
         benchmark_report_check(skill_run_context, answer, dag_result, tool_events=tool_events)

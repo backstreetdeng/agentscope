@@ -154,6 +154,9 @@ async def extract_scope(config: dict, question: str) -> tuple[str, list[str], li
             model=build_model(route_model(config, complex_task=False), max_tokens_override=300),
         )
         reply = await agent.reply(UserMsg(name="业务用户", content=question))
+        from utils.harness import record_agent_usage
+
+        record_agent_usage(reply, "题面解析")
         data = _parse_json_object(strip_thinking(reply.get_text_content()))
         target = str(data.get("target") or "").strip()
         competitors = [str(item).strip() for item in data.get("competitors", []) if str(item).strip()]
@@ -181,6 +184,9 @@ def make_planner(config: dict) -> Callable[[str], Any]:
             model=build_model(route_model(config, complex_task=True), max_tokens_override=8192),
         )
         reply = await agent.reply(UserMsg(name="调度器", content=prompt))
+        from utils.harness import record_agent_usage
+
+        record_agent_usage(reply, "DAG建图冻结")
         return _parse_json_object(strip_thinking(reply.get_text_content()))
 
     return planner
@@ -712,6 +718,9 @@ def make_board_reflector(config: dict) -> Callable[[dict], Any]:
         reply = await agent.reply(UserMsg(
             name="板块验收缺口", content=json.dumps(payload, ensure_ascii=False)[:24000],
         ))
+        from utils.harness import record_agent_usage
+
+        record_agent_usage(reply, "板块复盘reflection")
         return _parse_json_object(strip_thinking(reply.get_text_content()))
 
     return reflect
@@ -732,6 +741,9 @@ def make_react_decider(config: dict) -> Callable[[dict], Any]:
         reply = await agent.reply(UserMsg(
             name="节点观察", content=json.dumps(payload, ensure_ascii=False)[:40000],
         ))
+        from utils.harness import record_agent_usage
+
+        record_agent_usage(reply, "节点内ReAct")
         return _parse_json_object(strip_thinking(reply.get_text_content()))
 
     return decide
@@ -824,6 +836,9 @@ async def run_benchmark_evidence(
     )
     applicability_info = infer_board_applicability(question)
     applicability = dict(board_applicability or applicability_info['board_applicability'])
+    from utils.harness import touch_stage
+
+    touch_stage("板块裁剪")
     if react_boards is None:
         # 默认动态：required 且已有计划器的板块都纳入；环境变量可退回只跑动力板块。
         react_boards = react_boards_for(applicability)
@@ -877,6 +892,7 @@ async def run_benchmark_evidence(
             'plan_gate_failed': True, 'plan_gate': gate, 'plan_failures': failures,
         }
     from utils.benchmark_ledger import HitLedger, entries_from_tier_scan
+    touch_stage("DAG建图冻结")
     from utils.benchmark_cache import BenchmarkResultCache
     ledger = HitLedger(backend='postgres', run_id=run_id)
     result_cache = BenchmarkResultCache(config)

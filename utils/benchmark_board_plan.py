@@ -550,6 +550,9 @@ async def plan_powertrain_board(config: dict, question: str, target: str,
             model=build_model(route_model(config, complex_task=False), max_tokens_override=500),
         )
         reply = await agent.reply(UserMsg(name="业务用户", content=question))
+        from utils.harness import record_agent_usage
+
+        record_agent_usage(reply, "板块裁剪")
         match = re.search(r'\{.*\}', strip_thinking(reply.get_text_content()), re.DOTALL)
         if match:
             data = json.loads(match.group(0))
