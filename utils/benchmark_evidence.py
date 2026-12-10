@@ -793,7 +793,11 @@ def _remember_usage(usage: dict[str, int] | None, snapshot: dict) -> None:
 
 
 def _call_reserve(args: tuple, max_output_tokens: int) -> int:
-    """单次调用的最大可能消耗：实际提示词字符数按 2 字符/token 上界 + 输出硬上限。"""
+    """单次调用的最大可能消耗：提示词按 1 字符/token 保守上界 + 输出硬上限。
+
+    不用分词器，1:1 是最保守的字符- token 映射（中英混合也不会低估），
+    宁可少放行几次调用，也保证任何一轮都不越预算。
+    """
 
     head = args[0] if args else None
     if isinstance(head, str):
@@ -803,7 +807,7 @@ def _call_reserve(args: tuple, max_output_tokens: int) -> int:
             chars = len(json.dumps(head, ensure_ascii=False))
         except (TypeError, ValueError):
             chars = 0
-    return (chars + 1) // 2 + max(0, int(max_output_tokens or 0))
+    return chars + max(0, int(max_output_tokens or 0))
 
 
 def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,

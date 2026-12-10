@@ -45,9 +45,31 @@ class TokenGuardReserveTest(unittest.TestCase):
         return result, called["n"]
 
     def test_reserve_formula_upper_bound(self) -> None:
-        self.assertEqual(_call_reserve(("abcd",), 100), 2 + 100)
+        # 1 字符按 1 token 预留：不做分词，宁严不松。
+        self.assertEqual(_call_reserve(("abcd",), 100), 4 + 100)
         payload = '{"a": "你好"}'
-        self.assertEqual(_call_reserve(({"a": "你好"},), 10), (len(payload) + 1) // 2 + 10)
+        self.assertEqual(_call_reserve(({"a": "你好"},), 10), len(payload) + 10)
+
+    def test_guard_never_overshoots_budget(self) -> None:
+        harness = _Harness()
+        budget, prompt, max_output = 5000, "x" * 200, 800  # 每次预留 200+800
+        set_active_harness(harness)
+        calls = {"n": 0}
+
+        async def inner(*_args, **_kwargs):
+            calls["n"] += 1
+            harness.add(1000)
+            return "ok"
+
+        guarded = _token_guard(lambda: inner, budget, None, max_output_tokens=max_output)()
+        for _ in range(20):
+            try:
+                asyncio.run(guarded(prompt))
+            except RuntimeError:
+                break
+        self.assertEqual(calls["n"], 5)
+        self.assertLessEqual(harness.total, budget)
+        self.assertEqual(harness.total, budget)  # 5 次刚好填满，越线次数 0
 
     def test_call_within_reserve_proceeds(self) -> None:
         harness = _Harness()
@@ -60,7 +82,7 @@ class TokenGuardReserveTest(unittest.TestCase):
     def test_last_call_is_blocked_before_overshoot(self) -> None:
         harness = _Harness()
         harness.total = 1500
-        prompt = "x" * 100           # 预留 = 50 + 600 = 650
+        prompt = "x" * 100           # 预留 = 100 + 600 = 700
         set_active_harness(harness)
         called = {"n": 0}
 
