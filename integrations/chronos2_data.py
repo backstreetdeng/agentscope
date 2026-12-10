@@ -158,28 +158,34 @@ def read_workbook(path=SOURCE):
     before = _sha256(path)
     book = load_workbook(path, read_only=True, data_only=True)
     try:
-        five = seven = None
-        five_label = seven_label = ''
+        five = None
+        five_label = ''
+        sevens = []
         for sheet in book.worksheets:
             rows = sheet.iter_rows(values_only=True)
             header = tuple(_text(value) for value in next(rows, ()))
             if five is None and header[3:8] == FIVE_FIELDS:
                 five, five_label = rows, sheet.title
-            elif seven is None and header[1:8] == SEVEN_FIELDS:
-                seven, seven_label = rows, sheet.title
-            if five is not None and seven is not None:
-                break
+            elif header[1:8] == SEVEN_FIELDS:
+                sevens.append((rows, sheet.title))
         if five is None:
             raise ValueError('工作簿字段与预期不一致。')
         records, provinces, energies, empty = _read_five(five, (five_label + ' ').strip())
-        if seven is not None:
-            detail, detail_provinces, detail_energies, detail_empty, detail_months = _read_seven(
-                seven, (seven_label + ' ').strip())
-            records = {key: value for key, value in records.items() if key[0] not in detail_months}
+        # 支持多个明细 sheet（如月度增量单独成 sheet）：各明细 sheet 的月份集合
+        # 不得重叠，否则覆盖关系不明确，直接报错；每个明细月整月覆盖五字段同月。
+        detail_months = set()
+        for seven_rows, seven_label in sevens:
+            detail, detail_provinces, detail_energies, detail_empty, own_months = _read_seven(
+                seven_rows, (seven_label + ' ').strip())
+            overlap = detail_months & own_months
+            if overlap:
+                raise ValueError('明细表 %r 与其他明细表月份重叠：%s' % (seven_label, sorted(overlap)))
+            records = {key: value for key, value in records.items() if key[0] not in own_months}
             records.update(detail)
             provinces |= detail_provinces
             energies |= detail_energies
             empty += detail_empty
+            detail_months |= own_months
         if not records:
             raise ValueError('工作簿没有可用数据。')
         after = _sha256(path)

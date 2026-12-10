@@ -201,10 +201,28 @@ def build(path=LOCAL_CSV, xlsx=None):
         xlsx = files[-1]
     xlsx = Path(xlsx)
 
-    df = pd.read_excel(xlsx)
-    df["ym"] = pd.to_datetime(df["年月"], errors="coerce").dt.strftime("%Y-%m")
-    df["qty"] = pd.to_numeric(df["数量"], errors="coerce")
-    df = df[df["ym"].notna() & df["qty"].notna()].copy()
+    # 支持多 sheet（如月度增量单独成 sheet，参考 chronos2_data 的合并方式）：
+    # 各 sheet 的月份集合不得重叠，否则数据块覆盖关系不明确，直接报错；
+    # 缺必需列的 sheet 直接报错，不做静默补齐。
+    required_cols = {"年月", "数量", "新能源类型", "是否增程式", "使用省份"}
+    parts = []
+    months_seen = set()
+    for name, part in pd.read_excel(xlsx, sheet_name=None).items():
+        missing = required_cols - set(part.columns)
+        if missing:
+            raise ValueError("工作簿 sheet %r 缺必需列：%s" % (name, sorted(missing)))
+        part = part.copy()
+        part["ym"] = pd.to_datetime(part["年月"], errors="coerce").dt.strftime("%Y-%m")
+        part["qty"] = pd.to_numeric(part["数量"], errors="coerce")
+        part = part[part["ym"].notna() & part["qty"].notna()].copy()
+        overlap = months_seen & set(part["ym"].unique())
+        if overlap:
+            raise ValueError("工作簿 sheet %r 与其他 sheet 月份重叠：%s" % (name, sorted(overlap)))
+        months_seen |= set(part["ym"].unique())
+        parts.append(part)
+    if not parts:
+        raise ValueError("工作簿没有可用数据：%s" % xlsx)
+    df = pd.concat(parts, ignore_index=True)
     df["pt"] = df["新能源类型"].map(TYPE_CODE)
     df = df[df["pt"].notna()].copy()
     df["is_erev"] = df["是否增程式"].fillna("").astype(str).str.strip()
