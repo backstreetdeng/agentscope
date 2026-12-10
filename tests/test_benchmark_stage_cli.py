@@ -28,9 +28,10 @@ class StageCliTest(unittest.TestCase):
             entry = run.record(
                 "board:price", status="completed", started=time.monotonic(),
                 artifacts=[root / "outputs" / "artifact.json"], tokens_in=100,
-                tokens_out=50, key="abc",
+                tokens_out=50, key="abc", token_source="guard",
             )
             self.assertEqual(entry["total_tokens"], 150)
+            self.assertEqual(entry["token_source"], "guard")
             self.assertGreater(entry["cost_cny"], 0)
             saved = json.loads((root / "stage-state.json").read_text(encoding="utf-8"))
             self.assertIn("board:price", saved["stages"])
@@ -146,6 +147,7 @@ class StageCliTest(unittest.TestCase):
             artifacts = cli._board_stage(cli.StageRun(root), "cockpit")
             payload = json.loads(artifacts[0].read_text(encoding="utf-8"))
             self.assertEqual(payload["matrix"]["cells_changed"], 2)
+            self.assertEqual(payload["token_source"], "guard")
             saved = json.loads(
                 (root / "outputs" / "benchmark-matrix.json").read_text(encoding="utf-8"))
             by_dim = {cell["dimension"]: cell for cell in saved["cells"]}

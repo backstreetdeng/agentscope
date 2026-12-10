@@ -349,7 +349,8 @@ class StageRun:
 
     def record(self, stage: str, *, status: str, started: float, artifacts: list[Path],
                tokens_in: int = 0, tokens_out: int = 0, tool_calls: int = 0,
-               model_calls: int | None = None, key: str = "", error: str = "") -> dict[str, Any]:
+               model_calls: int | None = None, key: str = "", error: str = "",
+               token_source: str = "") -> dict[str, Any]:
         entries = [str(item.relative_to(self.run_dir)) for item in artifacts if item.exists()]
         entry = {
             "status": status,
@@ -362,6 +363,7 @@ class StageRun:
             "total_tokens": tokens_in + tokens_out,
             "cost_cny": round((tokens_in + tokens_out) * COST_PER_TOKEN, 4),
             "tool_calls": tool_calls,
+            "token_source": token_source,
             "artifacts": entries,
             "key": key,
             "error": error,
@@ -485,6 +487,10 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         result = {"evidence": [], "evidence_gaps": [failure]}
     summary = harness.summary([])
     usage = result.get("token_usage") or {}
+    # 记账口径留痕：guard=守卫回传的用量快照，harness=外层 harness 兜底汇总。
+    # 守卫拒绝时的真实消耗只出现在 gap 文本里，不能与这里的数字直接对比。
+    token_source = "guard" if usage else "harness"
+
     def _pick(name: str) -> int:
         return int(usage.get(name) or summary.get(name) or 0)
     input_tokens = _pick("input_tokens")
@@ -527,6 +533,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "output_tokens": output_tokens,
         "total_tokens": tokens_total,
         "cost_cny": round(tokens_total * COST_PER_TOKEN, 4),
+        "token_source": token_source,
         "tool_calls": tool_calls,
         "token_budget": budget,
         "budget_exceeded": budget_exceeded,
@@ -542,6 +549,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "output_tokens": output_tokens,
         "model_calls": model_calls,
         "tool_calls": tool_calls,
+        "token_source": token_source,
     }
     _write_json(run.state_path, run.state)
     if budget_exceeded:
@@ -744,7 +752,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             artifacts = execute(run, stage, config)
         except SystemExit as exc:
+            failed_tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
             run.record(stage, status="failed", started=started, artifacts=[],
+                       token_source=str(failed_tokens.get("token_source") or ""),
                        error=str(exc) or "缺上游或校验失败")
             raise
         tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
@@ -754,6 +764,7 @@ def main(argv: list[str] | None = None) -> int:
             tokens_out=int(tokens.get("output_tokens") or 0),
             model_calls=tokens.get("model_calls"),
             tool_calls=int(tokens.get("tool_calls") or 0),
+            token_source=str(tokens.get("token_source") or ""),
             key=_sha(artifacts[0]) if artifacts else "",
         )
         print(json.dumps({"stage": stage, "id": stage_id, **entry}, ensure_ascii=False))
