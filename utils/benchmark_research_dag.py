@@ -4342,9 +4342,27 @@ class BenchmarkResearchDAG:
                     question += '（缺 ' + '、'.join(dict.fromkeys(missing_slots)) + '）'
                 if question:
                     details.append(question)
-            coverage_missing_detail[label] = details[:8] or [
-                '未取得任何可用回执（工具报错或 0 命中）'
-            ]
+            if not details:
+                # 没有验收问题时按节点实测结果区分「工具报错」与「源侧 0 命中」。
+                domains = set(row.get('domains') or [])
+                related = []
+                for node in (self.state.get('nodes') or []):
+                    node_domains = node.get('domains') or node.get('domain') or []
+                    if isinstance(node_domains, str):
+                        node_domains = {node_domains}
+                    if set(node_domains) & domains:
+                        related.append(node)
+                failed = [
+                    node for node in related
+                    if str(node.get('status') or '') == 'failed'
+                ]
+                if failed:
+                    details = [f'查询工具报错（{len(failed)} 个节点），需重跑该板块']
+                elif related:
+                    details = [f'已执行 {len(related)} 个查询但 0 命中，源侧确无可用数据']
+                else:
+                    details = ['未生成可执行查询']
+            coverage_missing_detail[label] = details[:8]
         coverage_soft_gaps = [
             label for label, row in coverage.items()
             if not row['hard'] and row.get('applicability', 'required') != 'not_applicable'
