@@ -11,7 +11,7 @@ from unittest import mock
 from utils.benchmark_research_dag import (
     BenchmarkResearchDAG, _BOARD_PLAYBOOK, benchmark_questions, count_hits, domain,
     eligible, is_empty_query_args, public_args, tool_basename, matched_metric_slots,
-    validate_research_ledger, usable_reader_text,
+    validate_research_ledger, usable_reader_text, generic_db_keywords,
     RECEIPT_DIR, VERSION, BOARD_KEYS,
 )
 from utils.benchmark_evidence_pack import (
@@ -119,8 +119,9 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
     async def test_prefetch_settled_cells_do_not_enter_react(self):
         dag = self.dag([], planner=lambda p: {})
         dag.cell_state.settle('Ray7', 'cockpit', question_id='q1')
+        # 已尝试过一次的节点才按格子终态跳过；首次待执行节点必须进 ReAct。
         node = {'id': 'R1', 'object': 'Ray7', 'question_spec': {'id': 'q1'},
-                'status': 'pending', 'attempts': 0, 'depends_on': []}
+                'status': 'failed', 'attempts': 1, 'depends_on': []}
         dag.state['nodes'] = [node]
         called = []
 
@@ -130,7 +131,7 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         dag.execute_react_node = spy
         await dag.execute_react_nodes({'key': 'cockpit'}, {}, ['R1'])
         self.assertEqual(called, [])
-        self.assertEqual(node['status'], 'pending')
+        self.assertEqual(node['status'], 'failed')
         self.assertFalse(dag.state['react_traces'])
 
     async def test_budget_exhausted_cell_can_enter_react(self):
@@ -1612,10 +1613,21 @@ class GenericSlotKeywordTests(unittest.TestCase):
     def test_cockpit_chip_screen_keywords(self):
         keywords = self._dag()._tier_db_keywords(question_slots(['座舱芯片、中控屏']))
         joined = ' '.join(keywords)
-        self.assertIn('座舱芯片', joined)
-        self.assertIn('中控屏', joined)
+        self.assertIn('车机智能芯片', joined)
+        self.assertIn('中控屏幕', joined)
         self.assertNotIn('电动机最大功率', joined)
         self.assertNotIn('CLTC纯电续航里程', joined)
+
+    def test_cockpit_keywords_cover_actual_db_fields(self):
+        terms = generic_db_keywords('座舱芯片、中控屏').split('|')
+        for field in ('液晶仪表尺寸', '全液晶仪表盘', '仪表盘', '仪表屏',
+                      'AR-HUD', 'HUD抬头尺寸', '抬头显示',
+                      '语音识别控制系统', '车机系统内存', '车机系统存储',
+                      '车机智能芯片', '中控屏幕尺寸'):
+            self.assertTrue(any(term in field for term in terms), field)
+        for word in ('仪表', '液晶仪表', '全液晶仪表盘', '仪表盘', 'HUD',
+                     '抬头显示', '语音', '语音识别控制系统', '车机系统', '车机', 'OS'):
+            self.assertTrue(any(term in word or word in term for term in terms), word)
 
     def test_os_voice_keywords(self):
         keywords = self._dag()._tier_db_keywords(question_slots(['车机系统、语音']))
@@ -1628,7 +1640,7 @@ class GenericSlotKeywordTests(unittest.TestCase):
         keywords = self._dag()._tier_db_keywords(question_slots(['中控屏、仪表屏']))
         joined = ' '.join(keywords)
         self.assertIn('中控屏幕', joined)
-        self.assertIn('仪表屏', joined)
+        self.assertTrue(any(term in '仪表屏' for term in keywords[0].split('|')))
         self.assertNotIn('驱动方式', joined)
 
     def test_unknown_generic_falls_back_to_metric_name(self):

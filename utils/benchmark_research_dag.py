@@ -546,15 +546,31 @@ _BRAND_HINTS = ('比亚迪', '零跑', '广汽埃安', '广汽', '吉利银河',
                 '小鹏', '蔚来', '理想', '问界', '奇瑞', '上汽', '一汽', '东风',
                 '极氪', '领克', '五菱', '宝骏', '特斯拉', '小米', '海狮', '铂智')
 
+# 座舱板块字段别名：指标词与库内 pz_name 写法不一致，按实际字段名建映射。
+_COCKPIT_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
+    '座舱芯片': ('座舱芯片', '车机芯片', '车机智能芯片', '座舱域控'),
+    '中控屏': ('中控屏', '中控屏幕', '中控屏幕尺寸'),
+    '仪表': ('仪表', '液晶仪表', '全液晶仪表盘', '仪表盘', '液晶仪表尺寸', '仪表屏'),
+    'HUD': ('HUD', '抬头显示', 'AR-HUD', 'HUD抬头尺寸'),
+    '语音': ('语音', '语音识别控制系统', '语音分区域唤醒识别', '语音助手唤醒词',
+             '语音交互', '语音控制', '语音助手'),
+    '车机系统': ('车机系统', '车机', 'OS', '车机系统内存', '车机系统存储'),
+}
+# 单次库查询最多 8 个关键词，按可覆盖真实字段名的子串压缩：
+# 「仪表」覆盖 液晶仪表尺寸/全液晶仪表盘/仪表盘/仪表屏，
+# 「HUD」覆盖 AR-HUD/HUD抬头尺寸，「语音」覆盖 语音识别控制系统 等。
+_COCKPIT_DB_KEYWORDS = '车机智能芯片|中控屏幕|仪表|HUD|抬头显示|语音|车机系统|OS'
+_COCKPIT_WORDS = ('座舱', '车机', '中控', '仪表', 'HUD', '抬头显示', '语音', '屏幕')
+
 # generic 槽（非动力板块）只按指标词取库内字段，不再用动力/续航词兜底。
 _TIER_GENERIC_KEYWORDS = (
-    ('座舱芯片', '座舱芯片|车机芯片|车机智能芯片|座舱域控'),
-    ('中控屏', '中控屏|中控屏幕|仪表屏|HUD|抬头显示'),
-    ('屏幕', '中控屏|中控屏幕|仪表屏|HUD'),
-    ('车机系统', '车机系统|车机智能芯片|车联网|OTA'),
-    ('语音', '语音交互|语音控制|语音助手'),
-    ('仪表屏', '仪表屏|液晶仪表|HUD|抬头显示'),
-    ('HUD', 'HUD|抬头显示'),
+    ('座舱芯片', '|'.join(_COCKPIT_FIELD_ALIASES['座舱芯片'])),
+    ('中控屏', '|'.join(_COCKPIT_FIELD_ALIASES['中控屏'])),
+    ('屏幕', _COCKPIT_DB_KEYWORDS),
+    ('车机系统', '|'.join(_COCKPIT_FIELD_ALIASES['车机系统'])),
+    ('语音', '|'.join(_COCKPIT_FIELD_ALIASES['语音'])),
+    ('仪表', '|'.join(_COCKPIT_FIELD_ALIASES['仪表'])),
+    ('HUD', '|'.join(_COCKPIT_FIELD_ALIASES['HUD'])),
     ('激光雷达', '激光雷达|LiDAR'),
     ('毫米波', '毫米波雷达|毫米波'),
     ('摄像头', '摄像头数量|环视摄像头|感知摄像头'),
@@ -568,11 +584,19 @@ _TIER_GENERIC_KEYWORDS = (
 
 
 def generic_db_keywords(label: str) -> str:
-    """generic 槽按指标词表生成库内查询关键词；未知指标退回指标名本身。"""
+    """generic 槽按指标词表生成库内查询关键词；未知指标退回指标名本身。
 
+    座舱类题面（座舱/车机/中控/仪表/HUD/语音/屏幕）统一返回压缩后的
+    字段别名串，避免只命中「座舱芯片」而漏掉液晶仪表、语音、车机系统等格。
+    库查询单次只取 8 个词，压缩规则见 ``_COCKPIT_DB_KEYWORDS``。
+    """
+
+    text = str(label or '')
+    if any(word in text for word in _COCKPIT_WORDS):
+        return _COCKPIT_DB_KEYWORDS
     terms: list[str] = []
     for word, keyword in _TIER_GENERIC_KEYWORDS:
-        if word in label:
+        if word in text:
             for term in keyword.split('|'):
                 if term and term not in terms:
                     terms.append(term)
