@@ -1015,6 +1015,15 @@ async def run_benchmark_evidence(
     )
     result = await dag.run()
     result["cache"] = result_cache.summary()
+    # 收口快照：以 DAG 结束后守卫实际绑定的 harness 为准，避免跨 harness 漏记。
+    try:
+        from utils.harness import get_active_harness
+
+        active = get_active_harness()
+        if active is not None:
+            _remember_usage(token_usage, active.summary([]) or {})
+    except Exception:  # noqa: BLE001 - 记账只增益不阻断
+        pass
     result["token_usage"] = dict(token_usage)
     result["plan_freeze"] = {
         "status": str(frozen_plan.get("status") or ""),

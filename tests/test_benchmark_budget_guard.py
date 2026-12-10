@@ -77,6 +77,22 @@ class TokenGuardReserveTest(unittest.TestCase):
         self.assertEqual(harness.total, 1500)   # 未发生调用，总量不变
         self.assertLessEqual(harness.total, 2000)
 
+    def test_usage_tracks_blocked_total(self) -> None:
+        harness = _Harness()
+        harness.total = 1500
+        usage: dict = {}
+        set_active_harness(harness)
+
+        async def inner(*_args, **_kwargs):
+            return "ok"
+
+        guarded = _token_guard(
+            lambda: inner, 2000, usage, max_output_tokens=600)()
+        with self.assertRaises(RuntimeError):
+            asyncio.run(guarded("x" * 100))
+        self.assertEqual(usage.get("total_tokens"), 1500)
+        self.assertEqual(usage.get("model_calls"), 0)
+
     def test_budget_none_disables_guard(self) -> None:
         harness = _Harness()
         called = {"n": 0}
