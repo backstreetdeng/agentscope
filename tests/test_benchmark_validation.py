@@ -239,6 +239,34 @@ class NumberParsingTests(unittest.TestCase):
         self.assertEqual(result["passed"], 1, result["items"])
 
 
+class GateUnificationRegressionTests(unittest.TestCase):
+    """P0-4 回归锁定：So What 门禁必须挂在 validate_matrix 上，且可显式关闭。"""
+
+    def _matrix(self):
+        return {
+            "contract_version": "mkt001-v1",
+            "run_id": "r1",
+            "target_model": "A",
+            "generated_at": "2026-12-10T00:00:00",
+            "dimensions": [],
+            "models": [],
+            "cells": [],
+            "evidence": [],
+        }
+
+    def test_validate_matrix_includes_so_what_gate(self):
+        from utils.benchmark_validation import validate_matrix
+
+        failures = validate_matrix(self._matrix())
+        self.assertTrue(any("缺少 So What" in item for item in failures))
+
+    def test_require_so_what_false_skips_gate(self):
+        from utils.benchmark_validation import validate_matrix
+
+        failures = validate_matrix(self._matrix(), require_so_what=False)
+        self.assertFalse(any("缺少 So What" in item for item in failures))
+
+
 class SoWhatTests(unittest.TestCase):
     def test_valid_so_what_passes(self):
         self.assertEqual(validate_so_what(_valid_matrix()), [])
