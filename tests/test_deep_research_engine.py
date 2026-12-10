@@ -17,6 +17,7 @@ from utils.deep_research_engine import (  # noqa: E402
     parse_plan,
     parse_tool_choice,
     parse_verify_reply,
+    sanitize_visual_blocks,
     strip_invalid_cites,
 )
 
@@ -217,6 +218,49 @@ class TestParseVerifyReply(unittest.TestCase):
 
     def test_garbage_returns_empty(self):
         self.assertEqual(parse_verify_reply("复核没问题"), {"issues": [], "revised_body": ""})
+
+
+class TestSanitizeVisualBlocks(unittest.TestCase):
+    """图表块纪律：只保留有真实数据且可回溯引用编号的图（用户 2026-12-10 定）。"""
+
+    def test_keeps_valid_block(self):
+        body = (
+            "正文 [cite:1]\n\n```visual\n"
+            '{"kind":"chart","chart":"bar","title":"销量","series":[{"name":"甲","data":[1,2,3]}],"sources":[1]}\n'
+            "```\n"
+        )
+        out, dropped = sanitize_visual_blocks(body, {1})
+        self.assertEqual(dropped, 0)
+        self.assertIn("```visual", out)
+
+    def test_drops_block_without_sources(self):
+        body = (
+            "```visual\n"
+            '{"kind":"chart","title":"装饰图","series":[{"name":"甲","data":[1,2]}]}\n'
+            "```\n"
+        )
+        out, dropped = sanitize_visual_blocks(body, {1})
+        self.assertEqual(dropped, 1)
+        self.assertNotIn("```visual", out)
+
+    def test_drops_block_with_invalid_cite(self):
+        body = (
+            "```visual\n"
+            '{"kind":"chart","title":"x","series":[{"name":"甲","data":[1,2]}],"sources":[9]}\n'
+            "```\n"
+        )
+        out, dropped = sanitize_visual_blocks(body, {1})
+        self.assertEqual(dropped, 1)
+        self.assertNotIn("```visual", out)
+
+    def test_drops_non_numeric_series(self):
+        body = (
+            "```visual\n"
+            '{"kind":"chart","title":"x","series":[{"name":"甲","data":["高","低"]}],"sources":[1]}\n'
+            "```\n"
+        )
+        out, dropped = sanitize_visual_blocks(body, {1})
+        self.assertEqual(dropped, 1)
 
 
 if __name__ == "__main__":

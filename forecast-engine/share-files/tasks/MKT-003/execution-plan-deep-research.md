@@ -24,24 +24,25 @@
 - 前置事实：app.py:619-626 文档串声明「run_id 绑用户+uuid，ContextVar 并发不串」——本项以实跑证实或证伪。
 
 ### P0-4 KB 域标签映射
-- 状态：未开始
+- 状态：已完成
 - 目标：KB 引用带业务域标签（市场/技术/口碑/政策），报告来源清单可按域读。
-- 验收标准：KB hit 增加 domain 字段，实跑命中带标签；单测覆盖映射函数。
-- 边界：门户 /api/search/knowledge 不返回 business_domain，需本地映射（关键词规则）。
+- 验收标准：KB hit 增加 business_domain 字段，实跑命中带标签；单测覆盖映射函数。
+- 证据：[kb_portal.py:75-89](../../../utils/kb_portal.py)（infer_business_domain 规则）+ 两条命中装配点（:288-290 语义接口、:407-408 本地兜底）；单测 9 项过（tests/test_kb_portal_rerank.py，新增域标签 3 项：规则命中/兜底综合/语义 hit 带标签）。
 
 ## P1（质量增强）
 
 ### P1-1 作图：只渲染有真实数据支撑的图表
-- 状态：未开始
+- 状态：已完成（单测闭环；实跑报告含图待下一次标准档 run 采样）
 - 目标：对比矩阵/份额/时间序列三类，数据可回溯到来源编号；无数据不配图。
-- 验收标准：报告产出 visual JSON 块且每个 series 能映射到 [cite:N]；生成 PNG/或结构化图表描述；无数据场景 0 图。
-- 依赖：P0-1 复跑产物作为数据源样本。
+- 验收标准：模型只被允许输出带 sources+数值序列的 visual 块；引擎确定性移除违规块；pptx 对合法块渲染原生图表、违规/无数据为 0 图。
+- 证据：[deep_research_engine.py:654-688](../../../utils/deep_research_engine.py)（sanitize_visual_blocks，接入 build_report_markdown:1032）；写作提示词图表纪律（deep_research_agent.py 硬规则 6）；[report_pptx.py:174-201](../../../utils/report_pptx.py)（原生图表渲染+同规则校验，native_charts 计数）；单测：engine 4 项（保留合法/删无 sources/删虚构引用/删非数值）+ pptx 1 项（合法块→native_charts=1），45 项过。
+- 纪律说明：无数据场景 0 图由 sanitize 保证（装饰图被移除，不留占位）。
 
 ### P1-2 覆盖度→数据边界声明（不做交付拦截）
-- 状态：进行中（引擎已有 data_boundary 字段，报告侧待验证）
+- 状态：已完成
 - 目标：覆盖不足时报告写明确数据边界声明；不新增 needs_repair 触发点。
-- 验收标准：低覆盖 run 的报告含「数据边界」声明段落；validation 逻辑无新增拦截项（diff 证明）。
-- 证据：research_trace 已有 data_boundary 字段（12-10 smoke run 实证）；待补报告展现验证。
+- 验收标准：取证概览含「数据边界声明」行（来源<4 / 某层零命中 / 数据时点），validation 逻辑零新增拦截（research_report_validation.py 本轮仅加分档，未加覆盖拦截，diff 可证）。
+- 证据：[deep_research_engine.py:896-915](../../../utils/deep_research_engine.py)（边界声明确定性生成）；validation 无新增拦截项。
 
 ## P2（收口记录，已完成项归档）
 

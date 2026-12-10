@@ -17,7 +17,9 @@ import re
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Emu, Pt
 
 SLIDE_W = Emu(12192000)   # 16:9
@@ -169,16 +171,36 @@ def _section_slide(prs, sec, source_text, no, total):
             first = False
     if sec.get("visual"):
         v = sec["visual"]
-        ph = _box(s, SLIDE_W * 0.05, SLIDE_H * 0.62, SLIDE_W * 0.9, SLIDE_H * 0.26)
-        kind = v.get("kind") or v.get("chart") or "visual"
-        label = f"[图表占位·{kind}] {v.get('title', '')}"
-        _put(ph, _plain(label), 13, True, NAVY, first=True)
-        if v.get("caption"):
-            _put(ph, _plain(str(v["caption"])), 10, False, GREY)
-        if v.get("stats"):
-            _put(ph, "数字卡：" + "；".join(f"{x.get('label')}={x.get('value')}{x.get('unit','')}" for x in v["stats"][:4]), 10, False, GREY)
-        if v.get("series"):
-            _put(ph, "序列：" + "；".join(f"{x.get('name')}({len(x.get('data', []))}点)" for x in v["series"][:4]), 10, False, GREY)
+        series = [
+            sr for sr in (v.get("series") or [])
+            if isinstance(sr.get("data"), list) and sr["data"]
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in sr["data"])
+        ]
+        srcs = v.get("sources") or []
+        if v.get("kind") == "chart" and series and srcs:
+            # 只渲染有真实数据且可回溯引用的图（与 engine.sanitize_visual_blocks 同规则）
+            chart_data = CategoryChartData()
+            chart_data.categories = [str(i + 1) for i in range(len(series[0]["data"]))]
+            for sr in series[:4]:
+                chart_data.add_series(_plain(str(sr.get("name") or ""))[:24], tuple(sr["data"]))
+            gf = s.shapes.add_chart(
+                XL_CHART_TYPE.COLUMN_CLUSTERED,
+                Emu(int(SLIDE_W * 0.08)), Emu(int(SLIDE_H * 0.58)),
+                Emu(int(SLIDE_W * 0.6)), Emu(int(SLIDE_H * 0.32)), chart_data)
+            tf_c = _box(s, SLIDE_W * 0.7, SLIDE_H * 0.6, SLIDE_W * 0.26, SLIDE_H * 0.2)
+            _put(tf_c, f"数据来源 [cite:{','.join(str(x) for x in srcs[:6])}]", 9, False, GREY, first=True)
+            if v.get("caption"):
+                _put(tf_c, _plain(str(v["caption"]))[:80], 8, False, GREY)
+        else:
+            ph = _box(s, SLIDE_W * 0.05, SLIDE_H * 0.62, SLIDE_W * 0.9, SLIDE_H * 0.26)
+            kind = v.get("kind") or v.get("chart") or "visual"
+            _put(ph, _plain(f"[图表占位·{kind}] {v.get('title', '')}"), 13, True, NAVY, first=True)
+            if v.get("caption"):
+                _put(ph, _plain(str(v["caption"])), 10, False, GREY)
+            if v.get("stats"):
+                _put(ph, "数字卡：" + "；".join(f"{x.get('label')}={x.get('value')}{x.get('unit','')}" for x in v["stats"][:4]), 10, False, GREY)
+            if v.get("series"):
+                _put(ph, "序列：" + "；".join(f"{x.get('name')}({len(x.get('data', []))}点)" for x in v["series"][:4]), 10, False, GREY)
     if sec.get("table"):
         t = sec["table"]
         rows, cols = len(t["rows"]) + 1, max(len(t["header"]), 1)
@@ -220,9 +242,10 @@ def build_pptx(report_md: str, out_path: str | Path, source_text: str = "来源�
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_path))
+    native_charts = sum(1 for sl in prs.slides for sh in sl.shapes if sh.has_chart)
     return {"out": str(out_path), "slides": total, "sections": len(body),
-            "charts_placeholder": charts_placeholder, "tables": tables,
-            "title": rep["title"]}
+            "charts_placeholder": charts_placeholder, "native_charts": native_charts,
+            "tables": tables, "title": rep["title"]}
 
 
 if __name__ == "__main__":

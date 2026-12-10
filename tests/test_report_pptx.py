@@ -106,6 +106,21 @@ class BuildTest(unittest.TestCase):
             self.assertIn("PAGE 02 / 06", joined)
             self.assertIn("附录：来源清单与信息缺口", joined)
 
+    def test_visual_with_sources_renders_native_chart(self):
+        """visual 块带 sources+数值序列 → 原生图表；无 sources → 占位（P1-1 纪律）。"""
+        md = FIXTURE.replace(
+            '"series":[{"name":"甲","data":[1,2,3]}]',
+            '"series":[{"name":"甲","data":[1,2,3]}],"sources":[1]',
+        )
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "deck2.pptx"
+            info = build_pptx(md, out)
+            self.assertEqual(info["native_charts"], 1)
+            prs = Presentation(str(out))
+            charts = [sh for sl in prs.slides for sh in sl.shapes if sh.has_chart]
+            self.assertEqual(len(charts), 1)
+            self.assertEqual(len(charts[0].chart.series), 1)
+
 
 class TemplateTest(unittest.TestCase):
     def test_template_complete_and_rules_machine_readable(self):

@@ -651,6 +651,43 @@ def strip_invalid_cites(text: str, valid_numbers: set[int]) -> str:
     return re.sub(r"\[cite:([\d,\s、]+)\]", _sub, text)
 
 
+_VISUAL_BLOCK_RE = re.compile(r"```visual\s*\n(.*?)\n```", re.DOTALL)
+
+
+def sanitize_visual_blocks(body: str, valid_sources: set[int]) -> tuple[str, int]:
+    """图表块纪律（用户 2026-12-10 定）：只保留有真实数据且可回溯引用编号的图。
+
+    规则：visual 块必须带 sources（引用编号，全部有效）且至少一个 series 含
+    非空数值序列；装饰性图（无 sources / 无数据 / 引用虚构编号）整体移除。
+    返回 (清洗后正文, 移除块数)。
+    """
+    dropped = 0
+
+    def _sub(match: re.Match) -> str:
+        nonlocal dropped
+        try:
+            data = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            dropped += 1
+            return ""
+        if not isinstance(data, dict):
+            dropped += 1
+            return ""
+        srcs = [int(n) for n in (data.get("sources") or []) if str(n).lstrip("-").isdigit()]
+        series = [s for s in (data.get("series") or []) if isinstance(s, dict)]
+        numeric = [
+            s for s in series
+            if isinstance(s.get("data"), list) and s["data"]
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in s["data"])
+        ]
+        if not srcs or not numeric or any(n not in valid_sources for n in srcs):
+            dropped += 1
+            return ""
+        return match.group(0)
+
+    return _VISUAL_BLOCK_RE.sub(_sub, body), dropped
+
+
 def append_source_section(text: str, sources: list[dict[str, Any]]) -> str:
     lines = [text.rstrip(), "", "## 参考来源", ""]
     for item in sources:
@@ -900,6 +937,19 @@ def build_evidence_overview(
         lines.append("- 权威来源抽样：" + "；".join(
             f"{item.get('tier')} {item['title'][:24]}" for item in headline
         ))
+    # 数据边界声明（口径：覆盖不足必须显式声明，不做交付拦截；用户 2026-12-10 定）
+    boundary: list[str] = []
+    if len(sources) < 4:
+        boundary.append(f"去重来源 {len(sources)} 条（<4），结论广度受限")
+    if db_info is not None and db_info.get("queries") and not db_hits:
+        boundary.append("结构化底座零命中，缺少权威数值口径")
+    if kb_info is not None and kb_info.get("queries") and not kb_hits:
+        boundary.append("知识库零命中，缺内部资料佐证")
+    as_of_list = sorted({str(item.get("as_of") or "")[:7] for item in sources if item.get("as_of")})
+    if as_of_list:
+        boundary.append("数据时点：" + "、".join(x for x in as_of_list if x))
+    if boundary:
+        lines.append("- 数据边界声明：" + "；".join(boundary) + "。请据此判断结论适用范围")
     lines.append("")
     return "\n".join(lines)
 
@@ -980,6 +1030,7 @@ def build_report_markdown(body: str, sources: list[dict[str, Any]]) -> str:
     ensure_receipts(sources)
     valid = {item["n"] for item in sources}
     body = strip_invalid_cites(body or "", valid)
+    body, _dropped_visuals = sanitize_visual_blocks(body, valid)
     if "## 参考来源" in body:
         body = body.split("## 参考来源")[0].rstrip()
     return append_source_section(body, sources)
