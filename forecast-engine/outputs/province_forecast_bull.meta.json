@@ -1,19 +1,19 @@
 {
   "scenario": "bull",
-  "model_version": "routing-v3-floor-fc",
-  "caliber": "five_class_v1",
-  "caliber_note": "五类互斥：插混不含增程，增程独立；五类合计=省总量。拆分前后数字不可直接比较；不含燃料电池乘用车。",
+  "model_version": "routing-v4-four-class",
+  "caliber": "four_class_v2",
+  "caliber_note": "四类互斥：插混含增程（不单独拆分），与全国 M2 口径一致；四类合计=省总量。与五类口径（插混/增程分列）数字不可直接比较。",
   "comparable_with_previous": false,
   "switch": "FORECAST_PROVINCE_ROUTING（默认开启；显式 0/false/off/no 回退旧路径）",
   "switch_env_value": "",
-  "generated_at": "2026-11-30T16:29:29",
+  "generated_at": "2026-12-04T16:54:10",
   "data_cutoff": "2026-10",
   "history_span": [
     "2022-01",
     "2026-10"
   ],
   "history_months": 58,
-  "history_source": "本地物化五类序列 data/province_monthly_five_class.csv",
+  "history_source": "本地物化五类序列 data/province_monthly_five_class.csv（phev 取 phev_incl_erev 合并列）",
   "horizon_span": [
     "2026-11",
     "2027-10"
@@ -22,8 +22,7 @@
     "ice": "share（全部视界）",
     "bev": "absolute（全部视界）",
     "hev": "absolute（全部视界）",
-    "phev": "share（h<=6）/ absolute（h=12）",
-    "erev": "share（h<=6）/ absolute（h=12）"
+    "phev": "share（h<=6）/ absolute（h=12）"
   },
   "window_rule": {
     "default_months": 58,
@@ -43,31 +42,19 @@
       "黑龙江"
     ]
   },
-  "national_anchor": "全国预测 CSV 的分动力 P50（2026-11~2027-10）；插混/增程按增程份额外推拆分，两者之和恒等于 phev_p50（h12 另见 floor_fix）",
+  "national_anchor": "全国预测 CSV 的分动力 P50（2026-11~2027-10）；插混含增程，直接用 phev_p50，与全国四类口径一致（h12 另见 floor_fix）",
   "floor_fix": {
     "name": "F_C",
     "scope": "仅 h=12",
-    "combined_anchor": "sqrt(phev_p50 × 起点月全国合并插混实际值)，等权几何混合",
-    "split": "省实测增程占合并插混份额（Beta-Binomial，先验 24000 辆，窗口 58/24）",
+    "combined_anchor": "sqrt(phev_p50 × 起点月全国插混(含增程)实际值)，等权几何混合",
     "reason": "压 h12 合并插混总量结构漂移；见 outputs/erev_ab/F_protocol.md"
-  },
-  "erev_handling": {
-    "independent_series": true,
-    "not_merged_back": true,
-    "sample_insufficient": [
-      {
-        "province": "西藏",
-        "avg_monthly_24m": 128.3
-      }
-    ],
-    "criterion": "近 24 月月均 <300 辆 → 标样本不足/参考值"
   },
   "reconcile": {
     "target": "省总量（全国总量预测 × 省份额）",
-    "method": "逐省逐月等比例缩放（五类）",
-    "scale_min": 0.7769,
-    "scale_max": 1.577,
-    "cells_beyond_2pct": 324
+    "method": "逐省逐月等比例缩放（四类）",
+    "scale_min": 0.7772,
+    "scale_max": 1.522,
+    "cells_beyond_2pct": 328
   },
   "cells": [
     {
@@ -630,149 +617,16 @@
         "2026-10"
       ],
       "provinces": 10
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 1,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 2,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 3,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 4,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 5,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 6,
-      "model": "share",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 7,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 8,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 9,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 10,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 11,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 31
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 12,
-      "model": "abs",
-      "window_months": 58,
-      "window_span": [
-        "2022-01",
-        "2026-10"
-      ],
-      "provinces": 21
-    },
-    {
-      "powertrain": "erev",
-      "horizon": 12,
-      "model": "abs",
-      "window_months": 24,
-      "window_span": [
-        "2024-11",
-        "2026-10"
-      ],
-      "provinces": 10
     }
-  ]
+  ],
+  "class_reconcile": {
+    "enabled": false,
+    "env": "FORECAST_PROVINCE_CLASS_RECONCILE",
+    "switch": "默认关闭；显式 1/true/on/yes 启用"
+  },
+  "ras_reconcile": {
+    "enabled": false,
+    "env": "FORECAST_PROVINCE_RAS",
+    "switch": "默认关闭；显式 1/true/on/yes 启用"
+  }
 }

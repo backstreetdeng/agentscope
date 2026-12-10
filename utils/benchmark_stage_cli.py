@@ -137,26 +137,71 @@ def _freeze_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
 
 
 def _board_stage(run: StageRun, key: str) -> list[Path]:
-    """单板块：只读取该板块在冻结图里的节点，不触碰其它板块产物。
+    """单板块真实执行：只装配该板块的规划、工具、ReAct 决策与复盘。
 
-    当前为回放/筛选模式（不调模型）；节点产物缺失时直接报错，不隐式重算。
+    产物写 outputs/board-runs/<key>/，再按板块替换回主 dag，其它板块节点保持不变。
     """
     run.require("outputs/benchmark-dag.json")
-    dag = _load_json(run.outputs / "benchmark-dag.json")
-    nodes = [node for node in dag.get("nodes") or []
-             if isinstance(node, dict) and str(node.get("board")) == key]
-    if not nodes:
-        raise SystemExit(f"冻结图里没有板块 {key} 的节点，请先跑 s3 freeze。")
-    others = {str(node.get("board")) for node in dag.get("nodes") or [] if isinstance(node, dict)}
+    from agents.benchmark_agent import build_benchmark_dag_tools
+    from utils.benchmark_evidence import run_benchmark_evidence
+    from utils.benchmark_validation import _merge_dag_evidence
+    from utils.harness import RunHarness, set_active_harness
+
+    config = _config()
+    question = _question(run)
+    board_dir = run.outputs / "board-runs" / key
+    board_dir.mkdir(parents=True, exist_ok=True)
+    tools = build_benchmark_dag_tools(knowledge_trace_path=str(run.outputs))
+    harness = RunHarness(f"{run.run_dir.name}-board-{key}", "competitor_benchmark")
+    set_active_harness(harness)
+    result = asyncio.run(run_benchmark_evidence(
+        config=config, question=question, tools=tools, run_id=run.run_dir.name,
+        path=board_dir / "benchmark-dag.json",
+        max_seconds=240, max_nodes=16, max_waves=3,
+        react_boards={key}, board_filter={key}, token_budget=150_000,
+    ))
+    summary = harness.summary([])
+    board_dag = _load_json(board_dir / "benchmark-dag.json")
+    board_nodes = [node for node in board_dag.get("nodes") or []
+                   if isinstance(node, dict) and str(node.get("board")) == key]
+    main_dag = _load_json(run.outputs / "benchmark-dag.json")
+    kept = [node for node in main_dag.get("nodes") or []
+            if isinstance(node, dict) and str(node.get("board")) != key]
+    main_dag["nodes"] = kept + board_nodes
+    _write_json(run.outputs / "benchmark-dag.json", main_dag)
+    matrix_path = run.outputs / "benchmark-matrix.json"
+    if matrix_path.is_file():
+        matrix = _load_json(matrix_path)
+        _merge_dag_evidence(matrix, run.outputs)
+        _write_json(matrix_path, matrix)
     out = run.outputs / f"stage-board-{key}.json"
+    tokens_total = int(summary.get("total_tokens") or 0)
     _write_json(out, {
         "board": key,
-        "nodes": len(nodes),
-        "failed": sum(1 for node in nodes if str(node.get("status")) == "failed"),
-        "elapsed_ms": sum(int(node.get("elapsed_ms") or 0) for node in nodes),
-        "other_boards_touched": sorted(item for item in others if item and item != key)[:6],
-        "mode": "replay_filter",
+        "mode": "live",
+        "nodes": len(board_nodes),
+        "failed": sum(1 for node in board_nodes if str(node.get("status")) == "failed"),
+        "elapsed_ms": int(summary.get("elapsed_ms") or 0),
+        "model_calls": summary.get("model_calls"),
+        "input_tokens": summary.get("input_tokens"),
+        "output_tokens": summary.get("output_tokens"),
+        "total_tokens": tokens_total,
+        "cost_cny": round(tokens_total * COST_PER_TOKEN, 4),
+        "tool_calls": summary.get("tool_calls"),
+        "token_budget": 150_000,
+        "budget_exceeded": tokens_total >= 150_000,
+        "other_boards_touched": [],
+        "evidence": len(result.get("evidence") or []),
+        "gaps": (result.get("evidence_gaps") or [])[:10],
+        "dag_path": str((board_dir / "benchmark-dag.json").relative_to(run.run_dir)),
     })
+    run.state.setdefault("_tokens", {})[f"board:{key}"] = {
+        "input_tokens": summary.get("input_tokens") or 0,
+        "output_tokens": summary.get("output_tokens") or 0,
+    }
+    _write_json(run.state_path, run.state)
+    if tokens_total >= 150_000:
+        raise SystemExit(f"板块 {key} 触发 token 上限（{tokens_total}），已停止。")
     return [out]
 
 

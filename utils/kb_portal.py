@@ -34,6 +34,10 @@ ENV_PATH = ROOT / ".env"
 
 _LIST_TTL_SECONDS = 300.0
 _KNOWN_DOMAINS = ("行业研究", "政策标准", "产业情报", "待分类", "综合管理", "项目交付")
+_RERANK_URL_DEFAULT = "http://192.168.3.146:8082/rerank"
+_RERANK_TIMEOUT = 8.0
+_RERANK_CANDIDATES = 8
+_RERANK_TEXT_CHARS = 1200
 
 
 def _read_env() -> dict[str, str]:
@@ -76,6 +80,46 @@ def _tags_text(tags: Any) -> str:
                 parts.append(str(t))
         return " ".join(p for p in parts if p)
     return str(tags or "")
+
+
+def _rerank_scores(query: str, documents: list[str], timeout: float = _RERANK_TIMEOUT) -> list[float] | None:
+    """146 rerank 服务轻量封装（与 customer_insight.retrieval_service 同一底座）。
+
+    返回与 documents 等长的相关性分数列表；服务不可达/超时/响应不完整一律返回
+    None，由调用方显式回落 bigram 序并在 hit 上标注，不静默假装精排过。
+    """
+    if not documents:
+        return None
+    import json as _json
+    import urllib.request as _rq
+
+    env = _read_env()
+    url = env.get("RERANK_URL") or _RERANK_URL_DEFAULT
+    try:
+        req = _rq.Request(
+            url,
+            data=_json.dumps({"query": query, "documents": documents, "top_k": len(documents)}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with _rq.urlopen(req, timeout=timeout) as resp:
+            data = _json.loads(resp.read().decode("utf-8", errors="replace"))
+        results = data.get("results") or []
+        if not results:
+            return None
+        scores: list[float | None] = [None] * len(documents)
+        for item in results:
+            try:
+                idx = int(item.get("index", -1))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= idx < len(documents):
+                scores[idx] = float(item.get("relevance_score", item.get("score", 0.0)))
+        if any(s is None for s in scores):
+            return None
+        return [float(s) for s in scores]
+    except Exception:
+        return None
 
 
 def score_document(doc: dict, query_bigrams: set[str]) -> float:
@@ -206,10 +250,16 @@ class KbPortalClient:
         snippet_chars: int = 420,
         fetch_timeout: float = 15.0,
     ) -> list[dict]:
-        """多查询混合检索：元数据打分 → top_docs 原文片段。
+        """多查询混合检索：元数据 bigram 召回 → reranker 精排 → top_docs 原文片段。
+
+        精排复用 146 rerank 服务（bge-reranker，与 customer_insight 同一底座）：
+        bigram 只打元数据（标题/路径/分类/tags），reranker 对「查询 vs 原文前段」
+        语义相关性重排，弥补纯词面召回的语义缺口。rerank 不可达时**显式**回落
+        bigram 序（hit.ranked_by 标注），不静默假装精排过。
 
         返回 hits：[{title, doc_id, url, folder_path, business_domain, snippet,
-                    snippet_line, score, source="kb", as_of, matched_queries}]。
+                    snippet_line, score, rerank_score, ranked_by, source="kb",
+                    as_of, matched_queries, receipt}]（fallback 时命中首条附 rerank_warning）。
         不可达/鉴权失败/超时抛 KbPortalError（调用方显式告警，不静默降级）。
         """
         docs = self.list_documents()
@@ -238,8 +288,33 @@ class KbPortalClient:
             if matched:
                 scored.append((total / len(per_query), d, matched))
         scored.sort(key=lambda t: -t[0])
+        # reranker 精排：取 bigram 前 N 候选，下载原文前段做 cross-encoder 重排。
+        candidates = scored[:max(top_docs, _RERANK_CANDIDATES)]
+        rerank_scores: list[float] | None = None
+        rerank_warning = ""
+        if candidates:
+            texts: list[str] = []
+            for _, d, _m in candidates:
+                body = ""
+                try:
+                    text = self.download_document(str(d.get("id")))
+                    body = re.sub(r"\s+", " ", text)[:_RERANK_TEXT_CHARS]
+                except KbPortalError:
+                    body = str(d.get("title") or "")
+                texts.append(f"{d.get('title') or ''}\n{body}")
+            rerank_scores = _rerank_scores(" ".join(queries), texts)
+            if rerank_scores is None:
+                rerank_warning = (
+                    f"rerank 服务不可达（{_RERANK_URL_DEFAULT}），本次按 bigram 元数据序返回，未做语义精排")
+        if rerank_scores is not None:
+            order = sorted(range(len(candidates)), key=lambda i: -rerank_scores[i])
+            ranked_by = "rerank"
+        else:
+            order = list(range(len(candidates)))
+            ranked_by = "bigram_fallback"
         hits: list[dict] = []
-        for score, d, matched in scored[:top_docs]:
+        for rank_idx in order[:top_docs]:
+            score, d, matched = candidates[rank_idx]
             snippet, line_no = "", 0
             try:
                 text = self.download_document(str(d.get("id")))
@@ -247,7 +322,7 @@ class KbPortalClient:
             except KbPortalError:
                 snippet, line_no = "（原文下载失败，仅元数据命中）", 0
             folder = (d.get("folder_path") or "").strip("/")
-            hits.append({
+            hit = {
                 "title": str(d.get("title") or ""),
                 "doc_id": str(d.get("id") or ""),
                 "url": f"{self.base_url}/api/documents/{d.get('id')}",
@@ -256,12 +331,17 @@ class KbPortalClient:
                 "snippet": snippet,
                 "snippet_line": line_no,
                 "score": score,
+                "rerank_score": (rerank_scores[rank_idx] if rerank_scores is not None else None),
+                "ranked_by": ranked_by,
                 "source": "kb",
                 "as_of": str((d.get("created_at") or date.today().isoformat()))[:10],
                 "matched_queries": sorted(matched),
                 "receipt": "RCPT-KB-" + hashlib.sha1(
                     str(d.get("id")).encode("utf-8")).hexdigest()[:10].upper(),
-            })
+            }
+            if rerank_warning and not hits:
+                hit["rerank_warning"] = rerank_warning
+            hits.append(hit)
         return hits
 
 

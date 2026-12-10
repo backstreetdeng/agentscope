@@ -1,0 +1,42 @@
+{
+  "run_id": "20261210T083002",
+  "source": "scripts/industry_intel_mvp.py",
+  "policy": {
+    "error": "已跳过（--skip-policy）"
+  },
+  "policy_rows": 0,
+  "intel": {
+    "error": "已跳过（--skip-intel）"
+  },
+  "intel_leads": 0,
+  "recall": {
+    "status": "接口 OK，第1页新增15条；第2页新增15条",
+    "pages": [
+      {
+        "page": 1,
+        "status": "OK",
+        "new": 15
+      },
+      {
+        "page": 2,
+        "status": "OK",
+        "new": 15
+      }
+    ],
+    "matched": 30,
+    "cross_check": "首页 5 条，标题比对未覆盖 0 条",
+    "error": ""
+  },
+  "recall_rows": 30,
+  "export": {
+    "error": "已跳过（--skip-export）"
+  },
+  "export_rows": 0,
+  "outputs": {
+    "index": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261210\\mvp-index.md",
+    "policy_review": "",
+    "leads": "",
+    "recall": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\weknora-inbox\\20261210\\recall.csv",
+    "export": ""
+  }
+}

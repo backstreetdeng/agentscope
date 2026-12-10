@@ -781,6 +781,34 @@ def _plan_target_document(pool_resolution: dict[str, Any] | None,
     }
 
 
+def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None) -> Callable[[], Any]:
+    """给规划/决策/复盘包一层 token 上限：超限直接抛错，由阶段入口收口。
+
+    只影响单板块或显式传预算的运行；生产全量链路不传预算，行为不变。
+    """
+    if not token_budget:
+        return callable_factory
+
+    def guarded_factory() -> Any:
+        inner = callable_factory()
+        if not callable(inner):
+            return inner
+
+        async def guarded(*args: Any, **kwargs: Any) -> Any:
+            from utils.harness import get_active_harness
+
+            harness = get_active_harness()
+            if harness is not None:
+                used = int((harness.summary([]) or {}).get("total_tokens") or 0)
+                if used >= int(token_budget):
+                    raise RuntimeError(f"benchmark token budget exceeded ({used}>={token_budget})")
+            return await inner(*args, **kwargs)
+
+        return guarded
+
+    return guarded_factory
+
+
 async def run_benchmark_evidence(
     *,
     config: dict,
@@ -797,6 +825,8 @@ async def run_benchmark_evidence(
     board_applicability: dict | None = None,
     budget_gate: Any | None = None,
     closing_reserve_seconds: int = 0,
+    board_filter: set[str] | None = None,
+    token_budget: int | None = None,
 ) -> dict:
     """运行 DAG 取证并返回 evidence、gaps、台账与可直接注入提示词的上下文。"""
     bind_search_task(run_id)
@@ -836,6 +866,13 @@ async def run_benchmark_evidence(
     )
     applicability_info = infer_board_applicability(question)
     applicability = dict(board_applicability or applicability_info['board_applicability'])
+    if board_filter:
+        # 单板块模式：只有目标板块保留 required，其余板块不排计划、不建节点。
+        applicability = {
+            key: ('required' if key in board_filter else 'not_applicable')
+            for key in applicability
+        }
+        react_boards = {item for item in (react_boards or set()) if item in board_filter}
     from utils.harness import touch_stage
 
     touch_stage("板块裁剪")
@@ -896,17 +933,24 @@ async def run_benchmark_evidence(
     from utils.benchmark_cache import BenchmarkResultCache
     ledger = HitLedger(backend='postgres', run_id=run_id)
     result_cache = BenchmarkResultCache(config)
+    planner_call = _token_guard(lambda: make_planner(config), token_budget)()
+    replan_factory = (
+        _token_guard(lambda: make_react_decider(config), token_budget) if react_boards else None
+    )
+    reflect_factory = (
+        _token_guard(lambda: make_board_reflector(config), token_budget) if react_boards else None
+    )
     dag = BenchmarkResearchDAG(
         path=path, run_id=run_id, target=plan_target, questions=questions,
-        tools=tools, planner=make_planner(config), progress=progress, event_sink=event_sink,
+        tools=tools, planner=planner_call, progress=progress, event_sink=event_sink,
         max_nodes=max(max_nodes, BOARD_PLAN_MAX_NODES), max_waves=max_waves,
         tool_timeout=timeouts['dag_tool_seconds'],
         model_timeout=timeouts['dag_planner_seconds'],
         max_seconds=int(max_seconds) if max_seconds else timeouts['dag_seconds'], require_board_coverage=True,
         board_plan=True,
         react_boards=react_boards, react_question_text=question,
-        react_decider_factory=(lambda: make_react_decider(config)) if react_boards else None,
-        board_reflector_factory=(lambda: make_board_reflector(config)) if react_boards else None,
+        react_decider_factory=replan_factory,
+        board_reflector_factory=reflect_factory,
         hit_ledger=ledger,
         react_plans=react_plans,
         board_seconds=timeouts.get('react_board_seconds'),
@@ -924,6 +968,7 @@ async def run_benchmark_evidence(
         budget_gate=budget_gate,
         closing_reserve_seconds=closing_reserve_seconds,
         node_watchdog_seconds=timeouts.get('react_node_watchdog_seconds'),
+        board_filter=board_filter,
     )
     result = await dag.run()
     result["cache"] = result_cache.summary()

@@ -704,8 +704,11 @@ class BenchmarkResearchDAG:
                  budget_gate: Any | None = None,
                  closing_reserve_seconds: int = 0,
                  node_watchdog_seconds: int | None = None,
-                 frozen_plan: dict | None = None):
+                 frozen_plan: dict | None = None,
+                 board_filter: set[str] | None = None):
         self.path, self.run_id, self.target = path, run_id, target
+        # 单板块执行：只建/跑列出的板块节点，其它板块产物一律不触碰。
+        self.board_filter = {str(item) for item in (board_filter or set())}
         # 结果级缓存：跨 run 复用确定性结果；只由 benchmark_cache 的白名单分类决定。
         self.result_cache = result_cache
         # 竞品池库内解析结果（目标车 car_id/款型 + 打分入选竞品）。
@@ -1807,6 +1810,8 @@ class BenchmarkResearchDAG:
         return args
 
     async def _queue_governance(self) -> int:
+        if self.board_filter and 'governance' not in self.board_filter:
+            return 0
         """治理维：销量与口碑各查一轮，保证硬约束板块有库内来源。"""
         added = 0
         sales = self._find_tool('benchmark_monthly_sales')
@@ -1865,6 +1870,8 @@ class BenchmarkResearchDAG:
         依赖由边固定。判定与写作阶段仍保留 ReAct，不在本图内。
         """
         for spec in _BOARD_PLAYBOOK:
+            if self.board_filter and spec['key'] not in self.board_filter:
+                continue
             applicability = self.board_applicability.get(spec['key'], 'required')
             if applicability == 'not_applicable':
                 # 不适用板块不排任何节点；台账在 run_board_plan 里标 not_applicable。
