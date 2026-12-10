@@ -240,9 +240,21 @@ def _rewrite_board_matrix(
         next_number += 1
         board_evidence.append(entry)
 
+    # 只替换本板块证据；但若其它板块的格子还引用着本板块旧证据（例如被
+    # 升级路径误挂过来的），保留这些回执，避免其它板块因证据被删而验收回归。
+    from utils.benchmark_contract import receipt_ids as _receipt_ids
+
+    own_dimensions = set(dimensions)
+    foreign_receipts: set[str] = set()
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict) or str(cell.get("dimension")) in own_dimensions:
+            continue
+        foreign_receipts.update(
+            str(rid) for rid in _receipt_ids(cell.get("receipt_id")))
     kept = [
         ev for ev in matrix_evidence
         if not (isinstance(ev, dict) and str(ev.get("board")) == key)
+        or str(ev.get("id")) in foreign_receipts
     ]
     pruned = len(matrix_evidence) - len(kept)
     kept_ids = {str(ev.get("id")) for ev in kept if isinstance(ev, dict)}
