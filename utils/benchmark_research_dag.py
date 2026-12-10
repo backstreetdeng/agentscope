@@ -3212,6 +3212,11 @@ class BenchmarkResearchDAG:
         """执行单个研究节点；验收不通过按失败重试，已完成节点不重跑。"""
         if node['status'] == 'completed':
             return
+        if self._node_cell_terminal(node, spec['key']):
+            # 预取已收口的格不再进入 ReAct；不写 skip 轨迹，避免“空转”计数。
+            node.update(status='skipped', error='cell_terminal_before_react')
+            self.persist()
+            return
         if node.get('attempts', 0) >= 2:
             reason = '重试次数已达上限（2），节点未再执行'
             node.update(status='failed', error=node.get('error') or reason)
@@ -3478,6 +3483,14 @@ class BenchmarkResearchDAG:
         self.persist()
         self.emit_node({**node, 'hits': node.get('hits')})
 
+    def _node_cell_terminal(self, node: dict, board: str) -> bool:
+        """该 ReAct 节点对应的格是否已被预取收口（settled / 真无数据）。"""
+
+        question_spec = node.get('question_spec') or {}
+        question_id = str(question_spec.get('id') or '')
+        model = str(node.get('object') or self.target)
+        return self.cell_state.terminal(model, board, question_id)
+
     async def execute_react_nodes(self, spec: dict, plan: dict, node_ids: list[str]) -> None:
         """按依赖批量执行；补证节点作为新节点加入，已完成节点不重跑。"""
         executed: set[str] = set()
@@ -3491,6 +3504,7 @@ class BenchmarkResearchDAG:
                 and by_id[node_id].get('attempts', 0) < 2
                 and all(by_id.get(dep, {}).get('status') in ('completed', 'failed', 'skipped')
                         for dep in by_id[node_id].get('depends_on') or [])
+                and not self._node_cell_terminal(by_id[node_id], spec['key'])
                 and node_id not in executed
             ]
             if not ready:
@@ -3568,6 +3582,15 @@ class BenchmarkResearchDAG:
                 kept[index][0] for index in result.get('contributing_indexes') or []
                 if index < len(kept)})
             gap = slot_gap_record(result, question.get('question'), question.get('object'))
+            question_nodes = [
+                node for node in self.state['nodes']
+                if str((node.get('question_spec') or {}).get('id') or '') == str(question.get('id') or '')
+                and str(node.get('object') or self.target) == str(question.get('object') or '')
+            ]
+            failed_nodes = [
+                str(node.get('id')) for node in question_nodes
+                if node.get('status') == 'failed' or str(node.get('error') or '')
+            ]
             rows.append({
                 'question_id': question.get('id'), 'question': question.get('question'),
                 'object': question.get('object'), 'covered': result['covered'],
@@ -3578,6 +3601,7 @@ class BenchmarkResearchDAG:
                 'suspicious': result.get('suspicious') or [],
                 'slot_gaps': [gap] if gap else [],
                 'evidence_nodes': evidence_nodes,
+                'failed_nodes': failed_nodes,
             })
         return rows
 
@@ -4008,6 +4032,8 @@ class BenchmarkResearchDAG:
 
     async def _run_one_board(self, spec: dict) -> None:
         """在板块级 deadline 下跑单个板块；异常只影响本板块。"""
+        # 新预算进入板块时，只恢复“预算/层数耗尽”的格；真无数据保持终态。
+        self.cell_state.prepare_resume()
         budget = self.board_budget(spec)
         self._board_budgets[spec['key']] = budget
         deadline = min(time.monotonic() + budget['effective_seconds'], self.retrieval_deadline)

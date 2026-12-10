@@ -27,6 +27,12 @@ CELL_STAGES = ("empty", "collecting", "settled", "insufficient")
 LAYERS = ("db", "kb", "web")
 LAYER_ORDER = ("db", "kb", "web")
 GAP_REASONS = ("no_source", "over_budget", "caliber_conflict")
+INSUFFICIENT_KINDS = ("no_data", "budget_or_tier_exhausted")
+_GAP_REASON_KIND = {
+    "no_source": "no_data",
+    "caliber_conflict": "no_data",
+    "over_budget": "budget_or_tier_exhausted",
+}
 DEFAULT_MAX_CALLS = 3
 DEFAULT_LAYER_LIMIT = 1
 DEFAULT_MAX_RETRIES = 2
@@ -112,7 +118,16 @@ class CellStateMachine:
         return str(self._cell(model, board, question_id).get("stage") or "empty")
 
     def terminal(self, model: str, board: str, question_id: str = "") -> bool:
-        return self.stage(model, board, question_id) in ("settled", "insufficient")
+        """只有 settled 与真无数据（no_data）是终态；预算/层数耗尽可续跑。"""
+
+        cell = self._cell(model, board, question_id)
+        stage = str(cell.get("stage") or "empty")
+        if stage == "settled":
+            return True
+        if stage == "insufficient":
+            kind = str(cell.get("insufficient_kind") or "no_data")
+            return kind != "budget_or_tier_exhausted"
+        return False
 
     def allow(self, model: str, board: str, layer: str,
               question_id: str = "") -> tuple[bool, str]:
@@ -122,8 +137,23 @@ class CellStateMachine:
         if layer not in LAYERS:
             layer = "web"
         cell = self._cell(model, board, question_id)
-        if cell["stage"] in ("settled", "insufficient"):
+        stage = str(cell.get("stage") or "empty")
+        if stage == "settled":
             return False, "cell_terminal"
+        if stage == "insufficient":
+            kind = str(cell.get("insufficient_kind") or "no_data")
+            if kind != "budget_or_tier_exhausted":
+                return False, "cell_terminal"
+            if int(cell.get("total_calls") or 0) >= self.max_calls:
+                reason = "budget_exhausted_resumable"
+                self._reject(cell, layer, reason)
+                return False, reason
+            # 预算/层数耗尽不是终态：恢复为 collecting，允许在剩余预算内继续。
+            cell["stage"] = "collecting"
+            cell["insufficient_kind"] = ""
+            cell["note"] = "预算恢复：继续取证"[:300]
+            cell["updated_at"] = _now()
+            stage = "collecting"
         if int(cell["calls"].get(layer) or 0) >= self.layer_limit:
             reason = f"budget_cell_{layer}"
             self._reject(cell, layer, reason)
@@ -172,7 +202,8 @@ class CellStateMachine:
             reason = "over_budget"
             note = "多次命中均未覆盖目标指标" if cell.get("attempted") else ""
             self.mark_insufficient(
-                model, board, reason, note, question_id=question_id)
+                model, board, reason, note, question_id=question_id,
+                kind="budget_or_tier_exhausted")
 
     def settle(self, model: str, board: str, receipt: str = "",
                question_id: str = "") -> None:
@@ -184,17 +215,45 @@ class CellStateMachine:
             cell["receipts"].append(receipt)
 
     def mark_insufficient(self, model: str, board: str, reason: str,
-                          note: str = "", question_id: str = "") -> None:
+                          note: str = "", question_id: str = "",
+                          kind: str | None = None) -> None:
         if reason not in GAP_REASONS:
             raise ValueError(f"缺口原因必须属于 {GAP_REASONS}，收到 {reason!r}")
+        kind = str(kind or _GAP_REASON_KIND.get(reason) or "no_data")
+        if kind not in INSUFFICIENT_KINDS:
+            raise ValueError(
+                f"insufficient kind 必须属于 {INSUFFICIENT_KINDS}，收到 {kind!r}")
         cell = self._cell(model, board, question_id)
         if cell["stage"] == "settled":
             return
         cell["stage"] = "insufficient"
         cell["gap_reason"] = reason
+        cell["insufficient_kind"] = kind
+        cell["resumable"] = kind == "budget_or_tier_exhausted"
         if note:
             cell["note"] = str(note)[:300]
         cell["updated_at"] = _now()
+
+    def prepare_resume(self) -> int:
+        """新预算下恢复“预算/层数耗尽”的格；真无数据（no_data）保持终态。"""
+
+        resumed = 0
+        for cell in self.cells.values():
+            if str(cell.get("stage") or "") != "insufficient":
+                continue
+            if str(cell.get("insufficient_kind") or "") != "budget_or_tier_exhausted":
+                continue
+            cell["stage"] = "collecting"
+            cell["insufficient_kind"] = ""
+            cell["resumable"] = False
+            cell["calls"] = {layer: 0 for layer in LAYERS}
+            cell["total_calls"] = 0
+            cell["retries"] = 0
+            cell["resumed_count"] = int(cell.get("resumed_count") or 0) + 1
+            cell["note"] = "预算恢复：新预算下继续取证"[:300]
+            cell["updated_at"] = _now()
+            resumed += 1
+        return resumed
 
     def retry(self, model: str, board: str, question_id: str = "") -> bool:
         """单格重试计数；超过上限冻结为 insufficient(over_budget)。"""
@@ -207,7 +266,7 @@ class CellStateMachine:
         if cell["retries"] > self.max_retries:
             self.mark_insufficient(
                 model, board, "over_budget", "单格重试超上限",
-                question_id=question_id)
+                question_id=question_id, kind="budget_or_tier_exhausted")
             return False
         return True
 
@@ -251,9 +310,13 @@ class CellStateMachine:
                     model, board, "caliber_conflict", "多源数值冲突，双边呈现",
                     question_id=question_id)
             else:
+                kind = str(row.get("insufficient_kind") or "")
+                if not kind:
+                    kind = ("budget_or_tier_exhausted"
+                            if row.get("failed_nodes") else "no_data")
                 self.mark_insufficient(
                     model, board, "no_source", "题目内无可用证据",
-                    question_id=question_id)
+                    question_id=question_id, kind=kind)
             # 引用与比较必须区分：covered 却没有证据节点，说明值绑错了实体。
             if row.get("covered") and not row.get("evidence_nodes"):
                 failures.append(
@@ -333,6 +396,10 @@ class CellStateMachine:
             "total_calls": sum(calls.values()),
             "retries": retries,
             "settled": hits,
+            "resumable_insufficient": sum(
+                1 for cell in self.cells.values()
+                if cell.get("stage") == "insufficient"
+                and cell.get("insufficient_kind") == "budget_or_tier_exhausted"),
             "rejected": list(self.rejected),
             "cells": self.cells,
         }
@@ -348,6 +415,8 @@ def board_gap_ledger(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append({
             "cell": key, "board": cell.get("board"), "model": cell.get("model"),
             "reason": str(cell.get("gap_reason") or ""),
+            "insufficient_kind": str(cell.get("insufficient_kind") or "no_data"),
+            "resumable": bool(cell.get("resumable")),
             "note": str(cell.get("note") or ""),
         })
     return rows

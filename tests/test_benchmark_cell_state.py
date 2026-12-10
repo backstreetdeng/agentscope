@@ -42,9 +42,10 @@ class CellStateMachineTests(unittest.TestCase):
             machine.record("N7", "adas", layer, "completed")
         self.assertEqual(machine.stage("N7", "adas"), "insufficient")
         self.assertEqual(machine.cells["adas::N7"]["gap_reason"], "over_budget")
+        self.assertFalse(machine.terminal("N7", "adas"))
         allowed, reason = machine.allow("N7", "adas", "web")
         self.assertFalse(allowed)
-        self.assertEqual(reason, "cell_terminal")
+        self.assertEqual(reason, "budget_exhausted_resumable")
 
     def test_hit_settles_and_blocks_following_layers(self):
         machine = CellStateMachine()
@@ -191,6 +192,58 @@ class QuestionGranularityTests(unittest.TestCase):
         snapshot = machine.snapshot()
         self.assertEqual(snapshot["cell_granularity"], "question")
         self.assertEqual(snapshot["legacy_cells"], 1)
+
+    def test_no_data_is_terminal(self):
+        machine = CellStateMachine()
+        machine.mark_insufficient("Ray7", "cockpit", "no_source",
+                                  "三级检索均无数据", question_id="q1")
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q1"), "insufficient")
+        self.assertTrue(machine.terminal("Ray7", "cockpit", "q1"))
+        self.assertFalse(machine.allow("Ray7", "cockpit", "web", "q1")[0])
+
+    def test_budget_exhausted_is_resumable_not_terminal(self):
+        machine = CellStateMachine()
+        machine.mark_insufficient("Ray7", "cockpit", "over_budget",
+                                  "预算耗尽", question_id="q1")
+        self.assertFalse(machine.terminal("Ray7", "cockpit", "q1"))
+        self.assertTrue(machine.allow("Ray7", "cockpit", "web", "q1")[0])
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q1"), "collecting")
+
+    def test_prepare_resume_only_restores_budget_exhausted(self):
+        machine = CellStateMachine()
+        machine.mark_insufficient("Ray7", "cockpit", "over_budget", question_id="q1")
+        machine.mark_insufficient("银河TT", "cockpit", "no_source", question_id="q2")
+        self.assertEqual(machine.prepare_resume(), 1)
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q1"), "collecting")
+        self.assertEqual(machine.stage("银河TT", "cockpit", "q2"), "insufficient")
+        self.assertTrue(machine.terminal("银河TT", "cockpit", "q2"))
+
+    def test_gate_board_marks_failed_nodes_as_resumable(self):
+        machine = CellStateMachine()
+        machine.gate_board("cockpit", [{
+            "object": "Ray7", "question_id": "q1", "covered": False,
+            "failed_nodes": ["R019"],
+        }])
+        self.assertFalse(machine.terminal("Ray7", "cockpit", "q1"))
+        self.assertTrue(machine.cells["cockpit::Ray7::q1"]["resumable"])
+
+    def test_gate_board_marks_clean_miss_as_no_data(self):
+        machine = CellStateMachine()
+        machine.gate_board("cockpit", [{
+            "object": "Ray7", "question_id": "q1", "covered": False,
+        }])
+        self.assertTrue(machine.terminal("Ray7", "cockpit", "q1"))
+        self.assertEqual(machine.cells["cockpit::Ray7::q1"]["insufficient_kind"], "no_data")
+
+    def test_gap_ledger_carries_kind_and_resumable(self):
+        machine = CellStateMachine()
+        machine.mark_insufficient("Ray7", "cockpit", "over_budget", question_id="q1")
+        machine.mark_insufficient("银河TT", "cockpit", "no_source", question_id="q2")
+        rows = {row["model"]: row for row in board_gap_ledger(machine.snapshot())}
+        self.assertTrue(rows["Ray7"]["resumable"])
+        self.assertEqual(rows["Ray7"]["insufficient_kind"], "budget_or_tier_exhausted")
+        self.assertFalse(rows["银河TT"]["resumable"])
+        self.assertEqual(rows["银河TT"]["insufficient_kind"], "no_data")
 
 
 class DeliveryTests(unittest.TestCase):

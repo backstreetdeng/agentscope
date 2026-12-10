@@ -453,7 +453,8 @@ class StageRun:
     def record(self, stage: str, *, status: str, started: float, artifacts: list[Path],
                tokens_in: int = 0, tokens_out: int = 0, tool_calls: int = 0,
                model_calls: int | None = None, key: str = "", error: str = "",
-               token_source: str = "") -> dict[str, Any]:
+               token_source: str = "", guard_reserved_tokens: int = 0,
+               actual_tokens: int = 0) -> dict[str, Any]:
         entries = [str(item.relative_to(self.run_dir)) for item in artifacts if item.exists()]
         entry = {
             "status": status,
@@ -467,6 +468,8 @@ class StageRun:
             "cost_cny": round((tokens_in + tokens_out) * COST_PER_TOKEN, 4),
             "tool_calls": tool_calls,
             "token_source": token_source,
+            "guard_reserved_tokens": int(guard_reserved_tokens or 0),
+            "actual_tokens": int(actual_tokens or tokens_in + tokens_out),
             "artifacts": entries,
             "key": key,
             "error": error,
@@ -600,6 +603,8 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
     output_tokens = _pick("output_tokens")
     tokens_total = _pick("total_tokens")
     model_calls = _pick("model_calls")
+    guard_reserved_tokens = int(usage.get("guard_reserved_tokens") or 0)
+    actual_tokens = int(usage.get("actual_tokens") or tokens_total)
     dag_path = board_dir / "benchmark-dag.json"
     board_dag = _load_json(dag_path) if dag_path.is_file() else {"nodes": []}
     board_nodes = [node for node in board_dag.get("nodes") or []
@@ -614,7 +619,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
     # 旧轮次的「token budget would be exceeded」不能把本轮误判成超预算。
     budget_stopped = bool(result.get("budget_gaps"))
     matrix_stats: dict[str, Any] = {}
-    if not failure and tokens_total <= budget:
+    if not failure and actual_tokens <= budget:
         main_dag = _load_json(run.outputs / "benchmark-dag.json")
         kept = [node for node in main_dag.get("nodes") or []
                 if isinstance(node, dict) and str(node.get("board")) != key]
@@ -625,7 +630,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
             matrix = _load_json(matrix_path)
             matrix_stats = _rewrite_board_matrix(matrix, key, board_dag)
             _write_json(matrix_path, matrix)
-    budget_exceeded = bool(failure) or tokens_total > budget or budget_stopped
+    budget_exceeded = bool(failure) or actual_tokens > budget or budget_stopped
     out = run.outputs / f"stage-board-{key}.json"
     _write_json(out, {
         "board": key,
@@ -637,7 +642,9 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
         "total_tokens": tokens_total,
-        "cost_cny": round(tokens_total * COST_PER_TOKEN, 4),
+        "actual_tokens": actual_tokens,
+        "guard_reserved_tokens": guard_reserved_tokens,
+        "cost_cny": round(actual_tokens * COST_PER_TOKEN, 4),
         "token_source": token_source,
         "tool_calls": tool_calls,
         "token_budget": budget,
@@ -655,11 +662,14 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "model_calls": model_calls,
         "tool_calls": tool_calls,
         "token_source": token_source,
+        "guard_reserved_tokens": guard_reserved_tokens,
+        "actual_tokens": actual_tokens,
     }
     _write_json(run.state_path, run.state)
     if budget_exceeded:
         raise SystemExit(
-            f"板块 {key} 触发 token 上限（{tokens_total}）。"
+            f"板块 {key} 触发 token 上限（actual={actual_tokens}, "
+            f"guard_reserved={guard_reserved_tokens}, budget={budget}）。"
             + (f"原因：{failure}" if failure else ""))
     return [out]
 
@@ -890,6 +900,8 @@ def main(argv: list[str] | None = None) -> int:
             model_calls=tokens.get("model_calls"),
             tool_calls=int(tokens.get("tool_calls") or 0),
             token_source=str(tokens.get("token_source") or ""),
+            guard_reserved_tokens=int(tokens.get("guard_reserved_tokens") or 0),
+            actual_tokens=int(tokens.get("actual_tokens") or 0),
             key=_sha(artifacts[0]) if artifacts else "",
         )
         print(json.dumps({"stage": stage, "id": stage_id, **entry}, ensure_ascii=False))

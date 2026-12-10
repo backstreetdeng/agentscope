@@ -116,6 +116,40 @@ class DAGTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('research-receipts', node['receipt'])
         self.assertEqual(RECEIPT_DIR, 'benchmark-receipts')
 
+    async def test_prefetch_settled_cells_do_not_enter_react(self):
+        dag = self.dag([], planner=lambda p: {})
+        dag.cell_state.settle('Ray7', 'cockpit', question_id='q1')
+        node = {'id': 'R1', 'object': 'Ray7', 'question_spec': {'id': 'q1'},
+                'status': 'pending', 'attempts': 0, 'depends_on': []}
+        dag.state['nodes'] = [node]
+        called = []
+
+        async def spy(item, spec, plan):
+            called.append(item['id'])
+
+        dag.execute_react_node = spy
+        await dag.execute_react_nodes({'key': 'cockpit'}, {}, ['R1'])
+        self.assertEqual(called, [])
+        self.assertEqual(node['status'], 'pending')
+        self.assertFalse(dag.state['react_traces'])
+
+    async def test_budget_exhausted_cell_can_enter_react(self):
+        dag = self.dag([], planner=lambda p: {})
+        dag.cell_state.mark_insufficient(
+            'N7', 'cockpit', 'over_budget', '预算耗尽', question_id='q1')
+        node = {'id': 'R2', 'object': 'N7', 'question_spec': {'id': 'q1'},
+                'status': 'pending', 'attempts': 0, 'depends_on': []}
+        dag.state['nodes'] = [node]
+        called = []
+
+        async def spy(item, spec, plan):
+            called.append(item['id'])
+
+        dag.execute_react_node = spy
+        await dag.execute_react_nodes({'key': 'cockpit'}, {}, ['R2'])
+        self.assertEqual(called, ['R2'])
+        self.assertFalse(dag.cell_state.terminal('N7', 'cockpit', 'q1'))
+
     async def test_failure_pattern_not_recorded_as_completed(self):
         t = _tool('any_search', 'any_search 未找到结果')
         async def planner(p):
