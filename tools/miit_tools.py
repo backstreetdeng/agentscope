@@ -14,6 +14,9 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import threading
+import time
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +55,37 @@ HARD_PARAM_KEYS: dict[str, list[str]] = {
     "mmwave_count": ["毫米波雷达数量"],
     "camera_count": ["摄像头数量"],
 }
+
+
+# 款型明细按 car_id 只查一次：上层（板块取证/ReAct 补洞）会换个 keyword 再调同一款型，
+# 若每次都回库就是「拿 N 个参数发 N 次查询」。这里缓存整款型明细，后续调用只在内存里筛。
+_DETAIL_CACHE_TTL_SECONDS = 300.0
+_DETAIL_CACHE_MAX_CARS = 32
+_detail_cache: "OrderedDict[str, tuple[float, list[dict[str, Any]]]]" = OrderedDict()
+_detail_cache_lock = threading.Lock()
+
+
+def _detail_rows(cur: Any, car_id: str) -> list[dict[str, Any]]:
+    """取某 car_id 的全部款型明细（单条 SQL，TTL 内复用内存结果）。"""
+    now = time.time()
+    with _detail_cache_lock:
+        cached = _detail_cache.get(car_id)
+        if cached is not None and now - cached[0] < _DETAIL_CACHE_TTL_SECONDS:
+            _detail_cache.move_to_end(car_id)
+            return cached[1]
+    cur.execute(
+        f'SELECT pz_name, pz_value, create_time '
+        f'FROM "{SCHEMA}".ods_pz_detail_info '
+        f'WHERE car_id = %s ORDER BY pz_name',
+        (car_id,),
+    )
+    rows = [dict(row) for row in cur.fetchall()]
+    with _detail_cache_lock:
+        _detail_cache[car_id] = (now, rows)
+        _detail_cache.move_to_end(car_id)
+        while len(_detail_cache) > _DETAIL_CACHE_MAX_CARS:
+            _detail_cache.popitem(last=False)
+    return rows
 
 
 def _load_env() -> dict[str, str]:

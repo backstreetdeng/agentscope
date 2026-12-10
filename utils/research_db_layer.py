@@ -184,18 +184,22 @@ def _miit_sources(cur: Any, model: str, max_trims: int = MAX_MIIT_TRIMS) -> list
     if not rows:
         return []
     key_names = [name for names in HARD_PARAM_KEYS.values() for name in names]
+    # 多款型一次批量取硬参数，避免每款型各发一条 detail 查询（N+1）。
+    car_ids = [str(row.get("car_id") or "") for row in rows if row.get("car_id")]
+    params_by_car: dict[str, dict[str, str]] = {}
+    if car_ids:
+        cur.execute(
+            f"SELECT car_id, pz_name, pz_value FROM {MIIT_DETAIL} "
+            f"WHERE car_id = ANY(%s) AND pz_name = ANY(%s)",
+            (car_ids, key_names),
+        )
+        for item in cur.fetchall():
+            params_by_car.setdefault(str(item["car_id"]), {}).setdefault(
+                str(item["pz_name"]), str(item["pz_value"]))
     sources: list[dict[str, Any]] = []
     for row in rows:
         car_id = str(row.get("car_id") or "")
-        params: dict[str, str] = {}
-        if car_id:
-            cur.execute(
-                f"SELECT pz_name, pz_value FROM {MIIT_DETAIL} WHERE car_id = %s "
-                f"AND pz_name = ANY(%s)",
-                (car_id, key_names),
-            )
-            for item in cur.fetchall():
-                params.setdefault(str(item["pz_name"]), str(item["pz_value"]))
+        params = params_by_car.get(car_id, {})
         type_name = str(row.get("type_name") or model)
         batch = str(row.get("batch_no") or "")
         as_of = _iso(row.get("create_time"))
