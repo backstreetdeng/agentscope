@@ -1,6 +1,7 @@
 """阶段入口：断点、缺上游报错与单板块筛选。"""
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import time
@@ -139,6 +140,27 @@ class StageCliTest(unittest.TestCase):
             root = _run(Path(tmp))
             with self.assertRaises(SystemExit) as ctx:
                 cli._freeze_stage(cli.StageRun(root), {})
+            self.assertIn("缺上游产物", str(ctx.exception))
+
+    def test_report_chapter_stage_writes_part_without_upstream(self) -> None:
+        fake = mock.AsyncMock(return_value={
+            "ok": True, "text": "- 结论：阶段回放", "input_tokens": 10,
+            "output_tokens": 5, "attempts": 1,
+        })
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(cli, "_config", return_value={}), \
+                mock.patch("utils.benchmark_chapter_writer._write_one", fake):
+            root = self._board_run(tmp)
+            part = asyncio.run(cli._write_chapter(cli.StageRun(root), "01-摘要", {}))
+            self.assertTrue(part.is_file())
+            self.assertIn("阶段回放", part.read_text(encoding="utf-8"))
+            self.assertEqual(fake.await_count, 1)
+
+    def test_report_chapter_requires_upstream(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _run(Path(tmp))
+            with self.assertRaises(SystemExit) as ctx:
+                cli.execute(cli.StageRun(root), "report:01-摘要", {})
             self.assertIn("缺上游产物", str(ctx.exception))
 
     def test_unknown_stage_rejected(self) -> None:

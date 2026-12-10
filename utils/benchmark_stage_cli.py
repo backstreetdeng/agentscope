@@ -98,24 +98,41 @@ def _config() -> dict[str, Any]:
     return _load_json(ROOT / "model_config" / "config.json")
 
 
-def _question(run: StageRun) -> str:
+def _request_data(run: StageRun) -> dict[str, Any]:
     for name in ("request.json", "state.json",
                  "inputs/request.json", "inputs/state.json"):
         path = run.run_dir / name
         if not path.is_file():
             continue
-        data = _load_json(path)
-        text = str(data.get("question") or (data.get("request") or {}).get("question") or "")
-        if text:
-            return text
+        try:
+            return _load_json(path)
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def _question(run: StageRun) -> str:
+    data = _request_data(run)
+    text = str(data.get("question") or (data.get("request") or {}).get("question") or "")
+    if text:
+        return text
     raise SystemExit("缺题面：run 目录下 request.json/state.json 没有 question。")
 
 
 def _parse_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
+    data = _request_data(run)
+    target = str(data.get("target") or "").strip()
+    competitors = [str(item).strip() for item in (data.get("competitors") or [])
+                   if str(item).strip()]
+    out = run.outputs / "scope.json"
+    if target:
+        # 回放：request.json 已带解析结果，直接复用，不再调用模型重算。
+        _write_json(out, {"target": target, "competitors": competitors,
+                          "scope_notes": [], "source": "request.json"})
+        return [out]
     from utils.benchmark_evidence import extract_scope
 
     target, competitors, notes = asyncio.run(extract_scope(_config(), _question(run)))
-    out = run.outputs / "scope.json"
     _write_json(out, {"target": target, "competitors": competitors, "scope_notes": notes})
     return [out]
 
