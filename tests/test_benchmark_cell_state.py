@@ -134,6 +134,65 @@ class CellStateMachineTests(unittest.TestCase):
         self.assertEqual(tool_layer("unknown_tool"), "web")
 
 
+class QuestionGranularityTests(unittest.TestCase):
+    def test_key_contains_question_id(self):
+        self.assertEqual(
+            CellStateMachine.key("Ray7", "cockpit", "q-chip"),
+            "cockpit::Ray7::q-chip",
+        )
+
+    def test_two_questions_same_model_do_not_seal_each_other(self):
+        machine = CellStateMachine()
+        machine.record("Ray7", "cockpit", "db", "hit", "R1",
+                       matched_metrics=["座舱芯片"], question_id="q-chip")
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q-chip"), "settled")
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q-seat"), "empty")
+        self.assertFalse(machine.allow("Ray7", "cockpit", "web", "q-chip")[0])
+        self.assertTrue(machine.allow("Ray7", "cockpit", "web", "q-seat")[0])
+
+    def test_unmatched_hit_in_one_question_leaves_it_collecting(self):
+        machine = CellStateMachine()
+        self.assertTrue(machine.allow("Ray7", "cockpit", "db", "q-seat")[0])
+        machine.record("Ray7", "cockpit", "db", "hit", "R1",
+                       matched_metrics=[], question_id="q-seat")
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q-seat"), "collecting")
+        self.assertTrue(machine.allow("Ray7", "cockpit", "web", "q-seat")[0])
+
+    def test_gate_board_settles_only_its_own_question(self):
+        machine = CellStateMachine()
+        gate = machine.gate_board("cockpit", [
+            {"object": "Ray7", "question_id": "q-chip", "covered": True,
+             "evidence_nodes": ["n1"]},
+            {"object": "Ray7", "question_id": "q-seat", "covered": False},
+        ])
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q-chip"), "settled")
+        self.assertEqual(machine.stage("Ray7", "cockpit", "q-seat"), "insufficient")
+        self.assertEqual(gate["evidence_cells"], 1)
+
+    def test_legacy_aggregate_key_still_readable(self):
+        machine = CellStateMachine({
+            "cockpit::Ray7": {
+                "board": "cockpit", "model": "Ray7", "stage": "settled",
+                "calls": {}, "total_calls": 1, "retries": 0,
+                "receipts": ["R-old"],
+            },
+        })
+        self.assertEqual(machine.stage("Ray7", "cockpit"), "settled")
+        view = machine.aggregate_view()
+        self.assertEqual(view["cockpit::Ray7"]["stage"], "settled")
+        self.assertEqual(view["cockpit::Ray7"]["cell_granularity"], "board")
+
+    def test_snapshot_marks_question_granularity(self):
+        machine = CellStateMachine({"cockpit::Ray7": {
+            "board": "cockpit", "model": "Ray7", "stage": "settled",
+            "calls": {}, "total_calls": 1, "retries": 0, "receipts": [],
+        }})
+        machine.settle("Ray7", "cockpit", question_id="q-chip")
+        snapshot = machine.snapshot()
+        self.assertEqual(snapshot["cell_granularity"], "question")
+        self.assertEqual(snapshot["legacy_cells"], 1)
+
+
 class DeliveryTests(unittest.TestCase):
     def test_blocks_hard_board_without_evidence(self):
         verdict = delivery_verdict(

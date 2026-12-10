@@ -2885,15 +2885,58 @@ class BenchmarkResearchDAG:
         from utils.benchmark_ledger import reorder_by_ledger
         return reorder_by_ledger(list(queries), rows)
 
-    async def _tier_scan_object(self, spec: dict, object_name: str, slots: list[tuple],
+    async def _tier_scan_object(self, spec: dict, object_name: str,
+                                question_specs: list[dict],
                                 car_id: str, year: str) -> dict:
+        board = spec['key']
+        question_specs = [
+            item for item in question_specs
+            if item.get('id') and item.get('slots')
+        ]
+        if not question_specs:
+            return {'attempts': [], 'observations': [], 'slots': [], 'car_id': car_id,
+                    'questions': {}}
+        seen_slots: dict[str, tuple] = {}
+        for item in question_specs:
+            for slot in item['slots']:
+                seen_slots.setdefault(str(slot[1]), slot)
+        slots = list(seen_slots.values())
+
+        def active_questions() -> list[dict]:
+            return [
+                item for item in question_specs
+                if self.cell_state.stage(
+                    object_name, board, str(item['id'])) not in ('settled', 'insufficient')
+            ]
+
+        def allow_layer(layer: str) -> list[dict]:
+            allowed: list[dict] = []
+            for item in active_questions():
+                ok, reason = self.cell_state.allow(
+                    object_name, board, layer, str(item['id']))
+                if ok:
+                    allowed.append(item)
+                else:
+                    self.note_skip(
+                        {'tool': layer, 'board': board, 'phase': f'tier_{layer}',
+                         'query': str(item.get('id') or object_name)},
+                        reason, f"{object_name}/{item.get('id')}")
+            return allowed
+
+        def record_layer(layer: str, status: str, receipt: str,
+                         text: str, targets: list[dict]) -> None:
+            for item in targets:
+                qid = str(item['id'])
+                self.cell_state.record(
+                    object_name, board, layer, status, receipt, question_id=qid,
+                    matched_metrics=matched_metric_slots(item['slots'], text))
+
         queries = self._tier_queries(object_name, year, slots)
         # 跨 run 学习：台账里命中过的查询词提到队首（只调顺序，不增删判据）。
         queries = self._ledger_reordered(
             spec['key'], object_name, 'knowledge_search', queries)
         attempts: list[dict] = []
         observations: list[dict] = []
-        board = spec['key']
         # 第一层：知识库。格级预算每层 1 次，命中即停，不再打满 3 轮。
         kb = self._find_tool('knowledge_search')
         if spec['key'] in STRUCTURED_PARAM_BOARDS:
@@ -2913,29 +2956,28 @@ class BenchmarkResearchDAG:
                                 'phase': 'tier_kb', 'query': query},
                                'empty_query_blacklist', f'{object_name}/kb')
                 break
-            allowed, reason = self.cell_state.allow(object_name, board, 'kb')
-            if not allowed:
-                self.note_skip({'tool': 'knowledge_search', 'board': board,
-                                'phase': 'tier_kb', 'query': query},
-                               reason, f'{object_name}/kb')
+            allowed_questions = allow_layer('kb')
+            if not allowed_questions:
                 break
             result = await self._tier_attempt(
                 spec, object_name, 'kb', index, kb, {'query': query},
                 attempts, observations)
             self._note_query_empty('knowledge_search', query, result['status'],
                                    int(result.get('hits') or 0))
-            self.cell_state.record(object_name, board, 'kb', result['status'],
-                                   receipt=str(result.get('receipt') or ''),
-                                   matched_metrics=matched_metric_slots(
-                                       slots, str((observations[-1] or {}).get('text') or '')
-                                       if observations else ''))
-            if self.cell_state.stage(object_name, board) == 'settled':
+            record_layer('kb', result['status'],
+                         str(result.get('receipt') or ''),
+                         str((observations[-1] or {}).get('text') or '')
+                         if observations else '', allowed_questions)
+            if not active_questions():
                 self.state['budget_metrics'].setdefault('early_stop', []).append({
                     'board': board, 'model': object_name, 'layer': 'kb',
+                    'questions': [str(item['id']) for item in allowed_questions],
                     'reason': '前层命中即停',
                 })
                 return {'attempts': attempts, 'observations': observations,
-                        'slots': [slot[1] for slot in slots], 'car_id': car_id}
+                        'slots': [slot[1] for slot in slots], 'car_id': car_id,
+                        'questions': {str(item['id']): [slot[1] for slot in item['slots']]
+                                      for item in question_specs}}
         # 第二层：146 业务库。先补 car_id（备选：多个车型名），再按 3 组参数关键词查明细。
         detail = self._find_tool('miit_get_model_detail')
         search = self._find_tool('miit_search_models')
@@ -2952,7 +2994,7 @@ class BenchmarkResearchDAG:
                     if learned:
                         car_id = learned
                         break
-        db_allowed, db_reason = self.cell_state.allow(object_name, board, 'db')
+        db_questions = allow_layer('db')
         for index, keyword in enumerate(
                 self._ledger_reordered(spec['key'], object_name,
                                        'miit_get_model_detail',
@@ -2960,10 +3002,7 @@ class BenchmarkResearchDAG:
             if self.deadline_expired():
                 self._tier_note(spec, object_name, 'db', index, '研究总时限已到', attempts)
                 break
-            if not db_allowed:
-                self.note_skip({'tool': 'miit_get_model_detail', 'board': board,
-                                'phase': 'tier_db', 'query': keyword},
-                               db_reason, f'{object_name}/db')
+            if not db_questions:
                 break
             if self._query_blocked('miit_get_model_detail', keyword):
                 self.note_skip({'tool': 'miit_get_model_detail', 'board': board,
@@ -2976,33 +3015,32 @@ class BenchmarkResearchDAG:
                     {'car_id': car_id, 'keyword': keyword}, attempts, observations)
                 self._note_query_empty('miit_get_model_detail', keyword,
                                        result['status'], int(result.get('hits') or 0))
-                self.cell_state.record(object_name, board, 'db', result['status'],
-                                       receipt=str(result.get('receipt') or ''),
-                                       matched_metrics=matched_metric_slots(
-                                           slots, str((observations[-1] or {}).get('text') or '')
-                                           if observations else ''))
+                record_layer('db', result['status'],
+                             str(result.get('receipt') or ''),
+                             str((observations[-1] or {}).get('text') or '')
+                             if observations else '', db_questions)
             else:
                 self._tier_note(spec, object_name, 'db', index,
                                 '款型配置库工具未挂载或缺少 car_id', attempts)
             # 每层预算 1 次：无论命中与否都不再打第 2 组关键词。
             break
-        if self.cell_state.stage(object_name, board) == 'settled':
+        if not active_questions():
             return {'attempts': attempts, 'observations': observations,
-                    'slots': [slot[1] for slot in slots], 'car_id': car_id}
+                    'slots': [slot[1] for slot in slots], 'car_id': car_id,
+                    'questions': {str(item['id']): [slot[1] for slot in item['slots']]
+                                  for item in question_specs}}
         # 第二层补充（固定路径）：汽车之家款型级参数接口，按 car_id 直达；仍算 db 层。
         if car_id:
             from utils.benchmark_config_pages import autohome_api_url
             api_url = autohome_api_url(car_id)
             api_readers = [self._find_tool(name) for name in WEB_READER_ORDER]
             api_readers = [tool for tool in api_readers if tool]
-            allowed, reason = self.cell_state.allow(object_name, board, 'db')
+            config_questions = allow_layer('db')
             if not api_readers:
                 self._tier_note(spec, object_name, 'config', 1,
                                 '抓取/精读工具未挂载，无法直达款型参数接口', attempts)
-            elif not allowed:
-                self.note_skip({'tool': 'autohome_config', 'board': board,
-                                'phase': 'tier_config', 'query': api_url},
-                               reason, f'{object_name}/config')
+            elif not config_questions:
+                pass
             else:
                 for position, tool in enumerate(api_readers):
                     next_tool = (tool_basename(api_readers[position + 1].name)
@@ -3010,16 +3048,17 @@ class BenchmarkResearchDAG:
                     result = await self._tier_attempt(
                         spec, object_name, 'config', 1, tool,
                         {'url': api_url}, attempts, observations, next_tool=next_tool)
-                    self.cell_state.record(object_name, board, 'db', result['status'],
-                                           receipt=str(result.get('receipt') or ''),
-                                           matched_metrics=matched_metric_slots(
-                                               slots, str((observations[-1] or {}).get('text') or '')
-                                               if observations else ''))
+                    record_layer('db', result['status'],
+                                 str(result.get('receipt') or ''),
+                                 str((observations[-1] or {}).get('text') or '')
+                                 if observations else '', config_questions)
                     if result['status'] == 'hit':
                         break
-            if self.cell_state.stage(object_name, board) == 'settled':
+            if not active_questions():
                 return {'attempts': attempts, 'observations': observations,
-                        'slots': [slot[1] for slot in slots], 'car_id': car_id}
+                        'slots': [slot[1] for slot in slots], 'car_id': car_id,
+                        'questions': {str(item['id']): [slot[1] for slot in item['slots']]
+                                      for item in question_specs}}
         else:
             self._tier_note(spec, object_name, 'config', 1,
                             '缺少款型 car_id，无法构造款型级参数接口', attempts)
@@ -3039,11 +3078,8 @@ class BenchmarkResearchDAG:
                                 'phase': 'tier_web', 'query': query},
                                'empty_query_blacklist', f'{object_name}/web')
                 break
-            allowed, reason = self.cell_state.allow(object_name, board, 'web')
-            if not allowed:
-                self.note_skip({'tool': 'web_search', 'board': board,
-                                'phase': 'tier_web', 'query': query},
-                               reason, f'{object_name}/web')
+            web_questions = allow_layer('web')
+            if not web_questions:
                 break
             hit = False
             for position, tool in enumerate(search_tools):
@@ -3058,7 +3094,7 @@ class BenchmarkResearchDAG:
             # 搜索命中只算拿到线索，不算格已收口；正文由精读决定。
             self._note_query_empty('web_search', query,
                                    'hit' if hit else 'empty', 1 if hit else 0)
-            self.cell_state.record(object_name, board, 'web', 'completed')
+            record_layer('web', 'completed', '', '', web_questions)
             if not hit:
                 round_rows = [row for row in attempts
                               if row.get('tier') == 'web' and row.get('round') == index]
@@ -3089,17 +3125,22 @@ class BenchmarkResearchDAG:
                     {'url': url}, attempts, observations, next_tool=next_tool)
                 text = str(observations[-1].get('text') or '')
                 if result['status'] == 'hit' or usable_reader_text(text):
-                    # 精读同样只有命中本格指标才收口；无关正文只算线索。
-                    if matched_metric_slots(slots, text):
-                        self.cell_state.settle(
-                            object_name, board, str(result.get('receipt') or ''))
+                    # 精读同样只有命中本题指标才收口；无关正文只算线索。
+                    for item in active_questions():
+                        if matched_metric_slots(item['slots'], text):
+                            self.cell_state.settle(
+                                object_name, board, str(result.get('receipt') or ''),
+                                question_id=str(item['id']))
                     break
-        if not self.cell_state.terminal(object_name, board):
+        for item in active_questions():
             # 三层都打过仍无可用正文：冻结为 insufficient 并记原因，不再硬凑。
             self.cell_state.mark_insufficient(
-                object_name, board, 'no_source', '三级检索未命中或正文不可用')
+                object_name, board, 'no_source', '三级检索未命中或正文不可用',
+                question_id=str(item['id']))
         return {'attempts': attempts, 'observations': observations,
-                'slots': [slot[1] for slot in slots], 'car_id': car_id}
+                'slots': [slot[1] for slot in slots], 'car_id': car_id,
+                'questions': {str(item['id']): [slot[1] for slot in item['slots']]
+                              for item in question_specs}}
 
     async def run_board_tier_scan(self, spec: dict) -> None:
         """板块进入 ReAct 前，按知识库→业务库→联网跑满 3 轮，留下可见轨迹。"""
@@ -3130,15 +3171,24 @@ class BenchmarkResearchDAG:
                 questions,
                 key=lambda item: 0 if 'charge' in str(item.get('id') or '') else 1,
             )
-            metrics: list[str] = []
-            for question in questions:
-                for metric in question.get('metrics') or []:
-                    name = str(metric)
-                    if name and name not in metrics:
-                        metrics.append(name)
             from utils.benchmark_evidence_pack import question_slots
-            slots = question_slots(metrics)
-            if not slots:
+            question_specs: list[dict] = []
+            for question in questions:
+                qid = str(question.get('id') or '')
+                q_slots = question_slots(question.get('metrics') or [])
+                if qid and q_slots:
+                    question_specs.append({
+                        'id': qid,
+                        'metrics': list(question.get('metrics') or []),
+                        'slots': q_slots,
+                    })
+            if not question_specs:
+                continue
+            if all(
+                self.cell_state.stage(object_name, spec['key'], item['id'])
+                in ('settled', 'insufficient')
+                for item in question_specs
+            ):
                 continue
             car_id = str(
                 object_spec.get('car_id')
@@ -3147,7 +3197,7 @@ class BenchmarkResearchDAG:
             )
             year = str(object_spec.get('year') or '')
             board_log[object_name] = await self._tier_scan_object(
-                spec, object_name, slots, car_id, year)
+                spec, object_name, question_specs, car_id, year)
             self.persist()
         if skipped_objects:
             self.note_skip(
@@ -3191,16 +3241,17 @@ class BenchmarkResearchDAG:
         node.update(status='running', attempts=node.get('attempts', 0) + 1)
         self.emit_node({**node, 'hits': None})
         object_name = str(node.get('object') or self.target)
+        question_spec = node.get('question_spec') or {
+            'question': node['question'], 'metrics': [], 'object': object_name,
+        }
+        question_id = str(question_spec.get('id') or '')
         if int(node.get('attempts') or 0) > 1:
-            # 单格重试上限 2 次；超限直接冻结，不再让同一格无限重试。
-            self.cell_state.retry(object_name, spec['key'])
+            # 单题重试上限 2 次；超限直接冻结，不再让同一题无限重试。
+            self.cell_state.retry(object_name, spec['key'], question_id)
         object_spec = next(
             (item for item in plan.get('research_objects') or []
              if item.get('model') == object_name), {}
         )
-        question_spec = node.get('question_spec') or {
-            'question': node['question'], 'metrics': [], 'object': object_name,
-        }
         from utils.benchmark_evidence_pack import question_slots
 
         question_slots_list = question_slots(question_spec.get('metrics') or [])
@@ -3244,7 +3295,7 @@ class BenchmarkResearchDAG:
                     }, ensure_ascii=False),
                 }
             allowed, reason = self.cell_state.allow(
-                object_name, spec['key'], layer)
+                object_name, spec['key'], layer, question_id)
             if not allowed:
                 query = str((args or {}).get('query') or (args or {}).get('keyword')
                             or (args or {}).get('url') or '')[:160]
@@ -3267,6 +3318,7 @@ class BenchmarkResearchDAG:
                 str(result.get('status') or ''), receipt=str(result.get('receipt') or ''),
                 matched_metrics=matched_metric_slots(
                     question_slots_list, str(result.get('text') or '')),
+                question_id=question_id,
             )
             return result
 

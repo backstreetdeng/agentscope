@@ -1,9 +1,11 @@
 """竞品对标格级状态机与三层预算（2026-12-06）。
 
-一个「格」= 一个车型 × 一个板块维度。格独立推进，状态只允许单向：
+一个「格」= 一个车型 × 一个板块维度 × 一道研究题。格独立推进，状态只允许单向：
 
     empty → collecting → settled
                        ↘ insufficient
+
+历史 run 的 ``board::model`` 聚合格仍可读（``aggregate_view``），不迁移、不重写。
 
 硬约束（判据冻结，不得在业务代码里另设门槛）：
 - 单格调用上限 3 次：库内（db）、知识库（kb）、联网（web）各 1 次；
@@ -80,15 +82,22 @@ class CellStateMachine:
         self.rejected: list[dict[str, Any]] = []
 
     @staticmethod
-    def key(model: str, board: str) -> str:
-        return f"{str(board or '').strip()}::{str(model or '').strip()}"
+    def key(model: str, board: str, question_id: str = "") -> str:
+        """格键：默认 ``board::model::question_id``；旧聚合键 ``board::model`` 仍可读。"""
 
-    def _cell(self, model: str, board: str) -> dict[str, Any]:
-        key = self.key(model, board)
+        base = f"{str(board or '').strip()}::{str(model or '').strip()}"
+        qid = str(question_id or "").strip()
+        return f"{base}::{qid}" if qid else base
+
+    def _cell(self, model: str, board: str, question_id: str = "") -> dict[str, Any]:
+        key = self.key(model, board, question_id)
         cell = self.cells.get(key)
+        qid = str(question_id or "").strip()
         if cell is None:
             cell = {
                 "board": str(board or ""), "model": str(model or ""),
+                "question_id": qid,
+                "cell_granularity": "question" if qid else "board",
                 "stage": "empty", "calls": {layer: 0 for layer in LAYERS},
                 "total_calls": 0, "retries": 0, "receipts": [],
                 "gap_reason": "", "note": "", "updated_at": _now(),
@@ -99,19 +108,20 @@ class CellStateMachine:
             cell["calls"].setdefault(layer, 0)
         return cell
 
-    def stage(self, model: str, board: str) -> str:
-        return str(self._cell(model, board).get("stage") or "empty")
+    def stage(self, model: str, board: str, question_id: str = "") -> str:
+        return str(self._cell(model, board, question_id).get("stage") or "empty")
 
-    def terminal(self, model: str, board: str) -> bool:
-        return self.stage(model, board) in ("settled", "insufficient")
+    def terminal(self, model: str, board: str, question_id: str = "") -> bool:
+        return self.stage(model, board, question_id) in ("settled", "insufficient")
 
-    def allow(self, model: str, board: str, layer: str) -> tuple[bool, str]:
+    def allow(self, model: str, board: str, layer: str,
+              question_id: str = "") -> tuple[bool, str]:
         """是否允许该层再发一次请求；拒绝时返回原因并记入 rejected 台账。"""
 
         layer = str(layer or "").lower()
         if layer not in LAYERS:
             layer = "web"
-        cell = self._cell(model, board)
+        cell = self._cell(model, board, question_id)
         if cell["stage"] in ("settled", "insufficient"):
             return False, "cell_terminal"
         if int(cell["calls"].get(layer) or 0) >= self.layer_limit:
@@ -119,7 +129,7 @@ class CellStateMachine:
             self._reject(cell, layer, reason)
             return False, reason
         if int(cell.get("total_calls") or 0) >= self.max_calls:
-            self.mark_insufficient(model, board, "over_budget")
+            self.mark_insufficient(model, board, "over_budget", question_id=question_id)
             reason = "budget_cell_total"
             self._reject(cell, layer, reason)
             return False, reason
@@ -129,7 +139,8 @@ class CellStateMachine:
         return True, ""
 
     def record(self, model: str, board: str, layer: str, status: str,
-               receipt: str = "", matched_metrics: Iterable[str] | None = None) -> None:
+               receipt: str = "", matched_metrics: Iterable[str] | None = None,
+               question_id: str = "") -> None:
         """记录一次真实调用；只有命中且覆盖本格目标指标才收口。
 
         ``matched_metrics`` 是该次返回里实际命中且值非空的指标槽（调用方用
@@ -140,7 +151,7 @@ class CellStateMachine:
         layer = str(layer or "").lower()
         if layer not in LAYERS:
             layer = "web"
-        cell = self._cell(model, board)
+        cell = self._cell(model, board, question_id)
         if cell["stage"] in ("settled", "insufficient"):
             return
         cell["calls"][layer] = int(cell["calls"].get(layer) or 0) + 1
@@ -149,7 +160,7 @@ class CellStateMachine:
         matched = [str(item) for item in (matched_metrics or []) if str(item)]
         if str(status or "").lower() in ("hit", "completed", "ok", "success") and receipt:
             if matched:
-                self.settle(model, board, receipt)
+                self.settle(model, board, receipt, question_id=question_id)
                 cell["matched_metrics"] = matched
                 return
             cell.setdefault("attempted", []).append({
@@ -160,10 +171,12 @@ class CellStateMachine:
         if int(cell["total_calls"]) >= self.max_calls:
             reason = "over_budget"
             note = "多次命中均未覆盖目标指标" if cell.get("attempted") else ""
-            self.mark_insufficient(model, board, reason, note)
+            self.mark_insufficient(
+                model, board, reason, note, question_id=question_id)
 
-    def settle(self, model: str, board: str, receipt: str = "") -> None:
-        cell = self._cell(model, board)
+    def settle(self, model: str, board: str, receipt: str = "",
+               question_id: str = "") -> None:
+        cell = self._cell(model, board, question_id)
         cell["stage"] = "settled"
         cell["gap_reason"] = ""
         cell["updated_at"] = _now()
@@ -171,10 +184,10 @@ class CellStateMachine:
             cell["receipts"].append(receipt)
 
     def mark_insufficient(self, model: str, board: str, reason: str,
-                          note: str = "") -> None:
+                          note: str = "", question_id: str = "") -> None:
         if reason not in GAP_REASONS:
             raise ValueError(f"缺口原因必须属于 {GAP_REASONS}，收到 {reason!r}")
-        cell = self._cell(model, board)
+        cell = self._cell(model, board, question_id)
         if cell["stage"] == "settled":
             return
         cell["stage"] = "insufficient"
@@ -183,16 +196,18 @@ class CellStateMachine:
             cell["note"] = str(note)[:300]
         cell["updated_at"] = _now()
 
-    def retry(self, model: str, board: str) -> bool:
+    def retry(self, model: str, board: str, question_id: str = "") -> bool:
         """单格重试计数；超过上限冻结为 insufficient(over_budget)。"""
 
-        cell = self._cell(model, board)
+        cell = self._cell(model, board, question_id)
         if cell["stage"] in ("settled", "insufficient"):
             return False
         cell["retries"] = int(cell.get("retries") or 0) + 1
         cell["updated_at"] = _now()
         if cell["retries"] > self.max_retries:
-            self.mark_insufficient(model, board, "over_budget", "单格重试超上限")
+            self.mark_insufficient(
+                model, board, "over_budget", "单格重试超上限",
+                question_id=question_id)
             return False
         return True
 
@@ -205,61 +220,92 @@ class CellStateMachine:
         cell["note"] = f"截断：{reason}"[:300]
 
     def gate_board(self, board: str, rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
-        """板块级中间门禁：只校验这一批格，不生成整篇报告。
+        """板块级中间门禁：逐题收口，只校验本题指标，不封死同车型其它题。
 
         判定项：证据能否绑到该车型该维度、等级能否算出、值是否有出处。
-        坏格只影响本板块，不扩散成整篇失败。
+        坏题只影响本题，不扩散成整篇或同车型其它题失败。
         """
 
         failures: list[str] = []
-        by_model: dict[str, list[dict[str, Any]]] = {}
+        evidence_cells = 0
+        models: set[str] = set()
         for row in rows or []:
             model = str(row.get("object") or "")
-            if model:
-                by_model.setdefault(model, []).append(row)
-        for model, items in by_model.items():
-            covered = [row for row in items if row.get("covered")]
-            conflicts = [row for row in items if row.get("conflicts")]
+            if not model:
+                continue
+            question_id = str(row.get("question_id") or "")
+            label = f"{board}/{model}" + (f"/{question_id}" if question_id else "")
+            models.add(model)
             evidence_nodes = sorted({
-                str(node) for row in items for node in (row.get("evidence_nodes") or [])
+                str(node) for node in (row.get("evidence_nodes") or [])
             })
-            if covered:
-                self.settle(model, board)
+            if row.get("covered"):
+                self.settle(model, board, question_id=question_id)
                 for node in evidence_nodes:
-                    if node not in self._cell(model, board)["receipts"]:
-                        self._cell(model, board)["receipts"].append(node)
-            elif conflicts:
-                self.mark_insufficient(model, board, "caliber_conflict",
-                                       "多源数值冲突，双边呈现")
+                    receipts = self._cell(model, board, question_id)["receipts"]
+                    if node not in receipts:
+                        receipts.append(node)
+                evidence_cells += 1
+            elif row.get("conflicts"):
+                self.mark_insufficient(
+                    model, board, "caliber_conflict", "多源数值冲突，双边呈现",
+                    question_id=question_id)
             else:
-                self.mark_insufficient(model, board, "no_source",
-                                       "板块内无可用证据")
+                self.mark_insufficient(
+                    model, board, "no_source", "题目内无可用证据",
+                    question_id=question_id)
             # 引用与比较必须区分：covered 却没有证据节点，说明值绑错了实体。
-            for row in covered:
-                if not row.get("evidence_nodes"):
-                    failures.append(
-                        f"{board}/{model}: covered 但无证据节点，值未绑定到实体"
-                    )
-            for row in items:
-                for gap in row.get("slot_gaps") or []:
-                    for empty in gap.get("empty") or []:
-                        missing_text = str(empty.get("label") or empty.get("slot") or "")
-                        # 空槽必须有来源分类，否则说明缺口无原因。
-                        if missing_text and not (empty.get("source") or empty.get("tools")):
-                            failures.append(
-                                f"{board}/{model}: 空槽 {missing_text} 无来源分类"
-                            )
-        evidence_cells = sum(
-            1 for items in by_model.values()
-            if any(row.get("covered") or row.get("evidence_nodes") for row in items)
-        )
+            if row.get("covered") and not row.get("evidence_nodes"):
+                failures.append(
+                    f"{label}: covered 但无证据节点，值未绑定到实体"
+                )
+            for gap in row.get("slot_gaps") or []:
+                for empty in gap.get("empty") or []:
+                    missing_text = str(empty.get("label") or empty.get("slot") or "")
+                    # 空槽必须有来源分类，否则说明缺口无原因。
+                    if missing_text and not (empty.get("source") or empty.get("tools")):
+                        failures.append(
+                            f"{label}: 空槽 {missing_text} 无来源分类"
+                        )
         return {
             "board": board,
             "passed": not failures,
             "failures": failures,
             "evidence_cells": evidence_cells,
-            "models": sorted(by_model),
+            "models": sorted(models),
         }
+
+    def aggregate_view(self) -> dict[str, dict[str, Any]]:
+        """旧 ``board::model`` 聚合只读视图；不写回、不迁移历史 run。"""
+
+        view: dict[str, dict[str, Any]] = {}
+        for key, cell in self.cells.items():
+            model = str(cell.get("model") or "")
+            board = str(cell.get("board") or "")
+            if not model or not board:
+                continue
+            aggregate_key = self.key(model, board)
+            aggregate = view.setdefault(aggregate_key, {
+                "board": board, "model": model,
+                "cell_granularity": "board", "stage": "empty",
+                "question_ids": [], "receipts": [],
+            })
+            if not cell.get("question_id"):
+                # 历史聚合格原样保留，避免把旧记录误当新题。
+                aggregate.update(dict(cell))
+                continue
+            aggregate["question_ids"].append(str(cell.get("question_id")))
+            aggregate["receipts"] = list(dict.fromkeys(
+                aggregate["receipts"] + list(cell.get("receipts") or [])))
+            stages = {str(aggregate.get("stage") or "empty"),
+                      str(cell.get("stage") or "empty")}
+            if "settled" in stages:
+                aggregate["stage"] = "settled"
+            elif "collecting" in stages:
+                aggregate["stage"] = "collecting"
+            elif "insufficient" in stages and len(stages) == 1:
+                aggregate["stage"] = "insufficient"
+        return view
 
     def snapshot(self) -> dict[str, Any]:
         """落盘用快照：格状态、拒绝台账与度量。"""
@@ -274,6 +320,10 @@ class CellStateMachine:
             hits += 1 if cell.get("stage") == "settled" else 0
         return {
             "updated_at": _now(),
+            "cell_granularity": "question",
+            "legacy_cells": sum(
+                1 for cell in self.cells.values()
+                if not cell.get("question_id")),
             "stage_counts": {
                 stage: sum(1 for cell in self.cells.values()
                            if cell.get("stage") == stage)

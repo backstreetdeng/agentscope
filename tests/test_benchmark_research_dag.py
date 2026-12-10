@@ -1197,7 +1197,7 @@ class CoerceArgsTests(unittest.TestCase):
                      'playwright_scraper', 'firecrawl_scraper'):
             self.assertIn(name, _TOOL_CATALOG)
         plan = build_powertrain_plan('零跑B10 2027款 与 元PLUS 动力续航对标', '零跑B10', ['比亚迪元PLUS'])
-        self.assertGreaterEqual(plan['execution_limits']['max_calls_per_node'], 5)
+        self.assertGreaterEqual(plan['execution_limits']['max_calls_per_node'], 3)
 
 
 class WebEvidenceTests(unittest.IsolatedAsyncioTestCase):
