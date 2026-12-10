@@ -25,6 +25,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from utils.benchmark_contract import tier_from_source_type
+
 QUERY_STATS_NAME = "benchmark-query-stats.json"
 SALES_TABLE = "public.new_car_monthly_sales_detail"
 XL_TABLE = "external_data.xl16888_model_sales_monthly"
@@ -1469,7 +1471,7 @@ def enrich_price_from_price_service(matrix: dict[str, Any] | None) -> dict[str, 
                 "status": "single_source",
                 "receipt_id": f"PRICE-{monitor_date.replace('-', '')}",
                 "as_of": monitor_date,
-                "source_tier": "P2",
+                "source_tier": tier_from_source_type("online"),
                 "source_type": "online",
                 "missing_reason": "",
                 "evidence_origin": "p2_fallback",
@@ -1490,7 +1492,7 @@ def enrich_price_from_price_service(matrix: dict[str, Any] | None) -> dict[str, 
                 "status": "single_source",
                 "receipt_id": f"PRICE-{monitor_date.replace('-', '')}",
                 "as_of": monitor_date,
-                "source_tier": "P2",
+                "source_tier": tier_from_source_type("online"),
                 "source_type": "online",
                 "missing_reason": "",
                 "evidence_origin": "p2_fallback",

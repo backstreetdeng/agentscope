@@ -6798,6 +6798,7 @@ def _fill_matrix_contract_fields(
         receipt_ids,
         receipt_is_usable,
         receipt_source_type,
+        tier_from_source_type,
         tier_rank,
     )
 
@@ -6824,8 +6825,9 @@ def _fill_matrix_contract_fields(
     if str(cell.get("evidence_origin") or "") == "p2_fallback" and any(
         rid.upper().startswith("PRICE-") for rid in ids
     ):
-        if str(cell.get("source_tier") or "") != "P2":
-            cell["source_tier"] = "P2"
+        fallback_tier = tier_from_source_type(cell.get("source_type") or "online")
+        if str(cell.get("source_tier") or "") != fallback_tier:
+            cell["source_tier"] = fallback_tier
             changed += 1
         if str(cell.get("source_type") or "") != "online":
             cell["source_type"] = "online"

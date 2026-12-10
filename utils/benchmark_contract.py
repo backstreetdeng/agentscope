@@ -129,13 +129,29 @@ def receipt_ids(value: Any) -> list[str]:
     return [part for part in parts if part]
 
 
+_SOURCE_TYPE_TO_KIND: dict[str, str] = {
+    "online": "web",
+    "web": "web",
+    "structured": "structured",
+    "third_party_aggregator": "third_party_aggregator",
+    "social_comment": "social_comment",
+    "reputation_review": "reputation_review",
+}
+
+
+def tier_from_source_type(source_type: Any) -> str:
+    """按来源类型派生证据等级；降级格创建/回填时不得再由调用方手写等级。"""
+
+    kind = str(source_type or "online").strip().lower()
+    return evidence_tier({"source_kind": _SOURCE_TYPE_TO_KIND.get(kind, kind)})
+
+
 def evidence_tier(item: dict[str, Any] | None) -> str:
     """证据台账单条记录的等级；显式等级优先，否则按来源类型判定。
 
     第三方聚合销量（xl16888）→ P1；社媒评论/垂媒口碑 → P2；
     ``structured`` 只有 MIIT/申报类来源才是 P0，其余库内结构化数据为 P1。
     """
-
     if not isinstance(item, dict):
         return DEFAULT_TIER
     explicit = str(item.get("tier") or item.get("source_tier") or "").upper()
