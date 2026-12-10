@@ -507,7 +507,9 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         for node in board_nodes
     )
     gaps = [str(item) for item in (result.get("evidence_gaps") or [])]
-    budget_stopped = any("token budget" in item for item in gaps)
+    # 只看本轮 budget_gaps：evidence_gaps 里会回放历史反思文本，
+    # 旧轮次的「token budget would be exceeded」不能把本轮误判成超预算。
+    budget_stopped = bool(result.get("budget_gaps"))
     matrix_stats: dict[str, Any] = {}
     if not failure and tokens_total <= budget:
         main_dag = _load_json(run.outputs / "benchmark-dag.json")
