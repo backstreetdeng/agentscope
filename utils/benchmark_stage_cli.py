@@ -668,7 +668,13 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
     budget = int((config.get("benchmark_board") or {}).get("token_budget") or 150_000)
     board_dir = run.outputs / "board-runs" / key
     board_dir.mkdir(parents=True, exist_ok=True)
-    tools = build_benchmark_dag_tools(knowledge_trace_path=str(run.outputs))
+    from knowledge.fallback_trace import TRACE_FILENAME
+
+    # trace 必须落到文件；直接传 outputs 目录会退化成 outputs.tmp -> outputs 的
+    # 目录替换，在 Windows 上抛 PermissionError。
+    tools = build_benchmark_dag_tools(
+        knowledge_trace_path=str(run.outputs / TRACE_FILENAME)
+    )
     harness = RunHarness(f"{run.run_dir.name}-board-{key}", "competitor_benchmark")
     set_active_harness(harness)
     failure = ""

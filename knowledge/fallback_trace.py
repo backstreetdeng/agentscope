@@ -7,6 +7,9 @@
 from __future__ import annotations
 
 import json
+import os
+import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
@@ -16,6 +19,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TRACE_FILENAME = "knowledge-web-fallback.json"
 RUN_RECORD = PROJECT_ROOT / "runtime" / "knowledge-fallback" / "events.jsonl"
 _LOCK = Lock()
+_REPLACE_ATTEMPTS = 6
+_REPLACE_BASE_DELAY = 0.05
 
 
 def _now() -> str:
@@ -42,24 +47,61 @@ def load_trace_events(path: str | Path | None) -> list[dict[str, Any]]:
     return []
 
 
+def _resolve_trace_target(path: str | Path) -> Path:
+    """把调用方传入的路径收敛到落盘文件。
+
+    历史调用方可能把运行目录 ``outputs/`` 直接当 trace 路径传进来，
+    此时 ``with_suffix(".tmp")`` 会得到 ``outputs.tmp``，再替换到已存在的
+    ``outputs`` 目录上会触发 ``PermissionError [WinError 5]``。目录一律
+    补上约定的文件名。
+    """
+
+    target = Path(path)
+    if target.is_dir():
+        return target / TRACE_FILENAME
+    return target
+
+
+def _write_atomic(target: Path, text: str) -> None:
+    """每进程/每次写入独立临时文件，再原子替换；被占用时退避重试。"""
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.parent / f".{target.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
+    try:
+        temp.write_text(text, encoding="utf-8")
+        delay = _REPLACE_BASE_DELAY
+        for attempt in range(_REPLACE_ATTEMPTS):
+            try:
+                os.replace(temp, target)
+                return
+            except PermissionError:
+                if attempt == _REPLACE_ATTEMPTS - 1:
+                    raise
+                time.sleep(delay)
+                delay *= 2
+    finally:
+        if temp.exists():
+            try:
+                temp.unlink()
+            except OSError:
+                pass
+
+
 def append_trace_event(path: str | Path | None, event: dict[str, Any]) -> dict[str, Any]:
     """追加一条降级轨迹，并同步写入全局运行记录。"""
 
     record = dict(event)
     record.setdefault("created_at", _now())
     if path:
-        target = Path(path)
+        target = _resolve_trace_target(path)
         record["trace_path"] = str(target)
         with _LOCK:
             events = load_trace_events(target)
             events.append(record)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            temp = target.with_suffix(".tmp")
-            temp.write_text(
+            _write_atomic(
+                target,
                 json.dumps({"schema_version": 1, "events": events}, ensure_ascii=False, indent=2),
-                encoding="utf-8",
             )
-            temp.replace(target)
     with _LOCK:
         RUN_RECORD.parent.mkdir(parents=True, exist_ok=True)
         with RUN_RECORD.open("a", encoding="utf-8") as handle:
