@@ -422,16 +422,24 @@ def confidence_cap(sources: list[dict[str, Any]]) -> str:
 
 
 def _should_run_kb(ctx: dict[str, Any]) -> bool:
-    """决策可答性收敛（知识库层）：必需槽位仍缺且可由 KB 补时才执行。"""
+    """知识库层前置（口径：先内部知识库、再数据库、最后联网）。
+
+    默认执行；仅当 KB 对该题明确不适用（全部槽位均不含 kb 层，
+    即纯结构化题且知识库无法补充）时跳过，理由落 skip_ledger。
+    """
     slots = {str(slot.get("id")): slot for slot in ctx.get("slots") or []}
-    unresolved = list(ctx.get("unresolved_required_slots") or [])
-    kb_slots = [sid for sid in unresolved if "kb" in slots.get(sid, {}).get("layers", [])]
+    kb_slots = [sid for sid, slot in slots.items() if "kb" in slot.get("layers", [])]
     reasons = ctx.setdefault("_cond_reasons", {})
-    if kb_slots:
-        reasons["n4_kb"] = f"必需槽位仍缺证据且可由知识库补：{kb_slots}"
-        return True
-    reasons["n4_kb"] = "结构化底座已覆盖全部必需槽位"
-    return False
+    if not kb_slots:
+        reasons["n4_kb"] = "全部槽位均不含知识库层（纯结构化题），知识库层不适用"
+        return False
+    unresolved = list(ctx.get("unresolved_required_slots") or [])
+    unresolved_kb = [sid for sid in unresolved if sid in kb_slots]
+    if unresolved_kb:
+        reasons["n4_kb"] = f"必需槽位仍缺证据且可由知识库补：{unresolved_kb}"
+    else:
+        reasons["n4_kb"] = "知识库层前置复核（结构化底座随后补权威口径）"
+    return True
 
 
 def _should_run_web(ctx: dict[str, Any]) -> bool:
@@ -1261,6 +1269,8 @@ async def _n1_resolve(ctx: dict[str, Any]) -> tuple[str, str]:
     ctx["resolved"] = resolved
     slots = resolved["slots"]
     ctx["slots"] = slots
+    # 检索前先初始化：知识库层已前置到 n3_db 之前，n4_kb 需要该字段做条件判定。
+    ctx.setdefault("unresolved_required_slots", [slot["id"] for slot in slots])
     ctx["policy_keywords"] = _policy_keywords(ctx["question"])
     regions = [e["canonical"] for e in resolved["entities"] if e["type"] == "region" and e["canonical"] != "全国"]
     ctx["region"] = regions[0] if regions else ""
@@ -1523,7 +1533,12 @@ async def _n3_db(ctx: dict[str, Any]) -> tuple[str, str]:
         await _run_section_skeleton(collector, ctx)
     ctx["coverage"] = _coverage(slots, collector.evidence)
     ctx["unresolved_required_slots"] = _unresolved(slots, ctx["coverage"])
-    ctx["tried_layers"] = {slot["id"]: ["db"] for slot in slots if "db" in slot.get("layers", [])}
+    tried = ctx.setdefault("tried_layers", {})
+    for slot in slots:
+        if "db" in slot.get("layers", []):
+            marked = tried.setdefault(slot["id"], [])
+            if "db" not in marked:
+                marked.append("db")
     stats = collector.layer_stats()["db"]
     meta = ctx.setdefault("node_meta", {})
     meta["n3_db"] = {
@@ -1541,8 +1556,8 @@ async def _n3_db(ctx: dict[str, Any]) -> tuple[str, str]:
 async def _n4_kb(ctx: dict[str, Any]) -> tuple[str, str]:
     collector: Collector = ctx["collector"]
     slots = {slot["id"]: slot for slot in ctx["slots"]}
-    pending = [slots[sid] for sid in ctx["unresolved_required_slots"]
-               if sid in slots and "kb" in slots[sid].get("layers", [])]
+    # 知识库层前置：对全部允许 kb 的槽位做一轮检索（含已被结构化底座覆盖的槽位，作前置复核）。
+    pending = [slot for slot in ctx["slots"] if "kb" in slot.get("layers", [])]
     if pending:
         await asyncio.gather(*[_kb_slot(collector, ctx, slot) for slot in pending])
     ctx["coverage"] = _coverage(ctx["slots"], collector.evidence)
@@ -1569,6 +1584,17 @@ async def _n5_web(ctx: dict[str, Any]) -> tuple[str, str]:
     slots = {slot["id"]: slot for slot in ctx["slots"]}
     pending = [slots[sid] for sid in ctx["unresolved_required_slots"]
                if sid in slots and "web" in slots[sid].get("layers", [])]
+    if not pending:
+        # 厚度门触发（_should_run_web 判定"必须进公网复核"）但无未解析槽位：
+        # 仍须真实调用公网复核，不允许判定写"必须"而执行为空转。
+        internal = [item for item in (collector.evidence or [])
+                    if item.get("layer") in {"db", "kb"}]
+        if len(internal) < WEB_MIN_INTERNAL_HITS:
+            pending = [slot for slot in ctx["slots"] if "web" in slot.get("layers", [])][:3]
+            ctx.setdefault("_cond_reasons", {})["n5_web"] = (
+                f"内部层可用证据仅 {len(internal)} 条 < {WEB_MIN_INTERNAL_HITS}，"
+                f"公网复核槽位：{[slot['id'] for slot in pending]}"
+            )
     if pending:
         await asyncio.gather(*[_web_slot(collector, ctx, slot) for slot in pending])
         await _web_fetch(collector, ctx)
@@ -1692,14 +1718,14 @@ def build_dag() -> ResearchDAG:
     dag.add("n0_understand", "语义理解", [], _n0_understand)
     dag.add("n1_resolve", "实体消歧与槽位", ["n0_understand"], _n1_resolve)
     dag.add("n2_plan", "实体×槽位检索计划", ["n1_resolve"], _n2_plan)
-    dag.add("n3_db", "结构化底座层", ["n2_plan"], _n3_db)
     dag.add(
-        "n4_kb", "知识库层", ["n3_db"], _n4_kb,
+        "n4_kb", "知识库层", ["n2_plan"], _n4_kb,
         condition=lambda ctx: _should_run_kb(ctx),
-        skip_reason="结构化底座已覆盖全部必需槽位",
+        skip_reason="全部槽位均不含知识库层（纯结构化题），知识库层不适用",
     )
+    dag.add("n3_db", "结构化底座层", ["n4_kb"], _n3_db)
     dag.add(
-        "n5_web", "公网层", ["n4_kb"], _n5_web,
+        "n5_web", "公网层", ["n3_db"], _n5_web,
         condition=lambda ctx: _should_run_web(ctx),
         skip_reason="内部层证据已覆盖全部必需槽位且证据厚度达标",
     )
@@ -1912,7 +1938,9 @@ async def run_research(question: str, *, use_model: bool = True,
         "skeleton_ledger": ctx.get("skeleton_ledger") or [],
         "skip_ledger": [
             {"node": node, "reason": str(reason),
-             "unresolved_slots": list(ctx.get("unresolved_required_slots") or [])}
+             "unresolved_slots": list(ctx.get("unresolved_required_slots") or []),
+             "executed": node not in {row.get("node_id") for row in trace
+                                      if row.get("status") == "skipped"}}
             for node, reason in (ctx.get("_cond_reasons") or {}).items()
         ],
         "not_open": list(NOT_OPEN),

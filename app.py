@@ -989,8 +989,28 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         retrieval_log: list[dict[str, Any]] = []
         c["retrieval_log"] = retrieval_log
         queries: list[str] = list(c["retrieval_queries"])
-        structured_queries, unstructured_queries = split_queries(queries)
-        # 第一层：结构化事实 → 内部数据库（只读）。不可达/失败显式告警，不静默降级。
+        structured_queries, _unstructured_queries = split_queries(queries)
+        # 第一层：内部知识库前置（口径：先内部知识库、再数据库、最后联网）。失败显式告警，不静默降级。
+        kb_hits: list[dict[str, Any]] = []
+        kb_warning = None
+        if queries:
+            kb_hits, kb_warning = await asyncio.to_thread(
+                execute_kb_retrieval, list(queries), retrieval_log)
+            for h in kb_hits:
+                h.setdefault("tier", "KB")
+                h.setdefault("origin", "kb")
+                h.setdefault("page_text", h.get("snippet", ""))
+                h.setdefault("n", 0)
+            record_tool_call(
+                "kb_search",
+                "error" if kb_warning else ("success" if kb_hits else "warning"),
+                f"hits={len(kb_hits)}; queries={len(queries)}"
+                + (f"; warning={kb_warning}" if kb_warning else ""),
+            )
+        c["kb_info"] = {"hits": len(kb_hits), "warning": kb_warning,
+                        "sufficient": len(kb_hits) >= KB_MIN_HITS,
+                        "threshold": KB_MIN_HITS, "queries": list(queries)}
+        # 第二层：结构化事实 → 内部数据库取权威口径（只读）。不可达/失败显式告警，不静默降级。
         db_hits: list[dict[str, Any]] = []
         db_info: dict[str, Any] = {"hits": 0, "warning": None, "tables": [], "status": "skipped",
                                    "gap": [], "queries": list(structured_queries)}
@@ -1009,26 +1029,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 + (f"; warning={db_info['warning']}" if db_info.get("warning") else ""),
             )
         c["db_info"] = db_info
-        # 第二层：非结构化资料 → 内部知识库；结构化检索词在库内没命中时也回落知识库补一层。
-        db_covered = {h.get("matched_query") for h in db_hits if h.get("matched_query")}
-        kb_queries = list(unstructured_queries) + [q for q in structured_queries if q not in db_covered]
-        kb_hits: list[dict[str, Any]] = []
-        kb_warning = None
-        if kb_queries:
-            kb_hits, kb_warning = await asyncio.to_thread(
-                execute_kb_retrieval, kb_queries, retrieval_log)
-            for h in kb_hits:
-                h.setdefault("tier", "KB")
-                h.setdefault("origin", "kb")
-                h.setdefault("page_text", h.get("snippet", ""))
-                h.setdefault("n", 0)
-            record_tool_call(
-                "kb_search",
-                "error" if kb_warning else ("success" if kb_hits else "warning"),
-                f"hits={len(kb_hits)}; queries={len(kb_queries)}"
-                + (f"; warning={kb_warning}" if kb_warning else ""),
-            )
-        internal_hits = list(db_hits) + list(kb_hits)
+        internal_hits = list(kb_hits) + list(db_hits)
         internal_sufficient = len(internal_hits) >= KB_MIN_HITS
         c["kb_info"] = {"hits": len(kb_hits), "warning": kb_warning,
                         "sufficient": len(kb_hits) >= KB_MIN_HITS,

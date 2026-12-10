@@ -11,8 +11,8 @@
   是否降级、每个引擎的尝试明细、是否计费。
 
 环境变量：
-- ``SEARCH_ENGINE_ORDER``  默认 searxng,tavily,firecrawl,deepseek,agent_reach
-- ``SEARCH_FETCH_ORDER``   默认 firecrawl,deepseek
+- ``SEARCH_ENGINE_ORDER``  默认 agent_reach,tavily,searxng,firecrawl,deepseek
+- ``SEARCH_FETCH_ORDER``   默认 firecrawl,deepseek,agent_reach
 - ``BENCHMARK_SEARXNG_URL`` / ``BENCHMARK_SEARXNG_TIMEOUT``
 - ``TAVILY_API_KEY`` / ``TAVILY_SELFHOST_URL``
 - ``FIRECRAWL_BASE_URL``
