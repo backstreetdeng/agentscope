@@ -240,6 +240,49 @@ class KbPortalClient:
             raise KbPortalError("http", f"原文下载失败 HTTP {r.status_code}（doc={doc_id[:8]}）")
         return r.content.decode("utf-8", errors="replace")
 
+    # ---- 语义检索（门户 /api/search/knowledge，chunk 级混合检索+模型重排）----
+    def _knowledge_search(self, queries: list[str], top_docs: int) -> list[dict]:
+        """门户原生检索接口（POST /api/search/knowledge {query, limit}）。
+
+        服务端做正文 chunk 词面召回 + cross-encoder 模型重排（quality_mode=rerank），
+        返回 chunk 级命中（score/rerank_score/matched_terms/evidence_excerpt）。
+        2026-12-10 实测：登录 Bearer 可程序直调；零词面重叠的同义改写仍命中相关
+        chunk（temp/20261210-deep-research-e2e/search_resp_B.json）。异常向上抛，
+        由 search() 显式回落。
+        """
+        self._ensure_token()
+        payload = {"query": " ".join(queries), "limit": max(top_docs * 2, top_docs)}
+        r = self._session().post(f"{self.base_url}/api/search/knowledge", json=payload,
+                                 timeout=max(self.timeout, 20.0))
+        if r.status_code != 200:
+            raise KbPortalError("http", f"search/knowledge HTTP {r.status_code}")
+        items = (r.json() or {}).get("items") or []
+        hits: list[dict] = []
+        for it in items[:top_docs]:
+            snippet = str(it.get("evidence_excerpt") or (it.get("content") or ""))[:420]
+            as_of = str(it.get("document_year") or "")[:10]
+            hits.append({
+                "title": str(it.get("title") or it.get("filename") or ""),
+                "doc_id": str(it.get("document_id") or ""),
+                "chunk_id": str(it.get("chunk_id") or ""),
+                "url": f"{self.base_url}/api/documents/{it.get('document_id')}",
+                "folder_path": "",
+                "business_domain": "",
+                "snippet": snippet,
+                "snippet_line": 0,
+                "score": float(it.get("score") or 0.0),
+                "rerank_score": (float(it["rerank_score"]) if it.get("rerank_score") is not None else None),
+                "ranked_by": "portal_semantic",
+                "relevance_basis": str(it.get("relevance_basis") or ""),
+                "matched_terms": [str(t) for t in (it.get("matched_terms") or [])],
+                "source": "kb",
+                "as_of": as_of,
+                "matched_queries": [str(t) for t in (it.get("matched_terms") or [])],
+                "receipt": "RCPT-KB-" + hashlib.sha1(
+                    f"{it.get('document_id')}:{it.get('chunk_id')}".encode("utf-8")).hexdigest()[:10].upper(),
+            })
+        return hits
+
     # ---- 检索 ----
     def search(
         self,
@@ -261,7 +304,21 @@ class KbPortalClient:
                     snippet_line, score, rerank_score, ranked_by, source="kb",
                     as_of, matched_queries, receipt}]（fallback 时命中首条附 rerank_warning）。
         不可达/鉴权失败/超时抛 KbPortalError（调用方显式告警，不静默降级）。
+
+        检索路径（2026-12-10 起）：默认优先门户原生语义接口 _knowledge_search
+        （chunk 级混合检索+模型重排）；接口失败或零命中时显式回落「bigram 元数据
+        召回 + reranker 精排」并在命中首条标注 retrieval_note。设环境变量
+        KB_SEMANTIC_SEARCH=0 可强制走本地路径（单测/降级开关）。
         """
+        semantic_note = ""
+        if not domains and _read_env().get("KB_SEMANTIC_SEARCH", "1") != "0":
+            try:
+                semantic_hits = self._knowledge_search(queries, top_docs)
+                if semantic_hits:
+                    return semantic_hits
+                semantic_note = "门户语义检索零命中，已回落本地 bigram+rerank 召回"
+            except Exception as exc:  # noqa: BLE001 - 显式回落并标注，不中断检索
+                semantic_note = f"门户语义检索不可用（{type(exc).__name__}: {exc}），已回落本地 bigram+rerank 召回"
         docs = self.list_documents()
         if domains:
             allow = set(domains)
@@ -341,6 +398,8 @@ class KbPortalClient:
             }
             if rerank_warning and not hits:
                 hit["rerank_warning"] = rerank_warning
+            if semantic_note and not hits:
+                hit["retrieval_note"] = semantic_note
             hits.append(hit)
         return hits
 

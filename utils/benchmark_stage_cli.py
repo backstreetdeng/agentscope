@@ -209,13 +209,52 @@ def _board_attempts(
     return rows[:6]
 
 
+def _merge_attempts(
+    old: Any, new: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """合并历史与新取源轨迹，按（源, 查询）去重，保留历史在前。"""
+
+    merged = [row for row in (old or []) if isinstance(row, dict)]
+    seen = {(str(row.get("source")), str(row.get("query"))) for row in merged}
+    for row in new or []:
+        if not isinstance(row, dict):
+            continue
+        marker = (str(row.get("source")), str(row.get("query")))
+        if marker in seen:
+            continue
+        seen.add(marker)
+        merged.append(row)
+    return merged[:12]
+
+
+def _values_equal(left: str, right: str) -> bool:
+    """值比较：去空白、忽略大小写，数字按数值比较。"""
+
+    def _norm(text: str) -> str:
+        return re.sub(r"\s+", "", str(text or "")).upper()
+
+    first, second = _norm(left), _norm(right)
+    if not first or not second:
+        return False
+    if first == second:
+        return True
+    try:
+        return float(first) == float(second)
+    except ValueError:
+        return False
+
+
 def _rewrite_board_matrix(
     matrix: dict[str, Any], key: str, board_dag: dict[str, Any],
 ) -> dict[str, Any]:
-    """单板块复跑后整组重写该板块格子，并替换该板块的证据台账。
+    """单板块复跑后保守合并该板块格子，并替换该板块的证据台账。
 
     板块 DAG 的 DAG-EV 编号从 001 重新开始，直接合并会与其它板块撞号被去重丢弃；
-    这里先按主台账最大编号顺延改号，再整组重写该板块格子，其它板块格子逐字节不动。
+    这里先按主台账最大编号顺延改号，再逐格合并：
+    - 新证据明确给出值（或等级不低于原值来源的冲突值）才覆盖；
+    - 未覆盖的格保留原值、原回执与状态，只补取源轨迹；
+    - 覆盖时旧值/旧回执写入 ``superseded`` 审计字段，可回滚。
+    其它板块格子逐字节不动。
     """
     from utils.benchmark_contract import (
         evidence_tier,
@@ -269,7 +308,12 @@ def _rewrite_board_matrix(
 
     changed = 0
     missing = 0
+    kept_count = 0
+    filled = 0
+    conflicts = 0
     examples: list[dict[str, Any]] = []
+    from utils.benchmark_contract import TIER_ORDER, receipt_ids as _receipt_ids
+
     for cell in matrix.get("cells") or []:
         if not isinstance(cell, dict):
             continue
@@ -284,7 +328,46 @@ def _rewrite_board_matrix(
             continue  # 不适用的格子不是缺失，不因复跑改成 missing
         picked = _pick_board_evidence(board_evidence, key, model, dimension)
         attempts = _board_attempts(board_dag, key, model)
+        merged_attempts = _merge_attempts(cell.get("source_attempts"), attempts)
+        old_value = str(cell.get("value") or "").strip()
+        old_receipts = _receipt_ids(cell.get("receipt_id"))
+        has_old = bool(old_value or old_receipts)
+        adopt = False
+        reason = ""
         if picked is not None:
+            new_value = str(picked.get("_value") or "").strip()
+            new_tier = evidence_tier(picked)
+            old_tier = str(cell.get("source_tier") or "")
+            if not has_old:
+                adopt, reason = True, "filled"
+            elif _values_equal(new_value, old_value):
+                adopt, reason = True, "refreshed"
+            elif TIER_ORDER.get(new_tier, 0) >= TIER_ORDER.get(old_tier, 0):
+                adopt, reason = True, "conflict_stronger"
+            else:
+                # 新证据更弱且值不同：保守保留旧值与旧回执，只记录冲突。
+                conflicts += 1
+                cell["conflict_evidence"] = {
+                    "receipt_id": str(picked.get("id")),
+                    "value": new_value,
+                    "unit": picked.get("_unit") or "",
+                    "source_tier": new_tier,
+                    "note": "新证据等级弱于原值来源，保留原值人工复核",
+                }
+        if adopt:
+            if has_old:
+                cell.setdefault("superseded", []).append({
+                    "value": old_value,
+                    "unit": str(cell.get("unit") or ""),
+                    "status": str(cell.get("status") or ""),
+                    "receipt_id": old_receipts,
+                    "source_tier": str(cell.get("source_tier") or ""),
+                    "source_type": str(cell.get("source_type") or ""),
+                    "as_of": str(cell.get("as_of") or ""),
+                    "missing_reason": str(cell.get("missing_reason") or ""),
+                    "reason": reason,
+                    "replaced_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                })
             tier = evidence_tier(picked)
             source_type = receipt_source_type(picked)
             cell.update({
@@ -297,12 +380,19 @@ def _rewrite_board_matrix(
                 "source_type": source_type,
                 "missing_reason": "",
                 "evidence_origin": "miit" if source_type == "structured" else "p2_fallback",
-                "source_attempts": attempts,
+                "source_attempts": merged_attempts,
                 "note": f"板块复算｜{picked.get('source_name') or ''}｜{picked.get('summary') or ''}",
             })
             cell.pop("partial_missing", None)
             cell.pop("downgraded", None)
             cell.pop("downgrade_reason", None)
+            cell.pop("conflict_evidence", None)
+            filled += 1
+        elif has_old:
+            # 本轮没有覆盖到这一格：值和回执原样保留，只补取源轨迹。
+            if merged_attempts != (cell.get("source_attempts") or []):
+                cell["source_attempts"] = merged_attempts
+            kept_count += 1
         else:
             cell.update({
                 "status": "missing",
@@ -313,7 +403,7 @@ def _rewrite_board_matrix(
                 "missing_reason": (
                     f"本轮 {key} 板块 {len(nodes)} 个节点未取得「{dimension}」证据"
                 ),
-                "source_attempts": attempts,
+                "source_attempts": merged_attempts,
             })
             missing += 1
         after = {field: cell.get(field) for field in before}
@@ -329,6 +419,9 @@ def _rewrite_board_matrix(
         "board": key,
         "cells_changed": changed,
         "cells_missing": missing,
+        "cells_kept": kept_count,
+        "cells_filled": filled,
+        "cells_conflicts": conflicts,
         "evidence_added": added,
         "evidence_pruned": pruned,
         "examples": examples[:8],
