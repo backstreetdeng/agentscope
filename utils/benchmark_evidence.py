@@ -792,11 +792,26 @@ def _remember_usage(usage: dict[str, int] | None, snapshot: dict) -> None:
         usage["model_calls"] = int(snapshot.get("model_calls") or 0)
 
 
-def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
-                 usage: dict[str, int] | None = None) -> Callable[[], Any]:
-    """给规划/决策/复盘包一层 token 上限：超限直接抛错，由阶段入口收口。
+def _call_reserve(args: tuple, max_output_tokens: int) -> int:
+    """单次调用的最大可能消耗：实际提示词字符数按 2 字符/token 上界 + 输出硬上限。"""
 
-    只影响单板块或显式传预算的运行；生产全量链路不传预算，行为不变。
+    head = args[0] if args else None
+    if isinstance(head, str):
+        chars = len(head)
+    else:
+        try:
+            chars = len(json.dumps(head, ensure_ascii=False))
+        except (TypeError, ValueError):
+            chars = 0
+    return (chars + 1) // 2 + max(0, int(max_output_tokens or 0))
+
+
+def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
+                 usage: dict[str, int] | None = None,
+                 max_output_tokens: int = 0) -> Callable[[], Any]:
+    """给规划/决策/复盘包一层 token 上限：调用前先预留本次最大可能消耗。
+
+    预留后仍可能越线就直接抛错，保证最后一次调用不把总量推过预算。
     usage 记录守卫实际看到的用量快照，供阶段入口做成本归因。
     """
     if not token_budget:
@@ -815,8 +830,11 @@ def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
                 snapshot = harness.summary([]) or {}
                 _remember_usage(usage, snapshot)
                 used = int(snapshot.get("total_tokens") or 0)
-                if used >= int(token_budget):
-                    raise RuntimeError(f"benchmark token budget exceeded ({used}>={token_budget})")
+                reserve = _call_reserve(args, max_output_tokens)
+                if used + reserve > int(token_budget):
+                    raise RuntimeError(
+                        f"benchmark token budget would be exceeded "
+                        f"({used}+{reserve}>{token_budget})")
             out = await inner(*args, **kwargs)
             harness = get_active_harness()
             if harness is not None:
@@ -953,13 +971,16 @@ async def run_benchmark_evidence(
     ledger = HitLedger(backend='postgres', run_id=run_id)
     result_cache = BenchmarkResultCache(config)
     token_usage: dict[str, int] = {}
-    planner_call = _token_guard(lambda: make_planner(config), token_budget, token_usage)()
+    planner_call = _token_guard(
+        lambda: make_planner(config), token_budget, token_usage, max_output_tokens=8192)()
     replan_factory = (
-        _token_guard(lambda: make_react_decider(config), token_budget, token_usage)
+        _token_guard(lambda: make_react_decider(config), token_budget, token_usage,
+                     max_output_tokens=1600)
         if react_boards else None
     )
     reflect_factory = (
-        _token_guard(lambda: make_board_reflector(config), token_budget, token_usage)
+        _token_guard(lambda: make_board_reflector(config), token_budget, token_usage,
+                     max_output_tokens=1200)
         if react_boards else None
     )
     dag = BenchmarkResearchDAG(

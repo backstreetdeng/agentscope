@@ -188,7 +188,9 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         else int(node.get("calls") or 0)
         for node in board_nodes
     )
-    if not failure and tokens_total < budget:
+    gaps = [str(item) for item in (result.get("evidence_gaps") or [])]
+    budget_stopped = any("token budget" in item for item in gaps)
+    if not failure and tokens_total <= budget:
         main_dag = _load_json(run.outputs / "benchmark-dag.json")
         kept = [node for node in main_dag.get("nodes") or []
                 if isinstance(node, dict) and str(node.get("board")) != key]
@@ -199,7 +201,7 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
             matrix = _load_json(matrix_path)
             _merge_dag_evidence(matrix, run.outputs)
             _write_json(matrix_path, matrix)
-    budget_exceeded = bool(failure) or tokens_total >= budget
+    budget_exceeded = bool(failure) or tokens_total > budget or budget_stopped
     out = run.outputs / f"stage-board-{key}.json"
     _write_json(out, {
         "board": key,
