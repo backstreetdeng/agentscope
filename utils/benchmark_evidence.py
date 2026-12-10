@@ -781,10 +781,23 @@ def _plan_target_document(pool_resolution: dict[str, Any] | None,
     }
 
 
-def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None) -> Callable[[], Any]:
+def _remember_usage(usage: dict[str, int] | None, snapshot: dict) -> None:
+    if usage is None or not snapshot:
+        return
+    total = int(snapshot.get("total_tokens") or 0)
+    if total >= int(usage.get("total_tokens") or 0):
+        usage["input_tokens"] = int(snapshot.get("input_tokens") or 0)
+        usage["output_tokens"] = int(snapshot.get("output_tokens") or 0)
+        usage["total_tokens"] = total
+        usage["model_calls"] = int(snapshot.get("model_calls") or 0)
+
+
+def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None,
+                 usage: dict[str, int] | None = None) -> Callable[[], Any]:
     """给规划/决策/复盘包一层 token 上限：超限直接抛错，由阶段入口收口。
 
     只影响单板块或显式传预算的运行；生产全量链路不传预算，行为不变。
+    usage 记录守卫实际看到的用量快照，供阶段入口做成本归因。
     """
     if not token_budget:
         return callable_factory
@@ -799,10 +812,16 @@ def _token_guard(callable_factory: Callable[[], Any], token_budget: int | None) 
 
             harness = get_active_harness()
             if harness is not None:
-                used = int((harness.summary([]) or {}).get("total_tokens") or 0)
+                snapshot = harness.summary([]) or {}
+                _remember_usage(usage, snapshot)
+                used = int(snapshot.get("total_tokens") or 0)
                 if used >= int(token_budget):
                     raise RuntimeError(f"benchmark token budget exceeded ({used}>={token_budget})")
-            return await inner(*args, **kwargs)
+            out = await inner(*args, **kwargs)
+            harness = get_active_harness()
+            if harness is not None:
+                _remember_usage(usage, harness.summary([]) or {})
+            return out
 
         return guarded
 
@@ -933,12 +952,15 @@ async def run_benchmark_evidence(
     from utils.benchmark_cache import BenchmarkResultCache
     ledger = HitLedger(backend='postgres', run_id=run_id)
     result_cache = BenchmarkResultCache(config)
-    planner_call = _token_guard(lambda: make_planner(config), token_budget)()
+    token_usage: dict[str, int] = {}
+    planner_call = _token_guard(lambda: make_planner(config), token_budget, token_usage)()
     replan_factory = (
-        _token_guard(lambda: make_react_decider(config), token_budget) if react_boards else None
+        _token_guard(lambda: make_react_decider(config), token_budget, token_usage)
+        if react_boards else None
     )
     reflect_factory = (
-        _token_guard(lambda: make_board_reflector(config), token_budget) if react_boards else None
+        _token_guard(lambda: make_board_reflector(config), token_budget, token_usage)
+        if react_boards else None
     )
     dag = BenchmarkResearchDAG(
         path=path, run_id=run_id, target=plan_target, questions=questions,
@@ -972,6 +994,7 @@ async def run_benchmark_evidence(
     )
     result = await dag.run()
     result["cache"] = result_cache.summary()
+    result["token_usage"] = dict(token_usage)
     result["plan_freeze"] = {
         "status": str(frozen_plan.get("status") or ""),
         "plan_hash": str(frozen_plan.get("plan_hash") or ""),

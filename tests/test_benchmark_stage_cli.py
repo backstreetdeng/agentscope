@@ -59,7 +59,12 @@ class StageCliTest(unittest.TestCase):
             path.write_text(json.dumps({"nodes": [
                 {"id": "np1", "board": "price", "status": "ok", "elapsed_ms": 30},
             ]}, ensure_ascii=False), encoding="utf-8")
-            return {"evidence": [{"id": "DAG-EV-1"}], "evidence_gaps": []}
+            return {
+                "evidence": [{"id": "DAG-EV-1"}], "evidence_gaps": [],
+                # 守卫实际看到的用量优先于外层 harness，防止跨 harness 漏记。
+                "token_usage": {"input_tokens": 900, "output_tokens": 100,
+                                "total_tokens": 1000, "model_calls": 3},
+            }
 
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(cli, "_config", return_value={}), \
@@ -72,8 +77,10 @@ class StageCliTest(unittest.TestCase):
             payload = json.loads(artifacts[0].read_text(encoding="utf-8"))
             self.assertEqual(payload["mode"], "live")
             self.assertEqual(payload["nodes"], 1)
-            self.assertEqual(payload["model_calls"], 1)
-            self.assertEqual(payload["input_tokens"], 1000)
+            self.assertEqual(payload["model_calls"], 3)
+            self.assertEqual(payload["input_tokens"], 900)
+            self.assertEqual(payload["output_tokens"], 100)
+            self.assertEqual(payload["total_tokens"], 1000)
             dag = json.loads((root / "outputs" / "benchmark-dag.json").read_text(encoding="utf-8"))
             boards = sorted(node["board"] for node in dag["nodes"])
             self.assertEqual(boards, ["price", "size"])  # size 节点原样保留

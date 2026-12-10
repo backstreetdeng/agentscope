@@ -172,11 +172,22 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         failure = str(exc)
         result = {"evidence": [], "evidence_gaps": [failure]}
     summary = harness.summary([])
-    tokens_total = int(summary.get("total_tokens") or 0)
+    usage = result.get("token_usage") or {}
+    def _pick(name: str) -> int:
+        return int(usage.get(name) or summary.get(name) or 0)
+    input_tokens = _pick("input_tokens")
+    output_tokens = _pick("output_tokens")
+    tokens_total = _pick("total_tokens")
+    model_calls = _pick("model_calls")
     dag_path = board_dir / "benchmark-dag.json"
     board_dag = _load_json(dag_path) if dag_path.is_file() else {"nodes": []}
     board_nodes = [node for node in board_dag.get("nodes") or []
                    if isinstance(node, dict) and str(node.get("board")) == key]
+    tool_calls = sum(
+        len(node.get("calls") or []) if isinstance(node.get("calls"), list)
+        else int(node.get("calls") or 0)
+        for node in board_nodes
+    )
     if not failure and tokens_total < budget:
         main_dag = _load_json(run.outputs / "benchmark-dag.json")
         kept = [node for node in main_dag.get("nodes") or []
@@ -196,12 +207,12 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "nodes": len(board_nodes),
         "failed": sum(1 for node in board_nodes if str(node.get("status")) == "failed"),
         "elapsed_ms": int(summary.get("elapsed_ms") or 0),
-        "model_calls": summary.get("model_calls"),
-        "input_tokens": summary.get("input_tokens"),
-        "output_tokens": summary.get("output_tokens"),
+        "model_calls": model_calls,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
         "total_tokens": tokens_total,
         "cost_cny": round(tokens_total * COST_PER_TOKEN, 4),
-        "tool_calls": summary.get("tool_calls"),
+        "tool_calls": tool_calls,
         "token_budget": budget,
         "budget_exceeded": budget_exceeded,
         "other_boards_touched": [],
@@ -211,10 +222,10 @@ def _board_stage(run: StageRun, key: str, config: dict[str, Any] | None = None) 
         "dag_path": str(dag_path.relative_to(run.run_dir)),
     })
     run.state.setdefault("_tokens", {})[key] = {
-        "input_tokens": summary.get("input_tokens") or 0,
-        "output_tokens": summary.get("output_tokens") or 0,
-        "model_calls": summary.get("model_calls") or 0,
-        "tool_calls": summary.get("tool_calls") or 0,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "model_calls": model_calls,
+        "tool_calls": tool_calls,
     }
     _write_json(run.state_path, run.state)
     if budget_exceeded:
