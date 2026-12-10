@@ -226,7 +226,6 @@ def _rewrite_board_matrix(
     dimensions = BOARD_CELL_DIMENSIONS.get(key) or {}
     nodes = [node for node in (board_dag.get("nodes") or [])
              if isinstance(node, dict) and str(node.get("board")) == key]
-    live_node_ids = {str(node.get("id")) for node in nodes}
     matrix_evidence = matrix.setdefault("evidence", [])
     existing_ids = {str(ev.get("id")) for ev in matrix_evidence if isinstance(ev, dict)}
     numbers = [int(match.group(1)) for rid in existing_ids
@@ -243,8 +242,7 @@ def _rewrite_board_matrix(
 
     kept = [
         ev for ev in matrix_evidence
-        if not (isinstance(ev, dict) and str(ev.get("board")) == key
-                and str(ev.get("node_id") or "") not in live_node_ids)
+        if not (isinstance(ev, dict) and str(ev.get("board")) == key)
     ]
     pruned = len(matrix_evidence) - len(kept)
     kept_ids = {str(ev.get("id")) for ev in kept if isinstance(ev, dict)}
