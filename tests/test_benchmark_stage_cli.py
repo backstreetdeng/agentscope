@@ -246,6 +246,37 @@ class StageCliTest(unittest.TestCase):
                 cli.execute(cli.StageRun(root), "report:01-摘要", {})
             self.assertIn("缺上游产物", str(ctx.exception))
 
+    def test_validate_stage_rejects_empty_cells_even_if_report_passes(self) -> None:
+        """报告自检通过也不能掩盖矩阵无格：validate 必须失败并落盘问题。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _run(Path(tmp))
+            (root / "outputs" / "benchmark-report.md").write_text(
+                "# 报告\n", encoding="utf-8")
+            (root / "outputs" / "benchmark-matrix.json").write_text(
+                json.dumps({
+                    "cells": [], "dimensions": [], "models": [], "so_what": [],
+                    "evidence": [],
+                }, ensure_ascii=False), encoding="utf-8")
+            (root / "outputs" / "boards.json").write_text(
+                json.dumps({"board_applicability": {"cockpit": "required"}},
+                           ensure_ascii=False), encoding="utf-8")
+            run = cli.StageRun(root)
+            with mock.patch(
+                "utils.benchmark_report_harness.evaluate_report_draft",
+                return_value={"passed": True, "problems": [],
+                              "conclusions": {"checked": 1}},
+            ):
+                with self.assertRaises(SystemExit):
+                    cli._validate_stage(run, {})
+            payload = json.loads(
+                (root / "outputs" / "stage-validation.json").read_text(encoding="utf-8"))
+            self.assertTrue(payload["matrix_issues"])
+            self.assertTrue(
+                any("cells=0" in item or "板块 cockpit" in item
+                    for item in payload["matrix_issues"]),
+                payload["matrix_issues"],
+            )
+
     def test_unknown_stage_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):

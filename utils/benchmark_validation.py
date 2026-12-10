@@ -128,6 +128,56 @@ def validate_cells(matrix: dict[str, Any]) -> list[str]:
     return errors
 
 
+# 无可用数据的格状态：这些格不能作为板块覆盖证明。
+UNUSABLE_CELL_STATUSES = {
+    "na", "missing", "insufficient", "target_unresolved", "no_peer",
+    "library_unavailable", "pool_error",
+}
+
+
+def validate_delivery_floor(matrix: dict[str, Any]) -> list[str]:
+    """交付底线：空矩阵或全无可用格一律失败，防止“没有数据也算通过”。"""
+
+    cells = [c for c in (matrix.get("cells") or []) if isinstance(c, dict)]
+    if not cells:
+        return ["矩阵没有任何单元格（cells=0），不得判定通过"]
+    usable = [
+        c for c in cells
+        if str(c.get("status") or "") not in UNUSABLE_CELL_STATUSES
+    ]
+    if not usable:
+        return ["矩阵全部单元格均为 missing/na，无任何可用数据，不得判定通过"]
+    return []
+
+
+def validate_board_coverage(
+    matrix: dict[str, Any],
+    required_boards: dict[str, tuple[str, ...]] | None,
+) -> list[str]:
+    """必选板块必须至少有一个可用格；板块 cells=0 或全 missing 时阻断交付。"""
+
+    if not required_boards:
+        return []
+    cells = [c for c in (matrix.get("cells") or []) if isinstance(c, dict)]
+    failures: list[str] = []
+    for board, dimensions in required_boards.items():
+        dimension_set = {str(item) for item in dimensions or () if str(item)}
+        if not dimension_set:
+            continue
+        board_cells = [
+            c for c in cells if str(c.get("dimension") or "") in dimension_set
+        ]
+        usable = [
+            c for c in board_cells
+            if str(c.get("status") or "") not in UNUSABLE_CELL_STATUSES
+        ]
+        if not usable:
+            failures.append(
+                f"板块 {board}: 无可用单元格（cells=0 或全部 missing/na），不得静默跳过"
+            )
+    return failures
+
+
 def missing_cell_warnings(matrix: dict[str, Any]) -> list[str]:
     """软板块缺失/硬板块 na：只告警，不阻断；硬板块 missing 已由 validate_cells 阻断。"""
     if matrix.get("contract_version") != CONTRACT_VERSION:
@@ -2677,11 +2727,14 @@ def validate_matrix(
     require_so_what: bool = True,
     dag_evidence: list[dict[str, Any]] | None = None,
     receipts_dir: Any = None,
+    required_boards: dict[str, tuple[str, ...]] | None = None,
 ) -> list[str]:
     """聚合全部交叉校验规则，返回失败列表（空列表即通过）。"""
     failures: list[str] = []
     scope_source_attempts_to_cell(matrix, dag_evidence)
     failures += validate_schema(matrix)
+    failures += validate_delivery_floor(matrix)
+    failures += validate_board_coverage(matrix, required_boards)
     failures += validate_cells(matrix)
     failures += validate_p0_anchor(matrix, miit_dsn)
     failures += validate_price_tiers(matrix)

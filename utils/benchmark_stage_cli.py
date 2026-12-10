@@ -740,6 +740,26 @@ def _assemble_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     return [run.outputs / "benchmark-report.md"]
 
 
+def _required_boards(run: StageRun) -> dict[str, tuple[str, ...]]:
+    """从板块适用性产物读出必选板块，用于验收时检查板块覆盖。"""
+
+    for name in ("outputs/boards.json", "outputs/benchmark-plan-frozen.json"):
+        path = run.run_dir / name
+        if not path.is_file():
+            continue
+        try:
+            data = _load_json(path)
+        except (OSError, ValueError):
+            continue
+        applicability = data.get("board_applicability") or {}
+        return {
+            str(board): BOARD_CELL_DIMENSIONS[str(board)]
+            for board, status in applicability.items()
+            if status == "required" and str(board) in BOARD_CELL_DIMENSIONS
+        }
+    return {}
+
+
 def _validate_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     from utils.benchmark_report_harness import evaluate_report_draft
     from utils.benchmark_validation import validate_matrix
@@ -748,7 +768,7 @@ def _validate_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     matrix = _load_json(run.outputs / "benchmark-matrix.json")
     text = (run.outputs / "benchmark-report.md").read_text(encoding="utf-8")
     draft = evaluate_report_draft(text, matrix)
-    matrix_issues = validate_matrix(matrix)
+    matrix_issues = validate_matrix(matrix, required_boards=_required_boards(run))
     out = run.outputs / "stage-validation.json"
     _write_json(out, {
         "report_passed": draft.get("passed"),

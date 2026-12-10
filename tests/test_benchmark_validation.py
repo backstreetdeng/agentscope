@@ -25,6 +25,7 @@ from utils.benchmark_validation import (
     validate_comparison_levels,
     validate_competitor_recommendation,
     validate_pool_scope,
+    validate_board_coverage,
     check_report_sections,
     validate_cells,
     validate_matrix,
@@ -431,6 +432,45 @@ class AggregateTests(unittest.TestCase):
         m = _valid_matrix()
         del m["so_what"]
         self.assertTrue(validate_matrix(m))
+
+    def test_empty_cells_fail_delivery(self):
+        """矩阵没有任何格时不得通过：历史后门是 cells=0 仍判 passed。"""
+        m = _valid_matrix()
+        m["cells"] = []
+        m["so_what"][0]["finding"] = "目标车型与竞品相比座舱体验领先，建议优先投放"
+        failures = validate_matrix(m)
+        self.assertTrue(any("cells=0" in item for item in failures), failures)
+
+    def test_all_missing_cells_fail_delivery(self):
+        """全部格 missing/na 时不得通过：无可用数据不能算交付。"""
+        m = _valid_matrix()
+        for cell in m["cells"]:
+            cell.update({
+                "status": "missing", "value": "", "receipt_id": "", "as_of": "",
+                "source_tier": "missing", "source_type": "missing",
+                "missing_reason": "无数据",
+            })
+        m["so_what"][0]["finding"] = "目标车型与竞品相比座舱体验领先，建议优先投放"
+        failures = validate_matrix(m)
+        self.assertTrue(any("全部单元格" in item for item in failures), failures)
+
+    def test_required_board_without_usable_cells_fails(self):
+        """板块 cells=0 或全 missing 时阻断，复现 cockpit 合并后 0 格仍放行。"""
+        failures = validate_board_coverage(
+            _valid_matrix(), {"cockpit": ("座舱芯片", "车机系统")},
+        )
+        self.assertTrue(any("板块 cockpit" in item for item in failures), failures)
+
+    def test_conclusion_without_receipt_fails(self):
+        """结论没有内联回执时不得通过证据校验。"""
+        report = "## 结论先行\n- 目标车型智能座舱芯片为 8295P，领先竞品\n"
+        result = check_report_conclusions(report, _valid_matrix())
+        self.assertEqual(result["checked"], 1)
+        self.assertEqual(result["passed"], 0)
+        self.assertTrue(
+            any("缺少证据引用" in issue for issue in result["items"][0]["issues"]),
+            result["items"],
+        )
 
 
 class SalesLabelGateTests(unittest.TestCase):
