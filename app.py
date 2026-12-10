@@ -9949,18 +9949,60 @@ async def stream_benchmark_query(
     draft_schema: dict[str, Any] = {}
     termination_reason = ""
     report_snapshot: Path | None = None
+    chaptered_stats: dict[str, Any] | None = None
+    chaptered_text = ""
     try:
-        await await_with_transient_retry(
-            _pump_report,
-            timeout=report_timeout,
-            retries=report_retries,
-            backoff=report_backoff,
-            on_retry=_on_report_retry,
-            deadline=report_deadline,
-        )
-        report_agent_ms = int((time.monotonic() - report_started) * 1000)
-        draft_text = _best_report_draft()
-        draft_schema = evaluate_report_draft(draft_text, _load_current_matrix())
+        if bool((config.get("benchmark_report") or {}).get("chaptered", True)):
+            # 分章独立上下文：每章新建会话，只带共享口径与本章证据切片，
+            # 避免单会话串行写作把草稿与全量证据反复重灌导致 600s 截断。
+            try:
+                from utils.benchmark_chapter_writer import write_chaptered_report
+
+                chapter_matrix, _ = _load_or_materialize_benchmark_matrix(
+                    skill_run_context, dag_result)
+                chaptered_stats = await write_chaptered_report(
+                    config,
+                    question=question,
+                    matrix=chapter_matrix or {},
+                    dag_result=dag_result or {},
+                    parts_dir=skill_run_context.working_dir / "report-parts",
+                    output_path=skill_run_context.outputs_dir / "benchmark-report.md",
+                    deadline=min(
+                        report_deadline,
+                        time.monotonic() + max(180.0, report_timeout * 0.8),
+                    ),
+                )
+                chaptered_text = _output_report_text()
+                record_tool_call(
+                    "benchmark_report_chaptered",
+                    "info" if chaptered_stats["passed"] else "warning",
+                    f"分章独立上下文：{chaptered_stats['ok_count']}/{chaptered_stats['total']} 章完成，"
+                    f"失败 {len(chaptered_stats['failed'])} 章，"
+                    f"耗时 {chaptered_stats['elapsed_ms']}ms，输出 {chaptered_stats['chars']} 字符",
+                )
+            except Exception as exc:  # noqa: BLE001 - 分章失败回退原单会话链路
+                chaptered_stats = None
+                record_tool_call(
+                    "benchmark_report_chaptered", "error",
+                    f"{type(exc).__name__}: {str(exc)[:200]}",
+                )
+        if chaptered_stats and chaptered_stats.get("passed"):
+            report_agent_ms = int(chaptered_stats.get("elapsed_ms") or 0)
+            rounds = int(chaptered_stats.get("ok_count") or 0)
+            draft_text = chaptered_text
+            draft_schema = evaluate_report_draft(draft_text, _load_current_matrix())
+        else:
+            await await_with_transient_retry(
+                _pump_report,
+                timeout=report_timeout,
+                retries=report_retries,
+                backoff=report_backoff,
+                on_retry=_on_report_retry,
+                deadline=report_deadline,
+            )
+            report_agent_ms = int((time.monotonic() - report_started) * 1000)
+            draft_text = _best_report_draft()
+            draft_schema = evaluate_report_draft(draft_text, _load_current_matrix())
         parts_dir = skill_run_context.working_dir / "report-parts"
         parts_count = len(list(parts_dir.glob("*.md"))) if parts_dir.is_dir() else 0
         if report_switch is not None:
