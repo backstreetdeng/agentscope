@@ -1341,7 +1341,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         c["body"], body_downgraded = enforce_confidence_cap(c["body"], cap)
         c["report"], report_downgraded = enforce_confidence_cap(c["report"], cap)
         if c.get("plan_degraded"):
-            c["report"] = plan_notice + c["report"]
+            # plan_notice 是 n_report（t3）局部变量；t3v 独立作用域，需自行构造（2026-12-10 修复 NameError）。
+            c["report"] = (
+                "> **计划降级声明**：本次检索计划未通过模型校验或调用失败，系统已回退到确定性任务单。"
+                f"（来源={c.get('plan_source')}；原因={c.get('plan_error') or '模型未返回合规计划'}）\n\n"
+                + c["report"]
+            )
         verify_info["numeric"] = {
             "checked": pre_audit["checked"],
             "initial": pre_audit["count"],
