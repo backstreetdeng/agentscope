@@ -1198,7 +1198,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             c["gap_report"] = True
             # 缺口路径不跑结论型质量门；仍写入空 gate_failures，避免后续组装 KeyError。
             c["gate_failures"] = []
-            c["quality"] = quality_profile(plan["depth"])
+            c["quality"] = quality_profile(plan["depth"], plan.get("intent"))
             return "completed", "gap_report（Harness/样本池/关键字段不足，禁止输出结论型建议）"
         report_max_tokens = 12288 if plan["depth"] == "L3" else 8192
         report_max_tokens = int(
@@ -1221,7 +1221,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             f"{evidence_for_report}"
         )
         min_body_chars = 2200 if plan["depth"] == "L3" else 1200
-        quality = quality_profile(plan["depth"])
+        quality = quality_profile(plan["depth"], plan.get("intent"))
         c["quality"] = quality
         report = ""
         gate_failures: list[str] = []

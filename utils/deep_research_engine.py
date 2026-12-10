@@ -158,7 +158,11 @@ def parse_plan(text: str) -> dict[str, Any]:
     plan["queries"] = queries[:6]
     counter = [str(item).strip() for item in plan.get("counter_queries") or [] if str(item).strip()]
     plan["counter_queries"] = counter[:2]
-    plan["intent"] = "comparison" if plan.get("intent") == "comparison" else "report"
+    raw_intent = str(plan.get("intent") or "").strip()
+    plan["intent"] = (
+        raw_intent if raw_intent in {"comparison", "report", "quick_fact"}
+        else ("comparison" if raw_intent == "comparison" else "report")
+    )
     plan["depth"] = plan.get("depth") if plan.get("depth") in {"L1", "L2", "L3"} else "L2"
     return plan if plan["queries"] else {}
 
@@ -802,8 +806,16 @@ def build_evidence_overview(
         return ""
     lines: list[str] = ["## 取证概览（确定性记录）", ""]
     if plan:
-        lines.append(f"- 意图 {plan.get('intent', 'report')} · 深度 {plan.get('depth', 'L2')}")
-    # 检索顺序声明与各层状态（结构化事实→内部数据库；非结构化→知识门户；最后联网）
+        profile_label = {
+            "quick_fact": "快问档（≥2 源，其中权威结构化源 ≥1）",
+            "comparison": "标准档（按深度）",
+            "report": "标准档（按深度）",
+        }.get(str(plan.get("intent") or ""), "标准档（按深度）")
+        lines.append(
+            f"- 意图 {plan.get('intent', 'report')} · 深度 {plan.get('depth', 'L2')} · "
+            f"质量门 {profile_label}"
+        )
+    # 检索顺序声明与各层状态（口径：先内部知识库、再数据库、最后联网）
     db_hits = sum(1 for item in sources if item.get("origin") == "db")
     kb_hits = sum(1 for item in sources if item.get("origin") == "kb")
     web_hits = len(sources) - db_hits - kb_hits
@@ -824,7 +836,7 @@ def build_evidence_overview(
         else:
             kb_state = f"命中不足（{kb_hits} 条 < 阈值）"
     lines.append(
-        f"- 检索分层：结构化事实（内部数据库：{db_state}）→ 非结构化（内部知识库：{kb_state}）→ 联网（{web_hits} 条）"
+        f"- 检索分层：非结构化与结构化检索词先查内部知识库（{kb_state}）→ 结构化事实再落内部数据库取权威口径（{db_state}）→ 仍有缺口或证据过薄时进联网（{web_hits} 条）"
     )
     if db_info and db_info.get("gap"):
         lines.append("- 数据库层缺口：" + "；".join(str(g) for g in db_info["gap"]))

@@ -32,19 +32,41 @@ _QUANT_PATTERN = re.compile(
 )
 
 
-def quality_profile(depth: str) -> dict[str, Any]:
-    """按深度档位返回质量门参数；结构校验始终执行，质量门仅由调用方显式开启。"""
+# 权威结构化源判定：DB pg:// 定位符，或官方/召回/权威统计类标题关键词
+_AUTH_SOURCE_PATTERN = re.compile(r"官方|官网|公告|召回|工信部|中汽协|乘联会|上险|交强险|权威|市监|发改委")
+
+
+def quality_profile(depth: str, intent: str | None = None) -> dict[str, Any]:
+    """按深度与题型档位返回质量门参数；结构校验始终执行，质量门仅由调用方显式开启。
+
+    分档（用户 2026-12-10 定）：单指标快问 intent=quick_fact 走快问档（≥2 源，
+    其中至少 1 条权威结构化源）；普通 L1/L2 仍 4 源、L3 仍 5 源。来源不足仍
+    如实披露缺口，不为凑数虚构引用。
+    """
+    if str(intent or "").strip() == "quick_fact":
+        return {
+            "profile": "quick_fact",
+            "min_body_chars": 600,
+            "min_quant_points": 3,
+            "min_distinct_cites": 2,
+            "min_authoritative_sources": 1,
+            "required_extra_sections": (),
+        }
     if depth == "L3":
         return {
+            "profile": "L3",
             "min_body_chars": 3000,
             "min_quant_points": 15,
             "min_distinct_cites": 5,
+            "min_authoritative_sources": 0,
             "required_extra_sections": ("监测表", "信息缺口"),
         }
     return {
+        "profile": "L1L2",
         "min_body_chars": 1500,
         "min_quant_points": 8,
         "min_distinct_cites": 4,
+        "min_authoritative_sources": 0,
         "required_extra_sections": (),
     }
 
@@ -124,10 +146,12 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
     if not source_body.strip():
         failures.append("「参考来源」章节为空。")
     else:
+        entries: dict[int, str] = {}
         for match in _SOURCE_ENTRY_PATTERN.finditer(source_body):
             number = int(match.group(1))
             entry = match.group(2)
             source_numbers.add(number)
+            entries[number] = entry
             if not _URL_PATTERN.search(entry):
                 failures.append(f"参考来源 {number} 缺少 URL：{entry[:60]}")
         if not source_numbers:
@@ -169,6 +193,17 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
                 f"正文引用来源过少（去重 {len(body_cites)} 个，质量门要求 ≥{min_cites}）——"
                 "结论不能只挂在单一来源上。"
             )
+        min_auth = int(quality.get("min_authoritative_sources") or 0)
+        if min_auth:
+            auth = [
+                number for number, entry in entries.items()
+                if "pg://" in entry.lower() or _AUTH_SOURCE_PATTERN.search(entry)
+            ]
+            if len(auth) < min_auth:
+                failures.append(
+                    f"快问档要求至少 {min_auth} 条权威结构化源（DB pg:// 或官方/召回/权威统计类），"
+                    f"当前 {len(auth)} 条——单一非权威来源不足以支撑事实结论。"
+                )
         for section in quality.get("required_extra_sections") or ():
             if not any(section in heading for heading in headings):
                 failures.append(f"缺少必需分析章节：{section}")

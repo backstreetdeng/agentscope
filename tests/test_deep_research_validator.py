@@ -93,5 +93,80 @@ class TestResearchReportValidation(unittest.TestCase):
         self.assertTrue(any("缺少必需分析章节" in item for item in failures))
 
 
+def _fact_report(sources: str, cites: str = "[cite:1][cite:2]") -> str:
+    """quick_fact 快问档样例报告：单指标事实 + 简短正文。"""
+    return (
+        "# 事实核查\n\n"
+        "## 结论摘要\n\n"
+        f"零跑B10 最新月销 9,399 台（2026-10）{cites}，置信度高。\n\n"
+        "## 参考来源\n\n"
+        f"{sources}\n"
+    )
+
+
+class TestQuickFactProfile(unittest.TestCase):
+    """快问档分档（用户 2026-12-10 定）：intent=quick_fact ≥2 源且权威源 ≥1。"""
+
+    def test_quick_fact_two_sources_with_authoritative_passes(self):
+        profile = quality_profile("L1", "quick_fact")
+        self.assertEqual(profile["min_distinct_cites"], 2)
+        self.assertEqual(profile["min_authoritative_sources"], 1)
+        text = _fact_report(
+            "1. 零跑B10 月销量序列 — pg://vectordb/external_data.xl16888_model_sales_monthly?model=零跑B10\n"
+            "2. 行业销量数据库 — https://example.com/sales（2026-10）"
+        )
+        self.assertEqual(validate_research_report(text, quality=profile), [])
+
+    def test_quick_fact_single_source_blocked(self):
+        profile = quality_profile("L1", "quick_fact")
+        text = _fact_report(
+            "1. 零跑B10 月销量序列 — pg://vectordb/external_data.xl16888_model_sales_monthly?model=零跑B10",
+            cites="[cite:1]",
+        )
+        failures = validate_research_report(text, quality=profile)
+        self.assertTrue(any("引用来源过少" in item for item in failures))
+
+    def test_quick_fact_requires_authoritative_source(self):
+        profile = quality_profile("L1", "quick_fact")
+        text = _fact_report(
+            "1. 自媒体转载销量帖 — https://blog.example.com/b10\n"
+            "2. 论坛讨论帖 — https://forum.example.com/thread"
+        )
+        failures = validate_research_report(text, quality=profile)
+        self.assertTrue(any("权威结构化源" in item for item in failures))
+
+    def test_quick_fact_official_domain_counts_as_authoritative(self):
+        profile = quality_profile("L1", "quick_fact")
+        text = _fact_report(
+            "1. 乘联会零售数据 — https://www.cpcaauto.com/b10\n"
+            "2. 行业数据库 — https://data.example.com/sales"
+        )
+        self.assertEqual(validate_research_report(text, quality=profile), [])
+
+    def test_normal_l1_three_sources_still_blocked(self):
+        """普通 L1（非快问）仍要求 4 源，3 源必须拦。"""
+        profile = quality_profile("L1")
+        self.assertEqual(profile["min_distinct_cites"], 4)
+        text = _report(
+            cites="[cite:1][cite:2][cite:3]",
+            sources=(
+                "1. 工信部公告 — https://www.miit.gov.cn/a（P0）\n"
+                "2. 中汽协数据 — https://www.caam.org.cn/b（P0）\n"
+                "3. 行业库 — pg://vectordb/t"
+            ),
+        )
+        failures = validate_research_report(text, quality=profile)
+        self.assertTrue(any("引用来源过少" in item for item in failures))
+
+    def test_l3_four_sources_still_blocked(self):
+        """L3 仍要求 5 源，4 源必须拦。"""
+        profile = quality_profile("L3")
+        self.assertEqual(profile["min_distinct_cites"], 5)
+        src = "\n".join(f"{i}. 来源{i} — https://src{i}.example.com/a" for i in range(1, 5))
+        text = _report(cites="[cite:1][cite:2][cite:3][cite:4]", sources=src)
+        failures = validate_research_report(text, quality=profile)
+        self.assertTrue(any("引用来源过少" in item for item in failures))
+
+
 if __name__ == "__main__":
     unittest.main()

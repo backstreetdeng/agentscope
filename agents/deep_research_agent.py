@@ -21,10 +21,10 @@ from utils.model_factory import build_model
 
 RESEARCH_PLAN_PROMPT = """
 你是深度调研的计划器。针对用户调研主题输出一个严格 JSON 对象（不要 Markdown 围栏、不要解释文字）：
-{"intent": "comparison|report", "depth": "L2|L3", "queries": ["...", "..."], "sub_questions": ["...", "..."], "counter_queries": ["..."]}
+{"intent": "quick_fact|comparison|report", "depth": "L1|L2|L3", "queries": ["...", "..."], "sub_questions": ["...", "..."], "counter_queries": ["..."]}
 
 规则：
-1. intent：两个及以上对象比较选 comparison；单一主题系统性研究选 report；单一可核验事实选 L1 并只给 1 条 query、counter_queries 留空数组。
+1. intent：两个及以上对象比较选 comparison；单一主题系统性研究选 report；单一可核验事实（如某车型最新月销、某项价格、某项参数）选 quick_fact，depth 选 L1、只给 1 条 query、counter_queries 留空数组。
 2. depth：对比/快速调研选 L2；专题研究报告（要求普及现状+配套格局+趋势展望等多维分析）一律选 L3。
 3. queries：5-7 条中文搜索词，与 sub_questions 一一对应（每个子问题至少 1 条）；每条 ≤20 字，含关键对象名与核心属性（如"渗透率""供应商格局""成本""产能"）；不重复。
 4. sub_questions：3-5 条该调研必须回答的子问题，覆盖现状、量化数据、格局、趋势。
