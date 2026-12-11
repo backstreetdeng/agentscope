@@ -242,19 +242,36 @@ class HitLedger:
             self._conn = None
 
 
-def reorder_by_ledger(queries: list[str], seeds: list[dict]) -> list[str]:
-    """把台账验证过的查询提到队首；未收录的查询保持原有相对顺序。"""
+def reorder_by_ledger(
+    queries: list[str], seeds: list[dict], entity: str = "", insert: bool = False,
+) -> list[str]:
+    """台账验证过的查询提到队首。
+
+    ``insert=True`` 时把本轮词表没有的命中词按实体补插到队首（知识库自由检索用）；
+    结构化库的关键词组必须留在本轮词表内，不补插，避免串板块检索。
+    """
+
     if not queries or not seeds:
         return list(queries)
-    ranked: dict[str, float] = {}
-    for index, seed in enumerate(seeds):
-        ranked.setdefault(str(seed.get("query_norm") or ""), 1.0 / (index + 1))
+    ranked: list[tuple[str, float]] = []
+    for seed in seeds:
+        norm = str(seed.get("query_norm") or "")
+        if norm:
+            ranked.append((norm, float(seed.get("rate") or 0)))
+    # 命中率高的种子排前面；同率保持台账返回顺序。
+    ranked.sort(key=lambda pair: -pair[1])
+    rank_of = {norm: index for index, (norm, _rate) in enumerate(ranked)}
+    known = {normalize_query("", query) for query in queries}
 
-    def sort_key(pair: tuple[int, str]) -> tuple[int, float, int]:
+    def sort_key(pair: tuple[int, str]) -> tuple[int, int]:
         index, query = pair
         norm = normalize_query("", query)
-        if norm in ranked:
-            return (0, -ranked[norm], index)
-        return (1, 0.0, index)
+        return (0, rank_of[norm]) if norm in rank_of else (1, index)
 
-    return [q for _, q in sorted(enumerate(queries), key=sort_key)]
+    ordered = [query for _, query in sorted(enumerate(queries), key=sort_key)]
+    if not insert:
+        return ordered
+    inserted = [
+        denormalize_query(norm, entity) for norm, _rate in ranked if norm not in known
+    ]
+    return inserted + ordered

@@ -2899,15 +2899,16 @@ class BenchmarkResearchDAG:
         return seeds or []
 
     def _ledger_reordered(self, board: str, object_name: str, tool: str,
-                          queries: list[str]) -> list[str]:
-        """台账验证过有命中的查询排到队首；不在本轮词表则忽略，不引入旧词。"""
+                          queries: list[str], allow_insert: bool = False) -> list[str]:
+        """台账验证过有命中的查询排到队首；知识库层可补插词表外命中词，结构化层只在词表内排序。"""
         rows = [row for row in self._ledger_seed_rows(board, object_name)
                 if str(row.get('tool') or '') == tool
                 and float(row.get('rate') or 0) > 0]
         if not rows:
             return queries
         from utils.benchmark_ledger import reorder_by_ledger
-        return reorder_by_ledger(list(queries), rows)
+        return reorder_by_ledger(list(queries), rows, entity=object_name,
+                                 insert=allow_insert)
 
     async def _tier_scan_object(self, spec: dict, object_name: str,
                                 question_specs: list[dict],
@@ -2963,7 +2964,7 @@ class BenchmarkResearchDAG:
         queries = self._tier_queries(object_name, year, slots)
         # 跨 run 学习：台账里命中过的查询词提到队首（只调顺序，不增删判据）。
         queries = self._ledger_reordered(
-            spec['key'], object_name, 'knowledge_search', queries)
+            spec['key'], object_name, 'knowledge_search', queries, allow_insert=True)
         attempts: list[dict] = []
         observations: list[dict] = []
         # 第一层：知识库。格级预算每层 1 次，命中即停，不再打满 3 轮。

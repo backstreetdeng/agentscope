@@ -57,6 +57,28 @@ def _matrix(*, drop_retrieved_at: bool = False) -> dict:
     }
 
 
+class YearTokenRuleTests(unittest.TestCase):
+    """四位数是否年份必须看上下文：尺寸/质量/销量在 19xx/20xx 段但不是年份。"""
+
+    def test_measurements_in_year_like_range_are_numbers(self):
+        from utils.benchmark_validation import _numbers_in_text
+
+        text = "2026款 车宽 1915mm，整备质量 1908kg，2015 kg，1999mm"
+        self.assertEqual(sorted(_numbers_in_text(text)), [1908, 1915, 1999, 2015])
+
+    def test_year_contexts_stay_years(self):
+        from utils.benchmark_validation import _numbers_in_text
+
+        for text in ("2026 款", "截至2026", "2026北京车展", "2025/2026/2027 三个年代款"):
+            with self.subTest(text=text):
+                self.assertEqual(_numbers_in_text(text), [], text)
+
+    def test_year_like_sales_count_is_data(self):
+        from utils.benchmark_validation import _numbers_in_text
+
+        self.assertIn(2031, _numbers_in_text("铂智3X 月销量 2031 辆"))
+
+
 class ComparisonBaselineTests(unittest.TestCase):
     """门禁 1：高于/低于/持平必须写参照对象与差值。"""
 

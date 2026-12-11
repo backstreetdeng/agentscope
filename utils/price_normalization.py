@@ -20,6 +20,8 @@ import re
 from datetime import date, datetime
 from typing import Any, Iterable
 
+from utils.benchmark_contract import evidence_tier
+
 PRICE_BASES = ("msrp", "dongchedi_owner_price", "user_submitted_price",
                "editor_market_price", "landing_price")
 PRICE_COLUMNS = ("dongchedi_owner_price", "user_submitted_price", "editor_market_price")
@@ -119,7 +121,9 @@ def normalize_msrp(values: Iterable[Any], series_id: str = "") -> dict[str, Any]
         "raw": raw,
         "unit": "万元",
         "level": "model",
-        "source_tier": "P0",
+        # 等级由来源派生（MIIT/申报口径），不在调用处手写。
+        "source_tier": evidence_tier({"source": "miit.autohome_newcar_specs",
+                                      "source_kind": "structured"}),
         "source": "miit.autohome_newcar_specs",
         "note": MSRP_NOTE,
     }

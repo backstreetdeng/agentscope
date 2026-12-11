@@ -11,7 +11,14 @@ import argparse
 import json
 import re
 import statistics
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from utils.benchmark_contract import evidence_tier  # noqa: E402
 
 MODELS = ["Ray7", "银河TT", "长安启源A06", "日产N7"]
 
@@ -143,6 +150,10 @@ def main() -> int:
     price_display: list[list] = []
     if args.price_receipts:
         price = json.loads(Path(args.price_receipts).read_text(encoding="utf-8"))
+        fact_lookup: dict[tuple[str, str], dict] = {}
+        for model, block in (price.get("models") or {}).items():
+            for item in block.get("facts") or []:
+                fact_lookup[(model, item.get("column"))] = item
         for column, label, table_hint in (
             ("dongchedi_owner_price", "懂车帝自报", "public.dongchedi_koubei"),
             ("user_submitted_price", "汽车之家自报", "public.autohome_koubei"),
@@ -164,15 +175,24 @@ def main() -> int:
             for model in MODELS:
                 payload = receipts.get(model)
                 if payload is None:
+                    info = fact_lookup.get((model, column)) or {}
+                    kind = info.get("kind") or "coverage_gap"
                     price_facts.append({
-                        "对象": model, "维度": label, "缺字段": "同源可解析价格样本（n=0，无回执可生成）",
-                        "补数表": table_hint,
-                        "现状": "过滤后 0 条；事实与影响见 price-receipts.json 的 facts",
+                        "对象": model, "维度": label, "kind": kind,
+                        "缺字段": "同源可解析价格样本",
+                        "补数表": info.get("query_table") or table_hint,
+                        "过滤条件": info.get("filter") or "",
+                        "时点": info.get("as_of") or "",
+                        "回执": info.get("query_receipt_id") or "",
+                        "signal": info.get("signal") or "",
+                        "现状": info.get("fact") or "过滤后 0 条",
                     })
-                    lacking.append({
-                        "对象": model, "维度": label, "缺字段": "同源可解析价格样本",
-                        "补数表": table_hint, "现状": "n=0，无回执；该列不参与跨车判定",
-                    })
+                    # 零样本只在“同车其它列也无样本”时才算市场信号；有样本的列缺失属覆盖缺口。
+                    if kind == "coverage_gap":
+                        lacking.append({
+                            "对象": model, "维度": label, "缺字段": "同源可解析价格样本",
+                            "补数表": table_hint, "现状": "n=0（覆盖缺口，无回执进入中位；该列不参与跨车判定）",
+                        })
                     continue
                 others = [v for m, v in values.items() if m != model]
                 if not others:
@@ -193,7 +213,12 @@ def main() -> int:
                     "回执": payload.get("receipt_id") or "",
                     "时点": payload.get("as_of") or "",
                     "_unit": "万元", "_delta_pct": round(pct, 1),
-                    "_status": "confirmed", "_source_tier": "P1",
+                    "_status": "confirmed",
+                    # 等级按回执来源派生（库内证券化行情 = P1），不在脚本里手写。
+                    "_source_tier": evidence_tier({
+                        "source": payload.get("source_table") or label,
+                        "source_kind": "structured",
+                    }),
                 })
 
     out = Path(args.out)
@@ -234,12 +259,12 @@ def main() -> int:
                       for row in price_display)
         md += "\n> 回执由源表名 + series_id + 时点 + 原始记录 SHA256 前 12 位构成；跨源不合并。\n"
     if price_facts:
-        md += ("\n## 四、零样本列的事实说明（不写“不可判”）\n\n"
-               "| 对象 | 价格列 | 查询表 | 事实 |\n|---|---|---|---|\n")
+        md += ("\n## 四、零样本与覆盖缺口（市场信号 / 数据状态分开写）\n\n"
+               "| 对象 | 价格列 | 性质 | 查询时点 | 查询回执 | 结论 |\n"
+               "|---|---|---|---|---|---|\n")
         md += "".join(
-            f"| {r['对象']} | {r['维度']} | {r['补数表']} | 过滤条件执行后 0 条可解析价格记录；"
-            "影响：该列不能进入跨车中位判定，成交价差留作下一步补样后再判；"
-            "下一步：补 n≥30 的真实样本后重跑回执。 |\n"
+            f"| {r['对象']} | {r['维度']} | {r['kind']} | {r['时点'] or '—'} | {r['回执'] or '—'} | "
+            f"{r['现状']} |\n"
             for r in price_facts
         )
     (out / "judgments-table.md").write_text(md, encoding="utf-8")

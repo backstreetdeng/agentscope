@@ -615,6 +615,53 @@ _EVIDENCE_RE = re.compile(
     r"|R(?:-[A-Za-z0-9]+)+(?:/[A-Za-z0-9]+)*)(?![A-Za-z0-9])"
 )
 _YEAR_RE = re.compile(r"^(19|20)\d{2}$")
+# 四位数落在 19xx/20xx 段不等于年份：1915mm 车宽、1908kg 整备质量、2031 辆销量都是数据。
+# 只有出现年/款/日期等时间线索时才按年份剔除。
+_YEAR_CONTEXT_AFTER_RE = re.compile(
+    r"^\s*(?:款|年|月|日|版|季|度|财年|上半年|下半年|H[12]|Q[1-4]|[-/—–]\s*\d|[）)」』】〕])"
+)
+_YEAR_CONTEXT_BEFORE_RE = re.compile(r"(?:年|FY|财年|截至|止于)\s*$", re.I)
+_YEAR_DATE_BEFORE_RE = re.compile(
+    r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s*$", re.I
+)
+_YEAR_LIST_AFTER_RE = re.compile(r"^\s*(?:19|20)\d{2}\b")
+_YEAR_POWERTRAIN_AFTER_RE = re.compile(r"^\s*(?:BEV|EV|PHEV|EREV|HEV|DM-i|DM)\b", re.I)
+_YEAR_CN_AFTER_RE = re.compile(r"^\s*[\u4e00-\u9fff]")
+_YEAR_ASCII_AFTER_RE = re.compile(r"^\s*[A-Za-z]{2,}")
+_YEAR_PUNCT_AFTER_RE = re.compile(r"^\s*(?:[.。，,；;、—–|｜-](?:\s|[\u4e00-\u9fff]|$)|$)")
+_YEAR_UNIT_AFTER_RE = re.compile(
+    r"^\s*(?:%|kg|t|km|kWh|Wh|kW|W|V|Ah|TOPS|N·m|N\.m|Nm|mm|cm|mL|ml|L|元|万元|万|辆|台|"
+    r"个|颗|项|名|条|份|档|级|英寸|寸|吨|h|小时|分钟|秒|GB|MB|Gbps|Hz|dpi|座|处|公斤|"
+    r"千克|毫米|千米)(?![A-Za-z])",
+    re.I,
+)
+# 年份只在 2000–2035 的常用区间里靠“后接汉字”兜底识别；19xx 一律按数值处理。
+_YEAR_PLAUSIBLE = range(2000, 2036)
+
+
+def _is_year_token(text: str, start: int, end: int) -> bool:
+    """判断该数字 token 是年份（时间口径）还是数值（尺寸/质量/销量等）。"""
+
+    token = text[start:end]
+    if not _YEAR_RE.fullmatch(token):
+        return False
+    after = text[end:end + 10]
+    before = text[max(0, start - 10):start]
+    if _YEAR_CONTEXT_AFTER_RE.match(after) or _YEAR_CONTEXT_BEFORE_RE.search(before):
+        return True
+    if _YEAR_UNIT_AFTER_RE.match(after):
+        return False
+    if (_YEAR_LIST_AFTER_RE.match(after) or _YEAR_POWERTRAIN_AFTER_RE.match(after)
+            or _YEAR_DATE_BEFORE_RE.search(before)):
+        return True
+    if int(token) not in _YEAR_PLAUSIBLE:
+        return False
+    return bool(
+        _YEAR_CN_AFTER_RE.match(after)
+        or _YEAR_PUNCT_AFTER_RE.match(after)
+        or _YEAR_ASCII_AFTER_RE.match(after)
+    )
+
 # 正文断链检查统一口径：R-DBSALES 必须排在 SALES 之前，否则会被截成 SALES-*。
 CITATION_RECEIPT_RE = re.compile(
     r"(?:R-DBSALES|DAG-EV|SALES|REP|MIIT|RCPT|REC|POLICY)-[A-Za-z0-9\-]+"
@@ -672,9 +719,13 @@ def _pending_claims(matrix: dict[str, Any]) -> tuple[str, ...]:
 
 
 def _numbers_in_text(text: str) -> list[float]:
+    """抽取可作为数据引用的数字；只有时间口径的年份才剔除。"""
+
+    raw = str(text or "")
     values: list[float] = []
-    for token in _NUMBER_RE.findall(str(text or "")):
-        if _YEAR_RE.fullmatch(token):
+    for match in _NUMBER_RE.finditer(raw):
+        token = match.group(1)
+        if _is_year_token(raw, *match.span(1)):
             continue
         try:
             values.append(float(token.replace(",", "")))
@@ -684,7 +735,7 @@ def _numbers_in_text(text: str) -> list[float]:
 
 
 def _raw_numbers(text: str) -> list[float]:
-    """不做年份过滤的数字抽取：整备质量 1908、1977 这类 19xx 是数据不是年份。"""
+    """不做年份判断的数字抽取：用于单元格 value（value 本身就是数据点）。"""
     values: list[float] = []
     for token in _NUMBER_RE.findall(str(text or "")):
         try:
@@ -707,7 +758,7 @@ def _matrix_numbers(matrix: dict[str, Any]) -> set[float]:
     for cell in matrix.get("cells", []):
         text = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
         found = _numbers_in_text(text)
-        # 单元格值按原始数字补一遍：1908kg / 1977kg 会被年份规则误剔，导致差值查无出处。
+        # 单元格 value 本身就是数据点，按原值补一遍（年份判断只作用于备注/正文语境）。
         found = list(dict.fromkeys(found + _raw_numbers(str(cell.get("value") or ""))))
         values.update(found)
         if not found:
@@ -838,11 +889,13 @@ def _cell_facts(matrix: dict[str, Any]) -> list[dict[str, Any]]:
         if not raw_receipts:
             continue
         blob = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
+        # 单元格 value 本身就是数据点（如月销量 2031），不参与年份判断。
+        numbers = set(_numbers_in_text(blob)) | set(_raw_numbers(str(cell.get("value") or "")))
         facts.append(
             {
                 "model": str(cell.get("model") or ""),
                 "dimension": str(cell.get("dimension") or ""),
-                "numbers": set(_numbers_in_text(blob)),
+                "numbers": numbers,
                 # 用于派生的数字先剔除单位分母（kWh/100km 的 100）与车型名数字。
                 "derivable": set(_finding_numbers(blob)),
                 "receipts": _resolve_receipts(raw_receipts, alias),
@@ -1530,11 +1583,11 @@ def _receipt_facts(matrix: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """回执 → 可核对的数字与时点，供数字级溯源使用。"""
     facts: dict[str, dict[str, Any]] = {}
 
-    def add(receipt: str, blob: str, time_value: Any) -> None:
+    def add(receipt: str, blob: str, time_value: Any, value_text: str = "") -> None:
         if not receipt:
             return
         fact = facts.setdefault(receipt, {"numbers": set(), "derivable": set(), "time": ""})
-        numbers = set(_raw_numbers(blob))
+        numbers = set(_numbers_in_text(blob)) | set(_raw_numbers(value_text))
         fact["numbers"].update(numbers)
         fact["derivable"].update(numbers)
         if not fact["time"]:
@@ -1556,7 +1609,7 @@ def _receipt_facts(matrix: dict[str, Any]) -> dict[str, dict[str, Any]]:
             continue
         blob = _clean_fact_blob(f"{cell.get('value') or ''} {cell.get('note') or ''}")
         for receipt in _receipt_list(cell.get("receipt_id")):
-            add(receipt, blob, cell.get("as_of"))
+            add(receipt, blob, cell.get("as_of"), str(cell.get("value") or ""))
     return facts
 
 

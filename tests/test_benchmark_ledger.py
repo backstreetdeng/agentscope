@@ -86,6 +86,14 @@ class LedgerBasicsTest(unittest.TestCase):
         self.assertEqual(reorder_by_ledger(queries, []), queries)
         self.assertEqual(reorder_by_ledger([], seeds), [])
 
+    def test_missing_proven_query_is_inserted_at_front(self):
+        # 台账命中过、但不在本轮词表里的查询要补插队首，否则跨 run 学习等于没生效。
+        seeds = [{"query_norm": "{entity} 电机功率 台账种子", "rate": 3.0}]
+        out = reorder_by_ledger(["甲", "乙"], seeds, entity="海狮05", insert=True)
+        self.assertEqual(out, ["海狮05 电机功率 台账种子", "甲", "乙"])
+        # 结构化库关键词组不补插，避免串板块检索。
+        self.assertEqual(reorder_by_ledger(["甲", "乙"], seeds, entity="海狮05"), ["甲", "乙"])
+
 
 class FakeLedger:
     """DAG 集成测试桩：固定返回一条高命中 kb 种子。"""
