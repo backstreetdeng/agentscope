@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "run_id": "shadow-2027-02-h3",
+  "month": "2027-02",
+  "horizon": 3,
+  "generated_at": "2026-12-12T00:40:19+08:00",
+  "production": {
+    "national_m2_p50": 1459182.0,
+    "province_sum": 1459182.0
+  },
+  "recommended": {
+    "national_b0": 1303001.0,
+    "national_n0": 1149328.0,
+    "province_a_sum": 1149327.0,
+    "province_p1_sum": 1383111.0
+  },
+  "diff": {
+    "national_b0_vs_prod": -156181.0,
+    "national_b0_vs_prod_pct": -10.7,
+    "province_a_vs_prod": -309855.0,
+    "province_a_vs_prod_pct": -21.23,
+    "province_p1_vs_prod": -76071.0,
+    "province_p1_vs_prod_pct": -5.21,
+    "province_a_vs_p1": -233784.0
+  },
+  "top_province_abs_diff_a_vs_prod": [
+    {
+      "province": "广东",
+      "a": 129219.0,
+      "prod": 159096.8,
+      "diff": -29877.8
+    },
+    {
+      "province": "浙江",
+      "a": 96983.0,
+      "prod": 124799.3,
+      "diff": -27816.3
+    },
+    {
+      "province": "江苏",
+      "a": 92394.0,
+      "prod": 119601.4,
+      "diff": -27207.4
+    },
+    {
+      "province": "山东",
+      "a": 89750.0,
+      "prod": 116520.9,
+      "diff": -26770.9
+    },
+    {
+      "province": "河北",
+      "a": 57934.0,
+      "prod": 77306.5,
+      "diff": -19372.5
+    }
+  ],
+  "sources": [
+    {
+      "path": "outputs\\forecast_base.csv",
+      "sha256": "fded69c509e66558",
+      "mtime": "2026-12-11T11:19:30"
+    },
+    {
+      "path": "outputs\\province_forecast_base.csv",
+      "sha256": "c0d68f4e6a6802c1",
+      "mtime": "2026-12-11T11:19:36"
+    },
+    {
+      "path": "share-files\\tasks\\CHRONOS-016\\outputs\\delivery_national_multihorizon_20261211.csv",
+      "sha256": "99b16e1ae7e78825"
+    },
+    {
+      "path": "share-files\\tasks\\CHRONOS-017\\outputs\\delivery_province_multihorizon_20261211.csv",
+      "sha256": "3e2ba82eb0802935"
+    }
+  ],
+  "note": "只读影子比对；不使用未来信息，不替换生产，不改页面默认展示；差值为模型差异，不是精度结论。"
+}
