@@ -9,7 +9,7 @@
   本模块只负责「取证前定要求、取证后判满足/缺口」。
 
 字段口径以 ``deep-research-contract.md`` v1.1 的论证契约为基线；
-未写假设登记（hid 留空列表），ACH 证伪与判断形成属 M3.5-B/C，不在本层实现。
+ACH 证伪（假设×证据矩阵、否证结论）在本模块 M3.5-B 段实现，判断形成属 M3.5-C。
 """
 from __future__ import annotations
 
@@ -131,6 +131,20 @@ def _window_label(time_window: dict[str, str]) -> str:
     return end
 
 
+def _universe_issue(band: str, category: str, window: str) -> dict[str, Any]:
+    question_text, falsifiable, observable, refuted = _ISSUE_BY_SLOT["universe"]
+    return {
+        "id": "I.universe", "slot": "universe", "retrieval_slot": "market",
+        "parent": "ROOT", "level": 1, "dimension": "价格带×品类",
+        "question": question_text,
+        "falsifiable_as": falsifiable.format(band=band, category=category),
+        "observable": observable,
+        "refuted_if": refuted.format(band=band, category=category, window=window),
+        "layers": _layers_for_slot("universe"),
+        "status": "pending",
+    }
+
+
 def build_issue_tree(question: str, understood: dict[str, Any],
                      resolved: dict[str, Any]) -> list[dict[str, Any]]:
     """把槽位改写成可证伪子问题；市场类题额外加「对手全集」子问题。"""
@@ -143,17 +157,7 @@ def build_issue_tree(question: str, understood: dict[str, Any],
     issues: list[dict[str, Any]] = []
 
     if band and category:
-        question_text, falsifiable, observable, refuted = _ISSUE_BY_SLOT["universe"]
-        issues.append({
-            "id": "I.universe", "slot": "universe", "retrieval_slot": "market",
-            "parent": "ROOT", "level": 1, "dimension": "价格带×品类",
-            "question": question_text,
-            "falsifiable_as": falsifiable.format(band=band, category=category),
-            "observable": observable,
-            "refuted_if": refuted.format(band=band, category=category, window=window),
-            "layers": _layers_for_slot("universe"),
-            "status": "pending",
-        })
+        issues.append(_universe_issue(band, category, window))
 
     for slot in slots:
         slot_id = str(slot.get("id") or "overview")
@@ -172,6 +176,84 @@ def build_issue_tree(question: str, understood: dict[str, Any],
             "status": "pending",
         })
     return issues
+
+
+# ---------------------------------------------------------------------------
+# A2：模型生成子问题 + 确定性校验（缺字段回落规则模板并标 degraded）
+# ---------------------------------------------------------------------------
+REQUIRED_ISSUE_FIELDS = ("question", "dimension", "falsifiable_as", "observable", "refuted_if")
+
+
+def _model_issue(raw: dict[str, Any], index: int) -> dict[str, Any]:
+    slot = str(raw.get("slot") or "").strip().lower()
+    return {
+        "id": f"I.m{index}", "slot": slot,
+        "retrieval_slot": "market" if slot == "universe" else slot,
+        "parent": "ROOT", "level": 1,
+        "dimension": str(raw.get("dimension") or slot).strip(),
+        "question": str(raw.get("question") or "").strip(),
+        "falsifiable_as": str(raw.get("falsifiable_as") or "").strip(),
+        "observable": str(raw.get("observable") or "").strip(),
+        "refuted_if": str(raw.get("refuted_if") or "").strip(),
+        "layers": _layers_for_slot(slot),
+        "status": "pending", "source": "model",
+    }
+
+
+def _validate_plan_issues(raw_issues: list[Any]) -> tuple[list[dict[str, Any]],
+                                                          list[dict[str, Any]]]:
+    """校验模型子问题：字段缺失/slot 非法即整条无效，不做静默补齐。"""
+    valid: list[dict[str, Any]] = []
+    invalid: list[dict[str, Any]] = []
+    for index, raw in enumerate(raw_issues, start=1):
+        if not isinstance(raw, dict):
+            invalid.append({"index": index, "reasons": ["not_object"]})
+            continue
+        reasons = [field for field in REQUIRED_ISSUE_FIELDS
+                   if not str(raw.get(field) or "").strip()]
+        slot = str(raw.get("slot") or "").strip().lower()
+        if slot not in _ISSUE_BY_SLOT:
+            reasons.append("slot_invalid")
+        if reasons:
+            invalid.append({"index": index, "reasons": reasons,
+                            "question": str(raw.get("question") or "")[:80]})
+            continue
+        valid.append(_model_issue(raw, index))
+    return valid, invalid
+
+
+def build_issue_tree_with_meta(question: str, understood: dict[str, Any],
+                               resolved: dict[str, Any]) -> tuple[list[dict[str, Any]],
+                                                                  dict[str, Any]]:
+    """优先采用模型子问题；任一条缺必写字段则整体回落规则模板并标 degraded。
+
+    返回 ``(issues, meta)``；meta 记录 tree_source / degraded / invalid_issues /
+    guards / plan_issues_present，供报告如实标注树的来源与降级原因。
+    """
+    understood = understood or {}
+    plan_issues = understood.get("plan_issues") or []
+    meta: dict[str, Any] = {
+        "tree_source": "rules", "degraded": False,
+        "invalid_issues": [], "guards": [],
+        "plan_issues_present": bool(plan_issues),
+    }
+    if plan_issues:
+        valid, invalid = _validate_plan_issues(plan_issues)
+        if invalid:
+            meta.update({"degraded": True, "invalid_issues": invalid})
+            return build_issue_tree(question, understood, resolved), meta
+        if valid:
+            constraints = understood.get("constraints") or {}
+            time_window = (resolved or {}).get("time_window") or understood.get("time_window") or {}
+            band = str(constraints.get("price_band_label") or "").strip()
+            category = str(constraints.get("category") or "").strip()
+            if band and category and not any(issue["slot"] == "universe" for issue in valid):
+                window = _window_label(time_window) or str(date.today().year)
+                valid = [_universe_issue(band, category, window)] + valid
+                meta["guards"].append("universe_appended")
+            meta["tree_source"] = "model"
+            return valid, meta
+    return build_issue_tree(question, understood, resolved), meta
 
 
 def _metric_for(issue: dict[str, Any], constraints: dict[str, Any],
@@ -402,3 +484,141 @@ def derive_queries(requirements: list[dict[str, Any]], constraints: dict[str, An
             "purpose": f"满足证据要求 {req.get('er_id')}：{metric}",
         })
     return out
+
+
+# ---------------------------------------------------------------------------
+# B：ACH 证伪（假设登记 → 证据×假设矩阵 → 显式否证结论）
+# ---------------------------------------------------------------------------
+# 反证词：用于把已入证据里方向相反的表述识别为否证线索，而不是只当支持。
+_CONTRA_WORDS = (
+    "失败", "下滑", "下降", "不达预期", "未达预期", "投诉", "风险", "瓶颈",
+    "退坡", "收紧", "削减", "饱和", "价格战", "亏损", "召回", "负面", "质疑",
+    "空位已被", "份额下滑", "需求疲软",
+)
+
+
+def _item_text(item: dict[str, Any]) -> str:
+    return " ".join(str(item.get(key) or "") for key in ("title", "snippet", "page_text"))
+
+
+def _counter_key(item: dict[str, Any]) -> str:
+    locator = str(item.get("locator") or item.get("url") or "").strip()
+    if locator:
+        return f"counter:{locator}"
+    return f"counter:{str(item.get('title') or '')[:80]}"
+
+
+def build_hypotheses(issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把可证伪子问题登记为待检验假设（hid 稳定、可回溯到 issue_id）。"""
+    hypotheses: list[dict[str, Any]] = []
+    for index, issue in enumerate(issues or [], start=1):
+        hypotheses.append({
+            "hid": f"H{index}",
+            "issue_id": str(issue.get("id") or ""),
+            "slot": str(issue.get("slot") or ""),
+            "statement": str(issue.get("question") or ""),
+            "expectation": str(issue.get("falsifiable_as") or ""),
+        })
+    return hypotheses
+
+
+def evaluate_ach(hypotheses: list[dict[str, Any]], evidence: list[dict[str, Any]],
+                 counter_items: list[dict[str, Any]] | None = None,
+                 injected: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """构建证据×假设矩阵：反证独立来源 ≥ 支持来源判否证，出现反证判削弱。
+
+    ``counter_items`` 来自反方检索回执；``injected`` 用于对抗测试/人工注入的反证，
+    两者都按 issue_id 归属，未标注 issue_id 时视为对全部假设成立的反方证据。
+    """
+    accepted = [item for item in evidence or [] if item.get("accepted", True)]
+    counters = [item for item in [*(counter_items or []), *(injected or [])]
+                if isinstance(item, dict)]
+    rows: list[dict[str, Any]] = []
+    refuted: list[str] = []
+    weakened: list[str] = []
+    supported: list[str] = []
+    unresolved: list[str] = []
+    log: list[str] = []
+    for hyp in hypotheses or []:
+        slot = str(hyp.get("slot") or "")
+        matched = [item for item in accepted
+                   if slot and slot in (item.get("slot_ids") or [])]
+        support = [item for item in matched
+                   if not any(word in _item_text(item) for word in _CONTRA_WORDS)]
+        negated = [item for item in matched
+                   if any(word in _item_text(item) for word in _CONTRA_WORDS)]
+        direct = [item for item in counters
+                  if not item.get("issue_id")
+                  or str(item.get("issue_id")) == str(hyp.get("issue_id"))]
+        support_n = _independent_count(support)
+        contra_n = _independent_count(negated) + len({_counter_key(item) for item in direct})
+        if contra_n and contra_n >= support_n:
+            state = "refuted"
+            refuted.append(hyp["hid"])
+        elif contra_n:
+            state = "weakened"
+            weakened.append(hyp["hid"])
+        elif support_n >= 2:
+            state = "supported"
+            supported.append(hyp["hid"])
+        else:
+            state = "unresolved"
+            unresolved.append(hyp["hid"])
+        rows.append({
+            "hid": hyp.get("hid"), "issue_id": hyp.get("issue_id"), "slot": slot,
+            "statement": hyp.get("statement"), "expectation": hyp.get("expectation"),
+            "support": support_n, "contra": contra_n,
+            "support_receipts": [str(item.get("receipt") or item.get("locator") or "")
+                                 for item in support[:3]],
+            "contra_receipts": [str(item.get("locator") or item.get("url") or item.get("title") or "")
+                                for item in [*direct, *negated][:3]],
+            "state": state,
+        })
+        log.append(f"{hyp['hid']} {state}：支持 {support_n} / 反证 {contra_n}")
+    if refuted:
+        judgement = "该判断被否证"
+    elif weakened:
+        judgement = "该判断被削弱"
+    elif supported:
+        judgement = "未发现反证，判断暂立"
+    else:
+        judgement = "证据不足，暂不下结论"
+    return {
+        "hypotheses": hypotheses or [],
+        "matrix": rows,
+        "judgement": judgement,
+        "refuted": refuted,
+        "weakened": weakened,
+        "supported": supported,
+        "unresolved": unresolved,
+        "counter_evidence": len(counters),
+        "falsification_log": log,
+    }
+
+
+def render_falsification_section(ach: dict[str, Any]) -> str:
+    """把 ACH 结果渲染成报告章节；没有假设时返回空串，不虚构否证结论。"""
+    matrix = (ach or {}).get("matrix") or []
+    if not matrix:
+        return ""
+    judgement = str(ach.get("judgement") or "")
+    lines = [
+        "## 否证结论",
+        "",
+        f"- 主判断状态：**{judgement}**（反方证据 {ach.get('counter_evidence', 0)} 条；"
+        f"被否证 {len(ach.get('refuted') or [])} 条、被削弱 {len(ach.get('weakened') or [])} 条假设）。",
+        "",
+        "| 假设 | 子问题 | 支持来源 | 反证来源 | 状态 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in matrix:
+        lines.append(
+            f"| {row.get('hid')} | {str(row.get('statement') or '')[:60]} | "
+            f"{row.get('support')} | {row.get('contra')} | {row.get('state')} |")
+    lines.extend([
+        "",
+        "> 状态口径：反证独立来源 ≥ 支持来源判「否证」；只要出现反证判「削弱」；"
+        "无反驳且支持 ≥2 判「暂立」。反方检索回执与注入反证均按 issue_id 归属。",
+    ])
+    return "\n".join(lines)
+

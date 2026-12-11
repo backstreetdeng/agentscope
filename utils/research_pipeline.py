@@ -1405,10 +1405,12 @@ async def _n1b_issues(ctx: dict[str, Any]) -> tuple[str, str]:
 
     understood = ctx.get("understood") or {}
     resolved = ctx.get("resolved") or {}
-    issues = argument.build_issue_tree(ctx["question"], understood, resolved)
+    issues, tree_meta = argument.build_issue_tree_with_meta(
+        ctx["question"], understood, resolved)
     requirements = argument.build_evidence_requirements(
         issues, understood.get("constraints") or {}, resolved.get("time_window") or {})
     ctx["issues"] = issues
+    ctx["issue_tree_meta"] = tree_meta
     ctx["evidence_requirements"] = requirements
     ctx["_argument_enabled"] = True
     gaps = [issue["id"] for issue in issues if issue.get("status") == "gap"]
@@ -1419,10 +1421,14 @@ async def _n1b_issues(ctx: dict[str, Any]) -> tuple[str, str]:
                                    for reason in [issue.get("gap_reason")]
                                    if reason],
         "metrics": {"issues": len(issues), "requirements": len(requirements),
-                    "requirement_gaps": len(gaps), "enabled": True},
+                    "requirement_gaps": len(gaps), "enabled": True,
+                    "tree_source": tree_meta.get("tree_source"),
+                    "degraded": bool(tree_meta.get("degraded")),
+                    "invalid_issues": len(tree_meta.get("invalid_issues") or [])},
     }
     return "completed", (
-        f"issues={len(issues)}; requirements={len(requirements)}; gaps={gaps}")
+        f"issues={len(issues)}; requirements={len(requirements)}; gaps={gaps}; "
+        f"tree_source={tree_meta.get('tree_source')}; degraded={tree_meta.get('degraded')}")
 
 
 async def _n2_plan(ctx: dict[str, Any]) -> tuple[str, str]:
@@ -1475,6 +1481,7 @@ async def _n2c_counter(ctx: dict[str, Any]) -> tuple[str, str]:
     collector: Collector = ctx["collector"]
     counter_queries = [str(q).strip() for q in (ctx.get("counter_queries") or []) if str(q).strip()]
     trace: list[dict[str, Any]] = []
+    counter_evidence: list[dict[str, Any]] = []
     hits = 0
     for query in counter_queries[:4]:
         entry: dict[str, Any] = {"query": query, "stage": "counter_search"}
@@ -1492,9 +1499,15 @@ async def _n2c_counter(ctx: dict[str, Any]) -> tuple[str, str]:
                       "result_count": len(results), "elapsed_ms": elapsed,
                       "titles": [row["title"] for row in results[:3]]})
         trace.append(entry)
+        for row in results[:5]:
+            counter_evidence.append({
+                "title": row.get("title") or "", "url": row.get("url") or "",
+                "snippet": row.get("snippet") or "", "query": query,
+            })
         if not results:
             collector.miss("web", "counter_search", query, "empty")
     ctx["counter_trace"] = trace
+    ctx["counter_evidence"] = counter_evidence
     meta = ctx.setdefault("node_meta", {})
     meta["n2c_counter"] = {
         "receipts": [], "misses": [],
@@ -1913,6 +1926,37 @@ async def _n6_gap(ctx: dict[str, Any]) -> tuple[str, str]:
     return "completed", f"gaps={len(gaps)}; inserted={inserted}; conflicts={len(conflicts)}"
 
 
+async def _n6b_ach(ctx: dict[str, Any]) -> tuple[str, str]:
+    """M3.5-B：反方回执 + 已入证据 → 证据×假设矩阵，产出显式否证结论。"""
+    from utils import research_argument as argument
+
+    collector: Collector = ctx["collector"]
+    issues = ctx.get("issues") or []
+    hypotheses = argument.build_hypotheses(issues) if ctx.get("_argument_enabled") else []
+    ach = argument.evaluate_ach(
+        hypotheses, collector.evidence,
+        counter_items=ctx.get("counter_evidence") or [])
+    section = argument.render_falsification_section(ach) if hypotheses else ""
+    ctx["ach"] = ach
+    ctx["falsification_section"] = section
+    skeleton = ctx.get("skeleton") or {}
+    markdown = str(skeleton.get("report_markdown") or "")
+    if section and markdown and section not in markdown:
+        skeleton["report_markdown"] = markdown.rstrip() + "\n\n" + section
+        ctx["skeleton"] = skeleton
+    meta = ctx.setdefault("node_meta", {})
+    meta["n6b_ach"] = {
+        "receipts": [], "misses": [],
+        "metrics": {"hypotheses": len(hypotheses),
+                    "counter_evidence": ach["counter_evidence"],
+                    "refuted": len(ach["refuted"]),
+                    "weakened": len(ach["weakened"])},
+    }
+    return "completed", (
+        f"hypotheses={len(hypotheses)}; counter={ach['counter_evidence']}; "
+        f"refuted={len(ach['refuted'])}; weakened={len(ach['weakened'])}")
+
+
 def _derived_gap_queries(ctx: dict[str, Any], collector: Collector) -> list[str]:
     """缺口补查检索词：读已取回证据派生「实体 + 缺失维度 / 冲突指标」。
 
@@ -2032,7 +2076,9 @@ def build_dag() -> ResearchDAG:
     )
     dag.add("n6_gap", "缺口与冲突", ["n5_web"], _n6_gap,
             requires=["unresolved_required_slots"], outputs=["gaps", "conflicts"])
-    dag.add("n7_notes", "取证汇总", ["n6_gap"], _n7_notes,
+    dag.add("n6b_ach", "否证检验（ACH）", ["n6_gap"], _n6b_ach,
+            outputs=["ach", "falsification_section"])
+    dag.add("n7_notes", "取证汇总", ["n6b_ach"], _n7_notes,
             requires=["coverage"], outputs=["notes"])
     return dag
 
@@ -2255,7 +2301,13 @@ async def run_research(question: str, *, use_model: bool = True,
             "retrieval_trace": ctx.get("retrieval_trace") or [],
             "universe": ctx.get("universe") or {},
             "gap_ids": ctx.get("argument_gap_ids") or [],
+            "tree_source": (ctx.get("issue_tree_meta") or {}).get("tree_source", "off"),
+            "degraded": bool((ctx.get("issue_tree_meta") or {}).get("degraded")),
+            "invalid_issues": (ctx.get("issue_tree_meta") or {}).get("invalid_issues") or [],
+            "guards": (ctx.get("issue_tree_meta") or {}).get("guards") or [],
         },
+        "ach": ctx.get("ach") or {},
+        "falsification_section": ctx.get("falsification_section") or "",
         "selected_entity_id": ctx.get("selected_entity_id") or "",
         "routing": collector.routing,
         "conflict_cards": ctx.get("conflict_cards") or [],

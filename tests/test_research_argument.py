@@ -185,5 +185,149 @@ class TestPipelineWiring(unittest.TestCase):
                 os.environ["RESEARCH_ARGUMENT_LAYER"] = old
 
 
+class TestModelIssueTree(unittest.TestCase):
+    """A2：模型生成子问题 + 确定性校验；缺字段回落规则模板并标 degraded。"""
+
+    ENUM_QUESTION = "20-25万方盒子在售车系与份额"
+    CAUSAL_QUESTION = "以旧换新政策对15万以下纯电的销量影响"
+    NEW_QUESTION = "某城市充电桩密度对增程车选择的影响"
+
+    def _plan(self, issues, queries=None):
+        return {
+            "intent": "report", "depth": "L2",
+            "queries": queries or ["测试检索词"],
+            "sub_questions": ["测试子问题"], "counter_queries": [],
+            "issues": issues,
+        }
+
+    def _tree(self, question, plan=None):
+        understood = sem.understand(question, plan)
+        self.assertTrue(understood["plan_issues"], "模型 issues 必须透传到语义层")
+        resolved = sem.resolve(question, understood)
+        return arg.build_issue_tree_with_meta(question, understood, resolved)
+
+    def test_enum_and_causal_model_trees_are_different(self):
+        enum_issues = [
+            {"question": "20-25万方盒子在售车型全集是什么", "dimension": "全集",
+             "slot": "universe", "falsifiable_as": "该价格带在售车型数为 0",
+             "observable": "在售车型数", "refuted_if": "可逐个列名 ≥1 款在售车型"},
+            {"question": "各在售车型份额是多少", "dimension": "份额", "slot": "market",
+             "falsifiable_as": "所有车型份额均为 0", "observable": "份额%",
+             "refuted_if": "存在 ≥1 条带月份与份额的回执"},
+        ]
+        causal_issues = [
+            {"question": "以旧换新补贴通过哪些路径影响15万以下纯电销量", "dimension": "机制",
+             "slot": "policy", "falsifiable_as": "补贴与销量之间无可识别路径",
+             "observable": "补贴金额与销量弹性", "refuted_if": "存在政策生效前后的销量断点"},
+            {"question": "哪些共同因素同时影响补贴强度与纯电销量", "dimension": "混淆因素",
+             "slot": "sales", "falsifiable_as": "控制混淆因素后影响消失",
+             "observable": "控制变量后的系数", "refuted_if": "控制后系数仍显著为正"},
+        ]
+        enum_tree, enum_meta = self._tree(self.ENUM_QUESTION, self._plan(enum_issues))
+        causal_tree, causal_meta = self._tree(self.CAUSAL_QUESTION, self._plan(causal_issues))
+        self.assertEqual(enum_meta["tree_source"], "model")
+        self.assertEqual(causal_meta["tree_source"], "model")
+        enum_questions = [issue["question"] for issue in enum_tree]
+        causal_questions = [issue["question"] for issue in causal_tree]
+        self.assertNotEqual(enum_questions, causal_questions, "两题子问题不得是同一套模板")
+        self.assertTrue(any(issue["slot"] == "universe" for issue in enum_tree))
+        self.assertTrue(any("机制" in issue["dimension"] for issue in causal_tree))
+        self.assertTrue(any("混淆" in issue["dimension"] for issue in causal_tree))
+
+    def test_missing_field_falls_back_to_rules_degraded(self):
+        bad_issues = [{
+            "question": "该车销量是否存在", "dimension": "销量", "slot": "sales",
+            "falsifiable_as": "",  # 缺可证伪否命题 → 整体回落
+            "observable": "近12月销量", "refuted_if": "存在销量回执",
+        }]
+        tree, meta = self._tree(self.CAUSAL_QUESTION, self._plan(bad_issues))
+        self.assertEqual(meta["tree_source"], "rules")
+        self.assertTrue(meta["degraded"])
+        self.assertTrue(meta["invalid_issues"])
+        self.assertIn("falsifiable_as", meta["invalid_issues"][0]["reasons"])
+        self.assertTrue(all(issue["id"].startswith("I.") for issue in tree))
+
+    def test_new_question_type_not_mismapped(self):
+        """规则模板对新题型只命中 tech；模型树必须给出机制/混淆/口径。"""
+        rule_understood = sem.understand(self.NEW_QUESTION)
+        rule_resolved = sem.resolve(self.NEW_QUESTION, rule_understood)
+        rule_tree = arg.build_issue_tree(self.NEW_QUESTION, rule_understood, rule_resolved)
+        self.assertEqual([issue["slot"] for issue in rule_tree], ["tech"],
+                         "规则模板对新题型只会套 tech，这是待修复的错配证据")
+        model_issues = [
+            {"question": "充电桩密度通过何种路径影响增程车选择", "dimension": "机制",
+             "slot": "tech", "falsifiable_as": "桩密度与增程选择之间无可识别路径",
+             "observable": "桩密度与增程份额的相关系数", "refuted_if": "控制混杂后相关消失"},
+            {"question": "人口、限牌等混杂因素是否同时影响桩密度与增程选择", "dimension": "混淆因素",
+             "slot": "market", "falsifiable_as": "控制混杂后影响消失",
+             "observable": "控制后的偏效应", "refuted_if": "控制后偏效应仍显著"},
+            {"question": "桩密度与增程份额的统计口径与时间窗是否一致", "dimension": "口径",
+             "slot": "sales", "falsifiable_as": "口径不一致导致不可比",
+             "observable": "口径声明与时间窗", "refuted_if": "存在同口径同时间窗回执"},
+        ]
+        tree, meta = self._tree(self.NEW_QUESTION, self._plan(model_issues))
+        self.assertEqual(meta["tree_source"], "model")
+        dimensions = {issue["dimension"] for issue in tree}
+        self.assertTrue({"机制", "混淆因素", "口径"} <= dimensions,
+                        "因果新题型必须包含机制、混淆因素与口径子问题")
+        self.assertFalse(any(issue["id"] == "I.tech" for issue in tree),
+                         "不得回落到规则模板的单条 tech 子问题")
+
+
+class TestAchFalsification(unittest.TestCase):
+    """B：注入反证必须出现「削弱/否证」显式结论，不得沉默。"""
+
+    def _issues(self):
+        understood, resolved, issues, _ = _issues_and_reqs()
+        return issues
+
+    def _hit(self, source_type, as_of="2026-10-01"):
+        return {"layer": "db", "source_type": source_type, "tier": "DB",
+                "title": f"{source_type} 证据", "snippet": "销量 1.2 万辆",
+                "locator": f"db://{source_type}", "as_of": as_of,
+                "accepted": True, "slot_ids": ["sales"], "receipt": f"R-{source_type}"}
+
+    def test_injected_counter_evidence_flags_weakened_or_refuted(self):
+        hypotheses = arg.build_hypotheses(self._issues())
+        ach = arg.evaluate_ach(
+            hypotheses,
+            [self._hit("sales_a"), self._hit("sales_b")],
+            injected=[{"title": "公开报道：方盒子市场已饱和，份额下滑",
+                       "locator": "https://news.example.com/1"}],
+        )
+        states = {row["hid"]: row["state"] for row in ach["matrix"]}
+        sales_hid = next(hyp["hid"] for hyp in hypotheses if hyp["slot"] == "sales")
+        self.assertIn(states[sales_hid], {"weakened", "refuted"})
+        section = arg.render_falsification_section(ach)
+        self.assertIn("## 否证结论", section)
+        self.assertTrue("该判断被削弱" in section or "否证" in section,
+                        "注入反证后必须出现显式否证/削弱结论")
+
+    def test_no_counter_evidence_with_two_sources_supported(self):
+        hypotheses = arg.build_hypotheses(self._issues())
+        ach = arg.evaluate_ach(hypotheses, [self._hit("sales_a"), self._hit("sales_b")])
+        sales = next(row for row in ach["matrix"] if row["slot"] == "sales")
+        self.assertEqual(sales["state"], "supported")
+        self.assertEqual(ach["judgement"], "未发现反证，判断暂立")
+
+    def test_empty_hypotheses_renders_nothing(self):
+        ach = arg.evaluate_ach([], [])
+        self.assertEqual(arg.render_falsification_section(ach), "",
+                         "没有假设时不得虚构否证结论")
+
+    def test_pipeline_runs_ach_and_injects_counter_evidence(self):
+        with mock.patch("tools.capability_registry.invoke", side_effect=_stub_invoke):
+            result = asyncio.run(rp.run_research(
+                "零跑B10 最新月上险销量是多少", use_model=False,
+                counter_queries=["零跑B10 销量 下滑 风险"]))
+        self.assertIn("ach", result)
+        self.assertGreaterEqual(result["ach"]["counter_evidence"], 1)
+        section = result["falsification_section"]
+        self.assertIn("## 否证结论", section)
+        self.assertTrue("该判断被削弱" in section or "否证" in section)
+        nodes = [row["node_id"] for row in result["dag"]["trace"]]
+        self.assertIn("n6b_ach", nodes)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -305,6 +305,7 @@ def understand(question: str, plan: dict[str, Any] | None = None) -> dict[str, A
         "plan_queries": list(plan.get("queries") or []),
         "sub_questions": list(plan.get("sub_questions") or []),
         "counter_queries": list(plan.get("counter_queries") or []),
+        "plan_issues": list(plan.get("issues") or []),
         "plan_source": plan.get("source") or "model",
         "entities_raw": entities,
         "constraints": constraints,

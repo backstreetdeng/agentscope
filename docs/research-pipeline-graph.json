@@ -118,10 +118,22 @@
         "gaps"
       ]
     },
+    "n6b_ach": {
+      "title": "否证检验（ACH）",
+      "deps": [
+        "n6_gap"
+      ],
+      "conditional": false,
+      "requires": [],
+      "outputs": [
+        "ach",
+        "falsification_section"
+      ]
+    },
     "n7_notes": {
       "title": "取证汇总",
       "deps": [
-        "n6_gap"
+        "n6b_ach"
       ],
       "conditional": false,
       "requires": [

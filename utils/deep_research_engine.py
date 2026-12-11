@@ -164,6 +164,18 @@ def parse_plan(text: str) -> dict[str, Any]:
         else ("comparison" if raw_intent == "comparison" else "report")
     )
     plan["depth"] = plan.get("depth") if plan.get("depth") in {"L1", "L2", "L3"} else "L2"
+    raw_issues = plan.get("issues")
+    issues: list[dict[str, str]] = []
+    if isinstance(raw_issues, list):
+        for item in raw_issues[:5]:
+            if not isinstance(item, dict):
+                continue
+            issues.append({
+                key: str(item.get(key) or "").strip()
+                for key in ("question", "dimension", "slot",
+                            "falsifiable_as", "observable", "refuted_if")
+            })
+    plan["issues"] = issues
     return plan if plan["queries"] else {}
 
 
