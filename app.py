@@ -1273,7 +1273,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         if c.get("gap_report"):
             c["verify_info"] = {"status": "skipped_gap_report", "issues": 0, "numeric": None}
             return "completed", "verify=skipped_gap_report"
-        body: str = c["body"]
+        body: str = c.get("body") or ""
+        if not body:
+            # 显式报错（并发限流事故修复）：上游 n_report 未产出正文时给出可读原因，不再抛 KeyError('body')。
+            raise FatalError(
+                "上游报告生成（t3）未产出正文——常见原因为模型调用失败或限流，请降低并发后重试。"
+            )
         sources: list[dict[str, Any]] = c["sources"]
         notes_text: str = c.get("notes_text", "")
         pre_audit = audit_numeric_claims(body, notes_text, sources)
@@ -1394,7 +1399,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
 
     # ---- t4 组装与独立验收节点：引用清理与来源清单为确定性代码产物；发布仅在 passed ----
     async def n_assemble(c: dict[str, Any]) -> tuple[str, str]:
-        report: str = c["report"]
+        report: str = c.get("report") or ""
+        if not report:
+            raise FatalError(
+                "上游未产出报告文本（t3/t3v 未完成或失败）——发布门禁拒绝组装空报告，"
+                "常见原因为模型调用失败或限流，请降低并发后重试。"
+            )
         report_path = context.workspace_path("outputs/research-report.md")
         report_path.write_text(report, encoding="utf-8")
         context.register_artifact(report_path, "research_report")
@@ -2359,6 +2369,17 @@ class AgentDemoHandler(BaseHTTPRequestHandler):
                     {'error': f'数据源状态读取失败：{type(exc).__name__}: {str(exc)[:200]}'},
                     status=500,
                 )
+            return
+        if request_path.startswith('/forecast/v1/') or request_path.startswith('/api/forecast/v1/'):
+            # CHRONOS-016/017 只读预测结果查询：读已落盘交付 CSV/JSON，不重算、不写库。
+            from integrations.forecast_results_api import check_access as forecast_v1_check_access
+            from integrations.forecast_results_api import handle as forecast_v1_handle
+            allowed, denied = forecast_v1_check_access(self.client_address[0])
+            if not allowed:
+                self._send_json(denied, status=403)
+                return
+            status, payload = forecast_v1_handle(request_path, parse_qs(parsed.query))
+            self._send_json(payload, status=status)
             return
         if request_path.startswith('/api/forecast-engine/'):
             from integrations.forecast_engine_web import FORECAST_WEB_JOBS, status as forecast_status
