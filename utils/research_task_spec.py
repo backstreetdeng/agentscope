@@ -225,21 +225,125 @@ def plan_from_task_spec(
     }
 
 
+_DIMENSIONS = (
+    ("销量", ("sales", "sales_db", "skeleton"), ("销量", "上险", "月销", "交付")),
+    ("价格", ("price", "price_http"), ("价格", "指导价", "终端价", "优惠")),
+    ("配置", ("miit_search", "miit_detail", "params"), ("参数", "配置", "款型", "工信部")),
+    ("口碑", ("reputation", "reputation_db"), ("口碑", "评价", "投诉")),
+)
+
+
+def _entity_dimension_hits(entity: str, evidence: list[dict[str, Any]]) -> list[tuple[str, int]]:
+    """统计每个维度里「提到该实体」的证据条数；0 条即该实体该维度无数据。"""
+    rows: list[tuple[str, int]] = []
+    for name, source_types, words in _DIMENSIONS:
+        hits = 0
+        for item in evidence or []:
+            text = " ".join(str(item.get(key) or "") for key in
+                            ("title", "snippet", "page_text", "matched_query"))
+            # 只统计确实提到该实体的证据：来源类型对得上、但讲的是别的车，不算该实体有数据。
+            if entity not in text:
+                continue
+            source_type = str(item.get("source_type") or "")
+            if source_type in source_types or any(word in text for word in words):
+                hits += 1
+        rows.append((name, hits))
+    return rows
+
+
+def _diagnosis_lines(diagnosis: dict[str, Any]) -> list[str]:
+    """把已尝试的层/查询/未命中整理成「查过什么、为什么空」的事实清单。"""
+    lines: list[str] = []
+    queries = [str(q) for q in (diagnosis.get("queries") or []) if str(q).strip()]
+    if queries:
+        lines.append(f"- 已下发检索词（{len(queries)} 条）：" + "；".join(queries[:6]))
+    for layer, stats in (diagnosis.get("layer_stats") or {}).items():
+        calls = int(stats.get("calls") or 0)
+        if not calls:
+            continue
+        lines.append(
+            f"- 已试层 {layer}：调用 {calls} 次、命中 {int(stats.get('hits') or 0)} 条、"
+            f"未命中 {int(stats.get('misses') or 0)} 次"
+        )
+    misses = diagnosis.get("misses") or []
+    for miss in misses[:8]:
+        lines.append(
+            f"- 未命中：{miss.get('layer') or '—'}/{miss.get('source_type') or '—'}"
+            f"；检索词「{str(miss.get('query') or '')[:40]}」；原因 {str(miss.get('reason') or '')[:80]}"
+        )
+    for gap in diagnosis.get("gaps") or []:
+        tried = gap.get("tried_layers") or []
+        lines.append(
+            f"- 缺口槽位：{gap.get('name') or gap.get('slot')}（{gap.get('slot')}）；"
+            f"已试 {'/'.join(tried) or '—'}；可补层 {'/'.join(gap.get('candidate_layers') or []) or '—'}"
+        )
+    for reason in (diagnosis.get("skip_reasons") or {}).values():
+        lines.append(f"- 跳层原因：{str(reason)[:100]}")
+    for item in (diagnosis.get("not_open") or [])[:6]:
+        lines.append(f"- 未开放底座：{item}")
+    return lines
+
+
 def build_gap_report_body(
     task_spec: dict[str, Any],
     pool: list[dict[str, Any]],
     answerability: dict[str, Any],
     evidence: list[dict[str, Any]],
+    required_entities: list[str] | None = None,
+    diagnosis: dict[str, Any] | None = None,
 ) -> str:
+    """缺口报告模板：必须点名所问实体、写清无数据维度与已试源，并声明结论强度。
+
+    2026-12-12 修复：原模板只写「证据不足」的泛化表述，报告正文不出现所问实体，
+    被实体一致性硬拦判为「实体不符」。缺口可以交付，但不得退化成近似实体或泛化套话。
+    """
+    diagnosis = diagnosis or {}
+    entities = [str(e).strip() for e in (required_entities or []) if str(e).strip()]
+    entity_hits = {entity: _entity_dimension_hits(entity, evidence) for entity in entities}
+    focus = entities[0] if entities else ""
+    if focus:
+        missing = [name for name, hits in entity_hits[focus] if hits == 0]
+        present = [f"{name} {hits} 条" for name, hits in entity_hits[focus] if hits]
+        missing_text = "、".join(missing) or "—"
+        present_text = "、".join(present) or "—"
+        summary = (
+            f"- 所问实体「{focus}」本次取证结果：{present_text}；"
+            f"该实体 {len(missing)} 项维度无数据（{missing_text}）。\n"
+            f"- 未用近似实体顶替（如以同品牌其他车型、同级车系的数据代替「{focus}」）；"
+            "缺口对结论强度的影响：不足以支撑任何结论型建议或定量排序，仅按已获取证据交付。"
+        )
+    else:
+        summary = (
+            "- 本次未解析出可校验的实体，按缺口交付；结论强度：不足以给出结论型建议。"
+        )
     lines = [
         "# 缺口报告：证据不足以给出结论型建议",
+        "",
+        "## 结论摘要",
+        summary,
         "",
         "## 一、锁定口径",
     ]
     for key, item in (task_spec.get("caliber") or {}).items():
         lines.append(f"- {item.get('name')}（{key}）：{item.get('value')}"
                      + (f"；界定={item['definition']}" if item.get("definition") else ""))
-    lines += ["", "## 二、样本池（当前已抽取）", "",
+    lines += ["", "## 二、所问实体与数据缺口（点名）", ""]
+    if entities:
+        lines.append("- 所问实体：" + "、".join(f"「{entity}」" for entity in entities))
+        for entity in entities:
+            hits = entity_hits.get(entity) or []
+            lines.append(
+                f"- 「{entity}」各维度命中：" +
+                "、".join(f"{name} {count} 条" for name, count in hits)
+                + f"（共 {len(hits)} 项，0 条即该维度无数据）"
+            )
+    else:
+        lines.append("- 所问实体：未解析出实体（不视为库内无该车型，见已试源）")
+    tried = _diagnosis_lines(diagnosis)
+    if tried:
+        lines.append("- 已尝试的源与查询：")
+        lines.extend("  " + line for line in tried)
+    lines += ["", "## 三、样本池（当前已抽取）", "",
               "| 品牌 | 车型 | 动力 | 指导价 | 车身结构 | 来源 |",
               "|---|---|---|---|---|---|"]
     for row in pool[:30]:
@@ -248,10 +352,10 @@ def build_gap_report_body(
                      f"{row.get('body_structure') or '—'} | {'、'.join(row.get('sources') or [])} |")
     if not pool:
         lines.append("| — | — | — | — | — | 样本池为空 |")
-    lines += ["", "## 三、未通过项", ""]
+    lines += ["", "## 四、未通过项", ""]
     for reason in answerability.get("reasons") or ["未知"]:
         lines.append(f"- {reason}")
-    lines += ["", "## 四、已获取证据（仅事实，不含结论）", ""]
+    lines += ["", "## 五、已获取证据（仅事实，不含结论）", ""]
     for idx, item in enumerate(evidence[:12], start=1):
         lines.append(
             f"- [cite:{idx}]（{item.get('tier')}）{item.get('title')}"

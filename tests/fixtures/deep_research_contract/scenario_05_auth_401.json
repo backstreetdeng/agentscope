@@ -1,0 +1,125 @@
+{
+  "schema_version": "deep-research-contract/1.0",
+  "scenario": "auth_401",
+  "title": "鉴权失败：DB 不盲目重试，KB 重登一次，联网切引擎，整体不中断",
+  "question": "零跑B10 车主口碑怎么样",
+  "intent": "quick_fact",
+  "depth": "L1",
+  "entities": ["零跑B10"],
+  "mock": {
+    "db_search": {
+      "status": "auth_error",
+      "calls": 1,
+      "retry_count": 0,
+      "http_status": 401,
+      "queries": ["零跑B10 车主 口碑 评价"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "db",
+          "source_type": "reputation",
+          "query": "零跑B10 车主 口碑 评价",
+          "reason": "auth_401"
+        }
+      ],
+      "candidates": []
+    },
+    "kb_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 车主 口碑 评价"],
+      "hits": [
+        {
+          "layer": "kb",
+          "source_type": "kb_search",
+          "tier": "KB",
+          "title": "零跑B10 车主口碑与主要不满点整理",
+          "locator": "http://192.168.3.146:18981/api/documents/kb-b10-reputation/download",
+          "as_of": "2026-05",
+          "snippet": "车主主要关注空间、车机流畅度与高速风噪；集中投诉点需结合原文核对。",
+          "page_text": "车主主要关注空间、车机流畅度与高速风噪；集中投诉点需结合原文核对。",
+          "receipt": "RCPT-KB-B10-REP-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["reputation"],
+          "query": "零跑B10 车主 口碑 评价",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "candidates": [],
+      "gateway": {
+        "strong_count": 1,
+        "weak_count": 0,
+        "weak_only": false,
+        "fallback_calls": 0,
+        "auth_events": ["gateway_401_relogin_success"],
+        "relogin_count": 1
+      }
+    },
+    "unified_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 车主口碑 投诉"],
+      "hits": [
+        {
+          "layer": "web",
+          "source_type": "web_search",
+          "tier": "P1",
+          "title": "零跑B10 车主口碑汇总",
+          "locator": "https://example.com/b10-reputation",
+          "as_of": "2026-05-28",
+          "snippet": "车主评价集中在空间、车机与风噪，个别反馈售后响应速度。",
+          "page_text": "",
+          "receipt": "RCPT-RET-B10-REP-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["reputation"],
+          "query": "零跑B10 车主口碑 投诉",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "attempts": [
+        {"engine": "agent_reach", "status": "error", "http_status": 401, "count": 0},
+        {"engine": "tavily", "status": "ok", "count": 1}
+      ],
+      "degraded": true,
+      "captcha": false
+    },
+    "unified_fetch": {
+      "status": "ok",
+      "calls": 2,
+      "updates": [
+        {"url": "https://example.com/b10-reputation", "chars": 1200, "engine": "deepseek"}
+      ],
+      "misses": [
+        {"url": "https://example.com/b10-reputation", "reason": "firecrawl_401_then_fallback"}
+      ]
+    }
+  },
+  "expected": {
+    "delivery_class": "pass_with_disclosure",
+    "confidence_cap": "medium",
+    "unique_sources": 2,
+    "layer_hits": {"db": 0, "kb": 1, "web": 1},
+    "miss_reasons": ["auth_401"],
+    "auth_events": ["gateway_401_relogin_success", "firecrawl_401_then_fallback"],
+    "required_report_terms": ["数据边界声明", "取证盘点", "异常"],
+    "forbidden": ["DB 401 后无限重试", "把 KB 重登前的失败结果计入命中"]
+  },
+  "assertions": [
+    {"id": "AUTH-01", "target": "dag", "path": "layer_stats.db.hits", "op": "eq", "expected": 0},
+    {"id": "AUTH-02", "target": "dag", "path": "misses[*].reason", "op": "contains", "expected": "auth_401"},
+    {"id": "AUTH-03", "target": "tools", "path": "db_search.retry_count", "op": "eq", "expected": 0},
+    {"id": "AUTH-04", "target": "dag", "path": "layer_stats.kb.hits", "op": "eq", "expected": 1},
+    {"id": "AUTH-05", "target": "dag", "path": "kb_gateway.gateway_hits", "op": "eq", "expected": 1},
+    {"id": "AUTH-06", "target": "tools", "path": "kb_search.gateway.relogin_count", "op": "eq", "expected": 1},
+    {"id": "AUTH-07", "target": "dag", "path": "layer_stats.web.hits", "op": "eq", "expected": 1},
+    {"id": "AUTH-08", "target": "tools", "path": "unified_search.degraded", "op": "eq", "expected": true},
+    {"id": "AUTH-09", "target": "dag", "path": "unique_sources", "op": "eq", "expected": 2},
+    {"id": "AUTH-10", "target": "dag", "path": "unresolved_required_slots", "op": "length_eq", "expected": 0},
+    {"id": "AUTH-11", "target": "report", "path": "text", "op": "contains", "expected": "数据边界声明"},
+    {"id": "AUTH-12", "target": "report", "path": "text", "op": "contains", "expected": "异常"},
+    {"id": "AUTH-13", "target": "report", "path": "validation.failures", "op": "length_eq", "expected": 0},
+    {"id": "AUTH-14", "target": "report", "path": "validation.disclosures", "op": "non_empty"}
+  ]
+}

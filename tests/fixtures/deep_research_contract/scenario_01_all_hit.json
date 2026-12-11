@@ -1,0 +1,126 @@
+{
+  "schema_version": "deep-research-contract/1.0",
+  "scenario": "all_hit",
+  "title": "全命中：DB、KB、公网三层均有可用证据",
+  "question": "零跑B10 最新月上险销量是多少",
+  "intent": "quick_fact",
+  "depth": "L1",
+  "entities": ["零跑B10"],
+  "mock": {
+    "db_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 上险销量 2026"],
+      "hits": [
+        {
+          "layer": "db",
+          "source_type": "sales",
+          "tier": "DB",
+          "title": "零跑B10 月销量序列",
+          "locator": "pg://vectordb/public.new_car_monthly_sales_detail?model=零跑B10",
+          "as_of": "2026-05",
+          "snippet": "最新月 2026-05 销量 7741；口径 上险零售；近3月均值 7012",
+          "page_text": "",
+          "receipt": "RCPT-DB-SALES-B10-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["sales"],
+          "query": "零跑B10 上险销量 2026",
+          "confidence": "high"
+        }
+      ],
+      "misses": [],
+      "candidates": []
+    },
+    "kb_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 上险 销量 2026"],
+      "hits": [
+        {
+          "layer": "kb",
+          "source_type": "kb_search",
+          "tier": "KB",
+          "title": "2026年5月新能源SUV终端表现跟踪",
+          "locator": "http://192.168.3.146:18981/api/documents/kb-b10-202605/download",
+          "as_of": "2026-05",
+          "snippet": "零跑B10 5月上险 7,741 辆，位列纯电SUV前列。",
+          "page_text": "零跑B10 2026年5月上险 7,741 辆，环比增长 6.2%。",
+          "receipt": "RCPT-KB-B10-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["sales"],
+          "query": "零跑B10 上险 销量 2026",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "candidates": [],
+      "gateway": {
+        "strong_count": 1,
+        "weak_count": 0,
+        "weak_only": false,
+        "fallback_calls": 0
+      }
+    },
+    "unified_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 2026年5月 上险销量"],
+      "hits": [
+        {
+          "layer": "web",
+          "source_type": "web_search",
+          "tier": "P1",
+          "title": "零跑B10 5月上险量公布",
+          "locator": "https://example.com/b10-sales-202605",
+          "as_of": "2026-06-10",
+          "snippet": "零跑B10 2026年5月上险 7,741 辆。",
+          "page_text": "",
+          "receipt": "RCPT-RET-B10-WEB-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["sales"],
+          "query": "零跑B10 2026年5月 上险销量",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "attempts": [
+        {"engine": "agent_reach", "status": "ok", "count": 1}
+      ],
+      "degraded": false,
+      "captcha": false
+    },
+    "unified_fetch": {
+      "status": "ok",
+      "calls": 1,
+      "updates": [
+        {"url": "https://example.com/b10-sales-202605", "chars": 1200}
+      ],
+      "misses": []
+    }
+  },
+  "expected": {
+    "delivery_class": "pass",
+    "confidence_cap": "high",
+    "unique_sources": 3,
+    "layer_hits": {"db": 1, "kb": 1, "web": 1},
+    "miss_reasons": [],
+    "report_required_sections": ["结论摘要", "口径与数据边界", "取证盘点", "参考来源"],
+    "citation_numbers": [1, 2, 3]
+  },
+  "assertions": [
+    {"id": "ALL-01", "target": "dag", "path": "layer_stats.db.hits", "op": "eq", "expected": 1},
+    {"id": "ALL-02", "target": "dag", "path": "layer_stats.kb.hits", "op": "eq", "expected": 1},
+    {"id": "ALL-03", "target": "dag", "path": "layer_stats.web.hits", "op": "eq", "expected": 1},
+    {"id": "ALL-04", "target": "dag", "path": "unique_sources", "op": "eq", "expected": 3},
+    {"id": "ALL-05", "target": "dag", "path": "unresolved_required_slots", "op": "length_eq", "expected": 0},
+    {"id": "ALL-06", "target": "dag", "path": "sources[*].layer", "op": "set_eq", "expected": ["db", "kb", "web"]},
+    {"id": "ALL-07", "target": "dag", "path": "dag.skipped", "op": "length_eq", "expected": 0},
+    {"id": "ALL-08", "target": "dag", "path": "misses", "op": "length_eq", "expected": 0},
+    {"id": "ALL-09", "target": "dag", "path": "confidence_cap", "op": "eq", "expected": "high"},
+    {"id": "ALL-10", "target": "report", "path": "text", "op": "contains", "expected": "## 结论摘要"},
+    {"id": "ALL-11", "target": "report", "path": "text", "op": "contains", "expected": "## 取证盘点（分层记账）"},
+    {"id": "ALL-12", "target": "report", "path": "text", "op": "contains", "expected": "数据边界声明"},
+    {"id": "ALL-13", "target": "report", "path": "text", "op": "regex", "expected": "\\[cite:[1-3]\\]"},
+    {"id": "ALL-14", "target": "report", "path": "validation.failures", "op": "length_eq", "expected": 0}
+  ]
+}

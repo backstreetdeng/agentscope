@@ -71,6 +71,18 @@ def quality_profile(depth: str, intent: str | None = None) -> dict[str, Any]:
     }
 
 
+def min_unique_sources(intent: str | None, default: int = 8) -> int:
+    """去重来源下限：快问档沿用已冻结的 quick_fact 档（≥2 源），其余题沿用 default。
+
+    2026-12-12：单指标快问题（如「元UP 最新月销」）只要 DB 权威口径 1 条 + 佐证
+    即可作答，用普通题下限 8 会把它强制降级为缺口报告，与既有快问档判据冲突。
+    """
+    profile = quality_profile("L1", intent)
+    if profile.get("profile") == "quick_fact":
+        return int(profile.get("min_distinct_cites") or 2)
+    return int(default)
+
+
 def _find_section_body(text: str, title: str) -> str:
     """取指定标题章节的正文（到下一个同级或更高级标题为止）。"""
     pattern = re.compile(
@@ -124,13 +136,24 @@ def check_model_body_truncated(body: str) -> list[str]:
     ]
 
 
-def validate_research_report(text: str, quality: dict[str, Any] | None = None) -> list[str]:
+def validate_research_report_full(
+    text: str,
+    quality: dict[str, Any] | None = None,
+    required_entities: list[str] | None = None,
+) -> tuple[list[str], list[str]]:
+    """完整校验：返回 (硬伤 failures, 披露项 disclosures)。
+
+    门禁只拦硬伤（用户 2026-12-11 定）：虚构引用编号、结构缺失（必需章节/
+    结论缺失/来源不可回溯）、实体不符。证据薄（来源数/数值点/篇幅/无 P0）
+    一律降为披露项，报告带边界交付，不再判 needs_repair。
+    """
     text = text or ""
     failures: list[str] = []
+    disclosures: list[str] = []
 
     if len(text.strip()) < MIN_REPORT_CHARS:
         failures.append(f"报告正文过短（{len(text.strip())} 字符，最少 {MIN_REPORT_CHARS}），疑似空交付物。")
-        return failures
+        return failures, disclosures
 
     # 1. 必需章节（结论摘要兼容 v2 结构的「核心判断」）
     headings = [item.strip() for item in _SECTION_PATTERN.findall(text)]
@@ -143,10 +166,10 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
     # 2. 参考来源清单
     source_body = _find_section_body(text, "参考来源")
     source_numbers: set[int] = set()
+    entries: dict[int, str] = {}
     if not source_body.strip():
         failures.append("「参考来源」章节为空。")
     else:
-        entries: dict[int, str] = {}
         for match in _SOURCE_ENTRY_PATTERN.finditer(source_body):
             number = int(match.group(1))
             entry = match.group(2)
@@ -173,25 +196,34 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
     if source_numbers and not cited:
         failures.append("参考来源存在但正文没有任何 [cite:N] 引用，来源与结论未挂钩。")
 
-    # 5. 质量门（按深度档位显式开启）：篇幅 / 量化密度 / 引用广度 / 分析章节
+    # 4.5 实体不符（硬伤）：报告必须覆盖用户所问实体；近似实体不得顶替
+    # （用户 2026-12-11 定）。required_entities 由调用方从题面/计划派生。
+    for entity in required_entities or []:
+        if str(entity).strip() and str(entity) not in text:
+            failures.append(
+                f"实体不符：报告未覆盖所问实体「{entity}」——"
+                "该实体无数据时必须显式写「该实体 X 项无数据」，禁止用近似实体顶替。"
+            )
+
+    # 5. 证据厚度（按深度档位显式开启）→ 一律披露项，不做交付拦截（用户 2026-12-11 定）
     if quality:
         body = text.split("## 参考来源")[0].strip()
         body_cites = {int(item) for item in _CITE_PATTERN.findall(body)}
         quant_points = len(_QUANT_PATTERN.findall(body))
         min_chars = int(quality.get("min_body_chars") or 0)
         if min_chars and len(body) < min_chars:
-            failures.append(f"报告正文篇幅不足（{len(body)} 字符，质量门要求 ≥{min_chars}）。")
+            disclosures.append(f"报告正文篇幅 {len(body)} 字符（质量门参考线 ≥{min_chars}），论证密度受限。")
         min_quant = int(quality.get("min_quant_points") or 0)
         if min_quant and quant_points < min_quant:
-            failures.append(
-                f"量化数据点不足（检出 {quant_points} 处数字+单位，质量门要求 ≥{min_quant}）——"
-                "报告不能只靠定性描述撑篇幅。"
+            disclosures.append(
+                f"量化数据点 {quant_points} 处（质量门参考线 ≥{min_quant}）——"
+                "定量支撑偏薄，结论以定性为主。"
             )
         min_cites = int(quality.get("min_distinct_cites") or 0)
         if min_cites and len(body_cites) < min_cites:
-            failures.append(
-                f"正文引用来源过少（去重 {len(body_cites)} 个，质量门要求 ≥{min_cites}）——"
-                "结论不能只挂在单一来源上。"
+            disclosures.append(
+                f"正文引用来源 {len(body_cites)} 个（质量门参考线 ≥{min_cites}）——"
+                "来源广度不足，结论广度受限，已在数据边界声明披露。"
             )
         min_auth = int(quality.get("min_authoritative_sources") or 0)
         if min_auth:
@@ -200,14 +232,20 @@ def validate_research_report(text: str, quality: dict[str, Any] | None = None) -
                 if "pg://" in entry.lower() or _AUTH_SOURCE_PATTERN.search(entry)
             ]
             if len(auth) < min_auth:
-                failures.append(
-                    f"快问档要求至少 {min_auth} 条权威结构化源（DB pg:// 或官方/召回/权威统计类），"
-                    f"当前 {len(auth)} 条——单一非权威来源不足以支撑事实结论。"
+                disclosures.append(
+                    f"权威结构化源 {len(auth)} 条（快问档参考线 ≥{min_auth}）——"
+                    "缺少 DB/官方口径直接支撑。"
                 )
         for section in quality.get("required_extra_sections") or ():
             if not any(section in heading for heading in headings):
                 failures.append(f"缺少必需分析章节：{section}")
 
+    return failures, disclosures
+
+
+def validate_research_report(text: str, quality: dict[str, Any] | None = None) -> list[str]:
+    """兼容入口：只返回硬伤清单（证据薄已在 full 版降为披露项，不再拦截）。"""
+    failures, _disclosures = validate_research_report_full(text, quality)
     return failures
 
 

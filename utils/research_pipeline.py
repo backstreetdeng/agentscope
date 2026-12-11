@@ -498,6 +498,31 @@ def _router_needed(ctx: dict[str, Any]) -> bool:
     return (not has_model) and market_like and intent in {"market_gap", "model_list"}
 
 
+_SKELETON_RECEIPT_LOCATORS = (
+    ("RCPT-PRICE-", "http://82.157.138.187/price/downloads"),
+    ("RCPT-MIIT-", "pg://vectordb/miit.ods_pz_base_info"),
+    ("RCPT-SALESXL-", "pg://vectordb/external_data.xl16888_model_sales_monthly"),
+    ("RCPT-SALES12-", "pg://vectordb/public.new_car_monthly_sales_detail"),
+)
+
+
+def skeleton_locator(item: dict[str, Any]) -> str:
+    """五步稿证据的可复核定位符：优先真实 URL，其次按回执前缀给库/表定位。
+
+    五步稿的价格/销量/参数证据只有回执号；直接拿回执当 URL 会让参考来源
+    因「缺少 URL」验收失败，因此按回执前缀落到实际底座（价格台账 CSV、
+    工信部公告参数、上险明细、xl16888 推定零售）。
+    """
+    locator = str(item.get("locator") or "").strip()
+    if locator:
+        return locator
+    receipt = str(item.get("receipt") or "")
+    for prefix, url in _SKELETON_RECEIPT_LOCATORS:
+        if receipt.startswith(prefix):
+            return url
+    return receipt
+
+
 def _evidence(
     *,
     layer: str,
@@ -512,8 +537,11 @@ def _evidence(
     confidence: str = "medium",
     page_text: str = "",
     tool_receipt: dict[str, Any] | None = None,
+    receipt: str | None = None,
 ) -> dict[str, Any]:
-    receipt = _rid(f"RCPT-{layer.upper()}", source_type, query, locator)
+    # receipt 可由调用方指定：五步稿证据并入时必须沿用原回执，
+    # 否则正文里的 [RCPT-*] 在参考来源里找不到对应条目（引用穿透断层）。
+    receipt = str(receipt or "").strip() or _rid(f"RCPT-{layer.upper()}", source_type, query, locator)
     return {
         "layer": layer,
         "source_type": source_type,
@@ -834,8 +862,25 @@ async def _path_sales(collector: Collector, ctx: dict[str, Any], slot_id: str) -
         return
     collector.call("db", "sales", elapsed)
     if not _ok(data) or not data.get("items"):
+        # 库内 model 列多为不带品牌的名字（比亚迪元UP → 元UP）；原名未命中时用去前缀名重试一次，
+        # 仍无命中才如实记 gap，不得把「检索名不匹配」写成「库内无该车型」。
+        from utils.research_semantic import strip_brand_prefix
+
+        stripped = strip_brand_prefix(model)
+        if stripped and stripped != model:
+            try:
+                retry, retry_elapsed = await _call(
+                    "sales_db", "benchmark_monthly_sales", model=stripped, months=12)
+            except CapabilityError as exc:
+                collector.miss("db", "sales", f"{stripped} 上险销量", f"{exc.error_type}: {exc}")
+                retry, retry_elapsed = {}, 0
+            collector.call("db", "sales", retry_elapsed)
+            if _ok(retry) and retry.get("items"):
+                data, model = retry, stripped
+    if not _ok(data) or not data.get("items"):
         collector.miss("db", "sales", f"{model} 上险销量", str(data.get("status") or "empty"))
         return
+    model = str(data.get("matched_model") or data.get("matched") or model)
     collector.hit(_evidence(
         layer="db", source_type="sales",
         title=f"{model} 月销量序列",
@@ -1467,6 +1512,10 @@ async def _n0_understand(ctx: dict[str, Any]) -> tuple[str, str]:
         except Exception as exc:  # noqa: BLE001 - 模型失败走规则，不阻塞取证
             model_error = f"{type(exc).__name__}: {exc}"[:200]
     understood = sem.understand(question, plan)
+    # 调用方（app 计划器）已定题型时以其为准：题型决定去重来源下限与质量档，
+    # 无模型模式下 plan 为空会把快问题误判成普通题（4 源 < 8 被降级）。
+    if str(ctx.get("intent") or "").strip():
+        understood["intent"] = str(ctx["intent"]).strip()
     understood["model_error"] = model_error
     ctx["understood"] = understood
     meta = ctx.setdefault("node_meta", {})
@@ -1837,6 +1886,9 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
     ctx["corrections"] = result.get("corrections") or []
     ctx["data_boundary"] = result.get("data_boundary") or ""
     ctx["skeleton_ledger"] = result.get("ledger") or []
+    # 五步稿全部证据（含未过相关性过滤的）另存一份：产品路径结尾并入五步稿时，
+    # 需要按原回执回溯到具体 URL/pg 定位符，不能只剩被过滤后的少量来源。
+    ctx["skeleton_evidence"] = list(result.get("evidence") or [])
     slots = ctx.get("slots") or []
     slot_id = str((slots[0] or {}).get("id") if slots else "overview")
     for item in result.get("evidence") or []:
@@ -1844,15 +1896,19 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
         layer = "db" if tier in {"DB", "db"} else ("kb" if tier in {"KB", "kb"} else "web")
         relevant, reason = _relevance(ctx, f"{item.get('title')} {item.get('snippet')}")
         if not relevant:
-            collector.reject_offtopic(layer, "skeleton", "", str(item.get("title") or ""), reason)
+            collector.reject_offtopic(layer, "skeleton", "", str(item.get("title") or item.get("series") or ""), reason)
             continue
         collector.hit(_evidence(
             layer=layer, source_type="skeleton",
-            title=str(item.get("title") or ""),
+            title=str(item.get("title") or item.get("series") or ""),
             # 五步稿的 locator 是真实 URL；不能拿回执号顶替，否则报告参考来源缺 URL 直接验收失败。
-            locator=str(item.get("locator") or item.get("receipt") or ""),
+            locator=skeleton_locator(item),
             as_of=str(item.get("as_of") or ""),
             snippet=str(item.get("snippet") or ""),
+            # 正文穿透：五步稿 STEP3 已抓到的正文随证据带入，下游 _web_fetch 不再重复抓同一 URL。
+            page_text=str(item.get("page_text") or ""),
+            # 沿用五步稿原回执，保证正文 [RCPT-*] 与参考来源一一对应。
+            receipt=str(item.get("receipt") or ""),
             query="", entity_id=_model(ctx), slot_ids=[slot_id],
             confidence="medium", tool_receipt={"skeleton": True},
         ))
@@ -2402,6 +2458,83 @@ def build_dag() -> ResearchDAG:
     return dag
 
 
+_RECEIPT_REF_RE = re.compile(r"\[(RCPT-[A-Za-z0-9\-]+)\]")
+_LOCATOR_KEY_RE = re.compile(r"[?#].*$")
+
+
+def merge_skeleton_citations(
+    skeleton_md: str,
+    sources: list[dict[str, Any]],
+    skeleton_evidence: list[dict[str, Any]] | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """把五步稿正文的回执引用并入产品路径来源表，并改写为可解析的 [cite:N]。
+
+    产品路径此前只把五步稿 markdown 直接拼接，五步稿里的 [RCPT-PRICE-*]、
+    [RCPT-SALES12-*]、[RCPT-SK-W-*] 在「参考来源」里没有对应条目，形成
+    12 条 vs 48 条的引用断层。本函数：
+
+    1. 逐条识别正文中的 [RCPT-*]；
+    2. 已在来源表中的（同回执或同 URL/定位符）直接复用编号，避免重复列源；
+    3. 不在表中的按五步稿证据补一条来源（标题/层级/时点/回执/URL 或 pg 定位）；
+    4. 把 [RCPT-*] 改写为 [cite:N]，使每条引用可回溯到具体回执或 URL；
+    5. 找不到定位符的回执保留原文，绝不编造来源。
+    """
+    text = str(skeleton_md or "")
+    if not text:
+        return text, sources
+    by_receipt: dict[str, dict[str, Any]] = {
+        str(item.get("receipt")): item for item in sources if item.get("receipt")
+    }
+    by_locator: dict[str, dict[str, Any]] = {}
+    for item in sources:
+        key = _LOCATOR_KEY_RE.sub("", str(item.get("url") or "")).rstrip("/")
+        if key:
+            by_locator.setdefault(key, item)
+    evidence_by_receipt = {
+        str(item.get("receipt")): item for item in (skeleton_evidence or []) if item.get("receipt")
+    }
+    counter = [max([int(item.get("n") or 0) for item in sources] or [0]) + 1]
+
+    def _sub(match: re.Match[str]) -> str:
+        receipt = match.group(1)
+        source = by_receipt.get(receipt)
+        if source is None:
+            evidence = evidence_by_receipt.get(receipt) or {}
+            locator = skeleton_locator(evidence) if evidence else ""
+            if not locator:
+                for prefix, url in _SKELETON_RECEIPT_LOCATORS:
+                    if receipt.startswith(prefix):
+                        locator = url
+                        break
+            if not locator:
+                return match.group(0)
+            key = _LOCATOR_KEY_RE.sub("", locator).rstrip("/")
+            source = by_locator.get(key)
+            if source is None:
+                source = {
+                    "n": counter[0],
+                    "title": str(evidence.get("title") or evidence.get("series") or receipt)[:160],
+                    "url": locator,
+                    "snippet": "",
+                    "page_text": "",
+                    "tier": str(evidence.get("tier") or "DB"),
+                    "as_of": str(evidence.get("as_of") or ""),
+                    "origin": "db" if locator.startswith("pg://") else "web",
+                    "table": "",
+                    "business_domain": "",
+                    "receipt": receipt,
+                    "matched_query": "",
+                    "source_type": str(evidence.get("source_type") or "skeleton"),
+                }
+                sources.append(source)
+                by_locator[key] = source
+                counter[0] += 1
+            by_receipt[receipt] = source
+        return f"[cite:{int(source['n'])}]"
+
+    return _RECEIPT_REF_RE.sub(_sub, text), sources
+
+
 def _unique_source_count(evidence: list[dict[str, Any]]) -> int:
     """去重来源：DB 按底座表、KB 按文档、联网按域名。"""
     keys: set[str] = set()
@@ -2453,10 +2586,13 @@ def _degraded_reasons(ctx: dict[str, Any], harness: HarnessRun,
         reasons.extend(answerability.get("reasons") or ["可答性门禁未通过"])
 
     from utils.deep_research_engine import MIN_USABLE_SOURCES
+    from utils.research_report_validation import min_unique_sources
 
     unique = _unique_source_count(ctx["collector"].evidence)
-    if unique < MIN_USABLE_SOURCES:
-        reasons.append(f"去重来源 {unique} < 既有下限 {MIN_USABLE_SOURCES}")
+    floor = min_unique_sources(str((ctx.get("understood") or {}).get("intent") or ""),
+                               default=MIN_USABLE_SOURCES)
+    if unique < floor:
+        reasons.append(f"去重来源 {unique} < 既有下限 {floor}")
 
     coverage = _last_gate(harness.gate_results, "coverage")
     if coverage and not coverage.get("passed"):
@@ -2480,6 +2616,7 @@ async def run_research(question: str, *, use_model: bool = True,
                        harness: HarnessRun | None = None,
                        retrieval_queries: list[str] | None = None,
                        counter_queries: list[str] | None = None,
+                       intent: str = "",
                        selected_entity_id: str | None = None) -> dict[str, Any]:
     """执行一次检索模式 DAG，返回证据、缺口、分层统计与 trace。
 
@@ -2521,6 +2658,7 @@ async def run_research(question: str, *, use_model: bool = True,
         "counter_queries": [str(q) for q in (counter_queries or []) if str(q).strip()],
         "counter_trace": [],
         "selected_entity_id": str(selected_entity_id or ""),
+        "intent": str(intent or ""),
         "entity_candidates": [],
         "entity_requery": {},
     }
@@ -2637,6 +2775,7 @@ async def run_research(question: str, *, use_model: bool = True,
         "corrections": ctx.get("corrections") or [],
         "data_boundary": ctx.get("data_boundary") or "",
         "skeleton": ctx.get("skeleton") or {},
+        "skeleton_evidence": ctx.get("skeleton_evidence") or [],
         "skeleton_ledger": ctx.get("skeleton_ledger") or [],
         "skip_ledger": [
             {"node": node, "reason": str(reason),

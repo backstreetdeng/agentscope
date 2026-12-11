@@ -1,0 +1,125 @@
+{
+  "schema_version": "deep-research-contract/1.0",
+  "scenario": "db_entity_missing",
+  "title": "DB 无该实体：返回近似候选但不得静默选择或替换",
+  "question": "哪吒L 最新月上险销量是多少",
+  "intent": "quick_fact",
+  "depth": "L1",
+  "entities": ["哪吒L"],
+  "mock": {
+    "db_search": {
+      "status": "ambiguous",
+      "calls": 1,
+      "queries": ["哪吒L 上险销量 2026"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "db",
+          "source_type": "sales",
+          "query": "哪吒L 上险销量 2026",
+          "reason": "entity_ambiguous"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "miit:car_1001",
+          "name": "哪吒L 增程 2026款",
+          "source_table": "miit.ods_pz_base_info",
+          "match": "partial",
+          "reason": "同名不同动力形式"
+        },
+        {
+          "id": "miit:car_1002",
+          "name": "哪吒L 纯电 2026款",
+          "source_table": "miit.ods_pz_base_info",
+          "match": "partial",
+          "reason": "同名不同动力形式"
+        }
+      ],
+      "selected_candidate_id": null
+    },
+    "kb_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["哪吒L 车系 上险销量"],
+      "hits": [
+        {
+          "layer": "kb",
+          "source_type": "kb_search",
+          "tier": "KB",
+          "title": "哪吒L 车系产品定位与动力版本说明",
+          "locator": "http://192.168.3.146:18981/api/documents/kb-neta-l/download",
+          "as_of": "2026-04",
+          "snippet": "哪吒L 同时提供增程与纯电版本，销量口径需按动力形式拆分。",
+          "page_text": "哪吒L 同时提供增程与纯电版本，销量口径需按动力形式拆分。",
+          "receipt": "RCPT-KB-NETAL-01",
+          "entity_id": "哪吒L",
+          "slot_ids": ["sales"],
+          "query": "哪吒L 车系 上险销量",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "candidates": [],
+      "gateway": {"strong_count": 1, "weak_count": 0, "weak_only": false, "fallback_calls": 0}
+    },
+    "unified_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["哪吒L 最新月 上险销量"],
+      "hits": [
+        {
+          "layer": "web",
+          "source_type": "web_search",
+          "tier": "P1",
+          "title": "哪吒L 车系月度交付说明",
+          "locator": "https://example.com/neta-l-monthly",
+          "as_of": "2026-05-20",
+          "snippet": "官方未按车系统一口径披露哪吒L交付量，增程与纯电分列。",
+          "page_text": "",
+          "receipt": "RCPT-RET-NETAL-WEB-01",
+          "entity_id": "哪吒L",
+          "slot_ids": ["sales"],
+          "query": "哪吒L 最新月 上险销量",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "attempts": [{"engine": "tavily", "status": "ok", "count": 1}],
+      "degraded": false,
+      "captcha": false
+    },
+    "unified_fetch": {
+      "status": "error",
+      "calls": 1,
+      "updates": [],
+      "misses": [
+        {"url": "https://example.com/neta-l-monthly", "reason": "empty"}
+      ]
+    }
+  },
+  "expected": {
+    "delivery_class": "pass_with_disclosure",
+    "answer_status": "entity_unresolved",
+    "confidence_cap": "medium",
+    "unique_sources": 2,
+    "layer_hits": {"db": 0, "kb": 1, "web": 1},
+    "miss_reasons": ["entity_ambiguous"],
+    "candidate_count": 2,
+    "required_report_terms": ["未消歧", "哪吒L", "数据边界声明", "取证盘点"],
+    "forbidden_conclusion": "把哪吒L 增程或哪吒L 纯电的数字当作哪吒L 车系结论"
+  },
+  "assertions": [
+    {"id": "DBM-01", "target": "dag", "path": "layer_stats.db.hits", "op": "eq", "expected": 0},
+    {"id": "DBM-02", "target": "dag", "path": "misses[*].reason", "op": "contains", "expected": "entity_ambiguous"},
+    {"id": "DBM-03", "target": "tools", "path": "db_search.candidates", "op": "length_eq", "expected": 2},
+    {"id": "DBM-04", "target": "tools", "path": "db_search.selected_candidate_id", "op": "eq", "expected": null},
+    {"id": "DBM-05", "target": "dag", "path": "unique_sources", "op": "eq", "expected": 2},
+    {"id": "DBM-06", "target": "dag", "path": "confidence_cap", "op": "eq", "expected": "medium"},
+    {"id": "DBM-07", "target": "report", "path": "text", "op": "contains", "expected": "未消歧"},
+    {"id": "DBM-08", "target": "report", "path": "text", "op": "contains", "expected": "数据边界声明"},
+    {"id": "DBM-09", "target": "report", "path": "text", "op": "contains", "expected": "## 取证盘点（分层记账）"},
+    {"id": "DBM-10", "target": "report", "path": "validation.failures", "op": "length_eq", "expected": 0},
+    {"id": "DBM-11", "target": "report", "path": "validation.disclosures", "op": "non_empty"}
+  ]
+}

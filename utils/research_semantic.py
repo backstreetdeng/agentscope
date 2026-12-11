@@ -25,10 +25,23 @@ _BRANDS = (
     "Polestar", "极星", "MINI", "smart",
 )
 _BRAND_ALT = "|".join(sorted((re.escape(b) for b in _BRANDS), key=len, reverse=True))
+# 车型名形态（品牌之后）：①中文短名+拉丁（元UP、宋PLUS、秦L）、②纯拉丁+数字（B10、M03）、
+# ③中文短名+数字（钛3、海狮05）。
+# 2026-12-12 修复：原正则要求「拉丁必须带数字」，导致「元UP」这类无数字车型名识别为空；
+# 实体缺失后 DB/KB/Web 都没有车型锚点，会被误判成「库内无该车型」。
 _MODEL_RE = re.compile(
-    rf"({_BRAND_ALT})\s*([A-Za-z]{{1,4}}\s*\d{{1,4}}[A-Za-z]?|\d{{1,4}}\s*[A-Za-z]{{1,4}})"
+    rf"({_BRAND_ALT})\s*("
+    r"[\u4e00-\u9fa5]{1,5}[A-Za-z]{1,6}\d{0,4}[A-Za-z]?"
+    r"|[A-Za-z]{1,6}\d{1,4}[A-Za-z]?"
+    r"|[\u4e00-\u9fa5]{1,5}\d{1,4}[A-Za-z]{0,4}"
+    r")"
 )
 _BRAND_RE = re.compile(_BRAND_ALT, re.IGNORECASE)
+# 车型名里不允许出现的通用词：避免把「比亚迪 SUV」「比亚迪 EV」拆成车型。
+_GENERIC_MODEL_TOKENS = {
+    "SUV", "MPV", "EV", "PHEV", "HEV", "EREV", "ICE", "NEV", "DM", "DMI", "DMP",
+    "A0", "A00",
+}
 
 _REGIONS = (
     "全国", "广东", "广州", "深圳", "北京", "上海", "天津", "重庆", "浙江", "杭州",
@@ -130,6 +143,19 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", "", str(text or ""))
 
 
+def strip_brand_prefix(model: str) -> str:
+    """去掉车型名前的品牌前缀（比亚迪元UP → 元UP）；无前缀原样返回。
+
+    库内车型表的 model 列多不带品牌，检索工具按原名可能匹配不到；
+    调用方在未命中时用本函数做一次去前缀重试，不改变实体本身。
+    """
+    text = _norm(model)
+    for brand in sorted(_BRANDS, key=len, reverse=True):
+        if text.startswith(brand) and len(text) - len(brand) >= 2:
+            return text[len(brand):]
+    return text
+
+
 def extract_entities(question: str) -> dict[str, list[str]]:
     """识别车型/品牌/地区/年份；只做词表与正则，不查库。"""
     text = str(question or "")
@@ -139,6 +165,8 @@ def extract_entities(question: str) -> dict[str, list[str]]:
             models.append(canonical)
     for match in _MODEL_RE.finditer(text):
         canonical = _norm(match.group(1) + match.group(2))
+        if canonical.upper() in _GENERIC_MODEL_TOKENS:
+            continue
         if canonical not in models:
             models.append(canonical)
     brands: list[str] = []

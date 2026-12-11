@@ -312,11 +312,15 @@ from utils.research_report_validation import (
     enforce_confidence_cap,
     quality_profile,
     validate_research_report,
+    validate_research_report_full,
 )
 from utils.deep_research_engine import (
     MIN_USABLE_SOURCES,
     build_evidence_block,
+    build_inventory_section,
     build_report_markdown,
+    build_verify_error_disclosure,
+    classify_delivery,
     detect_metric_conflicts,
     derive_followup_queries,
     ensure_appendices,
@@ -326,6 +330,7 @@ from utils.deep_research_engine import (
     parse_plan,
     parse_tool_choice,
     parse_verify_reply,
+    question_entities,
 )
 from utils.kb_portal import execute_kb_retrieval, extend_kb_retrieval
 from utils.research_db_layer import execute_db_retrieval, extend_db_retrieval, split_queries
@@ -592,7 +597,8 @@ skill_run_script 执行 scripts/validate_report.py，args_json 填
     return context, instruction, tools
 
 
-def record_deep_research_validation(context: SkillRunContext, quality: dict[str, Any] | None = None) -> None:
+def record_deep_research_validation(context: SkillRunContext, quality: dict[str, Any] | None = None,
+                                    question: str = "", plan_queries: list[str] | None = None) -> None:
     """确定性执行深度调研报告引用校验与质量门并登记验收结果（模型文字不是完成证据）。"""
 
     state = context.load_state()
@@ -607,12 +613,21 @@ def record_deep_research_validation(context: SkillRunContext, quality: dict[str,
     if not report:
         return
     path = context.workspace_path(str(report["path"]), must_exist=True)
-    failures = validate_research_report(path.read_text(encoding="utf-8-sig"), quality=quality)
+    report_text = path.read_text(encoding="utf-8-sig")
+    required_entities = question_entities(
+        str(question), [str(q) for q in (plan_queries or [])])
+    failures, disclosures = validate_research_report_full(
+        report_text, quality=quality, required_entities=required_entities)
+    if disclosures and "交付披露" not in report_text:
+        # 兜底：撰写期未落披露小节时由终验补齐（幂等）
+        report_text += "\n\n## 交付披露（证据厚度，非拦截项）\n\n" + "\n".join(
+            f"- {item}" for item in disclosures) + "\n"
+        path.write_text(report_text, encoding="utf-8")
     context.record_artifact_validation(
         path,
         "research_report_citation",
         not failures,
-        {"passed": not failures, "failures": failures},
+        {"passed": not failures, "failures": failures, "disclosures": disclosures},
     )
 
 
@@ -860,7 +875,13 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         if retrieval_pipeline == "dag":
             from utils.research_pipeline import run_research
 
-            result = await run_research(question, use_model=False)
+            plan_obj = c.get("plan") or {}
+            result = await run_research(
+                question, use_model=False,
+                retrieval_queries=list(plan_obj.get("queries") or c.get("retrieval_queries") or []),
+                counter_queries=list(plan_obj.get("counter_queries") or []),
+                intent=str(plan_obj.get("intent") or ""),
+            )
             sources = [
                 _source_from_evidence(item, idx)
                 for idx, item in enumerate(result.get("sources") or [], 1)
@@ -929,9 +950,13 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 if answerability.get("applicable") and not answerability.get("answerable"):
                     thin.extend(answerability.get("reasons") or ["可答性门禁未通过"])
                 unique_sources = int(result.get("unique_sources") or 0)
-                if unique_sources < MIN_USABLE_SOURCES:
+                from utils.research_report_validation import min_unique_sources
+                source_floor = min_unique_sources(
+                    str((c.get("plan") or {}).get("intent") or ""),
+                    default=MIN_USABLE_SOURCES)
+                if unique_sources < source_floor:
                     thin.append(
-                        f"去重来源 {unique_sources} < 既有下限 {MIN_USABLE_SOURCES}"
+                        f"去重来源 {unique_sources} < 既有下限 {source_floor}"
                     )
                 for gate_name in ("coverage", "field_completeness"):
                     gate = last_gate.get(gate_name)
@@ -1184,15 +1209,37 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         if (c.get("harness_force_gap") or
                 (task_spec.get("market_like") and answerability.get("applicable")
                  and not answerability.get("answerable"))):
+            from utils.research_pipeline import merge_skeleton_citations
             from utils.research_task_spec import build_gap_report_body
+
             gap_answerability = dict(answerability)
             if harness_reasons:
                 gap_answerability["reasons"] = harness_reasons
-            gap_body = build_gap_report_body(task_spec, c.get("sample_pool") or [],
-                                             gap_answerability, sources)
-            step5 = (c.get("skeleton") or {}).get("report_markdown") or ""
-            if step5:
+            # 缺口报告也必须点名所问实体：实体由题面/计划派生，与终验同源，
+            # 避免「证据不足」的泛化表述被实体一致性硬拦判为实体不符。
+            gap_entities = question_entities(str(c.get("question") or ""), c["retrieval_queries"])
+            c["required_entities"] = gap_entities
+            layer_result = c.get("layer_result") or {}
+            diagnosis = {
+                "queries": list(c.get("retrieval_queries") or []),
+                "layer_stats": layer_result.get("layer_stats") or {},
+                "misses": layer_result.get("misses") or [],
+                "gaps": layer_result.get("gaps") or [],
+                "skip_reasons": (layer_result.get("dag") or {}).get("skip_reasons") or {},
+                "not_open": layer_result.get("not_open") or [],
+            }
+            gap_body = build_gap_report_body(
+                task_spec, c.get("sample_pool") or [], gap_answerability, sources,
+                required_entities=gap_entities, diagnosis=diagnosis)
+            step5_src = (c.get("skeleton") or {}).get("report_markdown") or ""
+            step5 = ""
+            if step5_src:
+                # 五步稿回执并入来源表并改写为 [cite:N]，避免正文引用与参考来源断层。
+                step5, sources = merge_skeleton_citations(
+                    step5_src, sources, layer_result.get("skeleton_evidence") or [])
+                c["sources"] = sources
                 gap_body = gap_body + "\n\n" + step5
+            c["step5_markdown"] = step5
             c["body"] = gap_body
             c["report"] = harness_notice + plan_notice + build_report_markdown(gap_body, sources)
             c["gap_report"] = True
@@ -1223,6 +1270,18 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         min_body_chars = 2200 if plan["depth"] == "L3" else 1200
         quality = quality_profile(plan["depth"], plan.get("intent"))
         c["quality"] = quality
+        # 五步稿（市场枚举题的结构化成稿）在撰写前并入来源表并改写回执引用，
+        # 让产品路径的参考来源覆盖五步稿的每条 [RCPT-*]，不再出现引用数量级断层。
+        from utils.research_pipeline import merge_skeleton_citations
+
+        step5_src = (c.get("skeleton") or {}).get("report_markdown") or ""
+        step5 = ""
+        if step5_src:
+            step5, sources = merge_skeleton_citations(
+                step5_src, sources,
+                (c.get("layer_result") or {}).get("skeleton_evidence") or [])
+            c["sources"] = sources
+        c["step5_markdown"] = step5
         report = ""
         gate_failures: list[str] = []
         body = ""
@@ -1245,10 +1304,20 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             gate_failures = check_model_body_truncated(body)
             if gate_failures:
                 continue
-            report = build_report_markdown(body, sources)
+            inventory_md = build_inventory_section(
+                db_info=c.get("db_info"), kb_info=c.get("kb_info"),
+                retrieval_log=c.get("retrieval_log"), gapfill=c.get("gapfill"))
+            report_body = body + ("\n\n" + step5 if step5 else "")
+            report = build_report_markdown(report_body, sources, inventory_md=inventory_md)
             # 确定性兜底：模型漏写取证概览/口径/监测表/信息缺口时由引擎依据证据笔记与检索日志组装。
             report = ensure_appendices(report, notes_text, c["retrieval_log"], c["retrieval_queries"], sources, plan=plan, kb_info=c.get("kb_info"), db_info=c.get("db_info"))
-            gate_failures = validate_research_report(report, quality=quality)
+            c["required_entities"] = question_entities(str(c.get("question") or ""), c["retrieval_queries"])
+            gate_failures, disclosures = validate_research_report_full(
+                report, quality=quality, required_entities=c["required_entities"])
+            if disclosures:
+                # 证据薄 → 报告内显式披露（非拦截项，用户 2026-12-11 定）
+                report += "\n\n## 交付披露（证据厚度，非拦截项）\n\n" + "\n".join(
+                    f"- {item}" for item in disclosures) + "\n"
             if not gate_failures:
                 break
         if not report or (gate_failures and len(body.strip()) < min_body_chars):
@@ -1256,9 +1325,6 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 f"报告正文过短（{len((body or '').strip())} 字符，要求 ≥{min_body_chars}），"
                 "疑似证据不足或撰写失败，请重试或缩小调研主题。"
             )
-        step5 = (c.get("skeleton") or {}).get("report_markdown") or ""
-        if step5 and step5 not in report:
-            report = report + "\n\n" + step5
         c["body"] = body
         c["report"] = harness_notice + report
         c["gate_failures"] = gate_failures
@@ -1306,12 +1372,20 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             )
             parsed = parse_verify_reply(strip_thinking(verify_reply.get_text_content()), original_body=body)
             if parsed["revised_body"]:
+                revised_body = parsed["revised_body"]
+                step5 = c.get("step5_markdown") or ""
+                if step5 and step5 not in revised_body:
+                    revised_body = revised_body + "\n\n" + step5
                 revised_report = ensure_appendices(
-                    build_report_markdown(parsed["revised_body"], sources),
+                    build_report_markdown(revised_body, sources,
+                                          inventory_md=build_inventory_section(
+                                              db_info=c.get("db_info"), kb_info=c.get("kb_info"),
+                                              retrieval_log=c.get("retrieval_log"), gapfill=c.get("gapfill"))),
                     notes_text, c["retrieval_log"], c["retrieval_queries"], sources, plan=c["plan"],
                     kb_info=c.get("kb_info"), db_info=c.get("db_info"),
                 )
-                revised_failures = validate_research_report(revised_report, quality=c["quality"])
+                revised_failures, _rev_disc = validate_research_report_full(
+                    revised_report, quality=c["quality"], required_entities=c.get("required_entities"))
                 if len(revised_failures) <= len(c["gate_failures"]):
                     c["body"] = parsed["revised_body"]
                     c["report"] = revised_report
@@ -1333,7 +1407,10 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             if cleaned_body != c["body"]:
                 c["body"] = cleaned_body
                 c["report"] = ensure_appendices(
-                    build_report_markdown(cleaned_body, sources),
+                    build_report_markdown(cleaned_body, sources,
+                                          inventory_md=build_inventory_section(
+                                              db_info=c.get("db_info"), kb_info=c.get("kb_info"),
+                                              retrieval_log=c.get("retrieval_log"), gapfill=c.get("gapfill"))),
                     notes_text, c["retrieval_log"], c["retrieval_queries"], sources,
                     plan=c["plan"], kb_info=c.get("kb_info"), db_info=c.get("db_info"),
                 )
@@ -1389,6 +1466,13 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             extra_sections.append(c["data_boundary"])
         if extra_sections:
             c["report"] = c["report"].rstrip() + "\n\n" + "\n\n".join(extra_sections) + "\n"
+        # M1.5-D4：复核模型异常不得静默通过；显式在报告与 verify_info 标「未核」。
+        if verify_info.get("status") == "error":
+            verify_info["unverified"] = True
+            c["report"] = (
+                c["report"].rstrip() + "\n\n"
+                + build_verify_error_disclosure(verify_info.get("detail") or "") + "\n"
+            )
         c["numeric_audit"] = verify_info["numeric"]
         c["verify_info"] = verify_info
         return "completed", (
@@ -1445,7 +1529,9 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             except Exception as exc:  # noqa: BLE001 - deck 失败不阻断 md 报告
                 deck_info = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:160]}
         c["deck_info"] = deck_info
-        record_deep_research_validation(context, quality=c["quality"])
+        record_deep_research_validation(context, quality=c["quality"],
+                                    question=str(c.get("question") or ""),
+                                    plan_queries=[str(q) for q in (c.get("retrieval_queries") or [])])
         # 先把 t4 标 completed 再跑 plan 校验：validate 的 plan_completed 检查要求
         # 全部节点已 completed（skill_runtime/core.py L669），否则永远自指失败。
         # 验收未过时由节点返回值 + _on_end 回调再降级为 failed。
@@ -1470,6 +1556,20 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
     except FatalError as exc:
         raise RuntimeError(str(exc)) from exc
 
+    # M1.5-D2 阻断交付：上游节点 failed/blocked（t4 自身的验收失败除外，那属 needs_repair）
+    # 或关键产物缺失时，不得组装成正常报告。
+    blocked_nodes = sorted(nid for nid, row in dag.results.items()
+                           if row.get("status") in {"failed", "blocked"} and nid != "t4")
+    missing_keys = [key for key in ("plan", "sources", "report", "gate_failures", "retrieval_log")
+                    if key not in ctx]
+    if blocked_nodes or missing_keys:
+        detail = []
+        if blocked_nodes:
+            detail.append("失败/阻断节点：" + ",".join(blocked_nodes))
+        if missing_keys:
+            detail.append("缺少交付产物：" + ",".join(missing_keys))
+        raise RuntimeError("发布门禁阻断，未产出正常报告（" + "；".join(detail) + "）")
+
     plan: dict[str, Any] = ctx["plan"]
     sources: list[dict[str, Any]] = ctx["sources"]
     notes_text: str = ctx.get("notes_text", "")
@@ -1480,7 +1580,18 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
 
     delivery_url = ""
     validation = ctx.get("validation", {})
-    if validation.get("status") == "passed":
+    layer_result = ctx.get("layer_result") or {}
+    # M1.5-D6：交付结果字段化四档；needs_repair 一律阻断发布。
+    delivery_class = classify_delivery(
+        validation_status=validation.get("status"),
+        gaps=layer_result.get("gaps") or [],
+        verify_info=verify_info,
+        answerability=layer_result.get("answerability"),
+        plan_degraded=bool(ctx.get("plan_degraded")),
+        disclosures=(ctx.get("harness_reasons") or []),
+    )
+    ctx["delivery_class"] = delivery_class
+    if validation.get("status") == "passed" and delivery_class != "needs_repair":
         RESEARCH_REPORT_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         published = RESEARCH_REPORT_OUTPUT_DIR / f"{context.run_id}-research-report.md"
         shutil.copy2(context.workspace_path("outputs/research-report.md"), published)
@@ -1488,7 +1599,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         record_tool_call(
             "skill_runtime_publish",
             "success",
-            f"run_id={context.run_id}; output={delivery_url}",
+            f"run_id={context.run_id}; output={delivery_url}; delivery_class={delivery_class}",
         )
     summary_head = report.split("## 参考来源")[0].strip()[:1200]
     passed = validation.get("status") == "passed"
@@ -1535,6 +1646,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         "harness": (ctx.get("layer_result") or {}).get("harness") or {},
         "harness_degraded": bool(ctx.get("harness_degraded")),
         "harness_reasons": ctx.get("harness_reasons") or [],
+        "delivery_class": delivery_class,
         "retrieval_dag": (
             {
                 "layer_stats": (ctx.get("layer_result") or {}).get("layer_stats"),
@@ -1582,6 +1694,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         "agent": DEEP_RESEARCH_CAPABILITY_ID,
         "run_id": context.run_id,
         "model_provider": config.get("active_provider", ""),
+        "delivery_class": delivery_class,
         "tool_events": get_tool_call_events(),
         "skill_run": {
             "run_id": context.run_id,
@@ -10666,7 +10779,7 @@ def _preflight_benchmark_model_key(
     run_id: str,
     emit: Any,
 ) -> None:
-    """任务启动前的模型 key 预检：两个 key 都不可用则直接失败，不烧 token。"""
+    """任务启动前的模型 key 预检：订阅 key 优先，两个都不可用则直接失败，不烧 token。"""
 
     provider_name = model_provider or str(config.get("active_provider") or "")
     provider = (config.get("providers") or {}).get(provider_name) or {}
@@ -10677,11 +10790,12 @@ def _preflight_benchmark_model_key(
     result = preflight_provider(provider)
     key_role = str(result.get("key_role") or "")
     key_mark = str(result.get("key_id") or "")
+    role_label = {"sub": "订阅 key", "main": "通用 key"}.get(key_role, "")
     jobs.set_meta(run_id, model_key=key_mark, model_key_role=key_role)
     try:
         emit({
             "type": "model_key",
-            "message": f"模型密钥预检：{key_role or '未通过（任务不启动）'}",
+            "message": f"模型密钥预检：{role_label or '未通过（任务不启动）'}",
             "key_id": key_mark,
             "key_role": key_role,
             "switched": bool(result.get("switched")),
@@ -10690,7 +10804,7 @@ def _preflight_benchmark_model_key(
         pass
     if not result.get("ok"):
         raise RuntimeError(
-            "API678 主备 key 均不可用，任务未启动：" + str(result.get("error") or "未知错误")
+            "API678 订阅/通用 key 均不可用，任务未启动：" + str(result.get("error") or "未知错误")
         )
 
 
@@ -10739,7 +10853,7 @@ def _execute_benchmark_job(
                 cache.log("miss", question=question, sources=sources, job_id=run_id)
 
     config = load_json_config()
-    # 主/备 key 预检：两个都不可用时任务不启动，避免先烧一半 token 再崩。
+    # 订阅/通用 key 预检：两个都不可用时任务不启动，避免先烧一半 token 再崩。
     _preflight_benchmark_model_key(config, model_provider, jobs, run_id, emit)
     # dag/report/validate 各自有阶段预算；这里的守护值只防同步调用把事件循环
     # 占死，不再和 HTTP 连接的生命周期绑定（原 2400s 硬线随连接一起移除）。

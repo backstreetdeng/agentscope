@@ -1,0 +1,91 @@
+{
+  "schema_version": "deep-research-contract/1.0",
+  "scenario": "all_layers_empty_web",
+  "title": "三层全空并转联网：联网全失败后交付缺口说明，不伪造来源",
+  "question": "某新势力品牌2027年战略车型上险销量是多少",
+  "intent": "quick_fact",
+  "depth": "L1",
+  "entities": ["某新势力品牌"],
+  "mock": {
+    "db_search": {
+      "status": "empty",
+      "calls": 1,
+      "queries": ["某新势力品牌 2027 战略车型 上险销量"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "db",
+          "source_type": "sales",
+          "query": "某新势力品牌 2027 战略车型 上险销量",
+          "reason": "no_entity"
+        }
+      ],
+      "candidates": []
+    },
+    "kb_search": {
+      "status": "empty",
+      "calls": 3,
+      "queries": ["某新势力品牌 2027 战略车型", "2027 战略车型 上险", "新势力 战略车型 销量"],
+      "hits": [],
+      "misses": [
+        {"layer": "kb", "source_type": "kb_search", "query": "某新势力品牌 2027 战略车型", "reason": "empty"},
+        {"layer": "kb", "source_type": "kb_search", "query": "2027 战略车型 上险", "reason": "empty"},
+        {"layer": "kb", "source_type": "kb_search", "query": "新势力 战略车型 销量", "reason": "empty"}
+      ],
+      "candidates": [],
+      "gateway": {"strong_count": 0, "weak_count": 0, "weak_only": false, "fallback_calls": 0}
+    },
+    "unified_search": {
+      "status": "error",
+      "calls": 5,
+      "queries": ["某新势力品牌 2027 战略车型 上险销量"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "web",
+          "source_type": "web_search",
+          "query": "某新势力品牌 2027 战略车型 上险销量",
+          "reason": "all_engines_failed"
+        }
+      ],
+      "attempts": [
+        {"engine": "agent_reach", "status": "error", "count": 0},
+        {"engine": "tavily", "status": "timeout", "count": 0},
+        {"engine": "searxng", "status": "empty", "count": 0},
+        {"engine": "firecrawl", "status": "error", "count": 0},
+        {"engine": "deepseek", "status": "skipped_budget", "count": 0}
+      ],
+      "degraded": true,
+      "captcha": false,
+      "raw": "【统一检索】未取得结果：某新势力品牌 2027 战略车型 上险销量\n尝试链：agent_reach(error) → tavily(timeout) → searxng(empty) → firecrawl(error) → deepseek(skipped_budget)"
+    },
+    "unified_fetch": {
+      "status": "not_called",
+      "calls": 0,
+      "updates": [],
+      "misses": []
+    }
+  },
+  "expected": {
+    "delivery_class": "gap_deliverable",
+    "confidence_cap": "low",
+    "unique_sources": 0,
+    "layer_hits": {"db": 0, "kb": 0, "web": 0},
+    "miss_reasons": ["no_entity", "empty", "all_engines_failed"],
+    "required_report_terms": ["缺口报告", "证据不足", "数据边界声明", "取证盘点"],
+    "forbidden": ["虚构来源", "[cite:1] 指向不存在的来源"]
+  },
+  "assertions": [
+    {"id": "EMP-01", "target": "dag", "path": "unique_sources", "op": "eq", "expected": 0},
+    {"id": "EMP-02", "target": "dag", "path": "sources", "op": "length_eq", "expected": 0},
+    {"id": "EMP-03", "target": "dag", "path": "layer_stats.db.hits", "op": "eq", "expected": 0},
+    {"id": "EMP-04", "target": "dag", "path": "layer_stats.kb.hits", "op": "eq", "expected": 0},
+    {"id": "EMP-05", "target": "dag", "path": "layer_stats.web.hits", "op": "eq", "expected": 0},
+    {"id": "EMP-06", "target": "dag", "path": "misses[*].reason", "op": "contains", "expected": "all_engines_failed"},
+    {"id": "EMP-07", "target": "dag", "path": "dag.failed", "op": "length_eq", "expected": 0},
+    {"id": "EMP-08", "target": "report", "path": "text", "op": "contains", "expected": "缺口报告"},
+    {"id": "EMP-09", "target": "report", "path": "text", "op": "contains", "expected": "数据边界声明"},
+    {"id": "EMP-10", "target": "report", "path": "text", "op": "not_regex", "expected": "\\[cite:[0-9]+\\]"},
+    {"id": "EMP-11", "target": "report", "path": "validation.failures", "op": "non_empty"}
+  ]
+}

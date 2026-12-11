@@ -1037,12 +1037,171 @@ def ensure_appendices(
     return merged
 
 
-def build_report_markdown(body: str, sources: list[dict[str, Any]]) -> str:
-    """组装最终报告：清理虚构引用 + 追加确定性参考来源清单。"""
+_GENERIC_ENTITY_TERMS = {
+    "最新", "月销", "多少", "对比", "价格", "配置", "政策", "市场", "变化", "什么",
+    "哪个", "分析", "格局", "竞争力", "更强", "值得买", "最新月销多少", "怎么样",
+    # 指标/时间类短语不是实体：否则会把「最新月销量」当成必须出现在正文里的实体。
+    "销量", "月销量", "最新月销量", "最新月", "近12月", "同比", "环比",
+    # 题面通用描述不是实体（车型清单类提问常见）。
+    "车型", "在售车型", "在售车型清单", "车型清单", "清单", "在售",
+}
+# 价格带/数量/时间片段不是实体（20-25万、25%、12月、2026）。
+_QUANTITY_ENTITY_RE = re.compile(
+    r"\d+(?:\.\d+)?(?:\s*[-~至]\s*\d+(?:\.\d+)?)?\s*(?:万|万元|元|辆|%|km|kWh|月|年|日|季|季度)?"
+)
+
+
+def question_entities(question: str, queries: list[str] | None = None) -> list[str]:
+    """从题面派生「所问实体」（用于实体不符硬伤校验，用户 2026-12-11 定）。
+
+    规则：按标点/连词切分，保留 2-12 字、非通用词、且出现在检索词中或含
+    数字/字母的片段（车型名、政策专名），最多 4 个。切不出则返回空（不强校验）。
+    """
+    ents: list[str] = []
+    for chunk in re.split(r"[，。？?！、,\s与和：:（）()（）]+", str(question or "")):
+        c = chunk.strip()
+        if not (2 <= len(c) <= 12) or c in _GENERIC_ENTITY_TERMS:
+            continue
+        # 价格带/数量/百分比不是实体：「20-25万」这类片段会把缺口报告写成「该实体无数据」。
+        if _QUANTITY_ENTITY_RE.fullmatch(c):
+            continue
+        if any(c in str(q) for q in (queries or [])) or re.search(r"[0-9A-Za-z]", c):
+            if c not in ents:
+                ents.append(c)
+        if len(ents) >= 4:
+            break
+    return ents
+
+
+def build_inventory_section(
+    db_info: dict[str, Any] | None = None,
+    kb_info: dict[str, Any] | None = None,
+    layer_stats: dict[str, Any] | None = None,
+    retrieval_log: list[dict[str, Any]] | None = None,
+    gapfill: list[dict[str, Any]] | None = None,
+) -> str:
+    """取证盘点（分层记账，用户 2026-12-11 定）：每个槽位/每层记录
+    检索词/调用次数/命中数/为空原因，进报告，不得只写「来源不足」。"""
+    lines: list[str] = ["## 取证盘点（分层记账）", ""]
+    stats = layer_stats or {}
+
+    def _stat(layer: str, key: str, default: int = 0) -> int:
+        return int((stats.get(layer) or {}).get(key) or default)
+
+    kb_queries = list((kb_info or {}).get("queries") or [])
+    kb_hits = _stat("kb", "hits", int((kb_info or {}).get("hits") or 0))
+    kb_calls = _stat("kb", "calls", 1 if kb_queries else 0)
+    kb_warn = (kb_info or {}).get("warning")
+    kb_reason = ""
+    if kb_warn:
+        kb_reason = f"异常：{kb_warn}"
+    elif kb_calls and not kb_hits:
+        kb_reason = "零命中（可能无该实体/主题覆盖，或被去重合并）"
+    if kb_queries or kb_calls:
+        lines.append(
+            f"- 知识库层：检索词 {len(kb_queries)} 条（{'；'.join(str(q) for q in kb_queries[:4]) or '—'}）；"
+            f"调用 {kb_calls} 次；命中 {kb_hits} 条" + (f"；{kb_reason}" if kb_reason else "")
+        )
+    else:
+        lines.append("- 知识库层：本轮未调用（无适配检索词或被条件跳过，理由见 skip_ledger）")
+
+    db_queries = list((db_info or {}).get("queries") or [])
+    db_hits = _stat("db", "hits", int((db_info or {}).get("hits") or 0))
+    db_calls = _stat("db", "calls", 1 if db_queries else 0)
+    db_status = str((db_info or {}).get("status") or "")
+    db_warn = (db_info or {}).get("warning")
+    db_reason = ""
+    if db_warn:
+        db_reason = f"异常：{db_warn}"
+    elif db_calls and not db_hits:
+        db_reason = "零命中（库内无该实体/指标覆盖）"
+    if db_queries or db_calls:
+        lines.append(
+            f"- 数据库层：检索词 {len(db_queries)} 条（{'；'.join(str(q) for q in db_queries[:4]) or '—'}）；"
+            f"调用 {db_calls} 次；命中 {db_hits} 条"
+            + (f"；状态 {db_status}" if db_status else "")
+            + (f"；{db_reason}" if db_reason else "")
+        )
+    else:
+        lines.append("- 数据库层：本轮未调用（无可结构化检索词）")
+
+    web_calls = _stat("web", "calls")
+    web_hits = _stat("web", "hits")
+    filtered = sum(1 for item in (retrieval_log or []) if item.get("stage") == "relevance_filter")
+    lines.append(
+        f"- 联网层：调用 {web_calls} 次；命中 {web_hits} 条"
+        + (f"；被相关性过滤剔除 {filtered} 项" if filtered else "")
+        + ("" if web_calls else "（未触发：内部层已充足或无缺口）")
+    )
+    rounds = len(gapfill or [])
+    lines.append(
+        f"- 缺口补证轮：{rounds} 轮"
+        + ("" if rounds else "（未触发：无未解析槽位且证据厚度达标）")
+    )
+    return "\n".join(lines)
+
+
+def build_report_markdown(
+    body: str,
+    sources: list[dict[str, Any]],
+    inventory_md: str = "",
+    disclosures: list[str] | None = None,
+) -> str:
+    """组装最终报告：清理虚构引用 + 取证盘点/交付披露 + 确定性参考来源清单。"""
     ensure_receipts(sources)
     valid = {item["n"] for item in sources}
     body = strip_invalid_cites(body or "", valid)
     body, _dropped_visuals = sanitize_visual_blocks(body, valid)
     if "## 参考来源" in body:
         body = body.split("## 参考来源")[0].rstrip()
-    return append_source_section(body, sources)
+    if inventory_md:
+        body += "\n\n" + inventory_md
+    report = append_source_section(body, sources)
+    if disclosures:
+        report += "\n\n## 交付披露（证据厚度，非拦截项）\n\n" + "\n".join(
+            f"- {item}" for item in disclosures
+        ) + "\n"
+    return report
+
+
+def build_verify_error_disclosure(detail: str) -> str:
+    """复核模型异常时的显式「未核」披露；数值仍经代码预检/后检，但不得静默通过。"""
+    reason = str(detail or "").strip()[:160] or "未知异常"
+    return (
+        "## 数值复核未完成（未核）\n\n"
+        f"- 复核模型调用异常：{reason}\n"
+        "- 本文数字仅经代码预检/后检（逐条对回证据原文），未经模型语义复核，"
+        "按「未核」交付，结论不得据此上调置信度。"
+    )
+
+
+def classify_delivery(
+    *,
+    validation_status: str,
+    gaps: list[dict[str, Any]] | None = None,
+    verify_info: dict[str, Any] | None = None,
+    answerability: dict[str, Any] | None = None,
+    plan_degraded: bool = False,
+    disclosures: list[str] | None = None,
+) -> str:
+    """把交付结果归一为四档：pass / pass_with_disclosure / gap_deliverable / needs_repair。
+
+    - needs_repair：验收未通过，禁止发布；
+    - gap_deliverable：存在未解析缺口，仍可交付但须标注缺口；
+    - pass_with_disclosure：无缺口但有披露（未核/计划降级/实体未消歧/降级原因）；
+    - pass：完全干净。
+    """
+    if str(validation_status or "") != "passed":
+        return "needs_repair"
+    if list(gaps or []):
+        return "gap_deliverable"
+    verify = verify_info or {}
+    unverified = bool(verify.get("unverified")) or verify.get("status") == "error"
+    not_answerable = bool(
+        isinstance(answerability, dict)
+        and answerability.get("applicable")
+        and not answerability.get("answerable")
+    )
+    if unverified or plan_degraded or not_answerable or list(disclosures or []):
+        return "pass_with_disclosure"
+    return "pass"

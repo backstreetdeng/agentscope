@@ -21,7 +21,7 @@ from utils.model_factory import build_model
 
 RESEARCH_PLAN_PROMPT = """
 你是深度调研的计划器。针对用户调研主题输出一个严格 JSON 对象（不要 Markdown 围栏、不要解释文字）：
-{"intent": "quick_fact|comparison|report", "depth": "L1|L2|L3", "queries": ["...", "..."], "sub_questions": ["...", "..."], "counter_queries": ["..."]}
+{"intent": "quick_fact|comparison|report", "depth": "L1|L2|L3", "queries": ["...", "..."], "sub_questions": ["...", "..."], "counter_queries": ["..."], "issues": [{"question": "...", "dimension": "...", "slot": "...", "falsifiable_as": "...", "observable": "...", "refuted_if": "..."}]}
 
 规则：
 1. intent：两个及以上对象比较选 comparison；单一主题系统性研究选 report；单一可核验事实（如某车型最新月销、某项价格、某项参数）选 quick_fact，depth 选 L1、只给 1 条 query、counter_queries 留空数组。
@@ -103,8 +103,10 @@ RESEARCH_REPORT_PROMPT = """
 3. 判断与事实分离；判断标注（判断｜置信度 高/中/低）；必须包含至少一条**反方判断**（挑战主流乐观叙事的证据，来自反方检索来源或证据笔记的口径警示）。
 4. 旧口径数据（如上年测算、旧年份统计）引用时必须标注口径年份，不得与本期数据直接相减或排序。
 5. 禁止空泛套话（"值得关注""前景广阔"）单独成句；没有数据支撑就压缩并入相邻小节或写进缺口。
-6. 图表：**只在存在真实数据时**输出 ```visual 块（JSON：{"kind":"chart","chart":"bar|line","title":"...","series":[{"name":"...","data":[数值...]}],"sources":[引用编号...]}）；sources 必须是笔记里的来源编号且 data 全为数值；没有可回溯数据**禁止**配任何图（不允许装饰性图表）。
-7. 总长度按下方"深度档位"要求执行；不要写「参考来源」章节（由系统追加）；第一个字符必须是 #。
+6. **禁止实体顶替**：用户所问实体没有数据时，禁止用近似实体/同系车型顶替（如元UP 无数据不得用元PLUS 数字充当）；必须显式写「该实体 X 项无数据」；引用参照实体时必须标注「不同实体，不可等同、不可横向比较」，参照数字不得进入对比结论。
+7. 置信度分档依据要写出来：按取得的最强证据层级 + 来源数量 + 交叉验证一致程度定档；缺机构源（P0）但有多条 P1 相互印证且数值一致时可给「中」并说明依据；单一来源或来源相互矛盾时给「低」。
+8. 图表：**只在存在真实数据时**输出 ```visual 块（JSON：{"kind":"chart","chart":"bar|line","title":"...","series":[{"name":"...","data":[数值...]}],"sources":[引用编号...]}）；sources 必须是笔记里的来源编号且 data 全为数值；没有可回溯数据**禁止**配任何图（不允许装饰性图表）。
+9. 总长度按下方"深度档位"要求执行；不要写「参考来源」章节（由系统追加）；第一个字符必须是 #。
 """.strip()
 
 

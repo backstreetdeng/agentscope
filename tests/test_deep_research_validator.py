@@ -9,7 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from utils.research_report_validation import quality_profile, validate_research_report  # noqa: E402
+from utils.research_report_validation import (  # noqa: E402
+    quality_profile,
+    validate_research_report,
+    validate_research_report_full,
+)
 
 
 def _report(cites: str = "[cite:1]", sources: str = "1. 工信部公告 — https://www.miit.gov.cn/a（P0，2026-10）") -> str:
@@ -61,14 +65,15 @@ class TestResearchReportValidation(unittest.TestCase):
     def test_too_short_report_fails(self):
         self.assertTrue(validate_research_report("太短"))
 
-    def test_quality_gate_quant_density_fails(self):
-        """质量门：量化数据点不足时必须失败（对标纪律：不允许定性套话撑篇幅）。"""
+    def test_quality_gate_quant_density_disclosed(self):
+        """质量门：量化数据点不足 → 披露项不拦截（用户 2026-12-11 定：只拦硬伤）。"""
         text = _report().replace(
             "唐L 续航优于理想 L9[cite:1]。",
             "唐L 续航表现更好[cite:1]，整体产品力更强，市场前景值得长期看好。",
         )
-        failures = validate_research_report(text, quality=quality_profile("L2"))
-        self.assertTrue(any("量化数据点不足" in item for item in failures))
+        failures, disclosures = validate_research_report_full(text, quality=quality_profile("L2"))
+        self.assertEqual(failures, [])
+        self.assertTrue(any("量化数据点" in item for item in disclosures))
 
     def test_quality_gate_passes_with_quantified_report(self):
         """量化密度、引用广度、篇幅达标时质量门放行（阈值显式传入验证门逻辑）。"""
@@ -118,48 +123,38 @@ def _fact_report(sources: str, cites: str = "[cite:1][cite:2]") -> str:
 
 
 class TestQuickFactProfile(unittest.TestCase):
-    """快问档分档（用户 2026-12-10 定）：intent=quick_fact ≥2 源且权威源 ≥1。"""
+    """快问档（用户 2026-12-10 定 → 2026-12-11 改判披露）：厚度不足不再拦截。"""
 
     def test_quick_fact_two_sources_with_authoritative_passes(self):
         profile = quality_profile("L1", "quick_fact")
         self.assertEqual(profile["min_distinct_cites"], 2)
-        self.assertEqual(profile["min_authoritative_sources"], 1)
-        text = _fact_report(
-            "1. 零跑B10 月销量序列 — pg://vectordb/external_data.xl16888_model_sales_monthly?model=零跑B10\n"
-            "2. 行业销量数据库 — https://example.com/sales（2026-10）"
+        failures, disclosures = validate_research_report_full(
+            _fact_report(
+                "1. 零跑B10 月销量序列 — pg://vectordb/external_data.xl16888_model_sales_monthly?model=零跑B10\n"
+                "2. 行业销量数据库 — https://example.com/sales（2026-10）"
+            ),
+            quality=profile,
         )
-        self.assertEqual(validate_research_report(text, quality=profile), [])
+        self.assertEqual(failures, [])
+        self.assertEqual(disclosures, [])
 
-    def test_quick_fact_single_source_blocked(self):
+    def test_quick_fact_thin_evidence_disclosed_not_blocked(self):
+        """来源不足/无权威源/篇幅短 → 披露项，不是 needs_repair（用户 2026-12-11 定）。"""
         profile = quality_profile("L1", "quick_fact")
-        text = _fact_report(
-            "1. 零跑B10 月销量序列 — pg://vectordb/external_data.xl16888_model_sales_monthly?model=零跑B10",
-            cites="[cite:1]",
+        failures, disclosures = validate_research_report_full(
+            _fact_report(
+                "1. 自媒体转载销量帖 — https://blog.example.com/b10",
+                cites="[cite:1]",
+            ),
+            quality=profile,
         )
-        failures = validate_research_report(text, quality=profile)
-        self.assertTrue(any("引用来源过少" in item for item in failures))
+        self.assertEqual(failures, [])
+        joined = "\n".join(disclosures)
+        self.assertIn("引用来源", joined)
+        self.assertIn("权威结构化源", joined)
 
-    def test_quick_fact_requires_authoritative_source(self):
-        profile = quality_profile("L1", "quick_fact")
-        text = _fact_report(
-            "1. 自媒体转载销量帖 — https://blog.example.com/b10\n"
-            "2. 论坛讨论帖 — https://forum.example.com/thread"
-        )
-        failures = validate_research_report(text, quality=profile)
-        self.assertTrue(any("权威结构化源" in item for item in failures))
-
-    def test_quick_fact_official_domain_counts_as_authoritative(self):
-        profile = quality_profile("L1", "quick_fact")
-        text = _fact_report(
-            "1. 乘联会零售数据 — https://www.cpcaauto.com/b10\n"
-            "2. 行业数据库 — https://data.example.com/sales"
-        )
-        self.assertEqual(validate_research_report(text, quality=profile), [])
-
-    def test_normal_l1_three_sources_still_blocked(self):
-        """普通 L1（非快问）仍要求 4 源，3 源必须拦。"""
+    def test_normal_l1_three_sources_disclosed_not_blocked(self):
         profile = quality_profile("L1")
-        self.assertEqual(profile["min_distinct_cites"], 4)
         text = _report(
             cites="[cite:1][cite:2][cite:3]",
             sources=(
@@ -168,17 +163,25 @@ class TestQuickFactProfile(unittest.TestCase):
                 "3. 行业库 — pg://vectordb/t"
             ),
         )
-        failures = validate_research_report(text, quality=profile)
-        self.assertTrue(any("引用来源过少" in item for item in failures))
+        failures, disclosures = validate_research_report_full(text, quality=profile)
+        self.assertEqual(failures, [])
+        self.assertTrue(any("引用来源" in item for item in disclosures))
 
-    def test_l3_four_sources_still_blocked(self):
-        """L3 仍要求 5 源，4 源必须拦。"""
-        profile = quality_profile("L3")
-        self.assertEqual(profile["min_distinct_cites"], 5)
-        src = "\n".join(f"{i}. 来源{i} — https://src{i}.example.com/a" for i in range(1, 5))
-        text = _report(cites="[cite:1][cite:2][cite:3][cite:4]", sources=src)
-        failures = validate_research_report(text, quality=profile)
-        self.assertTrue(any("引用来源过少" in item for item in failures))
+    def test_fabricated_cite_still_blocks(self):
+        """硬伤红线：虚构引用编号必须仍然拦截。"""
+        profile = quality_profile("L1")
+        text = _report(cites="[cite:9]")
+        failures, _ = validate_research_report_full(text, quality=profile)
+        self.assertTrue(any("虚构引用" in item for item in failures))
+
+    def test_missing_entity_blocks(self):
+        """实体不符（硬伤）：所问实体未覆盖必须拦截（用户 2026-12-11 定）。"""
+        text = _report()
+        failures, _ = validate_research_report_full(text, required_entities=["比亚迪元UP"])
+        self.assertTrue(any("实体不符" in item for item in failures))
+        failures2, _ = validate_research_report_full(text, required_entities=["8-12万"])
+        # 报告含「8-12万」字样则不拦；此处 fixture 无该词 → 应拦
+        self.assertTrue(any("实体不符" in item for item in failures2))
 
 
 if __name__ == "__main__":

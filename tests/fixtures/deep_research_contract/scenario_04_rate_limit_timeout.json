@@ -1,0 +1,119 @@
+{
+  "schema_version": "deep-research-contract/1.0",
+  "scenario": "rate_limit_timeout",
+  "title": "限流与超时：重试一次后降级继续，记录为空原因并写边界声明",
+  "question": "零跑B10 最新价格权益是多少",
+  "intent": "quick_fact",
+  "depth": "L1",
+  "entities": ["零跑B10"],
+  "mock": {
+    "db_search": {
+      "status": "rate_limited",
+      "calls": 2,
+      "retry_count": 1,
+      "http_status": 429,
+      "queries": ["零跑B10 价格权益"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "db",
+          "source_type": "price",
+          "query": "零跑B10 价格权益",
+          "reason": "http_429_retry_exhausted"
+        }
+      ],
+      "candidates": []
+    },
+    "kb_search": {
+      "status": "fallback",
+      "calls": 1,
+      "queries": ["零跑B10 价格 权益 优惠 2026"],
+      "hits": [],
+      "misses": [
+        {
+          "layer": "kb",
+          "source_type": "kb_search",
+          "query": "零跑B10 价格 权益 优惠 2026",
+          "reason": "gateway_unavailable:timeout"
+        }
+      ],
+      "candidates": [],
+      "gateway": {
+        "strong_count": 0,
+        "weak_count": 0,
+        "weak_only": false,
+        "fallback_calls": 1,
+        "fallback_items": 1,
+        "fallback_counted": false,
+        "warnings": ["知识库网关不可用（timeout），已降级旧门户备路；备路召回不计入命中。"],
+        "receipts": ["RCPT-KB-FALLBACK-B10-PRICE-01"]
+      }
+    },
+    "unified_search": {
+      "status": "ok",
+      "calls": 1,
+      "queries": ["零跑B10 2026 价格权益"],
+      "hits": [
+        {
+          "layer": "web",
+          "source_type": "web_search",
+          "tier": "P1",
+          "title": "零跑B10 价格权益调整公告",
+          "locator": "https://example.com/b10-price-rights",
+          "as_of": "2026-06-01",
+          "snippet": "零跑B10 部分版本提供现金优惠与金融权益，具体以门店为准。",
+          "page_text": "",
+          "receipt": "RCPT-RET-B10-PRICE-01",
+          "entity_id": "零跑B10",
+          "slot_ids": ["price"],
+          "query": "零跑B10 2026 价格权益",
+          "confidence": "medium"
+        }
+      ],
+      "misses": [],
+      "attempts": [
+        {"engine": "agent_reach", "status": "captcha", "http_status": 429, "count": 0},
+        {"engine": "tavily", "status": "timeout", "count": 0},
+        {"engine": "searxng", "status": "ok", "count": 1}
+      ],
+      "degraded": true,
+      "captcha": true
+    },
+    "unified_fetch": {
+      "status": "partial",
+      "calls": 2,
+      "updates": [
+        {"url": "https://example.com/b10-price-rights", "chars": 1200, "engine": "deepseek"}
+      ],
+      "misses": [
+        {"url": "https://example.com/b10-price-rights-2", "reason": "timeout"}
+      ]
+    }
+  },
+  "expected": {
+    "delivery_class": "pass_with_disclosure",
+    "confidence_cap": "medium",
+    "unique_sources": 1,
+    "layer_hits": {"db": 0, "kb": 0, "web": 1},
+    "miss_reasons": ["http_429_retry_exhausted", "gateway_unavailable:timeout", "timeout"],
+    "kb_fallback_calls": 1,
+    "required_report_terms": ["数据边界声明", "取证盘点", "降级"],
+    "forbidden": ["把备路召回计入 KB 命中", "把重试后的 429 当作成功"]
+  },
+  "assertions": [
+    {"id": "RLT-01", "target": "dag", "path": "layer_stats.db.hits", "op": "eq", "expected": 0},
+    {"id": "RLT-02", "target": "dag", "path": "layer_stats.kb.hits", "op": "eq", "expected": 0},
+    {"id": "RLT-03", "target": "dag", "path": "layer_stats.web.hits", "op": "eq", "expected": 1},
+    {"id": "RLT-04", "target": "dag", "path": "misses[*].reason", "op": "contains", "expected": "http_429_retry_exhausted"},
+    {"id": "RLT-05", "target": "dag", "path": "misses[*].reason", "op": "contains", "expected": "gateway_unavailable:timeout"},
+    {"id": "RLT-06", "target": "dag", "path": "kb_gateway.fallback_calls", "op": "eq", "expected": 1},
+    {"id": "RLT-07", "target": "dag", "path": "kb_gateway.gateway_hits", "op": "eq", "expected": 0},
+    {"id": "RLT-08", "target": "tools", "path": "unified_search.degraded", "op": "eq", "expected": true},
+    {"id": "RLT-09", "target": "tools", "path": "unified_search.attempts", "op": "length_gte", "expected": 3},
+    {"id": "RLT-10", "target": "dag", "path": "unique_sources", "op": "eq", "expected": 1},
+    {"id": "RLT-11", "target": "report", "path": "text", "op": "contains", "expected": "数据边界声明"},
+    {"id": "RLT-12", "target": "report", "path": "text", "op": "contains", "expected": "知识库"},
+    {"id": "RLT-13", "target": "report", "path": "validation.failures", "op": "length_eq", "expected": 0},
+    {"id": "RLT-14", "target": "report", "path": "validation.disclosures", "op": "non_empty"}
+  ]
+}

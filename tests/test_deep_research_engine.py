@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from utils.deep_research_engine import (  # noqa: E402
+    build_inventory_section,
     build_report_markdown,
     derive_followup_queries,
     detect_metric_conflicts,
@@ -261,6 +262,43 @@ class TestSanitizeVisualBlocks(unittest.TestCase):
         )
         out, dropped = sanitize_visual_blocks(body, {1})
         self.assertEqual(dropped, 1)
+
+
+class TestInventoryAndEntities(unittest.TestCase):
+    """取证盘点落账 + 实体派生（用户 2026-12-11 定）。"""
+
+    def test_inventory_records_zero_hits_with_reason(self):
+        md = build_inventory_section(
+            db_info={"queries": ["比亚迪元UP 月销"], "hits": 0, "status": "ok"},
+            kb_info={"queries": ["元UP 销量"], "hits": 0},
+            layer_stats={"kb": {"calls": 1, "hits": 0}, "db": {"calls": 1, "hits": 0},
+                         "web": {"calls": 5, "hits": 8}},
+        )
+        self.assertIn("## 取证盘点", md)
+        self.assertIn("零命中（库内无该实体/指标覆盖）", md)
+        self.assertIn("知识库层", md)
+        self.assertIn("调用 5 次", md)
+
+    def test_inventory_records_auth_warning(self):
+        md = build_inventory_section(
+            kb_info={"queries": ["q"], "hits": 0,
+                     "warning": "网关连接失败(10061)，未静默降级"},
+        )
+        self.assertIn("异常：网关连接失败", md)
+
+    def test_question_entities_extraction(self):
+        from utils.deep_research_engine import question_entities
+        ents = question_entities(
+            "比亚迪元UP 最新月销多少",
+            ["比亚迪元UP 2026-10 月销", "元UP 最新销量"],
+        )
+        self.assertIn("比亚迪元UP", ents)
+        ents2 = question_entities(
+            "零跑B10 与吉利银河E5 价格和配置对比",
+            ["零跑B10 价格", "银河E5 配置"],
+        )
+        self.assertIn("零跑B10", ents2)
+        self.assertTrue(any("E5" in e for e in ents2))
 
 
 if __name__ == "__main__":

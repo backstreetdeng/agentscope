@@ -1,0 +1,77 @@
+{
+  "schema_version": "deep-research-golden/1.0",
+  "_note": "夹具内数值为提示词回归用的示例值，非生产口径；来源域名仅用 example.com 与 pg:// 示例定位符。",
+  "scenarios": [
+    {
+      "id": "quick_fact_db",
+      "question": "零跑B10 最新月上险销量是多少",
+      "intent": "quick_fact",
+      "depth": "L1",
+      "report_file": "qf_report.md",
+      "required_entities": ["零跑B10"],
+      "required_sections": ["结论摘要", "口径与数据边界", "参考来源"],
+      "notes": "结论日期 2026-12-11；取证盘点元数据：检索词 1 条；调用 1 次；命中 1 条。",
+      "sources": [
+        {"n": 1, "title": "零跑B10 月销量序列", "url": "pg://vectordb/public.new_car_monthly_sales_detail?model=零跑B10", "tier": "DB", "as_of": "2026-05", "snippet": "最新月 2026-05 销量 7741 辆；口径 上险零售", "page_text": ""},
+        {"n": 2, "title": "2026年5月新能源SUV终端表现跟踪", "url": "https://example.com/kb-b10-202605", "tier": "KB", "as_of": "2026-05", "snippet": "零跑B10 5月上险 7741 辆", "page_text": "零跑B10 2026年5月上险 7741 辆。"},
+        {"n": 3, "title": "零跑B10 批发口径转述", "url": "https://example.com/b10-wholesale-202605", "tier": "P1", "as_of": "2026-05", "snippet": "批发口径 销量 6900 辆", "page_text": ""}
+      ],
+      "breaks": {
+        "G-1": {"op": "replace", "old": "置信度：中。", "new": "置信度：中[cite:9]。"},
+        "G-2": {"op": "replace", "old": "零跑B10", "new": "零跑C11"},
+        "G-3": {"op": "replace", "old": "6900", "new": "7741"},
+        "G-4": {"op": "replace", "old": "2026-05", "new": "2026-04"},
+        "G-5": {"op": "drop_section", "heading": "取证盘点（分层记账）"},
+        "G-6": {"op": "drop_section", "heading": "口径与数据边界"}
+      }
+    },
+    {
+      "id": "comparison_two_car",
+      "question": "零跑B10 与 铂智3X 的价格与续航对比",
+      "intent": "comparison",
+      "depth": "L2",
+      "report_file": "cmp_report.md",
+      "required_entities": ["零跑B10", "铂智3X"],
+      "required_sections": ["决策问题与核心判断", "对比口径", "分维度对比", "冲突与分歧点", "判断与建议", "监测表", "信息缺口与检索边界", "参考来源"],
+      "notes": "结论日期 2026-12-11；取证盘点元数据：检索词 1 条；调用 1 次；命中 1 条；命中 2 条。",
+      "sources": [
+        {"n": 1, "title": "零跑B10 指导价", "url": "https://example.com/b10-price", "tier": "P1", "as_of": "2026-05", "snippet": "零跑B10 指导价 10.98 万元", "page_text": ""},
+        {"n": 2, "title": "零跑B10 权益价说明", "url": "https://example.com/b10-price-2", "tier": "P1", "as_of": "2026-05", "snippet": "零跑B10 指导价 11.98 万元（含权益口径）", "page_text": ""},
+        {"n": 3, "title": "铂智3X 续航", "url": "https://example.com/bozhi3x-range", "tier": "P1", "as_of": "2026-05", "snippet": "铂智3X 续航 520 km", "page_text": ""},
+        {"n": 4, "title": "零跑B10 续航", "url": "https://example.com/b10-range", "tier": "P1", "as_of": "2026-05", "snippet": "零跑B10 续航 510 km", "page_text": ""}
+      ],
+      "breaks": {
+        "G-1": {"op": "replace", "old": "置信度：中。", "new": "置信度：中[cite:9]。"},
+        "G-2": {"op": "replace", "old": "铂智3X", "new": "丰田bZ3X"},
+        "G-3": {"op": "replace", "old": "11.98", "new": "10.98"},
+        "G-4": {"op": "replace", "old": "520", "new": "525"},
+        "G-5": {"op": "drop_section", "heading": "取证盘点（分层记账）"},
+        "G-6": {"op": "drop_section", "heading": "对比口径"}
+      }
+    },
+    {
+      "id": "report_open",
+      "question": "8-12万纯电SUV市场还有哪些空位",
+      "intent": "report",
+      "depth": "L2",
+      "report_file": "rpt_report.md",
+      "required_entities": ["纯电SUV"],
+      "required_sections": ["决策问题与核心判断", "假设验证总览", "现状分析", "核心格局", "趋势与展望", "行动建议", "监测表", "信息缺口与检索边界", "参考来源"],
+      "notes": "结论日期 2026-12-11；价格带 8-12万；空位 2 个；取证盘点元数据：检索词 1 条；调用 1 次；命中 1 条；命中 2 条。",
+      "sources": [
+        {"n": 1, "title": "8-12万纯电SUV 市场份额", "url": "https://example.com/seg-share", "tier": "P1", "as_of": "2026-10", "snippet": "8-12万纯电SUV 份额 32%", "page_text": ""},
+        {"n": 2, "title": "价格带份额口径说明", "url": "https://example.com/seg-share-2", "tier": "P1", "as_of": "2026-10", "snippet": "8-12万纯电SUV 份额 28%（终端口径）", "page_text": ""},
+        {"n": 3, "title": "细分市场销量", "url": "https://example.com/seg-sales", "tier": "P1", "as_of": "2026-10", "snippet": "8-12万纯电SUV 2026-10 销量 12万辆", "page_text": ""},
+        {"n": 4, "title": "在售车型清单", "url": "https://example.com/models", "tier": "P2", "as_of": "2026-10", "snippet": "8-12万纯电SUV 在售 5 款", "page_text": ""}
+      ],
+      "breaks": {
+        "G-1": {"op": "replace", "old": "置信度：中。", "new": "置信度：中[cite:9]。"},
+        "G-2": {"op": "replace", "old": "纯电SUV", "new": "插混SUV"},
+        "G-3": {"op": "replace", "old": "28%", "new": "32%"},
+        "G-4": {"op": "replace", "old": "5 款", "new": "99 款"},
+        "G-5": {"op": "drop_section", "heading": "取证盘点（分层记账）"},
+        "G-6": {"op": "drop_section", "heading": "趋势与展望"}
+      }
+    }
+  ]
+}
