@@ -121,13 +121,24 @@
     "n6b_ach": {
       "title": "否证检验（ACH）",
       "deps": [
-        "n6_gap"
+        "n6c_bind"
       ],
       "conditional": false,
       "requires": [],
       "outputs": [
         "ach",
         "falsification_section"
+      ]
+    },
+    "n6c_bind": {
+      "title": "判断回执绑定补查",
+      "deps": [
+        "n6_gap"
+      ],
+      "conditional": false,
+      "requires": [],
+      "outputs": [
+        "bind_log"
       ]
     },
     "n7_notes": {

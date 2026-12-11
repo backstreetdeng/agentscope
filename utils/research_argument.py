@@ -704,7 +704,8 @@ def _confidence(ach_state: str, support: list[dict[str, Any]]) -> tuple[float, s
 def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
                     evidence: list[dict[str, Any]],
                     requirements: list[dict[str, Any]] | None = None,
-                    universe: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+                    universe: dict[str, Any] | None = None,
+                    bind_log: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """把 ACH 后的子问题形成结构化判断：证据编号、置信度依据、反事实、行动含义。
 
     被否证/削弱的假设直接改写判断句并留「原判断→修正为」痕迹，置信度强制降档；
@@ -712,6 +713,7 @@ def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
     """
     accepted = [item for item in evidence or [] if item.get("accepted", True)]
     matrix = {str(row.get("issue_id")): row for row in (ach or {}).get("matrix") or []}
+    bind_map = {str(item.get("issue_id")): item for item in bind_log or []}
     requirements = requirements or []
     judgments: list[dict[str, Any]] = []
     for index, issue in enumerate(issues or [], start=1):
@@ -719,17 +721,20 @@ def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
         slot = str(issue.get("slot") or "")
         row = matrix.get(issue_id) or {}
         state = str(row.get("state") or "unresolved")
-        support = [item for item in accepted
-                   if slot and slot in (item.get("slot_ids") or [])
-                   and not any(word in _item_text(item) for word in _CONTRA_WORDS)]
+        matched = [item for item in accepted
+                   if slot and slot in (item.get("slot_ids") or [])]
+        support = [item for item in matched
+                   if not any(word in _item_text(item) for word in _CONTRA_WORDS)]
         universe_count = 0
         if slot == "universe":
             universe_count = int((universe or {}).get("count")
                                  or len((universe or {}).get("members") or []))
             if universe_count > 0:
+                matched = [*matched, {"tier": "DB", "source_type": "universe",
+                                      "locator": "universe", "accepted": True}]
                 support = [*support, {"tier": "DB", "source_type": "universe",
                                       "locator": "universe", "accepted": True}]
-        evidence_ids = [value for value in (_evidence_ids(item) for item in support) if value]
+        evidence_ids = [value for value in (_evidence_ids(item) for item in matched) if value]
         evidence_ids = list(dict.fromkeys(evidence_ids))[:5]
         if universe_count:
             evidence_ids = list(dict.fromkeys(
@@ -739,10 +744,21 @@ def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
         trace_ids = list(dict.fromkeys([*er_ids, issue_id, *evidence_ids]))
         original, statement, revision = _judgment_statement(issue, state)
         score, level, basis = _confidence(state, support)
-        no_evidence = not evidence_ids
+        no_evidence = not matched
+        bind_entry = bind_map.get(issue_id) or {}
+        bind_attempts = int(bind_entry.get("attempts") or 0)
+        bound_receipts = [str(item.get("receipt")) for item in matched
+                          if item.get("receipt")]
         if no_evidence:
             score, level = min(score, 0.40), "低"
             basis["falsification"] = "无实际证据回执，已降为无证据判断"
+        elif not support:
+            score, level = min(score, 0.35), "低"
+            basis["falsification"] = "仅有反向回执，未形成正向支撑"
+        bind_note = ""
+        if no_evidence:
+            bind_note = (f"已补查 {bind_attempts} 次仍无回执" if bind_attempts
+                         else "未触发补查（无可补查层级）")
         counterfactual = (
             f"若{issue.get('refuted_if')}，该判断不成立" if issue.get("refuted_if")
             else "若出现与支撑证据相反的一手回执，该判断不成立"
@@ -756,6 +772,9 @@ def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
             "revision": revision,
             "support_evidence_ids": evidence_ids,
             "support_trace_ids": trace_ids,
+            "bound_receipts": bound_receipts,
+            "bind_attempts": bind_attempts,
+            "bind_note": bind_note,
             "counter_evidence_ids": list(row.get("contra_receipts") or []),
             "confidence": level,
             "confidence_score": round(score, 2),
@@ -813,8 +832,8 @@ def render_judgment_section(judgments: list[dict[str, Any]],
     lines = [
         "## 核心判断（结构化）",
         "",
-        "| 判断 | 置信度 | 置信度依据 | 支撑证据 | 反方证据 | 反事实 | 可行动含义 |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| 判断 | 置信度 | 置信度依据 | 绑定回执 | 反方证据 | 反事实 | 补查/降级 | 可行动含义 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for judgment in judgments:
         basis = judgment.get("confidence_basis") or {}
@@ -825,11 +844,17 @@ def render_judgment_section(judgments: list[dict[str, Any]],
             f"ACH {basis.get('ach_state')}；{basis.get('falsification')}；"
             f"score {basis.get('score')}"
         )
+        receipts = judgment.get("bound_receipts") or judgment.get("support_evidence_ids") or []
+        if judgment.get("no_evidence"):
+            bind_state = f"降级：{judgment.get('bind_note') or '无证据判断'}"
+        else:
+            bind_state = "—"
         lines.append(
             f"| {judgment.get('statement')} | {judgment.get('confidence')} | "
-            f"{basis_text} | {'、'.join(judgment.get('support_evidence_ids') or []) or '无'} | "
+            f"{basis_text} | {'、'.join(receipts) or '无'} | "
             f"{'、'.join(judgment.get('counter_evidence_ids') or []) or '无'} | "
-            f"{judgment.get('counterfactual')} | {judgment.get('actionable_implication')} |")
+            f"{judgment.get('counterfactual')} | {bind_state} | "
+            f"{judgment.get('actionable_implication')} |")
     revisions = [judgment for judgment in judgments if judgment.get("revision")]
     if revisions:
         lines.extend(["", "**修正痕迹（原判断 → 修正为）**"])
@@ -839,7 +864,8 @@ def render_judgment_section(judgments: list[dict[str, Any]],
     no_evidence = [judgment for judgment in judgments if judgment.get("no_evidence")]
     if no_evidence:
         lines.extend(["", "**无证据判断（已降级）**：" + "、".join(
-            str(judgment.get("judgment_id")) for judgment in no_evidence)])
+            f"{judgment.get('judgment_id')}（{judgment.get('bind_note') or '无回执'}）"
+            for judgment in no_evidence)])
     lines.extend([
         "",
         f"> 判断校验：{'通过' if validation.get('passed') else '失败'}；"

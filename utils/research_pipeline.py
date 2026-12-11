@@ -1233,7 +1233,8 @@ def _parse_search_text(text: str) -> list[dict[str, str]]:
 
 
 async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, Any],
-                    query_override: str = "") -> None:
+                    query_override: str = "",
+                    bind_terms: list[str] | None = None) -> None:
     queries = [query_override] if query_override else (_queries_for_slot(ctx, slot["id"], "web") or [""])
     kept_total = 0
     for query in queries[:3]:
@@ -1260,6 +1261,10 @@ async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, A
             if not _match_must(slot, text):
                 continue
             relevant, reason = _relevance(ctx, text)
+            if not relevant and bind_terms and any(term in text for term in bind_terms):
+                # 判断回执绑定补查：放宽到「题面领域词命中」即可入证，
+                # 避免因果题因口径词（纯电 vs 新能源）差异整批被判 off_topic。
+                relevant, reason = True, ""
             if not relevant:
                 collector.reject_offtopic("web", "web_search", query, title, reason)
                 continue
@@ -1917,13 +1922,143 @@ async def _n6_gap(ctx: dict[str, Any]) -> tuple[str, str]:
         async def _gf(c: dict[str, Any], gap=gap) -> tuple[str, str]:  # noqa: ANN001
             return await _run_gapfill(c, gap)
 
-        dag.insert_before("n7_notes", node_id, f"缺口补证｜{gap['name']}", _gf, deps=["n6_gap"])
+        dag.insert_before("n6c_bind", node_id, f"缺口补证｜{gap['name']}", _gf, deps=["n6_gap"])
     meta = ctx.setdefault("node_meta", {})
     meta["n6_gap"] = {
         "receipts": [], "misses": [],
         "metrics": {"gaps": len(gaps), "inserted": inserted, "conflicts": len(conflicts)},
     }
     return "completed", f"gaps={len(gaps)}; inserted={inserted}; conflicts={len(conflicts)}"
+
+
+def _slot_bound(collector: Collector, slot_id: str) -> bool:
+    return any(slot_id in (item.get("slot_ids") or [])
+               for item in collector.evidence if item.get("accepted", True))
+
+
+_BIND_DOMAIN_TERMS = (
+    "以旧换新", "购置税", "补贴", "纯电", "新能源", "销量", "渗透率",
+    "充电桩", "增程", "价格", "份额", "车型", "政策",
+)
+
+
+def _bind_terms(issue: dict[str, Any]) -> list[str]:
+    text = " ".join(str(issue.get(key) or "") for key in
+                    ("question", "dimension", "observable"))
+    return [term for term in _BIND_DOMAIN_TERMS if term in text]
+
+
+def _bind_queries(ctx: dict[str, Any], issue: dict[str, Any],
+                  req: dict[str, Any]) -> list[str]:
+    constraints = (ctx.get("understood") or {}).get("constraints") or {}
+    band = str(constraints.get("price_band_label") or "").strip()
+    category = str(constraints.get("category") or "").strip()
+    question = str(issue.get("question") or "").strip().rstrip("？?")
+    dimension = str(issue.get("dimension") or "").strip()
+    observable = str(issue.get("observable") or "").strip()
+    keyword_query = " ".join(part for part in (band, category, dimension, observable) if part)
+    candidates = [
+        f"{question} 数据" if question else "",
+        f"{keyword_query} 2026 数据" if keyword_query else "",
+    ]
+    return list(dict.fromkeys(query for query in candidates if query))[:2]
+
+
+async def _n6c_bind(ctx: dict[str, Any]) -> tuple[str, str]:
+    """判断前回执绑定补查：无回执的判断先定向补查，仍失败才允许降级。
+
+    顺序：缺口识别 → gf 补证 → 本节点 → ACH → 判断形成。本节点只按判断的 ER
+    与关键词做定向补查，不改变槽位覆盖判定；补查次数与失败原因写入 bind_log。
+    """
+    collector: Collector = ctx["collector"]
+    bind_log: list[dict[str, Any]] = []
+    new_receipts: list[str] = []
+    if ctx.get("_argument_enabled"):
+        issues = ctx.get("issues") or []
+        requirements = ctx.get("evidence_requirements") or []
+        req_by_issue = {str(req.get("issue_id")): req for req in requirements}
+        attempted = 0
+        universe_count = int((ctx.get("universe") or {}).get("count")
+                             or len((ctx.get("universe") or {}).get("members") or []))
+        for issue in issues:
+            slot_id = str(issue.get("slot") or "")
+            if not slot_id:
+                continue
+            if slot_id == "universe" and universe_count > 0:
+                continue
+            if _slot_bound(collector, slot_id):
+                continue
+            if attempted >= 5:
+                break
+            attempted += 1
+            req = req_by_issue.get(str(issue.get("id"))) or {}
+            slot = next((item for item in ctx.get("slots") or []
+                         if str(item.get("id")) == slot_id),
+                        {"id": slot_id,
+                         "name": str(issue.get("dimension") or slot_id),
+                         "layers": req.get("source_priority") or ["web", "kb"]})
+            # 绑不到回执时优先公网定向补查（ER 关键词），再退知识库；不改变槽位覆盖。
+            layers = [layer for layer in (req.get("source_priority")
+                                          or slot.get("layers") or [])
+                      if layer in {"kb", "web"}] or ["web", "kb"]
+            layers = sorted(layers, key=lambda layer: 0 if layer == "web" else 1)
+            queries = _bind_queries(ctx, issue, req)
+            bind_terms = _bind_terms(issue)
+            entry: dict[str, Any] = {
+                "issue_id": issue.get("id"), "er_id": req.get("er_id"),
+                "slot": slot_id, "queries": queries, "attempts": 0,
+                "layers": [], "added": 0, "miss_reasons": [],
+            }
+            for layer in layers[:2]:
+                for query in queries:
+                    entry["attempts"] += 1
+                    entry["layers"].append(layer)
+                    before = len(collector.evidence)
+                    miss_before = len(collector.misses)
+                    try:
+                        if layer == "kb":
+                            await _kb_slot(collector, ctx, slot, query)
+                        else:
+                            await _web_slot(collector, ctx, slot, query,
+                                            bind_terms=bind_terms)
+                    except HarnessHalt:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - 补查失败记 miss，不中断判断
+                        collector.miss(layer, "bind_search", query,
+                                       f"{type(exc).__name__}: {exc}"[:120])
+                    added = len(collector.evidence) - before
+                    entry["added"] += added
+                    entry["miss_reasons"].extend(
+                        f"{item.get('layer')}:{item.get('reason')}"
+                        for item in collector.misses[miss_before:])
+                    if added:
+                        new_receipts.extend(
+                            str(item.get("receipt"))
+                            for item in collector.evidence[before:]
+                            if item.get("receipt"))
+                        break
+                if entry["added"]:
+                    break
+            entry["miss_reasons"] = list(dict.fromkeys(entry["miss_reasons"]))[:6]
+            entry["bound"] = _slot_bound(collector, slot_id)
+            bind_log.append(entry)
+    ctx["bind_log"] = bind_log
+    meta = ctx.setdefault("node_meta", {})
+    meta["n6c_bind"] = {
+        "receipts": new_receipts,
+        "misses": [{"layer": "bind", "issue_id": item.get("issue_id"),
+                    "reason": f"补查 {item.get('attempts')} 次仍无回执",
+                    "detail": item.get("miss_reasons")}
+                   for item in bind_log if not item.get("bound")],
+        "metrics": {"bind_issues": len(bind_log),
+                    "bound": sum(1 for item in bind_log if item.get("bound")),
+                    "unbound": sum(1 for item in bind_log if not item.get("bound")),
+                    "attempts": sum(int(item.get("attempts") or 0) for item in bind_log)},
+    }
+    return "completed", (
+        f"bind_issues={len(bind_log)}; "
+        f"bound={sum(1 for item in bind_log if item.get('bound'))}; "
+        f"attempts={sum(int(item.get('attempts') or 0) for item in bind_log)}")
 
 
 async def _n6b_ach(ctx: dict[str, Any]) -> tuple[str, str]:
@@ -1965,7 +2100,8 @@ async def _n7b_judgments(ctx: dict[str, Any]) -> tuple[str, str]:
     judgments = argument.build_judgments(
         issues, ctx.get("ach") or {}, ctx["collector"].evidence,
         ctx.get("evidence_requirements") or [],
-        ctx.get("universe") or {}) if ctx.get("_argument_enabled") else []
+        ctx.get("universe") or {}, ctx.get("bind_log") or []) \
+        if ctx.get("_argument_enabled") else []
     validation = argument.validate_judgments(judgments)
     section = argument.render_judgment_section(judgments, validation)
     ctx["judgments"] = judgments
@@ -1978,11 +2114,17 @@ async def _n7b_judgments(ctx: dict[str, Any]) -> tuple[str, str]:
         ctx["skeleton"] = skeleton
     meta = ctx.setdefault("node_meta", {})
     meta["n7b_judgments"] = {
-        "receipts": [], "misses": [],
+        "receipts": [receipt for item in judgments
+                     for receipt in (item.get("bound_receipts") or [])],
+        "misses": [{"layer": "judgment", "judgment_id": item.get("judgment_id"),
+                    "reason": item.get("bind_note") or "无证据判断"}
+                   for item in judgments if item.get("no_evidence")],
         "metrics": {"judgments": len(judgments),
                     "passed": validation["passed"],
                     "failures": len(validation["failures"]),
                     "degraded": len(validation.get("degraded") or []),
+                    "bound": sum(1 for item in judgments
+                                 if not item.get("no_evidence")),
                     "no_evidence": sum(1 for item in judgments
                                        if item.get("no_evidence"))},
     }
@@ -2110,7 +2252,9 @@ def build_dag() -> ResearchDAG:
     )
     dag.add("n6_gap", "缺口与冲突", ["n5_web"], _n6_gap,
             requires=["unresolved_required_slots"], outputs=["gaps", "conflicts"])
-    dag.add("n6b_ach", "否证检验（ACH）", ["n6_gap"], _n6b_ach,
+    dag.add("n6c_bind", "判断回执绑定补查", ["n6_gap"], _n6c_bind,
+            outputs=["bind_log"])
+    dag.add("n6b_ach", "否证检验（ACH）", ["n6c_bind"], _n6b_ach,
             outputs=["ach", "falsification_section"])
     dag.add("n7b_judgments", "判断形成（结构化）", ["n6b_ach"], _n7b_judgments,
             outputs=["judgments", "judgment_validation", "judgment_section"])
@@ -2347,6 +2491,7 @@ async def run_research(question: str, *, use_model: bool = True,
         "judgments": ctx.get("judgments") or [],
         "judgment_validation": ctx.get("judgment_validation") or {},
         "judgment_section": ctx.get("judgment_section") or "",
+        "bind_log": ctx.get("bind_log") or [],
         "selected_entity_id": ctx.get("selected_entity_id") or "",
         "routing": collector.routing,
         "conflict_cards": ctx.get("conflict_cards") or [],

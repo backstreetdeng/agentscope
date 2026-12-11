@@ -154,7 +154,7 @@ def _stub_invoke(capability, tool=None, **payload):
 class TestPipelineWiring(unittest.TestCase):
     # 管线接线用实体题：避免触发市场类骨架的真实联网/库取证（单测必须离线）。
     def _run(self, question="零跑B10 最新月上险销量是多少", **kwargs):
-        with mock.patch("tools.capability_registry.invoke", side_effect=_stub_invoke):
+        with mock.patch("utils.research_pipeline.invoke", side_effect=_stub_invoke):
             return asyncio.run(rp.run_research(question, use_model=False, **kwargs))
 
     def test_argument_layer_in_result(self):
@@ -316,7 +316,7 @@ class TestAchFalsification(unittest.TestCase):
                          "没有假设时不得虚构否证结论")
 
     def test_pipeline_runs_ach_and_injects_counter_evidence(self):
-        with mock.patch("tools.capability_registry.invoke", side_effect=_stub_invoke):
+        with mock.patch("utils.research_pipeline.invoke", side_effect=_stub_invoke):
             result = asyncio.run(rp.run_research(
                 "零跑B10 最新月上险销量是多少", use_model=False,
                 counter_queries=["零跑B10 销量 下滑 风险"]))
@@ -402,7 +402,7 @@ class TestJudgments(unittest.TestCase):
                             for failure in validation["failures"]))
 
     def test_pipeline_runs_judgments_after_ach(self):
-        with mock.patch("tools.capability_registry.invoke", side_effect=_stub_invoke):
+        with mock.patch("utils.research_pipeline.invoke", side_effect=_stub_invoke):
             result = asyncio.run(rp.run_research(
                 "零跑B10 最新月上险销量是多少", use_model=False,
                 counter_queries=["零跑B10 销量 下滑 风险"]))
@@ -414,6 +414,84 @@ class TestJudgments(unittest.TestCase):
         for item in result["judgments"]:
             if item["ach_state"] in {"weakened", "refuted"}:
                 self.assertNotEqual(item["confidence"], "高")
+
+
+def _empty_invoke(capability, tool=None, **payload):
+    return {"success": True, "items": [], "raw": "", "status": "empty"}
+
+
+def _gf_only_invoke(capability, tool=None, **payload):
+    if (capability, tool) == ("web_search", "unified_search"):
+        query = str(payload.get("query") or "")
+        if "GF-ONLY" in query:
+            return {"success": True, "raw": (
+                "1. 方盒子SUV GF-ONLY 销量证据\nURL: https://gf.example.com/1\n"
+                "摘要: 方盒子SUV 20-25万 销量 3000 辆\n发布时间: 2026-10-01\n")}
+        return {"success": True, "raw": ""}
+    return {"success": True, "items": [], "raw": "", "status": "empty"}
+
+
+class TestBindingOrder(unittest.TestCase):
+    """顺序与回执绑定：gf 补证必须先于 ACH/判断，绑不到才补查、仍失败才降级。"""
+
+    def _ctx(self, issues, reqs, understood, resolved):
+        return {
+            "question": QUESTION, "understood": understood, "resolved": resolved,
+            "slots": resolved["slots"], "collector": rp.Collector(),
+            "entities": resolved.get("entities") or [],
+            "retrieval_queries": [], "_argument_enabled": True,
+            "issues": issues, "evidence_requirements": reqs,
+        }
+
+    def test_bind_and_gap_nodes_precede_ach(self):
+        dag = rp.build_dag()
+
+        async def dummy(_ctx):
+            return "completed", ""
+
+        dag.insert_before("n6c_bind", "gf_test", "补证", dummy, deps=["n6_gap"])
+        self.assertIn("gf_test", dag._nodes["n6c_bind"]["deps"])
+        self.assertEqual(dag._nodes["n6b_ach"]["deps"], ["n6c_bind"])
+        self.assertEqual(dag._nodes["n7b_judgments"]["deps"], ["n6b_ach"])
+
+    def test_gapfill_evidence_reaches_judgment(self):
+        understood, resolved, issues, reqs = _issues_and_reqs()
+        ctx = self._ctx(issues, reqs, understood, resolved)
+        ctx["ach"] = arg.evaluate_ach(arg.build_hypotheses(issues), [])
+        asyncio.run(rp._n7b_judgments(ctx))
+        before = next(item for item in ctx["judgments"] if item["slot"] == "market")
+        self.assertTrue(before["no_evidence"])
+        gap = {"gap_id": "g1", "slot": "market", "name": "市场格局",
+               "candidate_layers": ["web"],
+               "requery": ["GF-ONLY 方盒子SUV 市场 销量"]}
+        with mock.patch("utils.research_pipeline.invoke", side_effect=_gf_only_invoke):
+            asyncio.run(rp._run_gapfill(ctx, gap))
+            ctx["ach"] = arg.evaluate_ach(
+                arg.build_hypotheses(issues), ctx["collector"].evidence)
+            asyncio.run(rp._n7b_judgments(ctx))
+        after = next(item for item in ctx["judgments"] if item["slot"] == "market")
+        self.assertFalse(after["no_evidence"])
+        self.assertTrue(after["bound_receipts"])
+        self.assertGreater(after["confidence_score"], before["confidence_score"])
+
+    def test_binding_attempts_recorded_and_degrade_note(self):
+        understood, resolved, issues, reqs = _issues_and_reqs()
+        ctx = self._ctx(issues, reqs, understood, resolved)
+        with mock.patch("utils.research_pipeline.invoke", side_effect=_empty_invoke):
+            asyncio.run(rp._n6c_bind(ctx))
+        self.assertTrue(ctx["bind_log"])
+        entry = ctx["bind_log"][0]
+        self.assertGreater(entry["attempts"], 0)
+        self.assertFalse(entry["bound"])
+        ctx["ach"] = arg.evaluate_ach(
+            arg.build_hypotheses(issues), ctx["collector"].evidence)
+        asyncio.run(rp._n7b_judgments(ctx))
+        judgment = next(item for item in ctx["judgments"]
+                        if item["issue_id"] == entry["issue_id"])
+        self.assertTrue(judgment["no_evidence"])
+        self.assertEqual(judgment["confidence"], "低")
+        self.assertIn("已补查", judgment["bind_note"])
+        self.assertIn("已补查", ctx["judgment_section"])
 
 
 if __name__ == "__main__":
