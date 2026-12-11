@@ -224,4 +224,6 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     meta/national h1·h3·h12/province h1·h6·h12 全 200，N2 h3 显式 404；Chronos-2 复核 R1 67/67、
     R2 全一致、R3 EXIT=0 且三情景哈希不变、R4 覆盖 7860。
   - 未验证：非白名单来源的真实 403（仅单测覆盖）；8808 未运行。
+  - Git 提交：`bff0909`（分支 `feature/user-insight-t0-t4`，只含 CHRONOS-016/017 任务线；
+    `outputs/` 交付文件与运行时 meta/events 文件按规则不入库）。
 

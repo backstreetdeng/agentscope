@@ -209,6 +209,7 @@
 - 验证：契约测试 19/19；7860 已重启（旧 PID 42136 停止，WMI 持久启动，主进程 44728、服务子进程 46464），
   冒烟 meta/national h1·h3·h12/province h1·h6·h12 全 200，N2 h3 显式 404；
   Chronos-2 复核 R1 67/67、R2 九项哈希全一致、R3 run_forecast/run_province EXIT=0 且三情景哈希不变、R4 覆盖 7860。
-- Git：本批改动待提交；运行时文件（`data/events.gate.json`、`outputs/province_forecast_*.meta.json`、
-  `config/evidence_state.json`、`.trae/`、`share-files/weknora-inbox/`）不纳入提交。
+- Git：本批已提交 `bff0909`（分支 `feature/user-insight-t0-t4`，只含本任务线）；运行时文件
+  （`data/events.gate.json`、`outputs/province_forecast_*.meta.json`、`config/evidence_state.json`、
+  `.trae/`、`share-files/weknora-inbox/`）与 `outputs/` 交付文件按规则不入库。
 - 下一步：①提交本任务线；②非白名单来源真实 403 需在部署环境复验；③8808 未运行，未验证。
