@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from utils.benchmark_contract import (
     CONTRACT_VERSION,
@@ -36,6 +36,7 @@ from utils.benchmark_contract import (
     tier_rank,
 )
 from utils.benchmark_matrix_guard import atomic_write_text
+from utils.benchmark_manual_backfill import apply_manual_backfill
 from utils.benchmark_validation import (
     _dimension_rule,
     _load_receipts,
@@ -628,10 +629,18 @@ def write_matrix(
     receipts_dir: str | Path | None = None,
     canonicalize: bool = True,
     encoding: str = "utf-8-sig",
+    backfill_provider: Callable[[list[str]], dict[str, dict[str, tuple[str, str]]]] | None = None,
 ) -> dict[str, Any]:
-    """唯一写入口：规范化后原子落盘，返回审计摘要。"""
+    """唯一写入口：回填款型字段 → 规范化 → 原子落盘，返回审计摘要。
+
+    回填在每次落盘前执行（``utils.benchmark_manual_backfill``）：
+    重建会把人工回源补过的格冲掉（例如 N7 款型指导价回到 ``na``），
+    回填按 ``car_id + 字段`` 从 ``miit.ods_pz_detail_info`` 复用同一份
+    值/回执/等级，因此重建后无需任何人记得手工补。DB 不可达时静默跳过。
+    """
 
     path = Path(path)
+    backfill = apply_manual_backfill(matrix, provider=backfill_provider)
     if canonicalize:
         evidence = list(dag_evidence) if dag_evidence is not None else _load_dag_evidence(run_root)
         evidence.extend(_load_web_evidence(run_root))
@@ -645,6 +654,11 @@ def write_matrix(
             raise ValueError("矩阵写入契约不完整：" + "；".join(errors[:5]))
     else:
         summary = {"canonicalized": False}
+    summary["manual_backfill"] = {
+        key: backfill.get(key) for key in ("filled", "unchanged", "skipped")
+    }
+    if backfill.get("cells"):
+        summary["manual_backfill"]["cells"] = backfill["cells"]
     atomic_write_text(path, json.dumps(matrix, ensure_ascii=False, indent=2), encoding=encoding)
     return summary
 
