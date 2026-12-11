@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-12T00:53:37+08:00",
+  "purpose": "省级×月政策特征可复用产物（模型特征/看板共用），只读，不入库。",
+  "panel": {
+    "file": "policy_features_province_month_v2_20261214.csv",
+    "rows": 1457,
+    "provinces": 31,
+    "months": 47,
+    "grid_expected": 1457,
+    "grid_complete": true,
+    "data_cutoff": "2026-11"
+  },
+  "events": {
+    "file": "policy_events_feature_v2_20261214.csv",
+    "rows": 1167,
+    "available_at_range": [
+      "2023-01-01",
+      "2026-12-08"
+    ]
+  },
+  "fields": {
+    "ym": "特征月（YYYY-MM），2023-01~2026-11",
+    "province": "省名（苏州→江苏归并后）",
+    "new_events": "当月新增（available_at 月=当月）事件数，面板权威值",
+    "active_events": "当月处于有效期的事件数，面板权威值",
+    "active_with_subsidy": "active 中带金额补贴的事件数",
+    "active_tradein": "active 中以旧换新/置换/报废更新事件数",
+    "active_coupon": "active 中消费券/购车节类事件数",
+    "active_purchase": "active 中购车补贴/奖励类事件数",
+    "active_subsidy_max_wan": "active 事件单笔最高补贴（万元，多档取最大）",
+    "active_events_effective": "按生效期（start/end）重算的 active 事件数（用于对账）",
+    "active_events_avail_gated": "仅统计 available_ym≤ym 的 active 事件数（无前视，建模推荐）",
+    "lookahead_gap": "active_events_effective − active_events_avail_gated，>0 表示面板含当月尚未发布的信息",
+    "provenance_events": "同 active_events_effective（对账用）",
+    "recomputed_new_events": "重算的当月新增事件数（用于对账）",
+    "feature_available_at": "该格信息完整可知时间=贡献事件 available_at 最大值；无事件为空",
+    "count_match": "1=重算 effective active 数与面板一致；0=不一致（保留面板值）",
+    "available_at_rule": "可用时点规则说明",
+    "as_of": "数据截止月（2026-11）",
+    "feature_version": "特征版本号"
+  },
+  "availability": {
+    "rule": "事件自 available_at（=monitor_date，发布/监测日）起可知；active 有效期按 policy_start_date~policy_end_date 判定，结束缺失视为长期至数据截止。",
+    "no_backfill": true,
+    "recommended_column": "active_events_avail_gated（仅含 available_ym≤ym 的事件，无前视）",
+    "usage": "训练/回测某月特征时，用 active_events_avail_gated；或用 active_events 时必须以 feature_available_at≤预测起点过滤。"
+  },
+  "consistency": {
+    "cells": 1457,
+    "effective_vs_panel_match_cells": 1457,
+    "effective_vs_panel_mismatch_cells": 0,
+    "mismatch_samples": [],
+    "lookahead_cells": 163,
+    "lookahead_share": 0.1119,
+    "lookahead_events_total": 200
+  },
+  "limitations": [
+    "面板计数为权威值；重算仅用于对账，不覆盖差异。",
+    "政策事件来源为公共政策库快照，未覆盖全部地市级文件；available_at 为监测日，非官方发布日。",
+    "省份归并仅处理已知的 苏州→江苏；其他误填未识别。"
+  ]
+}
