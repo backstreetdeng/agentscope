@@ -7,7 +7,8 @@
 | 文件 | 内容 | 状态 |
 |---|---|---|
 | [REQUIREMENTS.md](REQUIREMENTS.md) | 需求文档：读者/场景/决策、四问判定标准、交付形态、数据现实、工具与数据契约、不再做的事、验收与待确认点 | DRAFT |
-| [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | 实施方案：阶段、每阶段交付与验收（含 validate 判定）、依赖顺序、成本、风险与回滚 | DRAFT |
+| [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | 实施方案（阶段级）：阶段、每阶段交付与验收（含 validate 判定）、依赖顺序、成本、风险与回滚 | DRAFT |
+| [EXECUTION-PLAN.md](EXECUTION-PLAN.md) | 任务级可执行计划（补实施计划层）：产物分层、T0–T6 任务的前置/输入/输出/验收命令/成本/降级、阶段顺序理由、两周里程碑 M1 | 可执行 |
 | [AUTOINSIGHT-TEARDOWN.md](AUTOINSIGHT-TEARDOWN.md) | AutoInsight 逆向拆解：静态成品统计（§1–§9）+ 两个实时页面拆解（§10–§15，含接口字段样例、题型模板清单、两页合并逐节差距表） | 实测 |
 | [DEEP-RESEARCH-CAPABILITY-PLAN.md](DEEP-RESEARCH-CAPABILITY-PLAN.md) | 第三份文档：深度研报能力建设方案（采集分级 S1–S5、RPA 边界、公开/登录态接口实测、REA 选型、五阶段、J/D/U 指标、成本、git 举证、风险、待确认） | DRAFT |
 | [SAME-SOURCE-FIX.md](SAME-SOURCE-FIX.md) | MD/HTML 分叉的诊断、改动清单、验证输出（373/373、差集为空）、哈希与回滚方法 | 已修复并自测 |

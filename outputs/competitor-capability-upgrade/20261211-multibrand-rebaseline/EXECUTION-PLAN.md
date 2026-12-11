@@ -1,0 +1,140 @@
+# 竞品对标专题 · 任务级可执行计划（EXECUTION-PLAN）
+
+> 日期：2026-12-11　｜　上游：[REQUIREMENTS.md](REQUIREMENTS.md)、[IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md)、[DEEP-RESEARCH-CAPABILITY-PLAN.md](DEEP-RESEARCH-CAPABILITY-PLAN.md)、[AUTOINSIGHT-TEARDOWN.md](AUTOINSIGHT-TEARDOWN.md)
+> 本文件只补“实施计划”这一层的缺口：阶段级计划已有，**任务级（前置/输入/输出/验收命令/成本/降级）此前为空**。不重写需求与方案。
+
+## 0. 一句话回答
+
+- **能力建设方案**：有 → [DEEP-RESEARCH-CAPABILITY-PLAN.md](DEEP-RESEARCH-CAPABILITY-PLAN.md)（采集分级、REA 取舍、五阶段、J/D/U 指标、成本、git 举证）。
+- **具体实施计划**：**半成** → [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) 只到“阶段（P1–P4）+ 阶段验收”，缺任务级拆解、缺可直接执行的命令、缺逐任务成本与降级；且它假设的 `--fixture` 离线模式**当前代码里不存在**（`utils/benchmark_stage_cli.py` 只有 `status` / `run --stage`）。本文件把这一层补齐。
+
+## 1. 现有产物分层
+
+| 文件 | 层 | 结论 | 缺口 |
+|---|---|---|---|
+| `20261116-review/review-and-gap-analysis.md` | 诊断 | 能力审查与差距分析（11-16 口径） | 早于 12 月管线改造，结论部分过时 |
+| `20261201-baseline/BASELINE.md` | 诊断 | 基线、改动边界、真实调用链 | 只到 12-01 状态 |
+| `20261201-autoinsight-method-study/autoinsight-method-and-playbook.md` | 拆解 | 方法论与差距、打法 | 早于本轮两页实测 |
+| `20261202-credibility-conflict-gap.md` | 诊断 | 可信度与冲突处置落差 | 改造清单未落到任务 |
+| `20261209-harness-audit/HARNESS-PREAUDIT.md`、`AUDIT.md` | 诊断/验收 | Harness 前置审计 | 未转成门禁任务 |
+| `20261209-mkt001-vs-mkt003/20261209-mkt001-step2-implementation-spec.md` | **具体实施（旧口径）** | 第②步实现规格 | 只覆盖 MKT-001 第②步，非本专题 |
+| `20261210-stage-isolation/02-stage-isolation-design.md`、`03-chaptered-report-design.md` | 能力建设（设计） | 阶段化与分章装配设计 | 设计，不含任务与验收 |
+| `20261210-multibrand/`（README、PRICE-RECLASSIFICATION、16888 两份体检、XL16888-RUNBOOK） | 运营/验收 | 价格口径与数据源操作手册 | 只覆盖价格一件事 |
+| `20261211-multibrand-rebaseline/REQUIREMENTS.md` | 需求与范围 | 读者/四问/契约/不再做 | — |
+| `20261211-multibrand-rebaseline/AUTOINSIGHT-TEARDOWN.md` | 拆解 | 静态成品 + 两页实时拆解 + 差距表 | — |
+| `20261211-multibrand-rebaseline/DEEP-RESEARCH-CAPABILITY-PLAN.md` | **能力建设方案** | 合格线、采集分级、REA、五阶段、指标、成本 | 未拆到任务 |
+| `20261211-multibrand-rebaseline/IMPLEMENTATION-PLAN.md` | **具体实施（阶段级）** | P1–P4、六条跑通判据、validate 三处口径、风险回滚、成本 | **任务级为空** |
+| `20261211-multibrand-rebaseline/SAME-SOURCE-FIX.md` | 运营与验收 | 同源修复与证据 | — |
+| `outputs/decisions/2026-12-10.md`、`monitor-2026-12-10.md`、`orphan-recovery-2026-12-10.md` | 运营 | 当日决定、预算监控、孤儿恢复 | 单日记录 |
+
+> `.claude/artifacts/` 不存在；本主题无第二套任务状态。
+
+## 2. 任务级计划
+
+约定：所有产物落在 `outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-01/`（下称 `RUN`）；样例 fixture 放 `RUN/fixtures/`。成本按 ¥25/M token、实测 2,712 token/格（¥0.068/格）估算；离线任务为 ¥0。
+
+### S0 冻结合格线（0.5 天，¥0）
+
+| 字段 | T0.1 写死验收线 | T0.2 冻结阈值 |
+|---|---|---|
+| 前置 | 拆解 §1/§14、能力方案 §1 | T0.1 |
+| 输入 | `AUTOINSIGHT-TEARDOWN.md` 的 37,336 字 / 38 判断 / 89 来源 / 9 图；能力方案 §1 的 30k 字 / 24 判断 / 60 来源 / 6 图 | T0.1 的数值 |
+| 输出 | `RUN/ACCEPTANCE.md`（MVP 线 = 实测 80%：24,000 字 / 19 判断 / 48 来源 / 5 图；硬伤 vs 披露的定义） | `RUN/thresholds.json`（`diff_threshold_pct=5`、档位 5–15 / >15、`n<30` 只给区间、价格带 14.99–15.38 万、判定词表） |
+| 验收 | `..\Scripts\python.exe -B -c "s=open(r'RUN\ACCEPTANCE.md',encoding='utf-8').read(); assert '19 条判断' in s and '48 条来源' in s and '5 张图' in s"` | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\thresholds.json',encoding='utf-8'));assert d['diff_threshold_pct']==5 and d['sales_min_n']==30"` |
+| 成本 | ¥0 | ¥0 |
+| 降级 | 用户不同意 80% → 改 60%（15 判断/36 来源/4 图）并重算 S4 成本；阈值不改 | 阈值缺项 → 从需求 §3 抄，不现场发明 |
+
+### S1 契约与映射（1 天，¥0）
+
+| 字段 | T1.1 契约表 | T1.2 维度去重 | T1.3 P0 锚 |
+|---|---|---|---|
+| 前置 | S0 | T1.1 | T1.2 |
+| 输入 | 需求 §6 的 14 单元；矩阵 `runtime/skill-runs/skill-20261210-090629-a78db1ae/outputs/benchmark-matrix.json` 的 `dimensions` | 同一矩阵的 32 个维度名 | 矩阵中 10 个 P0 维度当前值（尺寸/电池/整备质量/雷达/仪表屏/语音/悬架/续航/电耗/座舱芯片） |
+| 输出 | `RUN/CONTRACTS.md`（单元/输入字段/来源系统/必填可选/取不到行为/输出标识） | `RUN/dimension-map.json`（32→唯一 id，至少合并 4 组：CLTC续航、电耗、悬架、智能座舱） | `RUN/fixtures/known-good.json` |
+| 验收 | `..\Scripts\python.exe -B -c "s=open(r'RUN\CONTRACTS.md',encoding='utf-8').read();assert s.count('|')>0 and s.count('missing_reason')>=1 and s.count('p0_eligible')>=1"` | `..\Scripts\python.exe -B -c "import json;m=json.load(open(r'RUN\dimension-map.json',encoding='utf-8'));assert len(m['map'])==32 and len({v for v in m['map'].values()})<=28"` | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\known-good.json',encoding='utf-8'));assert len(d)>=10"` |
+| 成本 | ¥0 | ¥0 | ¥0 |
+| 降级 | 字段取不到 → 写 `missing_reason`，不删单元 | 无法合并的维度 → 保留双 id 并标 `duplicate_of` | 锚值不确定 → 标记 `unverified`，Wave 1 后再锚 |
+
+### S2 样例离线跑通（2 天，¥0–0.3）
+
+| 字段 | T2.1 离线运行器（唯一新增代码） | T2.2 矩阵快照 | T2.3 价格样例 | T2.4 六条跑通 |
+|---|---|---|---|---|
+| 前置 | S1 | S1 | S1 | T2.1–T2.3 |
+| 输入 | `RUN/fixtures/*`；`utils/report_parts.py::assemble_parts`、`utils/benchmark_validation.py::validate_matrix`（2723）、`utils/benchmark_report_harness.py::evaluate_report_draft`（139） | 上述矩阵 JSON（cells=158/evidence=1163） | `../20261210-multibrand/sample-data.json` + `PRICE-RECLASSIFICATION.md` §二 | `RUN/stage-validation.json`、报告 md/html |
+| 输出 | `scripts/run_benchmark_offline.py`（只读文件，0 DB / 0 联网；产出 `stage-validation.json`、`benchmark-matrix.json`、`benchmark-report.md/html`；必须支持 `--assert-milestone`） | `RUN/fixtures/matrix-20261210.json` + `SHA256SUMS` | `RUN/fixtures/price-20261211.json`（三列分列、estimate 单列） | `RUN/run-log.txt`、`RUN/md-html-number-diff.json` |
+| 验收 | `..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures RUN\fixtures --out RUN` 退出码 0 | `Get-FileHash` 与源一致；`SHA256SUMS` 命中 | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\price-20261211.json',encoding='utf-8'));assert not d['merged'] and 'estimate' in str(d)"` | 见下“六条判据” |
+| 成本 | ¥0 | ¥0 | ¥0 | ¥0–0.3（仅渲染重试） |
+| 降级 | 装配硬依赖 DB → `miit_dsn=None` 并记录被跳过的规则名；**不删规则、不降阈值** | 快照被改动 → 重取并记录 run_id | 库值与样例冲突 → 留到 Wave 2 处理，不在样例阶段调和 | 任一条不过 → 只修 fixture/契约，不上线 |
+
+**六条判据的机器断言**（全部通过才进 S3）：
+
+```powershell
+# 1 离线：日志中 DB/网络计数为 0
+Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line -notmatch "db_calls=0.*net_calls=0") { throw "非离线" } }
+# 2 门禁
+..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\stage-validation.json',encoding='utf-8'));assert d['report_passed'] and not d['report_problems'] and not d['matrix_issues']"
+# 3 四问有答案：七段齐全 + 档位三档标签 + 判定词出现
+..\Scripts\python.exe -B -c "s=open(r'RUN\benchmark-report.md',encoding='utf-8').read();secs=['结论先行','目标与竞品池','数据与口径','分维度判读','档位判断','参考来源','数据缺口'];miss=[x for x in secs if x not in s];assert not miss,miss;assert s.count('待核')>=1 and (s.count('可比')>=1 or s.count('不可比')>=1)"
+# 4 降级字段各 ≥1 次
+..\Scripts\python.exe -B -c "import json;m=json.load(open(r'RUN\benchmark-matrix.json',encoding='utf-8'));s=json.dumps(m,ensure_ascii=False);miss=[k for k in ['missing_reason','p0_eligible','confidence'] if k not in s];assert not miss,miss"
+# 5 确定性：连跑两次矩阵 SHA256 相同
+..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures RUN\fixtures --out RUN-check; (Get-FileHash RUN\benchmark-matrix.json).Hash -eq (Get-FileHash RUN-check\benchmark-matrix.json).Hash
+# 6 同源
+..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\md-html-number-diff.json',encoding='utf-8'));assert d['passed'] and not d['md_only'] and not d['html_only']"
+```
+
+### S3 真实源逐项替换（3 天，¥0.9–2.5）
+
+| 波次 | 前置 | 输入（表/字段/接口） | 输出 | 验收 | 成本 | 降级 |
+|---|---|---|---|---|---|---|
+| T3.1 Wave 1 产品参数 | S2 全过 | `miit.ods_pz_detail_info`、`miit.ods_pz_base_info`、`miit.autohome_newcar_specs`；字段：指导价、长宽高、轴距、电池容量、整备质量、雷达数、仪表屏、语音、悬架、CLTC 续航、电耗 | `RUN/wave1-diff.json`、更新后的矩阵 | `validate_matrix` 空列表；`known-good.json` 值零变化（变化需逐条说明） | ¥0.3–0.8 | 查不到 → `missing_reason` + `na`，不中断 |
+| T3.2 Wave 2 价格三列 | T3.1 | `public.dongchedi_koubei`、`public.autohome_koubei`、`xl.16888.com/style-1.html`、`vectordb.public.terminal_price_4d_landing`（146 行，loader 只读）、`policy_monitor.*` | `RUN/wave2-diff.json` | 三列不合并断言；Ray7 `n=0` 时结论不得翻成“价格劣势” | ¥0.4–1.2 | 16888 前缀误配 → editor 列置空标“不可比” |
+| T3.3 Wave 3 座舱/HUD | T3.1 | `tools/search_layer.py` 三层梯子（库→知识库→联网） | `RUN/wave3-diff.json` | 无 P2 冒充 P0；新增格均有 `source_attempts` | ¥0.2–0.5 | 预算耗尽即停，格保持 `na` |
+
+> 顺序理由：Wave 1 是 4/4 P0 且直接决定“产品差距”是否成立；Wave 2 决定价格差距但 Ray7 必然待核；Wave 3 只影响两个弱维度。
+
+### S4 领先矩阵与归因（1.5 天，¥0.2–0.6）
+
+| 任务 | 前置 | 输入 | 输出 | 验收 | 成本 | 降级 |
+|---|---|---|---|---|---|---|
+| T4.1 可比判定 | S3 | 去重维度 + 证据等级 | `RUN/comparability.json` | 每维标 可比/待核/不可比 + 理由 | ¥0 | 证据不足 → 待核，不猜 |
+| T4.2 单竞品与总判定 | T4.1（可在 S2 样例上先跑先行版，S3 后重跑） | 同价位带款型值 + 5% 门槛 | `RUN/lead-matrix.json`（维度×4 车：领先/持平/落后/不可判 + verdict） | 每条判定可追到 `model+dimension+receipt` | ¥0.1–0.3 | 无 receipt → 不可判 |
+| T4.3 归因与建议 | T4.2 | 落后维度 + 同列价格差 | `RUN/attribution.json`、`RUN/recommendations.json` | 五标签齐全；建议挂维度 id 与 receipt | ¥0.1–0.3 | 价格不可比 → 归因“待核”，不归“价格” |
+
+### S5 同源交付与验收（1 天，¥0）
+
+| 任务 | 前置 | 输入 | 输出 | 验收 | 降级 |
+|---|---|---|---|---|---|
+| T5.1 报告装配 | S4 | 矩阵 + 判定 + 建议 | `RUN/benchmark-report.md`、`.html`、`RUN/md-html-number-diff.json` | `..\Scripts\python.exe -B -m unittest discover -s tests -p "test_same_source_report.py"` 全过；diff `passed=true` 且差集空 | 不同源 → 阻断交付，回退上一版 |
+| T5.2 归档 | T5.1 | 全部产物 | `RUN/manifest.json`（三哈希、成本、fixture 版本）、`RUN/acceptance.md`（AC 勾选） | `..\Scripts\python.exe -B scripts\workspace_hygiene.py` 无新增根目录杂项；manifest 三哈希可复算 | 缺哈希 → 重新生成，不手填 |
+
+### S6 单板块打穿（后续 2 天，¥1–3，本两周不做）
+
+座舱板块从“7 维中的 1 维”扩成深度研报章节：输入 `miit.autohome_newcar_specs` 座舱 5 字段 + `tools/search_layer.py`；输出 `RUN/deep-dive-cockpit.md`；验收 J≥19、D≥80%、无依据项显式标“不可比”；降级：知识库零命中时只留 P0 字段并声明缺口。
+
+## 3. 阶段顺序（做完才能开始）
+
+1. **S0 必须先做**：没有 19/48/5 这组数字，后面所有“够不够”都没有判定物。
+2. **S1 再 S2**：契约定义“取不到怎么办”，样例才有降级字段可测；反过来先跑样例，会把缺失当 bug 反复修。
+3. **S2 全绿才进 S3**：样例是唯一能在 0 成本下暴露链路缺陷的阶段；带着缺陷换真源，失败无法归因（是源的问题还是链路的问题）。
+4. **S3 按 Wave 1→2→3**：影响面从 4/4 P0 递减；Wave 2 必然带“待核”，必须在产品侧判定成立之后做，否则结论会混。
+5. **S4 依赖 S3 完成**：领先矩阵是数据产物，不是推导产物；数据没换完就出判定，会在 Wave 2 后大面积翻转。
+6. **S5 最后**：同源与 manifest 是交付门禁，前面任何一步改动都会让哈希失效。
+
+## 4. 两周里程碑 M1
+
+**交付物**：`RUN/` 下四车（Ray7 / 银河TT / A06 / N7）样例离线跑通全链路，并先跑出一版**样例判定矩阵**——`stage-validation.json` 三项全绿、MD/HTML 数字差集为空、`lead-matrix.json` 至少一条“领先/落后”判定能追到 receipt（真源版判定在 S3 后重跑覆盖，不在 M1 判定范围内）。
+
+**判定成没成（一条命令，退出码 0 即成功）**：
+
+```powershell
+..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --assert-milestone
+```
+
+`--assert-milestone` 等价于：S2 六条断言全过 + `lead-matrix.json` 中至少 1 条 `verdict ∈ {领先,落后}` 且其 `receipt` 指向的文件存在。工期预算：S0 0.5 天 + S1 1 天 + S2 2 天 + T4.1/4.2 先行版 1.5 天 ≈ 5 天，两周内留出返工与诊断余量。
+
+## 5. 本计划不做
+
+- 不重跑整轮 DAG、不改 `validate_matrix` 阈值、不新增数据库表、不接第四价格源。
+- 不把 PPTX / HTML 之外的新交付形态纳入本轮。
+- S6 只列接口与验收，不在两周内实施。
