@@ -1,6 +1,30 @@
 {
-  "count": 77,
+  "count": 81,
   "rows": [
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-AH-8757-20261212-0rows-77561342"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8"
+    },
     {
       "source_type": "库表",
       "source_id": "policy_monitor.website_vehicle_discount_events",
@@ -32,6 +56,14 @@
       "basis": "自报",
       "value": "银河TT n=171 中位 14.99 万元",
       "receipt_or_url": "R-PRICE-AH-8658-20261211-5c4de9afe09d"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "银河TT n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1"
     },
     {
       "source_type": "库表",

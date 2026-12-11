@@ -20,8 +20,10 @@
           "window": "",
           "as_of": "",
           "skipped_no_price": 0,
-          "receipt_id": "",
-          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          "receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "query_date": "2026-12-12"
         },
         "user_submitted_price": {
           "source_table": "public.autohome_koubei",
@@ -33,8 +35,10 @@
           "window": "",
           "as_of": "",
           "skipped_no_price": 0,
-          "receipt_id": "",
-          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          "receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "query_date": "2026-12-12"
         },
         "editor_market_price": {
           "source_table": "public.terminal_price_4d_landing",
@@ -46,8 +50,10 @@
           "window": "",
           "as_of": "",
           "skipped_no_price": 0,
-          "receipt_id": "",
-          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          "receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "query_date": "2026-12-12"
         },
         "editor_market_policy": {
           "source_table": "policy_monitor.*_vehicle_discount_events",
@@ -123,15 +129,36 @@
       "facts": [
         {
           "column": "dongchedi_owner_price",
-          "fact": "Ray7 在 懂车帝自报 列 n=0：按 public.dongchedi_koubei 过滤条件 series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析 查询，窗口内无可解析价格记录；影响：该列不能参与跨车中位判定，Ray7 成交价差留作下一步补样后再判；下一步：补 n≥30 的真实自报/行情样本后再判定。"
+          "column_label": "懂车帝自报",
+          "kind": "market_signal",
+          "query_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在懂车帝自报列按 public.dongchedi_koubei 过滤条件【series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：懂车帝自报列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
         },
         {
           "column": "user_submitted_price",
-          "fact": "Ray7 在 汽车之家自报 列 n=0：按 public.autohome_koubei 过滤条件 series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析 查询，窗口内无可解析价格记录；影响：该列不能参与跨车中位判定，Ray7 成交价差留作下一步补样后再判；下一步：补 n≥30 的真实自报/行情样本后再判定。"
+          "column_label": "汽车之家自报",
+          "kind": "market_signal",
+          "query_table": "public.autohome_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在汽车之家自报列按 public.autohome_koubei 过滤条件【series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-AH-8757-20261212-0rows-77561342。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：汽车之家自报列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
         },
         {
           "column": "editor_market_price",
-          "fact": "Ray7 在 编辑行情价 列 n=0：按 public.terminal_price_4d_landing 过滤条件 series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02 查询，窗口内无可解析价格记录；影响：该列不能参与跨车中位判定，Ray7 成交价差留作下一步补样后再判；下一步：补 n≥30 的真实自报/行情样本后再判定。"
+          "column_label": "编辑行情价",
+          "kind": "market_signal",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：编辑行情价列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
         }
       ]
     },
@@ -179,8 +206,10 @@
           "window": "",
           "as_of": "",
           "skipped_no_price": 0,
-          "receipt_id": "",
-          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          "receipt_id": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1",
+          "query_date": "2026-12-12"
         },
         "editor_market_policy": {
           "source_table": "policy_monitor.*_vehicle_discount_events",
@@ -256,7 +285,14 @@
       "facts": [
         {
           "column": "editor_market_price",
-          "fact": "银河TT 在 编辑行情价 列 n=0：按 public.terminal_price_4d_landing 过滤条件 series='银河TT' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02 查询，窗口内无可解析价格记录；影响：该列不能参与跨车中位判定，银河TT 成交价差留作下一步补样后再判；下一步：补 n≥30 的真实自报/行情样本后再判定。"
+          "column_label": "编辑行情价",
+          "kind": "coverage_gap",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='银河TT' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "银河TT 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='银河TT' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1。同车在其它价格列样本量为 {'dongchedi_owner_price': 132, 'user_submitted_price': 171}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
         }
       ]
     },

@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -216,6 +217,28 @@ def _policy(cur, model: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _query_receipt(tag: str, key: str, table: str, filter_text: str, query_date: str) -> str:
+    """零样本也要可追溯：回执号由源表+过滤条件+结果条数+查询日期派生。"""
+    digest = hashlib.sha256(
+        "|".join([table, filter_text, "0", query_date]).encode("utf-8")).hexdigest()[:8]
+    return f"R-PRICE-{tag}-{key}-{query_date.replace('-', '')}-0rows-{digest}"
+
+
+def _sales_from_matrix(matrix: dict[str, Any]) -> dict[str, tuple[int, str]]:
+    """取矩阵内真实月销量回执，用于判断零样本是否属于市场信号。"""
+    sales: dict[str, tuple[int, str]] = {}
+    for item in matrix.get("evidence") or []:
+        evidence_id = str(item.get("id") or "")
+        if not evidence_id.startswith("R-DBSALES-"):
+            continue
+        match = re.search(r"月销量\s*(\d+)\s*辆", str(item.get("summary") or ""))
+        if not match:
+            continue
+        for entity in item.get("entities") or []:
+            sales[str(entity)] = (int(match.group(1)), evidence_id)
+    return sales
+
+
 def _detail(cur, car_id: str) -> dict[str, Any]:
     names = [raw for _, raw, _ in DETAIL_FIELDS]
     cur.execute("""
@@ -264,6 +287,9 @@ def main() -> int:
         "models": {},
     }
     source_rows: list[dict[str, Any]] = []
+    query_date = date.today().isoformat()
+    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8"))
+    sales = _sales_from_matrix(matrix)
 
     for model in MODELS:
         info = mapped[model]
@@ -275,11 +301,13 @@ def main() -> int:
             stats = _stats([row["price_wan"] for row in rows])
             as_of = max((row["collected_at"] for row in rows), default="")
             fingerprint = _fingerprint(rows, ("price_wan", "date", "city", "config", "collected_at"))
+            filter_text = f"series_id_input={series_id} OR carname ILIKE '%{model}%'；buyprice 可解析"
             receipt = (f"R-PRICE-DCD-{series_id}-{as_of.replace('-', '')}-{fingerprint[:12]}"
-                       if rows else "")
+                       if rows else _query_receipt(
+                           "DCD", series_id, "public.dongchedi_koubei", filter_text, query_date))
             block["columns"]["dongchedi_owner_price"] = {
                 "source_table": "public.dongchedi_koubei",
-                "filter": f"series_id_input={series_id} OR carname ILIKE '%{model}%'；buyprice 可解析",
+                "filter": filter_text,
                 "n": stats["n"], "median_wan": stats["median"],
                 "p25_wan": stats["p25"], "p75_wan": stats["p75"],
                 "window": (f"{min(r['date'] for r in rows)}~{max(r['date'] for r in rows)}" if rows else ""),
@@ -292,16 +320,27 @@ def main() -> int:
                     "basis": "自报", "value": f"{model} n={stats['n']} 中位 {stats['median']} 万元",
                     "receipt_or_url": receipt,
                 })
+            else:
+                block["columns"]["dongchedi_owner_price"].update(
+                    {"query_receipt_id": receipt, "query_date": query_date})
+                source_rows.append({
+                    "source_type": "查询回执", "source_id": "public.dongchedi_koubei",
+                    "as_of": query_date, "basis": "自报",
+                    "value": f"{model} n=0（过滤后 0 条可解析记录）",
+                    "receipt_or_url": receipt,
+                })
 
             rows, skipped = _autohome(cur, series_id, model)
             stats = _stats([row["price_wan"] for row in rows])
             as_of = max((row["collected_at"] for row in rows), default="")
             fingerprint = _fingerprint(rows, ("price_wan", "date", "city", "config", "collected_at"))
+            filter_text = f"series_id_input={series_id} OR carname ILIKE '%{model}%'；buyprice 可解析"
             receipt = (f"R-PRICE-AH-{series_id}-{as_of.replace('-', '')}-{fingerprint[:12]}"
-                       if rows else "")
+                       if rows else _query_receipt(
+                           "AH", series_id, "public.autohome_koubei", filter_text, query_date))
             block["columns"]["user_submitted_price"] = {
                 "source_table": "public.autohome_koubei",
-                "filter": f"series_id_input={series_id} OR carname ILIKE '%{model}%'；buyprice 可解析",
+                "filter": filter_text,
                 "n": stats["n"], "median_wan": stats["median"],
                 "p25_wan": stats["p25"], "p75_wan": stats["p75"],
                 "window": (f"{min(r['date'] for r in rows)}~{max(r['date'] for r in rows)}" if rows else ""),
@@ -314,18 +353,29 @@ def main() -> int:
                     "basis": "自报", "value": f"{model} n={stats['n']} 中位 {stats['median']} 万元",
                     "receipt_or_url": receipt,
                 })
+            else:
+                block["columns"]["user_submitted_price"].update(
+                    {"query_receipt_id": receipt, "query_date": query_date})
+                source_rows.append({
+                    "source_type": "查询回执", "source_id": "public.autohome_koubei",
+                    "as_of": query_date, "basis": "自报",
+                    "value": f"{model} n=0（过滤后 0 条可解析记录）",
+                    "receipt_or_url": receipt,
+                })
 
             rows, skipped = _editor_16888(loader_cur, model)
             stats = _stats([row["price_wan"] for row in rows])
             as_of = max((row["collected_at"] for row in rows), default="")
             fingerprint = _fingerprint(
                 rows, ("month", "city", "config", "guide_wan", "discount_wan", "price_wan", "collected_at"))
+            filter_text = (f"series='{model}' AND discount_desc<>'到店面议' AND qc_flag='ok' "
+                           "AND abs(guide-discount-deal)<=0.02")
             receipt = (f"R-PRICE-XL-{model}-{as_of.replace('-', '')}-{fingerprint[:12]}"
-                       if rows else "")
+                       if rows else _query_receipt(
+                           "XL", model, "public.terminal_price_4d_landing", filter_text, query_date))
             block["columns"]["editor_market_price"] = {
                 "source_table": "public.terminal_price_4d_landing",
-                "filter": (f"series='{model}' AND discount_desc<>'到店面议' AND qc_flag='ok' "
-                           "AND abs(guide-discount-deal)<=0.02"),
+                "filter": filter_text,
                 "n": stats["n"], "median_wan": stats["median"],
                 "p25_wan": stats["p25"], "p75_wan": stats["p75"],
                 "window": (f"{min(r['month'] for r in rows)}~{max(r['month'] for r in rows)}"
@@ -338,6 +388,15 @@ def main() -> int:
                     "source_type": "库表", "source_id": "public.terminal_price_4d_landing",
                     "as_of": as_of, "basis": "编辑行情",
                     "value": f"{model} n={stats['n']} 中位 {stats['median']} 万元",
+                    "receipt_or_url": receipt,
+                })
+            else:
+                block["columns"]["editor_market_price"].update(
+                    {"query_receipt_id": receipt, "query_date": query_date})
+                source_rows.append({
+                    "source_type": "查询回执", "source_id": "public.terminal_price_4d_landing",
+                    "as_of": query_date, "basis": "编辑行情",
+                    "value": f"{model} n=0（过滤后 0 条可解析记录）",
                     "receipt_or_url": receipt,
                 })
 
@@ -370,15 +429,42 @@ def main() -> int:
                             ("user_submitted_price", "汽车之家自报"),
                             ("editor_market_price", "编辑行情价")):
             payload = (block["columns"].get(column) or {})
-            if not payload.get("n"):
-                block["facts"].append({
-                    "column": column,
-                    "fact": (f"{model} 在 {tag} 列 n=0：按 {payload.get('source_table', '')} "
-                             f"过滤条件 {payload.get('filter', '')} 查询，窗口内无可解析价格记录；"
-                             "影响：该列不能参与跨车中位判定，"
-                             f"{model} 成交价差留作下一步补样后再判；"
-                             "下一步：补 n≥30 的真实自报/行情样本后再判定。"),
-                })
+            if payload.get("n"):
+                continue
+            others = {key: (block["columns"].get(key) or {}).get("n") or 0
+                      for key in ("dongchedi_owner_price", "user_submitted_price",
+                                  "editor_market_price") if key != column}
+            has_other_sample = any(others.values())
+            query_receipt = payload.get("query_receipt_id") or payload.get("receipt_id") or ""
+            if has_other_sample:
+                kind = "coverage_gap"
+                fact = (
+                    f"{model} 在{tag}列按 {payload.get('source_table')} 过滤条件【{payload.get('filter')}】"
+                    f"查询，结果 n=0，查询时点 {query_date}，查询回执 {query_receipt}。"
+                    f"同车在其它价格列样本量为 {others}，说明该车有成交记录、只是这一源未覆盖，"
+                    "属于数据覆盖缺口（数据状态），不是市场信号。"
+                    "影响：该列不进入跨车中位判定，也不改变其它列已有的判定。")
+                signal = "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量"
+            else:
+                sales_value, sales_receipt = sales.get(model, (0, ""))
+                kind = "market_signal"
+                fact = (
+                    f"{model} 在{tag}列按 {payload.get('source_table')} 过滤条件【{payload.get('filter')}】"
+                    f"查询，结果 n=0，查询时点 {query_date}，查询回执 {query_receipt}。"
+                    + (f"同车 2026-10 月销量 {sales_value} 辆（回执 {sales_receipt}），" if sales_receipt else "")
+                    + f"三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，"
+                    f"样本量不足以支撑成交价中位。影响：{tag}列不参与跨车判定，"
+                    "价格优势不能由成交价成立，只能用指导价与配置密度说明。")
+                signal = f"市场信号：终端成交样本近乎为零（2026-10 月销量 {sales_value} 辆），成交价侧无统计意义"
+            block["facts"].append({
+                "column": column, "column_label": tag, "kind": kind,
+                "query_table": payload.get("source_table") or "",
+                "filter": payload.get("filter") or "",
+                "as_of": query_date,
+                "query_receipt_id": query_receipt,
+                "signal": signal,
+                "fact": fact,
+            })
         receipts["models"][model] = block
 
     # 证据索引候选：四车款型明细（P0 申报）
@@ -403,7 +489,6 @@ def main() -> int:
             })
 
     # 销量回执（矩阵内已有真实回执）
-    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8"))
     for item in (matrix.get("evidence") or []):
         evidence_id = str(item.get("id") or "")
         if not evidence_id.startswith("R-DBSALES-XL-"):
