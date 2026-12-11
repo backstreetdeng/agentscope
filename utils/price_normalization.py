@@ -1,7 +1,7 @@
 """价格维度标准化：三源三列，源内统计，跨源只并列不合并。
 
-2026-12-11 用户定口径：
-- 懂车帝 → ``invoice_price``（提车/发票成交，含裸车价；落地价只在源有真实字段时保留）
+2026-12-11 定口径：
+- 懂车帝 → ``dongchedi_owner_price``（口碑用户自填提车裸车价，非发票核验）
 - 汽车之家 → ``user_submitted_price``（用户自报花费）
 - 车主之家（16888）→ ``editor_market_price``（编辑行情，接近经销商报价）
 
@@ -14,26 +14,28 @@
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from datetime import date, datetime
 from typing import Any, Iterable
 
-PRICE_BASES = ("msrp", "invoice_price", "user_submitted_price", "editor_market_price")
-PRICE_COLUMNS = ("invoice_price", "user_submitted_price", "editor_market_price")
+PRICE_BASES = ("msrp", "dongchedi_owner_price", "user_submitted_price",
+               "editor_market_price", "landing_price")
+PRICE_COLUMNS = ("dongchedi_owner_price", "user_submitted_price", "editor_market_price")
 MSRP_NOTE = "车系起售价，不是款型指导价"
 LANDING_MISSING = (
     "源内无真实落地价字段（懂车帝仅 price，汽车之家无落地价）；"
     "当前不提供估算值，如需可另行按明确算法单列并标 estimate"
 )
 SOURCE_NOTES = {
-    "invoice_price": "懂车帝提车/发票口径，作为成交价基准；样本少时只给区间",
-    "user_submitted_price": "汽车之家用户自报花费，不是发票价；仅作交叉验证",
-    "editor_market_price": "车主之家/政策监测编辑行情，接近经销商报价；不是车主发票",
+    "dongchedi_owner_price": "懂车帝口碑用户自填提车裸车价，非发票核验；样本少时只给区间",
+    "user_submitted_price": "汽车之家用户自报花费；仅作交叉验证",
+    "editor_market_price": "车主之家/政策监测编辑行情，接近经销商报价；不是车主成交价",
 }
 # 源名 → (价格列, 判定依据)。按前缀匹配，表名可带 schema。
 SOURCE_TO_COLUMN: tuple[tuple[str, str, str], ...] = (
-    ("dongchedi", "invoice_price", "懂车帝：提车作业/发票成交口径"),
+    ("dongchedi", "dongchedi_owner_price", "懂车帝：口碑用户自填提车裸车价"),
     ("autohome", "user_submitted_price", "汽车之家：口碑用户自报花费"),
     ("xl16888", "editor_market_price", "车主之家：编辑采集行情价"),
     ("16888", "editor_market_price", "车主之家：编辑采集行情价"),
@@ -66,7 +68,11 @@ def parse_price_range(raw: Any) -> dict[str, Any]:
     ]
     result = {"raw": text, "msrp_min": None, "msrp_max": None, "unit": "万元"}
     if not numbers:
-        return result
+        plain = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*", text)
+        if plain:
+            numbers = [float(plain.group(1))]
+        else:
+            return result
     result["msrp_min"] = round(min(numbers), 2)
     result["msrp_max"] = round(max(numbers), 2)
     return result
@@ -218,7 +224,7 @@ def normalize_transaction_price(
     value_keys: tuple[str, ...] = ("price_wan",),
     landing_keys: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """成交类价格（发票/用户自报）按来源分组，分位数只在组内计算。"""
+    """成交类价格（用户自报/编辑行情）按来源分组，分位数只在组内计算。"""
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     unclassified: list[dict[str, Any]] = []
@@ -362,6 +368,8 @@ def validate_price_fields(record: dict[str, Any]) -> list[str]:
     basis = str(record.get("price_basis") or "")
     if basis not in PRICE_BASES:
         return [f"未知 price_basis: {basis}"]
+    if basis == "landing_price":
+        return validate_landing_price(record)
     if basis == "msrp":
         for key in ("msrp_min", "msrp_max", "raw"):
             if key not in record:
@@ -399,4 +407,165 @@ def validate_price_fields(record: dict[str, Any]) -> list[str]:
     landing = record.get("landing") or {}
     if landing.get("available") and not landing.get("source"):
         problems.append(f"{basis} 落地价缺少 source")
+    return problems
+
+
+def load_landing_params(path: str) -> dict[str, Any]:
+    """读取落地价参数文件；税费/保险/上牌三个入口都在 JSON 里。"""
+
+    with open(path, encoding="utf-8-sig") as handle:
+        params = json.load(handle)
+    for band in ("low", "mid", "high"):
+        if band not in (params.get("bands") or {}):
+            raise ValueError(f"landing params 缺少 {band} 档")
+    if "tax_divisor" not in params:
+        raise ValueError("landing params 缺少 tax_divisor")
+    return params
+
+
+def _band_payload(value: float, *, assumptions: str, purchase_tax: float,
+                  insurance: float, license_fee: float,
+                  band_params: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "value_wan": round(value, 2),
+        "purchase_tax_wan": round(purchase_tax, 2),
+        "insurance_wan": round(insurance, 2),
+        "license_fee_wan": round(license_fee, 2),
+        "assumptions": assumptions,
+        "parameters": band_params,
+    }
+
+
+def estimate_landing_from_guide(guide_wan: float, params: dict[str, Any], *,
+                                note: str = "") -> dict[str, Any]:
+    """无成交样本：按指导价 + 参数三档推算落地价。"""
+
+    bands: dict[str, Any] = {}
+    for name, cfg in params["bands"].items():
+        tax = guide_wan / float(params["tax_divisor"]) * float(cfg["purchase_tax_rate"])
+        insurance = guide_wan * float(cfg["insurance_ratio"])
+        license_fee = float(cfg["license_fee_wan"])
+        bands[name] = _band_payload(
+            guide_wan + tax + insurance + license_fee,
+            assumptions=str(cfg.get("assumption") or ""),
+            purchase_tax=tax, insurance=insurance, license_fee=license_fee,
+            band_params={
+                "purchase_tax_rate": cfg["purchase_tax_rate"],
+                "insurance_ratio": cfg["insurance_ratio"],
+                "license_fee_wan": cfg["license_fee_wan"],
+            },
+        )
+    return {
+        "price_basis": "landing_price",
+        "available": True,
+        "estimate": True,
+        "estimate_basis": "derived_from_guide_price",
+        "source": "guide_price",
+        "n": 0,
+        "unit": "万元",
+        "base_price": {"guide_price_wan": round(guide_wan, 2),
+                       "basis": "款型指导价，缺失时取车系起售价"},
+        "bands": bands,
+        "parameters": params,
+        "note": note or "无成交样本，基于指导价推算",
+    }
+
+
+def summarize_landing_from_rows(rows: Iterable[dict[str, Any]],
+                                params: dict[str, Any], *,
+                                source: str = "16888") -> dict[str, Any]:
+    """有源内落地价：低/中/高取源内 P25/中位/P75，税费明细取中位。"""
+
+    prepared = []
+    for row in rows:
+        landing = parse_price_wan(row.get("landing_price_wan"))
+        if landing is None:
+            continue
+        deal = parse_price_wan(row.get("deal_price_wan"))
+        tax = parse_price_wan(row.get("purchase_tax_wan")) or 0.0
+        insurance = parse_price_wan(row.get("insurance_wan")) or 0.0
+        license_fee = parse_price_wan(row.get("license_fee_wan")) or 0.0
+        prepared.append({"landing": landing, "deal": deal, "tax": tax,
+                         "insurance": insurance, "license": license_fee})
+    if not prepared:
+        return {"available": False, "price_basis": "landing_price",
+                "estimate": True, "estimate_basis": "editor_formula",
+                "source": source, "n": 0, "reason": "源内无可用落地价行"}
+    landings = [item["landing"] for item in prepared]
+    taxes = [item["tax"] for item in prepared]
+    insurances = [item["insurance"] for item in prepared]
+    licenses = [item["license"] for item in prepared]
+    deals = [item["deal"] for item in prepared if item["deal"]]
+    stats = _stats(landings)
+    tax_med = _stats(taxes)["median"] or 0.0
+    insurance_med = _stats(insurances)["median"] or 0.0
+    license_med = _stats(licenses)["median"] or 0.0
+    effective_rates = [item["tax"] / (item["deal"] / float(params["tax_divisor"]))
+                       for item in prepared if item["deal"]]
+    insurance_ratios = [item["insurance"] / item["deal"]
+                        for item in prepared if item["deal"]]
+    bands = {
+        "low": _band_payload(stats["p25"], assumptions="源内样本 P25；税费明细取源内中位",
+                             purchase_tax=tax_med, insurance=insurance_med,
+                             license_fee=license_med,
+                             band_params={"basis": "source_p25"}),
+        "mid": _band_payload(stats["median"], assumptions="源内样本中位；税费明细取源内中位",
+                             purchase_tax=tax_med, insurance=insurance_med,
+                             license_fee=license_med,
+                             band_params={"basis": "source_median"}),
+        "high": _band_payload(stats["p75"], assumptions="源内样本 P75；税费明细取源内中位",
+                              purchase_tax=tax_med, insurance=insurance_med,
+                              license_fee=license_med,
+                              band_params={"basis": "source_p75"}),
+    }
+    observed = {
+        "purchase_tax_wan_median": round(tax_med, 2),
+        "insurance_wan_median": round(insurance_med, 2),
+        "license_fee_wan_median": round(license_med, 2),
+        "effective_tax_rate_median": (
+            round(_stats(effective_rates)["median"], 4) if effective_rates else None),
+        "insurance_ratio_median": (
+            round(_stats(insurance_ratios)["median"], 4) if insurance_ratios else None),
+        "deal_sample_n": len(deals),
+    }
+    return {
+        "price_basis": "landing_price",
+        "available": True,
+        "estimate": True,
+        "estimate_basis": "editor_formula",
+        "source": source,
+        "n": len(prepared),
+        "unit": "万元",
+        "bands": bands,
+        "observed_parameters": observed,
+        "parameters": params,
+        "note": "源内逐行已按成交价+购置税+保险+上牌计算；三档取源内样本 P25/中位/P75，未套用统一参数",
+    }
+
+
+def validate_landing_price(record: dict[str, Any]) -> list[str]:
+    problems: list[str] = []
+    if record.get("estimate") is not True:
+        problems.append("landing_price 必须标 estimate=true")
+    if record.get("estimate_basis") not in ("editor_formula", "derived_from_guide_price"):
+        problems.append("landing_price estimate_basis 非法")
+    if record.get("available"):
+        bands = record.get("bands") or {}
+        for band in ("low", "mid", "high"):
+            payload = bands.get(band)
+            if not isinstance(payload, dict):
+                problems.append(f"landing_price 缺少 {band} 档")
+                continue
+            if payload.get("value_wan") is None:
+                problems.append(f"landing_price/{band} 缺少 value_wan")
+            for key in ("purchase_tax_wan", "insurance_wan", "license_fee_wan",
+                        "assumptions"):
+                if key not in payload:
+                    problems.append(f"landing_price/{band} 缺少 {key}")
+        if record.get("estimate_basis") == "derived_from_guide_price":
+            guide = (record.get("base_price") or {}).get("guide_price_wan")
+            if guide is None:
+                problems.append("derived landing 缺少 base_price.guide_price_wan")
+            if not record.get("parameters"):
+                problems.append("derived landing 缺少 parameters")
     return problems

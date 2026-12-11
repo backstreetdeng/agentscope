@@ -5,7 +5,7 @@
 
 数据来源与列：
 - 指导价：miit.autohome_newcar_specs.min_price（P0，车系起售价+区间）
-- invoice_price：public.dongchedi_koubei（懂车帝提车/发票口径）
+- dongchedi_owner_price：public.dongchedi_koubei（懂车帝口碑用户自填提车裸车价）
 - user_submitted_price：public.autohome_koubei（汽车之家用户自报花费）
 - editor_market_price：policy_monitor 折扣事件 + 矩阵价格权益台账（C 参考）
 - 落地价：只取源内真实字段；当前源表无落地价字段，留空并写原因
@@ -28,10 +28,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from utils.price_normalization import (  # noqa: E402
+    estimate_landing_from_guide,
+    load_landing_params,
     normalize_editor_market_price,
     normalize_msrp,
     normalize_transaction_price,
     parse_price_range,
+    summarize_landing_from_rows,
+    validate_landing_price,
     validate_price_fields,
 )
 from utils.vehicle_model_mapping import map_name  # noqa: E402
@@ -157,7 +161,8 @@ def _editor_16888_rows(cur, model: str) -> list[dict[str, Any]]:
 
     cur.execute("""
         select series, city, trim, month, pub_date, guide_price_wan, discount_wan,
-               deal_price_wan, discount_desc, qc_flag, imported_at
+               deal_price_wan, discount_desc, qc_flag, imported_at,
+               landing_price_wan, purchase_tax_wan, insurance_wan, license_fee_wan
         from public.terminal_price_4d_landing
         where series = %s
           and discount_desc <> '到店面议'
@@ -166,7 +171,7 @@ def _editor_16888_rows(cur, model: str) -> list[dict[str, Any]]:
     """, (model,))
     rows = []
     for (series, city, trim, month, pub_date, guide, discount, deal,
-         desc, qc, imported_at) in cur.fetchall():
+         desc, qc, imported_at, landing, tax, insurance, license_fee) in cur.fetchall():
         rows.append({
             "source": "16888",
             "offer_price_wan": deal,
@@ -175,6 +180,10 @@ def _editor_16888_rows(cur, model: str) -> list[dict[str, Any]]:
             "deal_price_wan": deal,
             "guide_price_wan": guide,
             "discount_wan": discount,
+            "landing_price_wan": landing,
+            "purchase_tax_wan": tax,
+            "insurance_wan": insurance,
+            "license_fee_wan": license_fee,
             "date": str(month or ""),
             "pub_date": str(pub_date or ""),
             "collected_at": imported_at.isoformat() if imported_at else "",
@@ -217,13 +226,14 @@ def _trim_msrp(cells: list[dict[str, Any]], model: str) -> str:
     return ""
 
 
-def _conflicts(msrp: dict[str, Any], invoice: dict[str, Any],
+def _conflicts(msrp: dict[str, Any], dongchedi: dict[str, Any],
                user: dict[str, Any], editor: dict[str, Any], trim_value: str) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     low, high = msrp.get("msrp_min"), msrp.get("msrp_max")
     if not msrp.get("available"):
         return issues
-    for column, record in (("invoice_price", invoice), ("user_submitted_price", user)):
+    for column, record in (("dongchedi_owner_price", dongchedi),
+                           ("user_submitted_price", user)):
         for source, payload in (record.get("by_source") or {}).items():
             median = payload.get("median")
             if median is not None and median > high + 0.01:
@@ -243,37 +253,58 @@ def _conflicts(msrp: dict[str, Any], invoice: dict[str, Any],
     return issues
 
 
+def _build_landing(msrp: dict[str, Any], trim_value: str,
+                   editor_rows: list[dict[str, Any]],
+                   params: dict[str, Any]) -> dict[str, Any]:
+    source_rows = [row for row in editor_rows
+                   if row.get("landing_price_wan") is not None]
+    if source_rows:
+        return summarize_landing_from_rows(source_rows, params, source="16888")
+    parsed = parse_price_range(trim_value)
+    guide = parsed["msrp_min"] or msrp.get("msrp_min")
+    if guide is None:
+        return {"available": False, "price_basis": "landing_price",
+                "estimate": True, "estimate_basis": "derived_from_guide_price",
+                "reason": "指导价缺失，无法推算"}
+    return estimate_landing_from_guide(
+        guide, params, note="无成交样本，基于指导价推算；参数见 bands")
+
+
 def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
-                cur, loader_cur, today: date) -> dict[str, Any]:
+                cur, loader_cur, today: date,
+                landing_params: dict[str, Any]) -> dict[str, Any]:
     msrp = normalize_msrp(_msrp_values(cur, series_id), series_id=series_id)
-    invoice = normalize_transaction_price(
-        _dongchedi_rows(cur, series_id, model), column="invoice_price",
+    dongchedi = normalize_transaction_price(
+        _dongchedi_rows(cur, series_id, model), column="dongchedi_owner_price",
         value_keys=("price_wan", "buyprice"), landing_keys=("landing_price_wan",))
+    dongchedi.pop("landing", None)
     user = normalize_transaction_price(
         _autohome_rows(cur, series_id, model), column="user_submitted_price",
         value_keys=("price_wan", "buyprice"), landing_keys=("landing_price_wan",))
-    editor = normalize_editor_market_price(
-        _policy_rows(cur, model) + _activity_rows(cells, model)
-        + _editor_16888_rows(loader_cur, model))
+    user.pop("landing", None)
+    editor_rows = _policy_rows(cur, model) + _activity_rows(cells, model) \
+        + _editor_16888_rows(loader_cur, model)
+    editor = normalize_editor_market_price(editor_rows)
     trim_value = _trim_msrp(cells, model)
-    conflicts = _conflicts(msrp, invoice, user, editor, trim_value)
+    landing = _build_landing(msrp, trim_value, editor_rows, landing_params)
+    conflicts = _conflicts(msrp, dongchedi, user, editor, trim_value)
 
     unclassified = (
-        list(invoice.pop("unclassified", []))
+        list(dongchedi.pop("unclassified", []))
         + list(user.pop("unclassified", []))
         + list(editor.pop("unclassified", []))
     )
-    total_rows = invoice["n"] + user["n"] + editor["n"] + len(unclassified)
+    total_rows = dongchedi["n"] + user["n"] + editor["n"] + len(unclassified)
     record = {
         "generated_at": today.isoformat(),
         "series_id": series_id,
         "msrp": msrp,
         "prices": {
-            "invoice_price": invoice,
+            "dongchedi_owner_price": dongchedi,
             "user_submitted_price": user,
             "editor_market_price": editor,
         },
-        "landing_price": invoice["landing"],
+        "landing_price": landing,
         "unclassified": {
             "n": len(unclassified),
             "ratio": round(len(unclassified) / total_rows, 4) if total_rows else 0.0,
@@ -282,24 +313,33 @@ def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
         "trim_msrp_raw": trim_value,
         "price_conflict": conflicts,
         "notes": [
-            "三源三列：懂车帝=发票成交、汽车之家=用户自报、车主之家/政策监测=编辑行情；不跨列合并。",
+            "三源三列：懂车帝=用户自填提车裸车价、汽车之家=用户自报、"
+            "车主之家/政策监测=编辑行情；不跨列合并。",
             "分位数只在同一列、同一来源内计算；跨列只并列展示与说明差异。",
-            "落地价只取源内真实字段；dongchedi/autohome 源表无落地价字段，故留空；"
-            "当前不提供估算值，如需可另行按明确算法单列并标 estimate。",
+            "落地价独立成 landing_price 字段，全部标 estimate；"
+            "A06/N7 用源内 editor_formula，Ray7/银河TT 用 derived_from_guide_price。",
+            "落地价低/中/高三档参数见 model_config/landing_price_params.json；"
+            "不同 estimate_basis 之间不做直接排名。",
         ],
     }
     for column, payload in record["prices"].items():
         problems = validate_price_fields(payload)
         if problems:
             payload["validation_problems"] = problems
+    landing_problems = validate_landing_price(landing)
+    if landing_problems:
+        landing["validation_problems"] = landing_problems
     return record
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--matrix", default=str(DEFAULT_MATRIX))
+    parser.add_argument("--landing-params",
+                        default=str(ROOT / "model_config/landing_price_params.json"))
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
+    landing_params = load_landing_params(args.landing_params)
     path = Path(args.matrix)
     matrix = json.loads(path.read_text(encoding="utf-8-sig"))
     cells = matrix.get("cells") or []
@@ -317,7 +357,8 @@ def main() -> int:
                 model["price"] = {"available": False, "reason": mapped.get("reason")}
                 summary.append({"model": name, "matched": False})
                 continue
-            price = build_price(cells, name, mapped["series_id"], cur, loader_cur, date.today())
+            price = build_price(cells, name, mapped["series_id"], cur, loader_cur,
+                                date.today(), landing_params)
             price["mapping"] = {
                 "how": mapped.get("how"), "series_name": mapped.get("series_name"),
                 "brand_name": mapped.get("brand_name"),
@@ -326,7 +367,7 @@ def main() -> int:
             model["price"] = price
             summary.append({
                 "model": name, "matched": True, "series_id": mapped["series_id"],
-                "invoice_n": price["prices"]["invoice_price"]["n"],
+                "dongchedi_n": price["prices"]["dongchedi_owner_price"]["n"],
                 "user_n": price["prices"]["user_submitted_price"]["n"],
                 "editor_offer_n": sum(
                     item.get("offer_n", 0)
@@ -339,6 +380,10 @@ def main() -> int:
                     item.get("skipped_no_price", 0)
                     for item in price["prices"].values()),
                 "landing_available": price["landing_price"].get("available"),
+                "landing_basis": price["landing_price"].get("estimate_basis"),
+                "landing_mid": (
+                    (price["landing_price"].get("bands") or {}).get("mid", {})
+                    .get("value_wan")),
                 "conflicts": len(price["price_conflict"]),
             })
     finally:

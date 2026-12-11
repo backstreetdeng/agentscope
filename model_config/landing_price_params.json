@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "unit": "万元",
+  "tax_divisor": 1.13,
+  "bands": {
+    "low": {
+      "label": "低档",
+      "assumption": "新能源购置税免征假设；保险按指导价 0.45%；上牌 0.03 万",
+      "purchase_tax_rate": 0.0,
+      "insurance_ratio": 0.0045,
+      "license_fee_wan": 0.03
+    },
+    "mid": {
+      "label": "中档",
+      "assumption": "新能源购置税减半假设（4.425%）；保险按指导价 0.55%；上牌 0.05 万",
+      "purchase_tax_rate": 0.04425,
+      "insurance_ratio": 0.0055,
+      "license_fee_wan": 0.05
+    },
+    "high": {
+      "label": "高档",
+      "assumption": "购置税按全额 8.85% 假设；保险按指导价 0.65%；上牌 0.08 万",
+      "purchase_tax_rate": 0.0885,
+      "insurance_ratio": 0.0065,
+      "license_fee_wan": 0.08
+    }
+  },
+  "policy_reference": {
+    "available": false,
+    "reason": "本地 policy_monitor 未检索到购置税政策表或回执；以上税率均为假设值，可在此文件覆盖",
+    "receipt": ""
+  }
+}
