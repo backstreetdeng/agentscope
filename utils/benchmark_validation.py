@@ -683,6 +683,17 @@ def _numbers_in_text(text: str) -> list[float]:
     return values
 
 
+def _raw_numbers(text: str) -> list[float]:
+    """不做年份过滤的数字抽取：整备质量 1908、1977 这类 19xx 是数据不是年份。"""
+    values: list[float] = []
+    for token in _NUMBER_RE.findall(str(text or "")):
+        try:
+            values.append(float(token.replace(",", "")))
+        except ValueError:
+            continue
+    return values
+
+
 def _matrix_numbers(matrix: dict[str, Any]) -> set[float]:
     """矩阵中可直接引用的数值（单元格值 + 备注），含同维度/同类目可复算差值。"""
 
@@ -696,6 +707,8 @@ def _matrix_numbers(matrix: dict[str, Any]) -> set[float]:
     for cell in matrix.get("cells", []):
         text = _clean_fact_blob(f"{cell.get('value', '')} {cell.get('note', '')}")
         found = _numbers_in_text(text)
+        # 单元格值按原始数字补一遍：1908kg / 1977kg 会被年份规则误剔，导致差值查无出处。
+        found = list(dict.fromkeys(found + _raw_numbers(str(cell.get("value") or ""))))
         values.update(found)
         if not found:
             continue
@@ -1496,6 +1509,212 @@ def check_report_sections(report: str) -> dict[str, Any]:
         "missing": missing,
         "empty": empty,
     }
+
+
+_COMPARISON_RE = re.compile(r"高于|低于|持平")
+_COMPARISON_REF_MARKERS = ("目标车", "本品", "基准", "参照", "对比池", "同级均值", "同级平均")
+_DATE_ANCHOR_RE = re.compile(r"^20\d{2}(?:-\d{2}){1,2}")
+_GAP_STATES = ("替代", "缺席")
+_GAP_FIELD_KEYS = ("字段", "缺什么", "维度")
+_GAP_IMPACT_KEYS = ("影响", "结论")
+_GAP_PLACEHOLDERS = {"待验证", "待核", "无", "-", "—", ""}
+
+
+def _date_anchor(value: Any) -> str:
+    """只接受形如 2026-12-10 / 2026-10 的时点；款型名等噪声返回空。"""
+    text = str(value or "").strip()
+    return text if _DATE_ANCHOR_RE.match(text) else ""
+
+
+def _receipt_facts(matrix: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """回执 → 可核对的数字与时点，供数字级溯源使用。"""
+    facts: dict[str, dict[str, Any]] = {}
+
+    def add(receipt: str, blob: str, time_value: Any) -> None:
+        if not receipt:
+            return
+        fact = facts.setdefault(receipt, {"numbers": set(), "derivable": set(), "time": ""})
+        numbers = set(_raw_numbers(blob))
+        fact["numbers"].update(numbers)
+        fact["derivable"].update(numbers)
+        if not fact["time"]:
+            fact["time"] = _date_anchor(time_value)
+
+    for item in matrix.get("evidence") or []:
+        if not isinstance(item, dict):
+            continue
+        blob = re.sub(r"DAG-EV-\d+", " ", f"{item.get('summary') or ''} {item.get('quote') or ''}")
+        blob = _clean_fact_blob(blob)
+        time_value = item.get("retrieved_at") or item.get("as_of")
+        for receipt in {
+            str(item.get("id") or ""),
+            *_receipt_list(item.get("receipt_ids")),
+        }:
+            add(receipt, blob, time_value)
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        blob = _clean_fact_blob(f"{cell.get('value') or ''} {cell.get('note') or ''}")
+        for receipt in _receipt_list(cell.get("receipt_id")):
+            add(receipt, blob, cell.get("as_of"))
+    return facts
+
+
+def check_report_comparisons(report: str, matrix: dict[str, Any] | None = None) -> list[str]:
+    """判断三件套 1：高于/低于/持平必须写明参照对象与差值，不能只给判断句。"""
+    names = _matrix_model_names(matrix or {})
+    strip = tuple(dict.fromkeys(tuple(names) + tuple(_COMPARISON_REF_MARKERS)))
+    failures: list[str] = []
+    for index, raw in enumerate(str(report or "").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith(("|", "#", ">")):
+            continue
+        if not _COMPARISON_RE.search(line):
+            continue
+        has_reference = any(token in line for token in (*names, *_COMPARISON_REF_MARKERS))
+        clauses = re.split(r"[，,；;。：:]", line)
+        has_delta = False
+        for position, clause in enumerate(clauses):
+            if not _COMPARISON_RE.search(clause):
+                continue
+            window = clauses[position:position + 2]
+            if any(_finding_numbers(item, strip) for item in window):
+                has_delta = True
+                break
+        missing = []
+        if not has_reference:
+            missing.append("参照对象")
+        if not has_delta:
+            missing.append("差值")
+        if missing:
+            failures.append(
+                f"第 {index} 行比较句缺{'、'.join(missing)}：{line[:60]}"
+                "（比较结论必须写明对谁、差多少）"
+            )
+    return failures
+
+
+def check_number_traceability(report: str, matrix: dict[str, Any] | None = None) -> list[str]:
+    """判断三件套 2：结论里的每个数字都要落到带 retrieved_at/as_of 的回执上。"""
+    items = _conclusion_lines(str(report or ""))
+    if not items:
+        return []
+    if not isinstance(matrix, dict) or not matrix:
+        return ["缺矩阵：结论中的数字无法逐条溯源"]
+    facts = _receipt_facts(matrix)
+    known = _known_receipts(matrix)
+    strip = tuple(dict.fromkeys(
+        tuple(_matrix_model_names(matrix))
+        + tuple(_matrix_trim_names(matrix))
+        + tuple(alias for name in _matrix_model_names(matrix) for alias in _name_aliases(name))
+    ))
+    failures: list[str] = []
+    for index, text in enumerate(items, start=1):
+        literals = [rid for rid in known if len(rid) >= 4 and rid in text]
+        claim = text
+        for receipt in sorted(literals, key=len, reverse=True):
+            claim = claim.replace(receipt, " ")
+        numbers = _finding_numbers(claim, strip)
+        cited = [rid for rid in literals if rid in facts]
+        derived = _derived_numbers([facts[rid] for rid in cited])
+        for token in numbers:
+            if any(_number_traceable(token, facts[rid]["numbers"]) for rid in cited):
+                continue
+            if _number_traceable(token, derived):
+                continue
+            shown = int(token) if float(token).is_integer() else token
+            failures.append(
+                f"结论[{index}] 数字 {shown} 未落到具体回执（粒度到数字）：{text[:60]}"
+            )
+        for receipt in literals:
+            fact = facts.get(receipt)
+            if fact is None:
+                failures.append(f"结论[{index}] 引用的回执 {receipt} 不在矩阵证据中，无法核对时点")
+            elif not fact["time"]:
+                failures.append(
+                    f"结论[{index}] 回执 {receipt} 缺 retrieved_at/as_of，数字无法定时点"
+                )
+    return failures
+
+
+def _gap_section_lines(lines: list[str]) -> list[str]:
+    """截取「数据缺口」章节正文；找不到章节返回空列表。"""
+    collected: list[str] = []
+    level = 0
+    for raw in lines:
+        line = raw.strip()
+        heading = _HEADING_RE.match(line)
+        if heading:
+            depth = len(heading.group(1))
+            if collected:
+                if depth <= level:
+                    break
+                continue
+            if "数据缺口" in heading.group(2):
+                level = depth
+                continue
+            continue
+        if collected or level:
+            collected.append(line)
+    return collected
+
+
+def check_explicit_gaps(report: str) -> list[str]:
+    """判断三件套 3：缺口必须成行，写清字段、状态（替代/缺席）与影响的结论。"""
+    body = _gap_section_lines(str(report or "").splitlines())
+    if not body:
+        return ["缺「数据缺口」章节：缺口必须显式成行"]
+    header: list[str] | None = None
+    rows: list[list[str]] = []
+    for line in body:
+        if not line.startswith("|"):
+            header = None if not rows else header
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if all(not cell or re.fullmatch(r":?-{2,}:?", cell) for cell in cells):
+            continue
+        if header is None:
+            header = cells
+            continue
+        rows.append(cells)
+    if header is None:
+        return ["数据缺口段必须是表格：缺「字段 / 状态 / 影响结论」三列"]
+    def column(keys: tuple[str, ...]) -> int:
+        return next((i for i, name in enumerate(header) if any(key in name for key in keys)), -1)
+    field_col = column(_GAP_FIELD_KEYS)
+    state_col = column(("状态",))
+    impact_col = column(_GAP_IMPACT_KEYS)
+    missing_cols = [
+        label for label, col in (("字段", field_col), ("状态", state_col), ("影响结论", impact_col))
+        if col < 0
+    ]
+    if missing_cols:
+        return [f"数据缺口表缺列：{'、'.join(missing_cols)}"]
+    if not rows:
+        return ["数据缺口表没有数据行：不得用表头冒充缺口说明"]
+    failures: list[str] = []
+    for number, cells in enumerate(rows, start=1):
+        def value(col: int) -> str:
+            return cells[col].strip() if col < len(cells) else ""
+        field, state, impact = value(field_col), value(state_col), value(impact_col)
+        if not field:
+            failures.append(f"缺口第 {number} 行缺字段名")
+        if state not in _GAP_STATES:
+            failures.append(
+                f"缺口第 {number} 行状态必须为替代/缺席，当前「{state or '空'}」"
+            )
+        if impact in _GAP_PLACEHOLDERS:
+            failures.append(f"缺口第 {number} 行未写影响的结论（当前「{impact or '空'}」）")
+    return failures
+
+
+def check_report_judgment_gates(report: str, matrix: dict[str, Any] | None = None) -> list[str]:
+    """聚合判断三件套门禁，返回全部失败项（空列表即通过）。"""
+    return (
+        check_report_comparisons(report, matrix)
+        + check_number_traceability(report, matrix)
+        + check_explicit_gaps(report)
+    )
 
 
 # ---------------------------------------------------------------------------

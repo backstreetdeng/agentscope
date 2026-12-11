@@ -883,21 +883,23 @@ def _required_boards(run: StageRun) -> dict[str, tuple[str, ...]]:
 
 def _validate_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     from utils.benchmark_report_harness import evaluate_report_draft
-    from utils.benchmark_validation import validate_matrix
+    from utils.benchmark_validation import check_report_judgment_gates, validate_matrix
 
     run.require("outputs/benchmark-report.md", "outputs/benchmark-matrix.json")
     matrix = _load_json(run.outputs / "benchmark-matrix.json")
     text = (run.outputs / "benchmark-report.md").read_text(encoding="utf-8")
     draft = evaluate_report_draft(text, matrix)
     matrix_issues = validate_matrix(matrix, required_boards=_required_boards(run))
+    judgment_gates = check_report_judgment_gates(text, matrix)
     out = run.outputs / "stage-validation.json"
     _write_json(out, {
         "report_passed": draft.get("passed"),
         "report_problems": draft.get("problems"),
         "conclusions_checked": (draft.get("conclusions") or {}).get("checked"),
         "matrix_issues": matrix_issues[:20],
+        "judgment_gates": judgment_gates[:20],
     })
-    if not draft.get("passed") or matrix_issues:
+    if not draft.get("passed") or matrix_issues or judgment_gates:
         raise SystemExit("验收未通过，详见 outputs/stage-validation.json")
     return [out]
 

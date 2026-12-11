@@ -15,7 +15,7 @@ def _matrix(cells: int = 30) -> dict:
     rows = []
     for index in range(cells):
         rows.append({
-            "dimension": f"维度{index % 6}", "model": f"车型{index % 3}",
+            "dimension": f"维度{index // 3}", "model": f"车型{index % 3}",
             "value": f"{index}.0", "verdict": "领先" if index % 2 else "",
             "receipt_id": f"R-P0-{index:04d}", "source_tier": "P0",
         })
@@ -65,17 +65,20 @@ class ChapterWriterTest(unittest.TestCase):
             {"title": "核心判定矩阵"}, _matrix(), "TimeoutError: 150s")
         self.assertIn("本章未完成", part)
         self.assertIn("TimeoutError", part)
-        self.assertIn("R-P0-0006", part)
+        self.assertIn("R-P0-0001", part)
         self.assertIn("| 维度 | 车型/款型 | 判定 | 依据回执 |", part)
 
     def test_conclusion_fallback_is_traceable(self) -> None:
-        from utils.benchmark_validation import check_report_conclusions
+        from utils.benchmark_validation import check_report_comparisons, check_report_conclusions
 
         matrix = _matrix()
         part = writer._fallback_part({"title": "结论先行"}, matrix, "TimeoutError: 150s")
         checked = check_report_conclusions("# 结论先行\n\n" + part, matrix)
         self.assertGreater(checked["checked"], 0)
-        self.assertIn("R-P0-0006", part)
+        self.assertIn("R-P0-0001", part)
+        # 兜底结论必须自带参照对象与差值，不再出现「相对目标车高于」这类无幅度判断。
+        self.assertEqual(check_report_comparisons("# 结论先行\n\n" + part, matrix), [])
+        self.assertNotIn("相对目标车", part)
 
     def test_write_chaptered_report_isolates_failed_chapter(self) -> None:
         async def fake_write_one(spec, **kwargs):

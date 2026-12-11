@@ -232,8 +232,12 @@ def _verdict_rows(matrix: dict[str, Any], limit: int = 12) -> list[dict[str, Any
             fallback_name = str((matrix.get("models") or [{}])[0].get("name") or "")
             base = next((item for item in items if item["_model"] == fallback_name), items[0])
         base_value = _number(base.get("value"))
+        base_model = base["_model"]
         for item in items:
-            if item is base or _number(item.get("value")) is None:
+            if _number(item.get("value")) is None:
+                continue
+            if item["_model"] == base_model:
+                # 同车型重复格不得自比：否则会生成「Ray7 vs Ray7 持平，差值 0」的伪结论。
                 continue
             receipt = _clean_receipt(item.get("receipt_id") or item.get("receipt"))
             if not receipt:
@@ -250,10 +254,16 @@ def _verdict_rows(matrix: dict[str, Any], limit: int = 12) -> list[dict[str, Any
                 verdict, direction = "领先", "高于"
             else:
                 verdict, direction = "落后", "低于"
+            unit = str(item.get("unit") or "").strip()
             rows.append({
                 "dimension": dimension, "model": model,
                 "value": _clean_value(item.get("value")),
+                "unit": unit,
+                "target": _clean_label(base.get("model") or base.get("trim")),
                 "target_value": _clean_value(base.get("value")),
+                "target_receipt": _clean_receipt(base.get("receipt_id") or base.get("receipt")),
+                # 判断三件套：比较结论必须带差值，不能只写方向。
+                "delta": f"{abs(value - base_value):g}",
                 "verdict": verdict, "direction": direction,
                 "receipt_id": receipt,
             })
@@ -280,13 +290,78 @@ def _fallback_part(spec: dict[str, Any], matrix: dict[str, Any], reason: str) ->
         ]
         return header + "\n| 维度 | 车型/款型 | 判定 | 依据回执 |\n|---|---|---|---|\n" + "\n".join(rows)
     if spec["title"] == "结论先行":
-        rows = [
-            f"- **{item['model']}在{item['dimension']}为 {item['value']}**："
-            f"相对目标车{item['direction']}，证据：{item['receipt_id']}，置信度：中"
-            for item in verdicts
-        ]
+        rows = [_conclusion_line(item) for item in verdicts]
         return header + "\n" + "\n".join(rows)
+    if spec["title"] == "数据缺口":
+        return header + _gap_table(matrix)
     return header
+
+
+def _measured(value: Any, unit: str) -> str:
+    """值 + 单位；值里已带单位（15.38万、62.98kWh）时不再重复拼接。"""
+    text = str(value or "")
+    if unit and not text.endswith(unit) and not text.endswith(unit[0]):
+        return f"{text}{unit}"
+    return text
+
+
+def _conclusion_line(item: dict[str, Any]) -> str:
+    """兜底结论：方向 + 参照对象 + 差值 + 双回执，满足判断三件套门禁。"""
+    unit = item.get("unit") or ""
+    target = item.get("target") or "目标车"
+    head = (
+        f"{item['model']} {item['dimension']} {_measured(item['value'], unit)}，"
+        f"{target} {_measured(item['target_value'], unit)}"
+    )
+    if item["direction"] == "持平":
+        head += "，判定持平，差值 0"
+    else:
+        head += f"，{item['direction']}{item['delta']}{unit}"
+    receipts = "、".join(
+        receipt for receipt in (item.get("target_receipt"), item["receipt_id"]) if receipt
+    )
+    return f"- **{head}**：证据：{receipts or '无'}，置信度：中"
+
+
+# 缺口关键词 → 影响的结论；顺序敏感（先命中先归属）。
+_GAP_IMPACT_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("销量",), "销量位次与销量对比结论"),
+    (("政策",), "政策受益结论"),
+    (("座舱",), "智能座舱对比结论"),
+    (("电机功率",), "动力性能排序结论"),
+    (("驱动形式",), "驱动布局对比结论"),
+    (("智驾", "算力"), "智驾硬件对比结论"),
+    (("充电", "快充", "800V"), "补能与充电结论"),
+    (("制动", "EMB"), "制动与底盘结论"),
+    (("先享价", "限时价", "经销商价", "权益", "价格阶梯"), "价格阶梯与权益结论"),
+    (("指导价", "价差"), "价格对位与价差结论"),
+    (("候选", "竞品", "点名"), "竞品池完整性结论"),
+    (("座椅", "后备厢", "空间"), "尺寸与空间结论"),
+    (("热搜",), "舆情热度结论"),
+    (("知识库",), "知识库情报结论"),
+    (("款型",), "款型级对比结论"),
+)
+
+
+def _gap_table(matrix: dict[str, Any]) -> str:
+    """把矩阵缺口清单渲染成「字段 / 状态 / 影响结论」三列，缺口不得留白。"""
+    rows: list[tuple[str, str, str]] = []
+    for raw in matrix.get("gaps") or []:
+        text = str(raw or "").strip()
+        if not text:
+            continue
+        prefix = re.split(r"[：:]", text)[0]
+        field = prefix[:40].rstrip("、，,;；:：（(") + ("…" if len(prefix) > 40 else "")
+        state = "替代" if any(key in text for key in ("均值", "替代", "降级")) else "缺席"
+        impact = next(
+            (label for keys, label in _GAP_IMPACT_RULES if any(key in text for key in keys)),
+            "对应维度的横向比较结论",
+        )
+        rows.append((field, state, impact))
+    body = "\n".join(f"| {field} | {state} | {impact} |" for field, state, impact in rows)
+    if not body:
+        body = "| 全部维度 | 缺席 | 无结论受影响：本轮矩阵未记录缺口 |"
+    return "\n| 缺口字段 | 状态 | 影响结论 |\n|---|---|---|\n" + body
 
 
 def _retryable(exc: BaseException) -> bool:

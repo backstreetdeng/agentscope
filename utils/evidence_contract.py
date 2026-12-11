@@ -147,6 +147,16 @@ def normalize_evidence_candidate(candidate) -> dict:
     )
 
 
+def evidence_time_anchor(record: dict) -> str:
+    """回执的时点锚：优先 retrieved_at，其次 as_of；都没有返回空串。"""
+    record = record or {}
+    for key in ("retrieved_at", "as_of"):
+        value = _text(record.get(key)).strip()
+        if value:
+            return value
+    return ""
+
+
 def validate_evidence(record: dict) -> list[str]:
     """返回证据记录的问题列表；无问题返回 []，不抛异常。"""
     if not isinstance(record, dict):
@@ -182,10 +192,7 @@ def validate_evidence(record: dict) -> list[str]:
     ):
         issues.append("缺少出处：quote、source_url、receipt_ids 至少一个非空")
 
-    if not (
-        _text(record.get("retrieved_at")).strip()
-        or _text(record.get("as_of")).strip()
-    ):
+    if not evidence_time_anchor(record):
         issues.append("retrieved_at 与 as_of 至少一个非空")
 
     digest = _text(record.get("content_sha256")).strip()

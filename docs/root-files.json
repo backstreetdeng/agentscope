@@ -25,6 +25,7 @@
   "protected_patterns": [".env", ".env.*"],
   "root_directories": {
     ".git": "本项目 Git 历史，禁止通用清理",
+    ".claude": "dev-skills 计划/设计产物目录（plans、designs），巡检按此路径核对开发环节；不得作为临时目录清理",
     ".trae": "TRAE 已有专属工程规则，复用并遵循根 AGENTS.md，不作临时目录清理",
     "__pycache__": "Python 缓存，可重建；不在本命令中清理",
     ".learnings": "开发经验和错误记录",
