@@ -61,7 +61,7 @@
 |---|---|---|---|---|
 | 前置 | S1 | S1 | S1 | T2.1–T2.3 |
 | 输入 | `RUN/fixtures/*`；`utils/report_parts.py::assemble_parts`、`utils/benchmark_validation.py::validate_matrix`（2723）、`utils/benchmark_report_harness.py::evaluate_report_draft`（139） | 上述矩阵 JSON（cells=158/evidence=1163） | `../20261210-multibrand/sample-data.json` + `PRICE-RECLASSIFICATION.md` §二 | `RUN/stage-validation.json`、报告 md/html |
-| 输出 | `scripts/run_benchmark_offline.py`（只读文件，0 DB / 0 联网；产出 `stage-validation.json`、`benchmark-matrix.json`、`benchmark-report.md/html`；必须支持 `--assert-milestone`） | `RUN/fixtures/matrix-20261210.json` + `SHA256SUMS` | `RUN/fixtures/price-20261211.json`（三列分列、estimate 单列） | `RUN/run-log.txt`、`RUN/md-html-number-diff.json` |
+| 输出 | `scripts/run_benchmark_offline.py`（只读文件，0 DB / 0 联网；产出 `stage-validation.json`、`benchmark-matrix.json`、`benchmark-report.md/html`；必须支持 `--assert-milestone`；2026-12-12 已交付并实跑） | `RUN/fixtures/matrix-20261210.json` + `SHA256SUMS` | `RUN/fixtures/price-20261211.json`（三列分列、estimate 单列） | `RUN/run-log.txt`、`RUN/md-html-number-diff.json` |
 | 验收 | `..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures RUN\fixtures --out RUN` 退出码 0 | `Get-FileHash` 与源一致；`SHA256SUMS` 命中 | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\price-20261211.json',encoding='utf-8'));assert not d['merged'] and 'estimate' in str(d)"` | 见下“六条判据” |
 | 成本 | ¥0 | ¥0 | ¥0 | ¥0–0.3（仅渲染重试） |
 | 降级 | 装配硬依赖 DB → `miit_dsn=None` 并记录被跳过的规则名；**不删规则、不降阈值** | 快照被改动 → 重取并记录 run_id | 库值与样例冲突 → 留到 Wave 2 处理，不在样例阶段调和 | 任一条不过 → 只修 fixture/契约，不上线 |
@@ -132,6 +132,34 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 ```
 
 `--assert-milestone` 等价于：S2 六条断言全过 + `lead-matrix.json` 中至少 1 条 `verdict ∈ {领先,落后}` 且其 `receipt` 指向的文件存在。工期预算：S0 0.5 天 + S1 1 天 + S2 2 天 + T4.1/4.2 先行版 1.5 天 ≈ 5 天，两周内留出返工与诊断余量。
+
+### M1 实测状态（2026-12-12）：**未达成**
+
+T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 补齐 `scripts/run_benchmark_offline.py`，并用它跑生产链路，不打桩、不手填通过条件。
+
+**判定命令（原文）与退出码**
+
+```powershell
+..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --assert-milestone
+# 退出码：1
+```
+
+链路（均为生产脚本，0 DB / 0 联网）：fixtures 快照 → `build_judgment_table.py` → `build_delivery_report.py`（迭代回填计数至不动点）→ `count_delivery_lines.py` → `check_delivery_lines.py` → `stage-validation.json` / `lead-matrix.json` / `md-html-number-diff.json`。
+
+| 条件 | 实际值（`milestone-m1.json`） | 结果 |
+|---|---|---|
+| C1 `stage-validation.json` 三项全绿 | `report_passed=false`；`report_problems=[七段结构不齐：缺 1 结论先行/2 目标与竞品池/3 数据与口径/4 分维度判读/5 档位判断/7 数据缺口；7 条结论未通过证据/判断校验]`；`matrix_issues=[]` | 未过 |
+| C2 MD/HTML 数字差集为空 | `md_total=2281`、`html_total=2407`、`md_only={}`；`html_only` 85 个 token（SVG 轴刻度 0/30/60…、图例与轴标签数值、指纹片段） | 未过 |
+| C3 至少一条领先/落后可追到回执 | 15 条（判定 64 行；回执可在证据台账/来源索引/回执文件定位） | 过 |
+| C4 J≥19 / S≥48 / F≥5 | J=81、S=81、F=7 | 过 |
+| C5 非空白 ≥30,000 | 30,537 | 过 |
+
+**差在哪 / 为什么 / 下一步动哪里**
+
+- C1：`evaluate_report_draft` 校验的是 S2 七段样例骨架（结论先行、目标与竞品池、数据与口径、分维度判读、档位判断、参考来源、数据缺口），当前交付报告是 AutoInsight 八板块结构，段名与顺序都不对齐；另有 7 条结论没按 harness 的“结论=对象+基准+幅度+回执”格式挂回执。下一步动**报告装配层**：在八板块之外产出 S2 七段样例视图（T5.1 `assemble_parts` + 七段骨架），结论行统一改写成带基准/幅度/回执的形态；不改七段定义、不改 harness。
+- C2：HTML 由 `build_delivery_report.py` 自绘 SVG 生成，轴刻度与数值标签只存在于 HTML 侧，MD 侧没有同值文本，所以同源差集必然非空。下一步二选一，推荐①：①每张图在 MD 里补一行与 SVG 同值的数据标签（顺带让图表数值可检索）；②SVG 去掉数字标签只留形状。两种做法都不动“差集为空”这条定义。
+- C3/C4/C5 已过：判定可追溯到回执、三条量化线本身成立，M1 的短板集中在报告形态与同源渲染，不在数据与判定。
+- 本轮新增产物：`scripts/run_benchmark_offline.py`、`fixtures/`（矩阵/阈值/价格/对账/来源索引快照 + SHA256）、`stage-validation.json`、`lead-matrix.json`、`md-html-number-diff.json`、`milestone-m1.json`、`run-log.txt`。
 
 ## 5. 本计划不做
 

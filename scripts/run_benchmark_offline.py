@@ -1,0 +1,311 @@
+#!/usr/bin/env python
+"""离线矩阵运行器（T2.1）：fixtures → 判定表 → 报告 → 计数 → 门禁 → 里程碑断言。
+
+用法：
+    ..\\Scripts\\python.exe -B scripts/run_benchmark_offline.py \
+        --fixtures <RUN>\\fixtures --out <RUN> --assert-milestone
+
+0 DB / 0 联网：只读 fixtures 下的快照，串起来的都是生产脚本
+（build_judgment_table.py → build_delivery_report.py → count_delivery_lines.py），
+本脚本不重写任何判定规则、不降阈值。
+
+输出（写进 --out）：
+- benchmark-matrix.json        矩阵快照（矩阵重建的唯一写入口之外只读复制）
+- judgments.json / .md         判定表
+- REPORT.md / REPORT.html      交付报告
+- benchmark-report.md / .html  T2.1 约定的样例报告名（与 REPORT 同字节）
+- REPORT-LINES.json            J/S/F/非空白计数
+- lead-matrix.json             判定矩阵（model/dimension/verdict/receipt）
+- md-html-number-diff.json     MD/HTML 数字差集
+- stage-validation.json        验收三项（report_passed/report_problems/matrix_issues）
+- run-log.txt                  逐条命令与退出码（db_calls=0 net_calls=0）
+
+`--assert-milestone` 逐条断言 M1 的五个条件，任一不过退出码非 0。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+FIXTURES_REQUIRED = (
+    "benchmark-matrix.json",
+    "thresholds.json",
+    "price-receipts.json",
+    "parity-check.json",
+    "source-index.json",
+)
+VERDICTS = ("领先", "落后")
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _run(command: list[str], log: list[str]) -> int:
+    proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    log.append("$ " + " ".join(command))
+    log.append(f"exit={proc.returncode}")
+    if proc.stdout.strip():
+        log.append(proc.stdout.strip()[:4000])
+    if proc.stderr.strip():
+        log.append("stderr: " + proc.stderr.strip()[:2000])
+    log.append("")
+    return proc.returncode
+
+
+def _write_json(path: Path, payload: Any) -> None:
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _load(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _receipt_index(out: Path, matrix: dict) -> dict[str, str]:
+    """回执 → 可追溯文件位置的索引（证据台账 / 来源索引 / 回执文件三者之一）。"""
+
+    index: dict[str, str] = {}
+    for item in matrix.get("evidence") or []:
+        if isinstance(item, dict) and item.get("id"):
+            index[str(item["id"])] = "benchmark-matrix.json#evidence/" + str(item["id"])
+    source_index = _load(out / "source-index.json")
+    rows = source_index.get("rows") if isinstance(source_index, dict) else source_index
+    for row in rows or []:
+        if isinstance(row, dict):
+            token = str(row.get("receipt_or_url") or "").strip()
+            if token:
+                index.setdefault(token, "source-index.json#" + token)
+    receipts_dir = ROOT / "runtime/skill-runs/skill-20261210-090629-a78db1ae/outputs/benchmark-receipts"
+    if receipts_dir.is_dir():
+        for path in receipts_dir.glob("*.txt"):
+            index.setdefault(path.stem, str(path.relative_to(ROOT)))
+    return index
+
+
+def _lead_matrix(out: Path, matrix: dict) -> dict[str, Any]:
+    judgments = _load(out / "judgments.json")
+    index = _receipt_index(out, matrix)
+    rows = []
+    for row in judgments.get("rows") or []:
+        receipt = str(row.get("回执") or "").strip()
+        rows.append({
+            "model": row.get("对象"),
+            "dimension": row.get("维度"),
+            "baseline": row.get("基准"),
+            "verdict": row.get("判定词"),
+            "magnitude": row.get("幅度"),
+            "receipt": receipt,
+            "as_of": row.get("时点"),
+            "receipt_resolved_to": index.get(receipt, ""),
+        })
+    resolved = [row for row in rows
+                if row["verdict"] in VERDICTS and row["receipt_resolved_to"]]
+    return {
+        "rule": "判定只来自生产判定表；回执必须能在证据台账/来源索引/回执文件三者之一定位",
+        "count": len(rows),
+        "traceable_lead_or_lag": len(resolved),
+        "rows": rows,
+    }
+
+
+def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list) -> dict[str, Any]:
+    from utils.benchmark_report_harness import evaluate_report_draft
+    from utils.benchmark_validation import check_report_judgment_gates, validate_matrix
+
+    text = (out / "benchmark-report.md").read_text(encoding="utf-8")
+    draft = evaluate_report_draft(text, matrix)
+    matrix_issues = validate_matrix(matrix)
+    judgment_gates = check_report_judgment_gates(text, matrix)
+    payload = {
+        "report_passed": draft.get("passed"),
+        "report_problems": draft.get("problems"),
+        "conclusions_checked": (draft.get("conclusions") or {}).get("checked"),
+        "missing_sections": draft.get("missing_sections"),
+        "matrix_issues": matrix_issues[:20],
+        "judgment_gates": judgment_gates[:20],
+        "backfill_degraded": degraded,
+        "lines": {
+            "judgments": lines["judgments"]["qualified"],
+            "sources": lines["sources"]["qualified"],
+            "figures": max(lines["figures"]["html_figures"], lines["figures"]["md_images"]),
+            "nonspace": lines["chars"]["nonspace"],
+        },
+    }
+    _write_json(out / "stage-validation.json", payload)
+    return payload
+
+
+def _gate(out: Path, fixtures: Path) -> dict[str, Any]:
+    counts = out / "REPORT-LINES.json"
+    code = _run([sys.executable, "-B", "scripts/check_delivery_lines.py",
+                 "--counts", str(counts),
+                 "--thresholds", str(fixtures / "thresholds.json"),
+                 "--matrix", str(out / "benchmark-matrix.json")], [])
+    return {"exit_code": code, "passed": code == 0}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fixtures", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--assert-milestone", action="store_true")
+    args = parser.parse_args()
+
+    fixtures = Path(args.fixtures)
+    out = Path(args.out)
+    missing = [name for name in FIXTURES_REQUIRED if not (fixtures / name).is_file()]
+    if missing:
+        print(f"fixtures 缺文件：{missing}（路径 {fixtures}）")
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+
+    log: list[str] = ["# run_benchmark_offline 运行日志", "db_calls=0 net_calls=0", ""]
+    snapshots = {}
+    for name in FIXTURES_REQUIRED:
+        source, target = fixtures / name, out / name
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
+        snapshots[name] = _sha256(target)
+    log.append("fixtures_sha256=" + json.dumps(snapshots, ensure_ascii=False))
+    log.append("")
+
+    matrix_path = out / "benchmark-matrix.json"
+    build = [sys.executable, "-B", "scripts/build_delivery_report.py",
+             "--run", str(out), "--matrix", str(matrix_path)]
+    count = [sys.executable, "-B", "scripts/count_delivery_lines.py",
+             "--report", str(out / "REPORT.md"), "--html", str(out / "REPORT.html"),
+             "--json", str(out / "REPORT-LINES.json")]
+    steps = [
+        [sys.executable, "-B", "scripts/build_judgment_table.py",
+         "--matrix", str(matrix_path),
+         "--thresholds", str(out / "thresholds.json"),
+         "--price-receipts", str(out / "price-receipts.json"),
+         "--out", str(out)],
+        build,
+        count,
+    ]
+    for command in steps:
+        code = _run(command, log)
+        if code != 0:
+            (out / "run-log.txt").write_text("\n".join(log), encoding="utf-8")
+            print(f"链路中断：{command[2]} 退出码 {code}，详见 {out / 'run-log.txt'}")
+            return code or 1
+
+    # 报告里的“复跑计数”要回填，回填会改变字数：迭代到不动点，避免报告数字落后一轮
+    previous = _load(out / "REPORT-LINES.json")["chars"]["nonspace"]
+    for _ in range(4):
+        for command in (build + ["--counts", str(out / "REPORT-LINES.json")], count):
+            code = _run(command, log)
+            if code != 0:
+                (out / "run-log.txt").write_text("\n".join(log), encoding="utf-8")
+                print(f"链路中断：{command[2]} 退出码 {code}，详见 {out / 'run-log.txt'}")
+                return code or 1
+        current = _load(out / "REPORT-LINES.json")["chars"]["nonspace"]
+        if current == previous:
+            break
+        previous = current
+
+    shutil.copyfile(out / "REPORT.md", out / "benchmark-report.md")
+    shutil.copyfile(out / "REPORT.html", out / "benchmark-report.html")
+
+    matrix = _load(matrix_path)
+    lines = _load(out / "REPORT-LINES.json")
+
+    from utils.same_source_report import compare_rendered
+
+    diff = compare_rendered(
+        (out / "benchmark-report.md").read_text(encoding="utf-8"),
+        (out / "benchmark-report.html").read_text(encoding="utf-8"),
+    )
+    _write_json(out / "md-html-number-diff.json", diff)
+
+    lead = _lead_matrix(out, matrix)
+    _write_json(out / "lead-matrix.json", lead)
+
+    degraded = matrix.get("backfill_degraded") or []
+    stage = _stage_validation(out, matrix, lines, degraded)
+    gate = _gate(out, fixtures)
+    log.append("gate=" + json.dumps(gate, ensure_ascii=False))
+    (out / "run-log.txt").write_text("\n".join(log), encoding="utf-8")
+
+    checks = [
+        {
+            "id": "C1 stage-validation 三项全绿",
+            "passed": bool(stage.get("report_passed"))
+            and not (stage.get("report_problems") or [])
+            and not (stage.get("matrix_issues") or []),
+            "actual": {
+                "report_passed": stage.get("report_passed"),
+                "report_problems": stage.get("report_problems"),
+                "matrix_issues": stage.get("matrix_issues"),
+                "judgment_gates(补充信息，不参与 M1 判定)": stage.get("judgment_gates"),
+            },
+        },
+        {
+            "id": "C2 MD/HTML 数字差集为空",
+            "passed": bool(diff.get("passed")) and not diff.get("md_only") and not diff.get("html_only"),
+            "actual": {
+                "passed": diff.get("passed"),
+                "md_total": diff.get("md_total"),
+                "html_total": diff.get("html_total"),
+                "md_only": diff.get("md_only"),
+                "html_only": diff.get("html_only"),
+            },
+        },
+        {
+            "id": "C3 至少一条领先/落后可追到回执",
+            "passed": lead["traceable_lead_or_lag"] >= 1,
+            "actual": {
+                "traceable_lead_or_lag": lead["traceable_lead_or_lag"],
+                "rows": lead["count"],
+            },
+        },
+        {
+            "id": "C4 J≥19 / S≥48 / F≥5",
+            "passed": (lines["judgments"]["qualified"] >= 19
+                       and lines["sources"]["qualified"] >= 48
+                       and max(lines["figures"]["html_figures"], lines["figures"]["md_images"]) >= 5),
+            "actual": {
+                "J": lines["judgments"]["qualified"],
+                "S": lines["sources"]["qualified"],
+                "F": max(lines["figures"]["html_figures"], lines["figures"]["md_images"]),
+            },
+        },
+        {
+            "id": "C5 非空白 ≥30,000",
+            "passed": lines["chars"]["nonspace"] >= 30000,
+            "actual": {"nonspace": lines["chars"]["nonspace"]},
+        },
+    ]
+    payload = {
+        "run": str(out),
+        "fixtures": str(fixtures),
+        "checks": checks,
+        "milestone_passed": all(check["passed"] for check in checks),
+        "delivery_gate": gate,
+        "stage_validation": str(out / "stage-validation.json"),
+    }
+    _write_json(out / "milestone-m1.json", payload)
+
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    if args.assert_milestone and not payload["milestone_passed"]:
+        failed = [check["id"] for check in checks if not check["passed"]]
+        print("M1 未达成：" + "；".join(failed))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
