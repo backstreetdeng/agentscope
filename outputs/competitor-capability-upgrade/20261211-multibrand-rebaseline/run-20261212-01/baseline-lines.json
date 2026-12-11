@@ -1,0 +1,30 @@
+{
+  "report": "outputs\\competitor-capability-upgrade\\20261210-multibrand\\l0-sample.md",
+  "judgments": {
+    "verdict_rows": 10,
+    "qualified": 0,
+    "misses": {
+      "无基准": 9,
+      "无幅度": 0,
+      "无回执": 8
+    }
+  },
+  "sources": {
+    "index_rows": 17,
+    "qualified": 0,
+    "misses": {
+      "无标识": 4,
+      "无时点": 17,
+      "无口径": 17
+    }
+  },
+  "figures": {
+    "md_images": 0,
+    "html_images": 0,
+    "html_figures": 0
+  },
+  "chars": {
+    "cjk": 1620,
+    "nonspace": 5328
+  }
+}

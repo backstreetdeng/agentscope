@@ -33,7 +33,7 @@
 
 约定：所有产物落在 `outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-01/`（下称 `RUN`）；样例 fixture 放 `RUN/fixtures/`。成本按 ¥25/M token、实测 2,712 token/格（¥0.068/格）估算；离线任务为 ¥0。
 
-### S0 冻结合格线（0.5 天，¥0）
+### S0 冻结合格线（0.5 天，¥0）　—— **已交付 2026-12-12**：[run-20261212-01/ACCEPTANCE.md](run-20261212-01/ACCEPTANCE.md)、[thresholds.json](run-20261212-01/thresholds.json)、`baseline-lines.json`
 
 | 字段 | T0.1 写死验收线 | T0.2 冻结阈值 |
 |---|---|---|
