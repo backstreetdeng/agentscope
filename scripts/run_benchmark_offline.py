@@ -15,6 +15,7 @@
 - REPORT.md / REPORT.html      交付报告（八板块）
 - REPORT-LINES.json            J/S/F/非空白计数
 - lead-matrix.json             判定矩阵（model/dimension/verdict/receipt）
+- dimension-map.json           维度去重表（32 个维度名 → ≤28 个唯一 id，含同格去重报告）
 - md-html-number-diff.json     MD/HTML 数字差集
 - stage-validation.json        验收三项（断言对象 = REPORT.md，即交付产物本身）
 - run-log.txt                  逐条命令与退出码（db_calls=0 net_calls=0）
@@ -22,7 +23,7 @@
 注意：skill 阶段的 `benchmark-report.md`（七段落）是过程件，本运行器不再生成它的副本，
 `--assert-milestone` 断言的始终是交付的 `REPORT.md`。
 
-`--assert-milestone` 逐条断言 M1 的五个条件，任一不过退出码非 0。
+`--assert-milestone` 逐条断言 M1 的六个条件（C1–C5 + S1 契约 C6），任一不过退出码非 0。
 """
 
 from __future__ import annotations
@@ -119,6 +120,62 @@ def _lead_matrix(out: Path, matrix: dict) -> dict[str, Any]:
         "count": len(rows),
         "traceable_lead_or_lag": len(resolved),
         "rows": rows,
+    }
+
+
+def _norm_value(value: Any) -> str:
+    """去掉 ● 与换行等写法差异，只比内容。"""
+
+    return str(value or "").replace("●", "").replace("\u3000", " ").strip()
+
+
+def _contract_check(out: Path, fixtures: Path, matrix: dict) -> dict[str, Any]:
+    """S1 契约门禁：维度去重表 32→≤28，P0 锚点对矩阵零漂移。"""
+
+    from utils.benchmark_dimension_map import build_payload, canonical_dimension, merge_cells, validate
+
+    payload = build_payload(matrix, source=str(out / "benchmark-matrix.json"))
+    _write_json(out / "dimension-map.json", payload)
+    issues = validate(matrix, payload)
+
+    known_good = fixtures / "known-good.json"
+    anchors_checked = 0
+    drift: list[str] = []
+    note = ""
+    if known_good.is_file():
+        anchors = _load(known_good)
+        merged, _ = merge_cells(matrix.get("cells") or [])
+        for anchor in anchors if isinstance(anchors, list) else []:
+            if not isinstance(anchor, dict):
+                continue
+            canonical = str(anchor.get("canonical") or canonical_dimension(anchor.get("dimension")))
+            model = str(anchor.get("model") or "")
+            anchors_checked += 1
+            cell = merged.get((canonical, model))
+            if cell is None:
+                drift.append(f"{canonical}/{model}：矩阵已无该格")
+            elif str(cell.get("status") or "") != str(anchor.get("status") or ""):
+                drift.append(f"{canonical}/{model}：状态 {anchor.get('status')} → {cell.get('status')}")
+            elif _norm_value(cell.get("value")) != _norm_value(anchor.get("value")):
+                drift.append(f"{canonical}/{model}：值 {anchor.get('value')} → {cell.get('value')}")
+        if not anchors_checked:
+            drift.append("known-good.json 为空或不是锚点列表")
+    else:
+        note = "fixtures 无 known-good.json（非首跑池子未生成锚点），本轮只做维度去重断言"
+    if drift:
+        issues.append("known-good 锚点漂移：" + "；".join(drift[:5]))
+
+    return {
+        "passed": not issues,
+        "issues": issues,
+        "anchors_checked": anchors_checked,
+        "known_good": str(known_good) if known_good.is_file() else "",
+        "note": note,
+        "dimension_count": payload.get("dimension_count"),
+        "canonical_count": payload.get("canonical_count"),
+        "groups": len(payload.get("groups") or []),
+        "dedup": payload.get("cells"),
+        "dimension_map": str(out / "dimension-map.json"),
     }
 
 
@@ -239,7 +296,10 @@ def main() -> int:
 
     degraded = matrix.get("backfill_degraded") or []
     stage = _stage_validation(out, matrix, lines, degraded)
+    contract = _contract_check(out, fixtures, matrix)
     gate = _gate(out, fixtures)
+    log.append("contract=" + json.dumps({k: v for k, v in contract.items() if k != "dedup"},
+                                        ensure_ascii=False))
     log.append("gate=" + json.dumps(gate, ensure_ascii=False))
     (out / "run-log.txt").write_text("\n".join(log), encoding="utf-8")
 
@@ -291,6 +351,11 @@ def main() -> int:
             "passed": lines["chars"]["nonspace"] >= 30000,
             "actual": {"nonspace": lines["chars"]["nonspace"]},
         },
+        {
+            "id": "C6 S1 契约：维度去重 32→≤28、known-good 零漂移",
+            "passed": bool(contract.get("passed")),
+            "actual": {key: value for key, value in contract.items() if key != "dedup"},
+        },
     ]
     payload = {
         "run": str(out),
@@ -299,6 +364,7 @@ def main() -> int:
         "milestone_passed": all(check["passed"] for check in checks),
         "delivery_gate": gate,
         "stage_validation": str(out / "stage-validation.json"),
+        "dimension_map": contract.get("dimension_map"),
     }
     _write_json(out / "milestone-m1.json", payload)
 

@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from utils.benchmark_contract import evidence_tier  # noqa: E402
+from utils.benchmark_dimension_map import merge_cells  # noqa: E402
 from utils.pool_spec import load_pool, pool_argument  # noqa: E402
 
 # dimension -> (单位, 方向, 取值函数或 None 按首个数字)
@@ -93,14 +94,12 @@ def main() -> int:
     matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8-sig"))
     tol = float(json.loads(Path(args.thresholds).read_text(encoding="utf-8"))["diff_threshold_pct"])
 
+    # 维度去重统一走契约（utils/benchmark_dimension_map.py）：同义维度名收敛到唯一 id，
+    # 同维同车多格按确认状态/等级/写法收敛，数值冲突另记 conflicts 供复核。
+    merged, dedup = merge_cells(matrix["cells"])
     cells: dict[str, dict[str, dict]] = {}
-    for c in matrix["cells"]:
-        cells.setdefault(c["dimension"], {})[c["model"]] = c
-    # 维度去重：同义维度取 confirmed 覆盖更全的一份
-    if "CLTC纯电续航" in cells:
-        cells["CLTC续航"] = cells["CLTC纯电续航"]
-    if "百公里电耗" in cells:
-        cells["电耗"] = cells["百公里电耗"]
+    for (dimension, model), cell in merged.items():
+        cells.setdefault(dimension, {})[model] = cell
 
     rows = []
     lacking = []
@@ -271,10 +270,12 @@ def main() -> int:
     (out / "judgments-table.md").write_text(md, encoding="utf-8")
     (out / "judgments.json").write_text(
         json.dumps({"count": len(rows), "rows": rows, "lacking": lacking,
-                    "price_facts": price_facts}, ensure_ascii=False, indent=2) + "\n",
+                    "price_facts": price_facts, "dedup": dedup},
+                   ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"judgments={len(rows)} lacking={len(lacking)} price_facts={len(price_facts)} -> {out}")
+    print(f"judgments={len(rows)} lacking={len(lacking)} price_facts={len(price_facts)} "
+          f"dedup_dropped={dedup['dropped']} conflicts={len(dedup['conflicts'])} -> {out}")
     return 0
 
 
