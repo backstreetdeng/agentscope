@@ -223,9 +223,9 @@ def main() -> int:
     matrix = _load(matrix_path)
     lines = _load(out / "REPORT-LINES.json")
 
-    from utils.same_source_report import compare_rendered
+    from utils.same_source_report import compare_rendered_with_figures
 
-    diff = compare_rendered(
+    diff = compare_rendered_with_figures(
         (out / "REPORT.md").read_text(encoding="utf-8"),
         (out / "REPORT.html").read_text(encoding="utf-8"),
     )

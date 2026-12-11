@@ -37104,7 +37104,9 @@
       "relevance": "有效证据",
       "entities": [
         "Ray7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-78854-仪表屏",
@@ -37121,7 +37123,9 @@
       "relevance": "有效证据",
       "entities": [
         "银河TT"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79410-仪表屏",
@@ -37138,7 +37142,9 @@
       "relevance": "有效证据",
       "entities": [
         "长安启源A06"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79283-仪表屏",
@@ -37155,7 +37161,9 @@
       "relevance": "有效证据",
       "entities": [
         "日产N7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79413-语音",
@@ -37172,7 +37180,9 @@
       "relevance": "有效证据",
       "entities": [
         "Ray7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-78854-语音",
@@ -37189,7 +37199,9 @@
       "relevance": "有效证据",
       "entities": [
         "银河TT"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79410-语音",
@@ -37206,7 +37218,9 @@
       "relevance": "有效证据",
       "entities": [
         "长安启源A06"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79283-语音",
@@ -37223,7 +37237,9 @@
       "relevance": "有效证据",
       "entities": [
         "日产N7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79283-车机系统",
@@ -37240,7 +37256,9 @@
       "relevance": "有效证据",
       "entities": [
         "日产N7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79410-HUD",
@@ -37257,7 +37275,9 @@
       "relevance": "有效证据",
       "entities": [
         "长安启源A06"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "RCPT-COCKPIT-RAY7-OS-20261210",
@@ -37428,7 +37448,9 @@
       "relevance": "有效证据",
       "entities": [
         "Ray7"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-78854-厂商指导价",
@@ -37446,7 +37468,9 @@
       "relevance": "有效证据",
       "entities": [
         "银河TT"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79410-厂商指导价",
@@ -37464,7 +37488,9 @@
       "relevance": "有效证据",
       "entities": [
         "长安启源A06"
-      ]
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
     },
     {
       "id": "MIIT-PZ-79283-厂商指导价",
@@ -37482,6 +37508,168 @@
       "relevance": "有效证据",
       "entities": [
         "日产N7"
+      ],
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06"
+    },
+    {
+      "id": "MIIT-PZ-78854-辅助驾驶芯片",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "辅助驾驶芯片 辅助驾驶芯片 地平线J6M（miit.ods_pz_detail_info car_id=78854）",
+      "quote": "辅助驾驶芯片 辅助驾驶芯片 地平线J6M（miit.ods_pz_detail_info car_id=78854）",
+      "url": "miit://ods_pz_detail_info/78854",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "银河TT"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79410-辅助驾驶芯片",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "辅助驾驶芯片 辅助驾驶芯片 地平线J6M（miit.ods_pz_detail_info car_id=79410）",
+      "quote": "辅助驾驶芯片 辅助驾驶芯片 地平线J6M（miit.ods_pz_detail_info car_id=79410）",
+      "url": "miit://ods_pz_detail_info/79410",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "长安启源A06"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79283-辅助驾驶芯片",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "辅助驾驶芯片 辅助驾驶芯片 高通骁龙8650P（miit.ods_pz_detail_info car_id=79283）",
+      "quote": "辅助驾驶芯片 辅助驾驶芯片 高通骁龙8650P（miit.ods_pz_detail_info car_id=79283）",
+      "url": "miit://ods_pz_detail_info/79283",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "日产N7"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79410-芯片总算力",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "芯片总算力 芯片总算力 128 TOPS（miit.ods_pz_detail_info car_id=79410）",
+      "quote": "芯片总算力 芯片总算力 128 TOPS（miit.ods_pz_detail_info car_id=79410）",
+      "url": "miit://ods_pz_detail_info/79410",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "长安启源A06"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79283-芯片总算力",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "芯片总算力 芯片总算力 200 TOPS（miit.ods_pz_detail_info car_id=79283）",
+      "quote": "芯片总算力 芯片总算力 200 TOPS（miit.ods_pz_detail_info car_id=79283）",
+      "url": "miit://ods_pz_detail_info/79283",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "日产N7"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79413-车机系统",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "车机系统 车载智能系统 ADiGO（miit.ods_pz_detail_info car_id=79413）",
+      "quote": "车机系统 车载智能系统 ADiGO（miit.ods_pz_detail_info car_id=79413）",
+      "url": "miit://ods_pz_detail_info/79413",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "Ray7"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-78854-车机系统",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "车机系统 车载智能系统 Flyme Auto（miit.ods_pz_detail_info car_id=78854）",
+      "quote": "车机系统 车载智能系统 Flyme Auto（miit.ods_pz_detail_info car_id=78854）",
+      "url": "miit://ods_pz_detail_info/78854",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "银河TT"
+      ]
+    },
+    {
+      "id": "MIIT-PZ-79410-车机系统",
+      "source": "miit.ods_pz_detail_info",
+      "source_name": "汽车之家参数页（库内）",
+      "source_type": "structured",
+      "source_kind": "structured",
+      "tier": "P0",
+      "summary": "车机系统 车载智能系统 天枢智能座舱（miit.ods_pz_detail_info car_id=79410）",
+      "quote": "车机系统 车载智能系统 天枢智能座舱（miit.ods_pz_detail_info car_id=79410）",
+      "url": "miit://ods_pz_detail_info/79410",
+      "published_at": "2026-12-06",
+      "as_of": "2026-12-06",
+      "retrieved_at": "2026-12-06",
+      "verdict": "supported",
+      "provenance_verified": true,
+      "relevance": "有效证据",
+      "entities": [
+        "长安启源A06"
       ]
     }
   ],

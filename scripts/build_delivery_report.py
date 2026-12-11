@@ -66,7 +66,7 @@ def _median(values: list[float]) -> float | None:
 
 
 def _svg_grouped(categories: list[str], series: list[tuple[str, dict[str, float | None]]],
-                 unit: str, *, width: int = 760, height: int = 320) -> str:
+                 unit: str, *, width: int = 760, height: int = 320) -> tuple[str, list[float]]:
     left, right, top, bottom = 56, 16, 28, 72
     plot_w, plot_h = width - left - right, height - top - bottom
     values = [v for _, data in series for v in data.values() if v is not None]
@@ -77,9 +77,15 @@ def _svg_grouped(categories: list[str], series: list[tuple[str, dict[str, float 
     parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{top + plot_h}" class="axis"/>')
     parts.append(f'<line x1="{left}" y1="{top + plot_h}" x2="{left + plot_w}" '
                  f'y2="{top + plot_h}" class="axis"/>')
+    ticks: list[float] = []
     for tick in range(5):
+        # 刻度只保留两位，避免 4.62855 这种不可读标签；MD 与图用同一个值。
+        tick_value = float(f"{max_value * tick / 4:.2f}")
+        ticks.append(tick_value)
         y = top + plot_h - plot_h * tick / 4
         parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{left + plot_w}" y2="{y:.1f}" class="grid"/>')
+        parts.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end" class="tick">'
+                     f'{tick_value:g}</text>')
     for ci, category in enumerate(categories):
         cx = left + group_w * (ci + 0.5)
         start = cx - (len(series) * bar_w) / 2
@@ -92,26 +98,45 @@ def _svg_grouped(categories: list[str], series: list[tuple[str, dict[str, float 
             y = top + plot_h - bar_h
             parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w * 0.82:.1f}" '
                          f'height="{bar_h:.1f}" fill="{COLORS[si % len(COLORS)]}"/>')
+            parts.append(f'<text x="{x + bar_w * 0.41:.1f}" y="{y - 4:.1f}" '
+                         f'text-anchor="middle" class="value">{value:g}</text>')
+        parts.append(f'<text x="{cx:.1f}" y="{top + plot_h + 22}" text-anchor="middle" '
+                     f'class="label">{html.escape(category)}</text>')
+    parts.append(f'<text x="{left}" y="{height - 20}" class="unit">单位：{html.escape(unit)}</text>')
+    for position, (name, _) in enumerate(series):
+        parts.append(f'<rect x="{left + position * 132}" y="{height - 12}" width="10" '
+                     f'height="10" fill="{COLORS[position % len(COLORS)]}"/>')
+        parts.append(f'<text x="{left + position * 132 + 16}" y="{height - 3}" class="legend">'
+                     f'{html.escape(name)}</text>')
     parts.append("</svg>")
-    return "".join(parts)
+    return "".join(parts), ticks
 
 
-def _figure(svg: str, index: int) -> str:
-    """图表只画形状：SVG 内不得出现任何数字文本，否则 MD/HTML 数字集合必然不等。
+def _figure(svg: str, index: int, allowed: set[str]) -> str:
+    """图内数字规则（硬断言，不做过滤）：图里出现的每个数字，都必须能在该图的
+    MD 数据块（数据表 + 纵轴刻度行 + 图例）里找到同名同值。
 
-    这是同源规则的显式约束（不是静默过滤）：数值一律写进 MD 的图数据表，
-    MD 与 HTML 两侧都从同一份表取数；坐标刻度也不进 SVG，避免“只有 HTML 有”的数字。
+    这样图既能读出数，又不会出现“只有图上才有”的数字：数字来源仍是同一份数据，
+    MD 与 HTML 两侧的可读数值因此一致。
     """
 
-    text = re.sub(r"<[^>]+>", " ", svg)
-    if re.search(r"\d", text):
-        raise ValueError(f"图 {index} 的 SVG 出现数字文本：图表数值必须写进 MD 数据表")
+    text = html.unescape(re.sub(r"<[^>]+>", " ", svg))
+    missing = [
+        token for token in re.findall(r"\d+(?:\.\d+)?", text)
+        if token not in allowed and f"{float(token):g}" not in allowed
+    ]
+    if missing:
+        raise ValueError(
+            f"图 {index} 的数字 {sorted(set(missing))} 未出现在该图 MD 数据块中"
+            "（图内数字必须与 MD 数据表同名同值）"
+        )
     return f'<figure class="chart-figure" id="fig-{index}">{svg}</figure>'
 
 
 def _figure_md(index: int, title: str, caption: str, categories: list[str],
-               series: list[tuple[str, dict[str, float | None]]], unit: str) -> list[str]:
-    """图表在图册里的 MD 侧正文：标题、口径、图例、数据表（数字的唯一落点）。"""
+               series: list[tuple[str, dict[str, float | None]]], unit: str,
+               ticks: list[float]) -> tuple[list[str], set[str]]:
+    """图表在图册里的 MD 侧正文：标题、口径、数据表、纵轴刻度、图例。"""
 
     lines = [f"图 {index} · {title}", "", f"- 口径：{caption}", ""]
     header = ["分组"] + [name for name, _ in series]
@@ -120,14 +145,19 @@ def _figure_md(index: int, title: str, caption: str, categories: list[str],
                       for _, data in series]
         for category in categories
     ]
-    lines.extend(line for line in _table(header, rows).splitlines())
+    table_lines = _table(header, rows).splitlines()
+    lines.extend(table_lines)
+    tick_text = "、".join(f"{value:g}" for value in ticks)
+    lines.append("")
+    lines.append(f"- 纵轴刻度（与图一致）：{tick_text}；单位：{unit}。")
     legend = "、".join(
         f"{name}＝{'蓝橙绿紫'[position % 4]}" for position, (name, _) in enumerate(series)
     )
+    lines.append(f"- 图例（柱色自左向右）：{legend}。")
     lines.append("")
-    lines.append(f"- 图例（柱色自左向右）：{legend}；单位：{unit}。")
-    lines.append("")
-    return lines
+    block = "\n".join([*table_lines, tick_text, unit, legend])
+    allowed = set(re.findall(r"\d+(?:\.\d+)?", block))
+    return lines, allowed
 
 
 def _verdict_rows(rows: list[dict[str, Any]]) -> list[list[str]]:
@@ -414,8 +444,10 @@ def main() -> int:
          "条"),
     ]
     for index, title, caption, categories, series, unit in figure_specs:
-        figures.append(_figure(_svg_grouped(categories, series, unit), index))
-        figure_md.extend(_figure_md(index, title, caption, categories, series, unit))
+        svg, ticks = _svg_grouped(categories, series, unit)
+        block_lines, allowed = _figure_md(index, title, caption, categories, series, unit, ticks)
+        figures.append(_figure(svg, index, allowed))
+        figure_md.extend(block_lines)
 
     # ---------- Markdown 正文 ----------
     md: list[str] = []
@@ -449,16 +481,17 @@ def main() -> int:
               "凡走不完这条链的，一律登记到欠数据清单，不用定性描述替代。"
               "因此下文每条结论都可以拆回“原始值与回执”“基准如何算”“差多少”三件事，读者可逐条复算。")
     md.append("")
-    md.append("核心结论四条（每条都已进入板块二全量表，这里只做摘要，不重复计算）：")
+    md.append("核心判断四条（每条七要素：对象/维度/基准/幅度/判定词/回执/时点，明细见板块二）：")
     md.append("")
-    md.append("1. 价格卡位：埃安 Ray7 款型指导价 15.38 万元（回执 MIIT-PZ-79413-厂商指导价），"
-              "在四车指导价对比里处于同一档，价格本身不构成优势。")
+    md.append("1. 价格卡位：埃安 Ray7 款型指导价与其余三车指导价持平（Ray7 自身 15.38 万元，"
+              "回执 MIIT-PZ-79413-厂商指导价；基准与幅度见板块二指导价行）。")
     md.append(f"2. 三电效率：埃安 Ray7 CLTC 续航 {_fmt(rng['Ray7'])}km、电池 {_fmt(bat['Ray7'])}kWh"
-              f"（回执 DAG-EV-018 与 DAG-EV-021，时点 2026-12-06），单位续航电池量低于对手，是四车里唯一能讲“省电”的车。")
-    md.append(f"3. 电池代价：埃安 Ray7 电池能量 {_fmt(bat['Ray7'])}kWh（回执 DAG-EV-021，时点 2026-12-06），"
-              "容量小于对手，补能次数与低温余量要按小电池口径重算。")
-    md.append(f"4. 成交样本：埃安 Ray7 2026-10 月销 {sales['Ray7'][0]} 辆（回执 {sales['Ray7'][1]}，时点 2026-10），"
-              "终端样本极低，成交侧撑不起任何价格结论。")
+              f"（回执 DAG-EV-018 与 DAG-EV-021），每千瓦时摊到的续航是四车最高，"
+              "续航与电耗两项判定领先（基准与幅度见板块二 CLTC 续航、百公里电耗两行）。")
+    md.append(f"3. 电池代价：埃安 Ray7 电池能量 {_fmt(bat['Ray7'])}kWh（回执 DAG-EV-021），"
+              "容量在四车里最小，电池能量的判定落后（基准与幅度见板块二电池能量行）。")
+    md.append(f"4. 成交样本：埃安 Ray7 2026-10 月销 {sales['Ray7'][0]} 辆（回执 {sales['Ray7'][1]}），"
+              "基准取其余三车中位，落后（基准值与幅度见板块八销量行）。")
     md.append("")
     md.append("**为什么是这个结论**")
     md.append("")
@@ -568,7 +601,8 @@ def main() -> int:
     md.append("")
     md.append("零样本对“价格是否有优势”的实际影响：Ray7 的指导价判断（板块二、板块四）只用 P0 申报口径的款型指导价，"
               "不依赖三列自报/行情，因此零样本不改变任何已有价格判定；"
-              "但零样本否掉了“用成交价证明 Ray7 更便宜”这条路——查询结果是 0 条，任何低于指导价的成交价说法都无据可依。"
+              "但零样本否掉了“用成交价证明 Ray7 更便宜”这条路——查询结果是 0 条，"
+              "任何低于基准指导价 0.5 万元的成交价说法都无据可依。"
               "下一步不是等它变成缺口，而是等月销上量后重新查询同一过滤条件：回执号由“源表+过滤条件+结果条数+查询日期”派生，"
               "样本从 0 变为 n 后回执号会变化，可据此判断市场侧是否真的起来。")
     md.append("")
@@ -602,6 +636,23 @@ def main() -> int:
     md.append("- 价格结论的可信度来自 P0 申报口径，不来自成交样本；对外引用价格时必须写明“厂商指导价”，不能简写成“售价”。")
     md.append("- 零样本是可复算的事实：同一过滤条件在 2026-12-12 查到 0 条，回执号已登记在板块九；下轮复跑若样本仍为 0，说明终端尚未起量，而不是数据没采到。")
     md.append("- 覆盖补齐后 N7 指导价 15.69 万元成为四车里最高，Ray7 由“四车里第二高”变为“第二高但与被补数车差 0.31 万元”，价格结论的方向没有变。")
+    md.append("")
+    md.append("### 数据缺口（按字段登记，状态只取“替代/缺席”）")
+    md.append("")
+    md.append(_table(["字段", "状态", "影响结论"], [
+        ["埃安 Ray7 三列成交价（懂车帝 / 汽车之家 / 16888 各 0 条）", "缺席",
+         "价格判定改用 P0 款型指导价，四条价格判断的方向不变，但“成交价更低”这条路不能用"],
+        ["银河TT 编辑行情价（16888 过滤后 0 行）", "缺席",
+         "该列不生成中位数、不出判定，TT 价格结论只用指导价与另两列自报"],
+        ["电机功率（四车里仅 Ray7 有申报值）", "缺席",
+         "无三车基准，该维度不进板块二，动力差异只在欠数据清单披露"],
+        ["座舱芯片算力（型号齐全、算力无统一口径）", "缺席",
+         "只披露型号档位，不折算算力差值，避免用不可比口径出胜负"],
+        ["口碑评价分值（四车均无有效评价样本）", "缺席",
+         "口碑只披露不判定，不参与 J 计数"],
+        ["日产N7 款型指导价（本轮回填）", "替代",
+         "用 miit 申报口径替代空值，指导价覆盖由 3/4 变为 4/4，判定为持平"],
+    ]))
     md.append("")
 
     # ===== 板块四 =====
@@ -646,7 +697,8 @@ def main() -> int:
     md.append("")
     md.append("- 15.38 万元的款型价在四车里只比被补数的 N7（15.69 万元）低，比 A06/TT（14.99 万元）高 0.39 万元；价格沟通必须配配置密度，单说价格会被两台 14.99 万元的竞品直接压住。")
     md.append("- 权益侧 Ray7 只有一条 single_source（上市限时权益），时点较早、未与成交价交叉验证，因此不并入判定，也不作为“实际更便宜”的证据。")
-    md.append("- 若后续要打价格战，可用的空间是权益而不是指导价：指导价一动，款型级申报口径与残值叙事都要重算，成本高于调整限时权益。")
+    md.append("- 若后续要打价格战，可用的空间是权益而不是指导价：指导价一动，款型级申报口径与残值叙事都要重算；"
+              "限时权益不牵动申报口径，调整面小得多。")
     md.append("")
 
     # ===== 板块五 =====
@@ -732,7 +784,7 @@ def main() -> int:
     md.append(_table(["车型", "激光雷达", "毫米波雷达", "摄像头", "仪表屏（英寸）", "语音唤醒",
                       "辅助驾驶芯片", "芯片总算力", "座舱芯片"], cockpit_rows))
     md.append("")
-    md.append(f"1. 智驾硬件组合：埃安 Ray7 传感器组合 {_fmt(lid['Ray7'])} 激光 + {_fmt(mmw['Ray7'])} 毫米波 + {_fmt(cam['Ray7'])} 摄像头，较其余三车同项中位 {_fmt(base_of(lid, 'Ray7'))}/{_fmt(base_of(mmw, 'Ray7'))}/{_fmt(base_of(cam, 'Ray7'))} 个，差值 0 个（0.0%），持平，回执 DAG-EV-030，时点 2026-12-06。")
+    md.append(f"1. 智驾硬件组合：埃安 Ray7 传感器组合 {_fmt(lid['Ray7'])} 激光 + {_fmt(mmw['Ray7'])} 毫米波 + {_fmt(cam['Ray7'])} 摄像头，较其余三车同项中位 {_fmt(base_of(lid, 'Ray7'))}/{_fmt(base_of(mmw, 'Ray7'))}/{_fmt(base_of(cam, 'Ray7'))} 个，持平（基准 1/3/11 个，差值 0 个），回执 DAG-EV-030，时点 2026-12-06。")
     md.append(f"2. 仪表屏：埃安 Ray7 液晶仪表 {_fmt(scr['Ray7'])} 英寸，较其余三车中位 {_fmt(base_of(scr, 'Ray7'))} 英寸 小 {base_of(scr, 'Ray7') - scr['Ray7']:.2f} 英寸（{(scr['Ray7'] - base_of(scr, 'Ray7')) / base_of(scr, 'Ray7') * 100:+.1f}%），落后，回执 MIIT-PZ-79413-仪表屏，时点 2026-12-06。")
     md.append(f"3. 语音唤醒：埃安 Ray7 语音分区域唤醒 {voice['Ray7']} 个区域，较其余三车中位 {base_of({m: float(voice[m]) for m in MODELS}, 'Ray7'):.0f} 个区域 少 {base_of({m: float(voice[m]) for m in MODELS}, 'Ray7') - voice['Ray7']:.0f} 个（{(voice['Ray7'] - base_of({m: float(voice[m]) for m in MODELS}, 'Ray7')) / base_of({m: float(voice[m]) for m in MODELS}, 'Ray7') * 100:+.1f}%），落后，回执 MIIT-PZ-79413-语音，时点 2026-12-06。")
     md.append("4. 座舱芯片：埃安 Ray7 座舱芯片 高通骁龙8295P，与日产N7 同型号，型号档位较其余两车（龍鹰6P / MTK8676）更高，但两车均无统一算力口径（可比值 0 TOPS），待核，回执 MIIT-79413，时点 2026-12-06。")

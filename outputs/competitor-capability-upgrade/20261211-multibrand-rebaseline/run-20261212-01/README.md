@@ -19,7 +19,7 @@
 | `source-index.json` | 报告证据索引候选（81 行六字段，含 4 条零样本查询回执） | 可重建 |
 | `REPORT.md` | 交付报告：AutoInsight 八板块 + 64 条全量判断 + 81 行证据索引 | 否（本轮交付） |
 | `REPORT.html` | 同源 HTML：7 张内联 SVG 图 + 全表 | 否（本轮交付） |
-| `REPORT-LINES.json` | 对 REPORT.md/HTML 的计数器结果（J=77 / S=81 / F=7 / 非空白 31,895） | 可重建 |
+| `REPORT-LINES.json` | 对 REPORT.md/HTML 的计数器结果（J=81 / S=81 / F=7 / 非空白 32,578） | 可重建 |
 
 重建命令：
 

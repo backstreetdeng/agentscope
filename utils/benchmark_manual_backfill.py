@@ -308,6 +308,8 @@ def evidence_for(
         "quote": text,
         "url": f"miit://ods_pz_detail_info/{car_id}",
         "published_at": cell["as_of"],
+        "as_of": cell["as_of"],
+        "retrieved_at": cell["as_of"],
         "verdict": "supported",
         "provenance_verified": True,
         "relevance": "有效证据",
@@ -331,6 +333,11 @@ def _ensure_evidence(matrix: dict[str, Any], item: dict[str, Any], *, refresh: b
             existing["summary"] = item["summary"]
             existing["quote"] = item["quote"]
             existing["published_at"] = item.get("published_at") or existing.get("published_at")
+        # 旧补数留下的证据可能只有 published_at：补 as_of/retrieved_at，
+        # 否则“数字→时点”的溯源校验会判它无法定时点。
+        for key in ("as_of", "retrieved_at"):
+            if not existing.get(key) and item.get(key):
+                existing[key] = item[key]
         return
     evidence.append(item)
 
@@ -444,6 +451,11 @@ def apply_manual_backfill(
             continue
         if not _needs_fill(cell, spec, built["value"], built["receipt_id"]):
             summary["unchanged"] += 1
+            # 值已一致时也要维护证据：旧补数可能只有 published_at，
+            # 缺 as_of/retrieved_at 会让“数字→时点”溯源失败。
+            evidence = evidence_for(model, car_id, spec.dimension, rows_by_car.get(car_id) or {})
+            if evidence:
+                _ensure_evidence(matrix, evidence)
             continue
         before = {key: cell.get(key) for key in ("value", "status", "receipt_id")}
         cell.pop("partial_missing", None)

@@ -67,6 +67,10 @@ def numeric_tokens(text: str, *, is_markdown: bool = False) -> Counter:
     return Counter(_NUM_RE.findall(value))
 
 
+_FIGURE_RE = re.compile(r"<figure\b[^>]*>.*?</figure>", re.S | re.I)
+_SVG_RE = re.compile(r"<svg\b[^>]*>.*?</svg>", re.S | re.I)
+
+
 def compare_rendered(markdown: str, html: str) -> dict[str, Any]:
     """比对 MD 与 HTML 的可见数字；返回结构化差异，不抛异常。"""
 
@@ -81,6 +85,38 @@ def compare_rendered(markdown: str, html: str) -> dict[str, Any]:
         "md_only": dict(sorted(md_only.items())),
         "html_only": dict(sorted(html_only.items())),
     }
+
+
+def strip_figure_text(html: str) -> str:
+    """剔除图表（figure/svg）内的可见文本，只留图外的正文与表格。
+
+    图表数字不在这里丢弃：它们由图内数字规则单独校验（图里每个数字必须能在
+    该图的 MD 数据块里找到同名同值），本函数只避免同一份数字被计两次。
+    """
+
+    return _FIGURE_RE.sub(" ", _SVG_RE.sub(" ", str(html or "")))
+
+
+def compare_rendered_with_figures(markdown: str, html: str) -> dict[str, Any]:
+    """正文/表格逐数字对齐，图内数字按“必须在 MD 出现”单独通过。
+
+    返回字段在 ``compare_rendered`` 基础上增加：
+
+    - ``figure_numbers_stripped``：被剔除的图内数字条目数（信息性）；
+    - ``md_only`` / ``html_only`` 只统计图外文本，因为图内数字已在
+      ``scripts/build_delivery_report.py`` 的图数据表规则里逐个校验。
+    """
+
+    figure_text = _FIGURE_RE.findall(str(html or ""))
+    stripped = strip_figure_text(html)
+    result = compare_rendered(markdown, stripped)
+    result["figure_numbers_stripped"] = sum(
+        sum(Counter(_NUM_RE.findall(normalize_text(html_to_text(block)))).values())
+        for block in figure_text
+    )
+    result["figure_rule"] = "图内每个数字必须在同图 MD 数据块中同名同值（构建期硬断言）"
+    result["passed_figures_separated"] = result["passed"]
+    return result
 
 
 def assert_same_source(markdown: str, html: str) -> dict[str, Any]:

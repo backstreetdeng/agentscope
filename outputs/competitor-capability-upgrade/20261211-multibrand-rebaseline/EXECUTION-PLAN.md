@@ -138,7 +138,7 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 补齐 `scripts/run_benchmark_offline.py`，并用它跑生产链路，不打桩、不手填通过条件。首跑在 C1/C2 未过，两处都不是阈值问题，按原定义分别修掉：
 
 - **C1（断言对象错位）**：首跑拿 skill 阶段的七段 `benchmark-report.md` 去跑 `evaluate_report_draft`，真正交付的却是八板块 `REPORT.md`——门禁验的不是交付物。现在运行器不再生成七段副本，`stage-validation.json` 直接断言 `REPORT.md`；八板块标题补齐七段语义（结论先行/目标与竞品池/数据与口径/分维度判读/档位判断/参考来源/数据缺口），7 条结论改写成“对象+数值+回执”形态。`benchmark-report.md` 在 skill 流水线（`app.py` 的 `assemble_parts` 装配、`benchmark_stage_cli` 校验）里仍是七段**过程件**，不是本轮交付物，已在运行器文档注明。
-- **C2（同源）**：不再豁免那批 token。`build_delivery_report.py` 的 SVG 现在**不画任何数字文本**（含轴刻度），全部数值落到 MD 的图数据表与图例，两侧同源；并在代码里加了硬断言——图内出现数字文本直接抛 `ValueError`，这是显式规则而非过滤。
+- **C2（同源）**：不再豁免那批 token，也不靠“图里不画数字”换同源。规则改为：图可以画轴刻度、数值标签与图例，但**图内每个数字都必须能在该图的 MD 数据块里找到同名同值**（构建期硬断言，违反直接抛错）；MD/HTML 的逐数字对齐只统计图外文本，图内数字由图数据表规则单独担保。读者在 HTML 里能从图上读数，两侧可见数字仍然一致。
 
 **判定命令（原文）与退出码**
 
@@ -151,15 +151,17 @@ T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 
 
 | 条件 | 实际值（`milestone-m1.json`） | 结果 |
 |---|---|---|
-| C1 `stage-validation.json` 三项全绿 | `report_passed=true`；`report_problems=[]`；`matrix_issues=[]`（断言对象：`REPORT.md`） | 过 |
-| C2 MD/HTML 数字差集为空 | `md_total=2375`、`html_total=2375`、`md_only={}`、`html_only={}` | 过 |
+| C1 `stage-validation.json` 三项全绿 | `report_passed=true`；`report_problems=[]`；`matrix_issues=[]`；`judgment_gates=[]`（断言对象：`REPORT.md`） | 过 |
+| C2 MD/HTML 数字差集为空 | `md_total=2418`、`html_total=2418`、`md_only={}`、`html_only={}` | 过 |
 | C3 至少一条领先/落后可追到回执 | 15 条（判定 64 行；回执可在证据台账/来源索引/回执文件定位） | 过 |
-| C4 J≥19 / S≥48 / F≥5 | J=77、S=81、F=7 | 过 |
-| C5 非空白 ≥30,000 | 31,895 | 过 |
+| C4 J≥19 / S≥48 / F≥5 | J=81、S=81、F=7 | 过 |
+| C5 非空白 ≥30,000 | 32,578 | 过 |
 
-> 补充（不参与 M1 五项判定）：`stage-validation.json` 的 `judgment_gates` 仍留 3 条“比较句缺差值”，属 skill 阶段报告契约，本交付物不受其约束，字段保留只为可见。
+> `judgment_gates` 现已清零（比较句差值、数字→回执时点、数据缺口表三件套），不再以“属 skill 阶段契约”为由保留：报告正文补齐了 4 条七要素结论、数据缺口表（字段/状态/影响结论）与比较句的基准与差值。
 >
-> 首跑→复跑的量化变化：C1 由 `report_passed=false`（缺 6 段 + 7 条结论不合规）转为三项全绿；C2 由 `html_only` 85 个 token 转为空集；J 由 81 降到 77（板块一 4 条结论改为摘要式、不再带判定词，判定总数 64 不变）。
+> 图内数字规则（显式，不是过滤）：图中可以画数字，但**图里出现的每个数字都必须能在该图的 MD 数据块（数据表 + 纵轴刻度行 + 图例）里找到同名同值**，构建期硬断言，违反直接抛错；MD/HTML 的逐数字对齐则只统计图外文本（`compare_rendered_with_figures`），避免同一份数字被计两次。
+>
+> 首跑→复跑的量化变化：C1 由 `report_passed=false`（缺 6 段 + 7 条结论不合规）转为三项全绿；C2 由 `html_only` 85 个 token 转为空集；J 81 → 77 → 81（板块一 4 条结论一度改为摘要式、计数掉到 77，现恢复为七要素判断并复跑确认回到 81）。
 
 ## 5. 本计划不做
 
