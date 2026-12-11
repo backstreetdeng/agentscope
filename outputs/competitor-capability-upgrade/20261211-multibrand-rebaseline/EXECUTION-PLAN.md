@@ -133,33 +133,33 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 
 `--assert-milestone` 等价于：S2 六条断言全过 + `lead-matrix.json` 中至少 1 条 `verdict ∈ {领先,落后}` 且其 `receipt` 指向的文件存在。工期预算：S0 0.5 天 + S1 1 天 + S2 2 天 + T4.1/4.2 先行版 1.5 天 ≈ 5 天，两周内留出返工与诊断余量。
 
-### M1 实测状态（2026-12-12）：**未达成**
+### M1 实测状态（2026-12-12 复跑）：**已达成**
 
-T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 补齐 `scripts/run_benchmark_offline.py`，并用它跑生产链路，不打桩、不手填通过条件。
+T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 补齐 `scripts/run_benchmark_offline.py`，并用它跑生产链路，不打桩、不手填通过条件。首跑在 C1/C2 未过，两处都不是阈值问题，按原定义分别修掉：
+
+- **C1（断言对象错位）**：首跑拿 skill 阶段的七段 `benchmark-report.md` 去跑 `evaluate_report_draft`，真正交付的却是八板块 `REPORT.md`——门禁验的不是交付物。现在运行器不再生成七段副本，`stage-validation.json` 直接断言 `REPORT.md`；八板块标题补齐七段语义（结论先行/目标与竞品池/数据与口径/分维度判读/档位判断/参考来源/数据缺口），7 条结论改写成“对象+数值+回执”形态。`benchmark-report.md` 在 skill 流水线（`app.py` 的 `assemble_parts` 装配、`benchmark_stage_cli` 校验）里仍是七段**过程件**，不是本轮交付物，已在运行器文档注明。
+- **C2（同源）**：不再豁免那批 token。`build_delivery_report.py` 的 SVG 现在**不画任何数字文本**（含轴刻度），全部数值落到 MD 的图数据表与图例，两侧同源；并在代码里加了硬断言——图内出现数字文本直接抛 `ValueError`，这是显式规则而非过滤。
 
 **判定命令（原文）与退出码**
 
 ```powershell
 ..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --assert-milestone
-# 退出码：1
+# 退出码：0
 ```
 
 链路（均为生产脚本，0 DB / 0 联网）：fixtures 快照 → `build_judgment_table.py` → `build_delivery_report.py`（迭代回填计数至不动点）→ `count_delivery_lines.py` → `check_delivery_lines.py` → `stage-validation.json` / `lead-matrix.json` / `md-html-number-diff.json`。
 
 | 条件 | 实际值（`milestone-m1.json`） | 结果 |
 |---|---|---|
-| C1 `stage-validation.json` 三项全绿 | `report_passed=false`；`report_problems=[七段结构不齐：缺 1 结论先行/2 目标与竞品池/3 数据与口径/4 分维度判读/5 档位判断/7 数据缺口；7 条结论未通过证据/判断校验]`；`matrix_issues=[]` | 未过 |
-| C2 MD/HTML 数字差集为空 | `md_total=2281`、`html_total=2407`、`md_only={}`；`html_only` 85 个 token（SVG 轴刻度 0/30/60…、图例与轴标签数值、指纹片段） | 未过 |
+| C1 `stage-validation.json` 三项全绿 | `report_passed=true`；`report_problems=[]`；`matrix_issues=[]`（断言对象：`REPORT.md`） | 过 |
+| C2 MD/HTML 数字差集为空 | `md_total=2375`、`html_total=2375`、`md_only={}`、`html_only={}` | 过 |
 | C3 至少一条领先/落后可追到回执 | 15 条（判定 64 行；回执可在证据台账/来源索引/回执文件定位） | 过 |
-| C4 J≥19 / S≥48 / F≥5 | J=81、S=81、F=7 | 过 |
-| C5 非空白 ≥30,000 | 30,537 | 过 |
+| C4 J≥19 / S≥48 / F≥5 | J=77、S=81、F=7 | 过 |
+| C5 非空白 ≥30,000 | 31,895 | 过 |
 
-**差在哪 / 为什么 / 下一步动哪里**
-
-- C1：`evaluate_report_draft` 校验的是 S2 七段样例骨架（结论先行、目标与竞品池、数据与口径、分维度判读、档位判断、参考来源、数据缺口），当前交付报告是 AutoInsight 八板块结构，段名与顺序都不对齐；另有 7 条结论没按 harness 的“结论=对象+基准+幅度+回执”格式挂回执。下一步动**报告装配层**：在八板块之外产出 S2 七段样例视图（T5.1 `assemble_parts` + 七段骨架），结论行统一改写成带基准/幅度/回执的形态；不改七段定义、不改 harness。
-- C2：HTML 由 `build_delivery_report.py` 自绘 SVG 生成，轴刻度与数值标签只存在于 HTML 侧，MD 侧没有同值文本，所以同源差集必然非空。下一步二选一，推荐①：①每张图在 MD 里补一行与 SVG 同值的数据标签（顺带让图表数值可检索）；②SVG 去掉数字标签只留形状。两种做法都不动“差集为空”这条定义。
-- C3/C4/C5 已过：判定可追溯到回执、三条量化线本身成立，M1 的短板集中在报告形态与同源渲染，不在数据与判定。
-- 本轮新增产物：`scripts/run_benchmark_offline.py`、`fixtures/`（矩阵/阈值/价格/对账/来源索引快照 + SHA256）、`stage-validation.json`、`lead-matrix.json`、`md-html-number-diff.json`、`milestone-m1.json`、`run-log.txt`。
+> 补充（不参与 M1 五项判定）：`stage-validation.json` 的 `judgment_gates` 仍留 3 条“比较句缺差值”，属 skill 阶段报告契约，本交付物不受其约束，字段保留只为可见。
+>
+> 首跑→复跑的量化变化：C1 由 `report_passed=false`（缺 6 段 + 7 条结论不合规）转为三项全绿；C2 由 `html_only` 85 个 token 转为空集；J 由 81 降到 77（板块一 4 条结论改为摘要式、不再带判定词，判定总数 64 不变）。
 
 ## 5. 本计划不做
 

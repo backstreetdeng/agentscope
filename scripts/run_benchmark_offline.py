@@ -12,13 +12,15 @@
 输出（写进 --out）：
 - benchmark-matrix.json        矩阵快照（矩阵重建的唯一写入口之外只读复制）
 - judgments.json / .md         判定表
-- REPORT.md / REPORT.html      交付报告
-- benchmark-report.md / .html  T2.1 约定的样例报告名（与 REPORT 同字节）
+- REPORT.md / REPORT.html      交付报告（八板块）
 - REPORT-LINES.json            J/S/F/非空白计数
 - lead-matrix.json             判定矩阵（model/dimension/verdict/receipt）
 - md-html-number-diff.json     MD/HTML 数字差集
-- stage-validation.json        验收三项（report_passed/report_problems/matrix_issues）
+- stage-validation.json        验收三项（断言对象 = REPORT.md，即交付产物本身）
 - run-log.txt                  逐条命令与退出码（db_calls=0 net_calls=0）
+
+注意：skill 阶段的 `benchmark-report.md`（七段落）是过程件，本运行器不再生成它的副本，
+`--assert-milestone` 断言的始终是交付的 `REPORT.md`。
 
 `--assert-milestone` 逐条断言 M1 的五个条件，任一不过退出码非 0。
 """
@@ -124,11 +126,12 @@ def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list) -> d
     from utils.benchmark_report_harness import evaluate_report_draft
     from utils.benchmark_validation import check_report_judgment_gates, validate_matrix
 
-    text = (out / "benchmark-report.md").read_text(encoding="utf-8")
+    text = (out / "REPORT.md").read_text(encoding="utf-8")
     draft = evaluate_report_draft(text, matrix)
     matrix_issues = validate_matrix(matrix)
     judgment_gates = check_report_judgment_gates(text, matrix)
     payload = {
+        "asserted_artifact": "REPORT.md（交付报告；skill 阶段的 benchmark-report.md 是过程件，不参与 M1 断言）",
         "report_passed": draft.get("passed"),
         "report_problems": draft.get("problems"),
         "conclusions_checked": (draft.get("conclusions") or {}).get("checked"),
@@ -217,17 +220,14 @@ def main() -> int:
             break
         previous = current
 
-    shutil.copyfile(out / "REPORT.md", out / "benchmark-report.md")
-    shutil.copyfile(out / "REPORT.html", out / "benchmark-report.html")
-
     matrix = _load(matrix_path)
     lines = _load(out / "REPORT-LINES.json")
 
     from utils.same_source_report import compare_rendered
 
     diff = compare_rendered(
-        (out / "benchmark-report.md").read_text(encoding="utf-8"),
-        (out / "benchmark-report.html").read_text(encoding="utf-8"),
+        (out / "REPORT.md").read_text(encoding="utf-8"),
+        (out / "REPORT.html").read_text(encoding="utf-8"),
     )
     _write_json(out / "md-html-number-diff.json", diff)
 

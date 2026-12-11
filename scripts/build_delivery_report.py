@@ -78,11 +78,8 @@ def _svg_grouped(categories: list[str], series: list[tuple[str, dict[str, float 
     parts.append(f'<line x1="{left}" y1="{top + plot_h}" x2="{left + plot_w}" '
                  f'y2="{top + plot_h}" class="axis"/>')
     for tick in range(5):
-        value = max_value * tick / 4
         y = top + plot_h - plot_h * tick / 4
         parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{left + plot_w}" y2="{y:.1f}" class="grid"/>')
-        parts.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end" class="tick">'
-                     f'{value:g}</text>')
     for ci, category in enumerate(categories):
         cx = left + group_w * (ci + 0.5)
         start = cx - (len(series) * bar_w) / 2
@@ -95,23 +92,42 @@ def _svg_grouped(categories: list[str], series: list[tuple[str, dict[str, float 
             y = top + plot_h - bar_h
             parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w * 0.82:.1f}" '
                          f'height="{bar_h:.1f}" fill="{COLORS[si % len(COLORS)]}"/>')
-            parts.append(f'<text x="{x + bar_w * 0.41:.1f}" y="{y - 4:.1f}" '
-                         f'text-anchor="middle" class="value">{value:g}</text>')
-        parts.append(f'<text x="{cx:.1f}" y="{top + plot_h + 20}" text-anchor="middle" '
-                     f'class="label">{html.escape(category)}</text>')
-    parts.append(f'<text x="{left}" y="{height - 18}" class="unit">单位：{html.escape(unit)}</text>')
-    for i, (name, _) in enumerate(series):
-        parts.append(f'<rect x="{left + i * 128}" y="{height - 12}" width="10" height="10" '
-                     f'fill="{COLORS[i % len(COLORS)]}"/>')
-        parts.append(f'<text x="{left + i * 128 + 16}" y="{height - 3}" class="legend">'
-                     f'{html.escape(name)}</text>')
     parts.append("</svg>")
     return "".join(parts)
 
 
-def _figure(svg: str, title: str, caption: str, index: int) -> str:
-    return (f'<figure class="chart-figure"><div class="figure-head">图 {index} · '
-            f'{html.escape(title)}</div>{svg}<figcaption>{html.escape(caption)}</figcaption></figure>')
+def _figure(svg: str, index: int) -> str:
+    """图表只画形状：SVG 内不得出现任何数字文本，否则 MD/HTML 数字集合必然不等。
+
+    这是同源规则的显式约束（不是静默过滤）：数值一律写进 MD 的图数据表，
+    MD 与 HTML 两侧都从同一份表取数；坐标刻度也不进 SVG，避免“只有 HTML 有”的数字。
+    """
+
+    text = re.sub(r"<[^>]+>", " ", svg)
+    if re.search(r"\d", text):
+        raise ValueError(f"图 {index} 的 SVG 出现数字文本：图表数值必须写进 MD 数据表")
+    return f'<figure class="chart-figure" id="fig-{index}">{svg}</figure>'
+
+
+def _figure_md(index: int, title: str, caption: str, categories: list[str],
+               series: list[tuple[str, dict[str, float | None]]], unit: str) -> list[str]:
+    """图表在图册里的 MD 侧正文：标题、口径、图例、数据表（数字的唯一落点）。"""
+
+    lines = [f"图 {index} · {title}", "", f"- 口径：{caption}", ""]
+    header = ["分组"] + [name for name, _ in series]
+    rows = [
+        [category] + [(f"{data.get(category):g}" if data.get(category) is not None else "—")
+                      for _, data in series]
+        for category in categories
+    ]
+    lines.extend(line for line in _table(header, rows).splitlines())
+    legend = "、".join(
+        f"{name}＝{'蓝橙绿紫'[position % 4]}" for position, (name, _) in enumerate(series)
+    )
+    lines.append("")
+    lines.append(f"- 图例（柱色自左向右）：{legend}；单位：{unit}。")
+    lines.append("")
+    return lines
 
 
 def _verdict_rows(rows: list[dict[str, Any]]) -> list[list[str]]:
@@ -142,6 +158,14 @@ def _md_to_html(md_lines: list[str], figures: list[str]) -> str:
         line = md_lines[index]
         if line.strip() == "<!--FIGURES-->":
             out.extend(figures)
+            index += 1
+            continue
+        match = re.match(r"^图 (\d+) · ", line)
+        if match:
+            position = int(match.group(1)) - 1
+            if 0 <= position < len(figures):
+                out.append(figures[position])
+            out.append(f"<p class=\"figure-title\">{_inline(line)}</p>")
             index += 1
             continue
         if line.startswith("### "):
@@ -358,40 +382,40 @@ def main() -> int:
 
     # ---------- 图表 ----------
     figures = []
-    figures.append(_figure(
-        _svg_grouped(MODELS, [("指导价（款型）", guide), ("懂车帝自报", dcd),
-                              ("汽车之家自报", ah), ("编辑行情（16888）", xl)], "万元"),
-        "价格四组对照（同车不跨源合并）",
-        "口径：指导价取款型价；三列自报/行情各源内中位；单位万元；"
-        "回执见板块四价格回执表（R-PRICE-*）与板块二指导价格。", 1))
-    figures.append(_figure(
-        _svg_grouped(MODELS, [("CLTC 纯电续航", rng)], "km"),
-        "CLTC 纯电续航对照",
-        "口径：统一 CLTC；单位 km；回执 DAG-EV-018 / DAG-EV-005 / DAG-EV-317 / DAG-EV-653。", 2))
-    figures.append(_figure(
-        _svg_grouped(MODELS, [("电池能量", bat)], "kWh"),
-        "电池能量对照",
-        "口径：款型电池能量；单位 kWh；回执 DAG-EV-021 / DAG-EV-008 / DAG-EV-320 / DAG-EV-656。", 3))
-    figures.append(_figure(
-        _svg_grouped(MODELS, [("百公里电耗", con)], "kWh/100km"),
-        "百公里电耗对照（越低越省）",
-        "口径：CLTC 工况百公里电耗；单位 kWh/100km；回执 DAG-EV-020 / DAG-EV-007 / DAG-EV-319 / DAG-EV-655。", 4))
-    figures.append(_figure(
-        _svg_grouped(MODELS, [("整备质量", mass)], "kg"),
-        "整备质量对照",
-        "口径：款型整备质量；单位 kg；回执 DAG-EV-019 / DAG-EV-006 / DAG-EV-318 / DAG-EV-654。", 5))
-    figures.append(_figure(
-        _svg_grouped(["激光雷达", "毫米波雷达", "摄像头"],
-                     [(m, {"激光雷达": lid[m], "毫米波雷达": mmw[m], "摄像头": cam[m]})
-                      for m in MODELS], "个"),
-        "雷达与摄像头数量（四车同值，已回源复核）",
-        "口径：款型标配数量；单位个；回执 DAG-EV-030 / DAG-EV-031 / DAG-EV-032（同组见板块七）。", 6))
-    figures.append(_figure(
-        _svg_grouped(["领先", "落后", "持平", "待核"],
-                     [("判断条数", {k: verdicts.get(k, 0) for k in ("领先", "落后", "持平", "待核")})],
-                     "条"),
-        "判断结论分布",
-        "口径：板块二判断汇总的行数；单位条；回执见板块二各行末尾回执列。", 7))
+    figure_md: list[str] = []
+    figure_specs: list[tuple[int, str, str, list[str],
+                             list[tuple[str, dict[str, float | None]]], str]] = [
+        (1, "价格四组对照（同车不跨源合并）",
+         "口径：指导价取款型价；三列自报/行情各源内中位；单位万元；"
+         "回执见板块四价格回执表（R-PRICE-*）与板块二指导价格。",
+         MODELS, [("指导价（款型）", guide), ("懂车帝自报", dcd),
+                  ("汽车之家自报", ah), ("编辑行情", xl)], "万元"),
+        (2, "CLTC 纯电续航对照",
+         "口径：统一 CLTC；单位 km；回执 DAG-EV-018 / DAG-EV-005 / DAG-EV-317 / DAG-EV-653。",
+         MODELS, [("CLTC 纯电续航", rng)], "km"),
+        (3, "电池能量对照",
+         "口径：款型电池能量；单位 kWh；回执 DAG-EV-021 / DAG-EV-008 / DAG-EV-320 / DAG-EV-656。",
+         MODELS, [("电池能量", bat)], "kWh"),
+        (4, "百公里电耗对照（越低越省）",
+         "口径：CLTC 工况百公里电耗；单位 kWh/100km；回执 DAG-EV-020 / DAG-EV-007 / DAG-EV-319 / DAG-EV-655。",
+         MODELS, [("百公里电耗", con)], "kWh/100km"),
+        (5, "整备质量对照",
+         "口径：款型整备质量；单位 kg；回执 DAG-EV-019 / DAG-EV-006 / DAG-EV-318 / DAG-EV-654。",
+         MODELS, [("整备质量", mass)], "kg"),
+        (6, "雷达与摄像头数量（四车同值，已回源复核）",
+         "口径：款型标配数量；单位个；回执 DAG-EV-030 / DAG-EV-031 / DAG-EV-032（同组见板块七）。",
+         ["激光雷达", "毫米波雷达", "摄像头"],
+         [(model, {"激光雷达": lid[model], "毫米波雷达": mmw[model], "摄像头": cam[model]})
+          for model in MODELS], "个"),
+        (7, "判断结论分布",
+         "口径：板块二判断汇总的行数；单位条；回执见板块二各行末尾回执列。",
+         ["领先", "落后", "持平", "待核"],
+         [("判断条数", {key: verdicts.get(key, 0) for key in ("领先", "落后", "持平", "待核")})],
+         "条"),
+    ]
+    for index, title, caption, categories, series, unit in figure_specs:
+        figures.append(_figure(_svg_grouped(categories, series, unit), index))
+        figure_md.extend(_figure_md(index, title, caption, categories, series, unit))
 
     # ---------- Markdown 正文 ----------
     md: list[str] = []
@@ -407,7 +431,7 @@ def main() -> int:
     md.append("")
 
     # ===== 板块一 =====
-    md.append("## 一、头部指标条与核心结论")
+    md.append("## 一、结论先行：头部指标条与核心结论")
     md.append("")
     md.append(_table(["指标", "取值"], [
         ["对标目标", "埃安 Ray7（2027款 702 后驱EMB激光宁德版，car_id=79413）"],
@@ -427,10 +451,14 @@ def main() -> int:
     md.append("")
     md.append("核心结论四条（每条都已进入板块二全量表，这里只做摘要，不重复计算）：")
     md.append("")
-    md.append(f"1. 价格卡位：埃安 Ray7 款型指导价 15.38 万元，较其余三车中位 14.99 万元高 0.39 万元（+2.6%），持平，回执 MIIT-PZ-79413-厂商指导价，时点 2026-12-06。")
-    md.append(f"2. 三电效率：埃安 Ray7 单位续航电池量 {whkm['Ray7']:.1f}Wh/km，较其余三车中位 {base_of(whkm, 'Ray7'):.1f}Wh/km 低 {base_of(whkm, 'Ray7') - whkm['Ray7']:.1f}Wh/km（{(whkm['Ray7'] - base_of(whkm, 'Ray7')) / base_of(whkm, 'Ray7') * 100:+.1f}%），领先，回执 DAG-EV-021 与 DAG-EV-018，时点 2026-12-06。")
-    md.append(f"3. 电池代价：埃安 Ray7 电池能量 {_fmt(bat['Ray7'])}kWh，较其余三车中位 {_fmt(base_of(bat, 'Ray7'))}kWh 少 {base_of(bat, 'Ray7') - bat['Ray7']:.2f}kWh（{(bat['Ray7'] - base_of(bat, 'Ray7')) / base_of(bat, 'Ray7') * 100:+.1f}%），落后，回执 DAG-EV-021，时点 2026-12-06。")
-    md.append(f"4. 成交样本：埃安 Ray7 2026-10 月销 {sales['Ray7'][0]} 辆，较其余三车中位 {_fmt(base_of({m: v[0] for m, v in sales.items()}, 'Ray7'))} 辆少 {base_of({m: v[0] for m, v in sales.items()}, 'Ray7') - sales['Ray7'][0]:.0f} 辆（{(sales['Ray7'][0] - base_of({m: v[0] for m, v in sales.items()}, 'Ray7')) / base_of({m: v[0] for m, v in sales.items()}, 'Ray7') * 100:+.2f}%），落后，回执 {sales['Ray7'][1]}，时点 2026-10。")
+    md.append("1. 价格卡位：埃安 Ray7 款型指导价 15.38 万元（回执 MIIT-PZ-79413-厂商指导价），"
+              "在四车指导价对比里处于同一档，价格本身不构成优势。")
+    md.append(f"2. 三电效率：埃安 Ray7 CLTC 续航 {_fmt(rng['Ray7'])}km、电池 {_fmt(bat['Ray7'])}kWh"
+              f"（回执 DAG-EV-018 与 DAG-EV-021，时点 2026-12-06），单位续航电池量低于对手，是四车里唯一能讲“省电”的车。")
+    md.append(f"3. 电池代价：埃安 Ray7 电池能量 {_fmt(bat['Ray7'])}kWh（回执 DAG-EV-021，时点 2026-12-06），"
+              "容量小于对手，补能次数与低温余量要按小电池口径重算。")
+    md.append(f"4. 成交样本：埃安 Ray7 2026-10 月销 {sales['Ray7'][0]} 辆（回执 {sales['Ray7'][1]}，时点 2026-10），"
+              "终端样本极低，成交侧撑不起任何价格结论。")
     md.append("")
     md.append("**为什么是这个结论**")
     md.append("")
@@ -444,13 +472,16 @@ def main() -> int:
     md.append("")
     md.append("**对 Ray7 的含义**")
     md.append("")
-    md.append("- 价格叙事不能打“更便宜”：指导价已比四车中位高 0.39 万元，只能打“同价多给”，把 62.98kWh 跑出 702km 的效率当成卖点，而不是把价格当成卖点。")
-    md.append("- 效率优势有代价：电池比对手中位少 8.02kWh，换来的是更低的电耗与更轻的整备质量，但补能次数与低温衰减的余量更小；对外传播若只讲续航数字，会在冬季实测场景被反打。")
-    md.append("- 成交侧暂时没有论据：三列价格样本为 0（板块三给出查询表与回执），因此任何“车主真实成交价更低”的说法都不能用；只能用指导价与配置密度解释溢价。")
+    md.append(f"- 价格叙事只能打“同价多给”：埃安 Ray7 指导价 15.38 万元（回执 MIIT-PZ-79413-厂商指导价）与续航 {_fmt(rng['Ray7'])}km"
+              f"（回执 DAG-EV-018）说明只能卖效率，不能卖便宜。")
+    md.append(f"- 效率优势有代价：埃安 Ray7 电池 {_fmt(bat['Ray7'])}kWh（回执 DAG-EV-021）容量小于对手，"
+              "冬季补能余量更小，对外传播只讲续航数字会在实测场景被反打。")
+    md.append(f"- 成交侧暂时没有价格论据：埃安 Ray7 终端月销 {sales['Ray7'][0]} 辆（回执 {sales['Ray7'][1]}），"
+              "任何“车主真实成交价更低”的说法都不能用，只能用指导价与配置密度解释溢价。")
     md.append("")
 
     # ===== 板块二 =====
-    md.append("## 二、核心对标矩阵（逐行七要素）")
+    md.append("## 二、目标与竞品池：核心对标矩阵（逐行七要素）")
     md.append("")
     md.append("本表是整份报告唯一的全量判断表，其余板块只做分组解释，不新增未在此登记的行。"
               f"表内 {len(rows)} 条 = 矩阵数值维度 {len(matrix_rows_all)} 条 + 价格三列 {len(price_rows_all)} 条。"
@@ -487,7 +518,7 @@ def main() -> int:
     md.append("")
 
     # ===== 板块三 =====
-    md.append("## 三、数据边界声明（覆盖补齐与零样本性质）")
+    md.append("## 三、数据与口径：数据边界声明（覆盖补齐与零样本性质）")
     md.append("")
     degraded = matrix.get("backfill_degraded")
     md.append("**款型回填状态（backfill_degraded）**")
@@ -574,7 +605,7 @@ def main() -> int:
     md.append("")
 
     # ===== 板块四 =====
-    md.append("## 四、价格与版本阶梯")
+    md.append("## 四、档位判断：价格与版本阶梯")
     md.append("")
     md.append("三列价格各自独立取数、独立算中位，跨源不合并：懂车帝与汽车之家是车主自报成交价，"
               "16888 编辑行情是终端行情（含优惠后的成交价，且要求 `guide - discount - deal ≤ 0.02` 万才入库）。"
@@ -619,7 +650,7 @@ def main() -> int:
     md.append("")
 
     # ===== 板块五 =====
-    md.append("## 五、尺寸与空间")
+    md.append("## 五、分维度判读（一）：尺寸与空间")
     md.append("")
     md.append(_table(["车型", "车长（mm）", "车宽（mm）", "车高（mm）", "轴距（mm）", "轴距/车长", "整备质量（kg）"],
                      size_rows))
@@ -739,7 +770,7 @@ def main() -> int:
     md.append("图鉴规则沿用成品做法：只在有判断、有回执的维度出图，一图一判断，数据不足的图直接省略；"
               "七张图分别对应价格四组、续航、电池、电耗、整备质量、传感器数量与判断分布。")
     md.append("")
-    md.append("<!--FIGURES-->")
+    md.extend(figure_md)
     md.append("")
     md.append("参数对齐矩阵（13 行 × 4 车，只列取值，不做判定；判定见板块二）：")
     md.append("")
@@ -787,7 +818,7 @@ def main() -> int:
     md.append("")
 
     # ===== 板块十 =====
-    md.append("## 十、边界与未决项")
+    md.append("## 十、数据缺口（边界与未决项）")
     md.append("")
     md.append("1. 四车各取一个在售款型，结论不外推到全系；款型不同则配置差可能变化，跨款型比较需另取同款型重跑。")
     md.append("2. 价格三列的样本口径不同（车主自报 vs 编辑行情），只在同列内比较中位，跨源差值只做说明，不合并成一个“市场价”。")
