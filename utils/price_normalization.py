@@ -218,6 +218,7 @@ def normalize_transaction_price(
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     unclassified: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
     for row in rows:
         classified = classify_price_source(row.get("source"))
         if classified["column"] != column:
@@ -226,15 +227,18 @@ def normalize_transaction_price(
                 "reason": classified["reason"], "raw": row.get("raw") or row.get("price_wan"),
             })
             continue
+        raw_present = any(str(row.get(key) or "").strip() for key in value_keys)
         number = None
         for key in value_keys:
             number = parse_price_wan(row.get(key))
             if number is not None:
                 break
         if number is None:
-            unclassified.append({
+            target = skipped if not raw_present else unclassified
+            target.append({
                 "source": classified["source"], "column": column,
-                "reason": "价格原串无法解析", "raw": row.get("raw") or row.get("price_wan"),
+                "reason": "无价格字段（非样本）" if not raw_present else "价格原串无法解析",
+                "raw": row.get("raw") or row.get("price_wan"),
             })
             continue
         prepared = dict(row)
@@ -253,6 +257,7 @@ def normalize_transaction_price(
         "by_source": by_source,
         "sources": sorted(by_source),
         "landing": landing,
+        "skipped_no_price": len(skipped),
         "unclassified": unclassified,
         "note": SOURCE_NOTES[column] + "；分位数仅在同源内计算，不做跨源合并",
     }
@@ -263,6 +268,7 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     unclassified: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
     for row in rows:
         classified = classify_price_source(row.get("source"))
         if classified["column"] != "editor_market_price":
@@ -276,10 +282,11 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
         prepared["list_wan"] = parse_price_wan(row.get("list_price_wan"))
         prepared["discount_wan"] = parse_price_wan(row.get("discount_amount_wan"))
         if prepared["offer_wan"] is None and prepared["discount_wan"] is None \
+                and prepared["list_wan"] is None \
                 and not str(row.get("activity_text") or "").strip():
-            unclassified.append({
+            skipped.append({
                 "source": classified["source"], "column": "editor_market_price",
-                "reason": "既无报价/优惠额，也无活动文本", "raw": row.get("raw"),
+                "reason": "无价格/优惠/活动文本（非样本）", "raw": row.get("raw"),
             })
             continue
         grouped.setdefault(classified["source"], []).append(prepared)
@@ -314,6 +321,7 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
         "n": sum(item["n"] for item in by_source.values()),
         "by_source": by_source,
         "sources": sorted(by_source),
+        "skipped_no_price": len(skipped),
         "unclassified": unclassified,
         "note": SOURCE_NOTES["editor_market_price"] + "；分位数仅在同源内计算，不做跨源合并",
     }
