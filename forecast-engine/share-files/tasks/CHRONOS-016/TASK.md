@@ -101,6 +101,8 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
 - 12/31 验收归档：`outputs/acceptance_1231_20261211.md`；Harness 对照评估：
   `outputs/harness_assessment_20261211.md`（只评不做）；口径冻结：`outputs/freeze_spec_20261211.md`；
   运行态证据：`outputs/runtime_checks_20261211.md`、影子比对 `outputs/shadow_compare_20261211.{json,md}`。
+- Harness 最小件：`harness/run_manifest.py`、`harness/gates.py`、`harness/regression.py`、
+  `harness/README.md`；生成物 `outputs/run_manifest_<run_id>.json`（016/017 各一份）。
 
 ## 验收
 
@@ -276,4 +278,18 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   - TimesFM：transformers 5.21.0 + torch 2.14.1 随机权重前向通过（[2,32] → mean[2,8]，0.017 s），
     无本地预训练权重，精度未验证；TFT 未动。
   - 验收归档更新：完成 19 / 部分 3 / 未完成 2；`outputs/runtime_checks_20261211.md` 记录运行态证据。
+- 2026-12-11（Harness 最小件落地）：
+  - 新增 `harness/run_manifest.py`：从既有交付/回测 JSON 生成 manifest（run_id、git/head commit、
+    模型版本/特征/参数哈希、config_sha256、训练/测试区间与回测窗口、逐视界指标、
+    产物路径 + sha256 + 字节数、环境版本）；默认落
+    `share-files/tasks/<task>/outputs/run_manifest_<run_id>.json`。
+  - 新增 `harness/gates.py`：G1 截止一致、G2 指标齐全、G3 A 加总=全国锚、G4 产物区分度、
+    G5 口径冻结可追溯（文档 token + 数据 sha 前缀）、G6 受限省标记、G7 产物哈希唯一；
+    退出码 0/1/2，`--tasks-dir` 可校验副本。
+  - 新增 `harness/regression.py`：R2 十项哈希基线 + R1 接口契约 19 项 + R4 页面 HTTP 冒烟
+    + 8808 health；报告落 `outputs/regression/`（git 忽略）；服务未运行记 skip。
+  - 回填验证：016/017 manifest 均生成（7/6 个产物、20/14 个特征、config_sha 各不同）；
+    gates 全 7 项 PASS；构造坏样例（省级交付 `data_cutoff` 改 2026-10）后 G1 FAIL、退出码 1；
+    regression 4/4 PASS（哈希 10 项、契约 19/19、页面标记、8808 health）。
+  - 说明：`harness/README.md` 记录输入、输出、退出码与典型用法；未改预测逻辑与生产链路，未装新依赖。
 

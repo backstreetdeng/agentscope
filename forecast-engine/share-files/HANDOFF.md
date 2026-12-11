@@ -267,3 +267,15 @@
 - TimesFM：transformers 5.21.0 / torch 2.14.1 随机权重前向通过（[2,32]→mean[2,8]，0.017 s），
   HF 缓存无权重，精度未验证；TFT 未动。见 `outputs/runtime_checks_20261211.md`。
 - 验收归档更新：完成 19 / 部分 3 / 未完成 2（N3、P2）。
+
+### 2026-12-11 追加：Harness 最小件落地
+
+- 新增 `forecast-engine/harness/`：`run_manifest.py`（运行清单）、`gates.py`（交付门禁 G1—G7）、
+  `regression.py`（固定回归集）、`README.md`（用法）。均只读、无新依赖。
+- 回填验证：016 manifest = 7 产物/20 特征/`config_sha 87f962a5`；017 = 6 产物/14 特征/
+  `config_sha 6eb52c4f`；落 `share-files/tasks/<task>/outputs/run_manifest_bt-20261211-105127.json`。
+- 门禁：7/7 PASS（截止一致、指标齐全、A 加总=锚、区分度、冻结可追溯、受限 4 省、哈希唯一）。
+  坏样例（省级交付 `data_cutoff` 改 2026-10）→ G1 FAIL、退出码 1，已证明能拦住。
+- 回归：R2 哈希 10 项一致、R1 契约 19/19、R4 页面标记齐全、8808 health ok，4/4 PASS；
+  报告 `outputs/regression/regression_20261211_115400.json`（git 忽略）。
+- 用法与退出码见 `harness/README.md`；未改预测逻辑、生产链路与页面默认展示。
