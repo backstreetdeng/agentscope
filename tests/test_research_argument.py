@@ -329,5 +329,92 @@ class TestAchFalsification(unittest.TestCase):
         self.assertIn("n6b_ach", nodes)
 
 
+class TestJudgments(unittest.TestCase):
+    """C：判断形成节点——结构化字段、置信度依据、修正痕迹与反事实校验。"""
+
+    def _hit(self, source_type):
+        return {"layer": "db", "source_type": source_type, "tier": "DB",
+                "title": f"{source_type} 证据", "snippet": "销量 1.2 万辆",
+                "locator": f"db://{source_type}", "as_of": "2026-10-01",
+                "accepted": True, "slot_ids": ["sales"], "receipt": f"R-{source_type}"}
+
+    def test_injected_denial_lowers_confidence_and_shows_revision(self):
+        _, _, issues, reqs = _issues_and_reqs()
+        hypotheses = arg.build_hypotheses(issues)
+        evidence = [self._hit("sales_a"), self._hit("sales_b")]
+        base_ach = arg.evaluate_ach(hypotheses, evidence)
+        injected_ach = arg.evaluate_ach(
+            hypotheses, evidence,
+            injected=[{"title": "公开报道：方盒子市场已饱和，份额下滑",
+                       "locator": "https://news.example.com/1"}])
+        base = arg.build_judgments(issues, base_ach, evidence, reqs, {})
+        injected = arg.build_judgments(issues, injected_ach, evidence, reqs, {})
+        sales_id = next(issue["id"] for issue in issues if issue["slot"] == "sales")
+        before = next(item for item in base if item["issue_id"] == sales_id)
+        after = next(item for item in injected if item["issue_id"] == sales_id)
+        self.assertEqual(before["confidence"], "高")
+        self.assertLess(after["confidence_score"], before["confidence_score"])
+        self.assertNotEqual(after["confidence"], "高")
+        self.assertIsNotNone(after["revision"])
+        section = arg.render_judgment_section(injected, arg.validate_judgments(injected))
+        self.assertIn("原判断", section)
+        self.assertIn("→ 修正为", section)
+
+    def test_no_evidence_judgment_flagged_and_degraded(self):
+        _, _, issues, reqs = _issues_and_reqs()
+        ach = arg.evaluate_ach(arg.build_hypotheses(issues), [])
+        judgments = arg.build_judgments(issues, ach, [], reqs, {})
+        no_evidence = [item for item in judgments if item["no_evidence"]]
+        self.assertTrue(no_evidence)
+        for item in no_evidence:
+            self.assertEqual(item["confidence"], "低")
+            self.assertEqual(item["status"], "无证据判断")
+        validation = arg.validate_judgments(judgments)
+        self.assertTrue(validation["passed"], "无证据不是字段校验失败，而是降级项")
+        self.assertEqual({item["judgment_id"] for item in validation["degraded"]},
+                         {item["judgment_id"] for item in no_evidence})
+
+    def test_empty_counterfactual_fails_validation(self):
+        _, _, issues, reqs = _issues_and_reqs()
+        judgments = arg.build_judgments(
+            issues, arg.evaluate_ach(arg.build_hypotheses(issues), []), [], reqs, {})
+        broken = dict(judgments[0])
+        broken["counterfactual"] = ""
+        validation = arg.validate_judgments([broken])
+        self.assertFalse(validation["passed"])
+        self.assertIn("counterfactual",
+                      {failure["field"] for failure in validation["failures"]})
+
+    def test_refuted_or_weakened_cannot_be_high_confidence(self):
+        _, _, issues, reqs = _issues_and_reqs()
+        hypotheses = arg.build_hypotheses(issues)
+        ach = arg.evaluate_ach(
+            hypotheses, [],
+            injected=[{"title": "反证：需求下滑", "locator": "https://news.example.com/2"}])
+        judgments = arg.build_judgments(issues, ach, [], reqs, {})
+        weakened = next(item for item in judgments
+                        if item["ach_state"] in {"weakened", "refuted"})
+        tampered = dict(weakened)
+        tampered["confidence"] = "高"
+        validation = arg.validate_judgments([tampered])
+        self.assertFalse(validation["passed"])
+        self.assertTrue(any("不得给高置信" in failure["reason"]
+                            for failure in validation["failures"]))
+
+    def test_pipeline_runs_judgments_after_ach(self):
+        with mock.patch("tools.capability_registry.invoke", side_effect=_stub_invoke):
+            result = asyncio.run(rp.run_research(
+                "零跑B10 最新月上险销量是多少", use_model=False,
+                counter_queries=["零跑B10 销量 下滑 风险"]))
+        self.assertTrue(result["judgments"])
+        self.assertIn("## 核心判断", result["judgment_section"])
+        nodes = [row["node_id"] for row in result["dag"]["trace"]]
+        self.assertLess(nodes.index("n6b_ach"), nodes.index("n7b_judgments"))
+        self.assertLess(nodes.index("n7b_judgments"), nodes.index("n7_notes"))
+        for item in result["judgments"]:
+            if item["ach_state"] in {"weakened", "refuted"}:
+                self.assertNotEqual(item["confidence"], "高")
+
+
 if __name__ == "__main__":
     unittest.main()

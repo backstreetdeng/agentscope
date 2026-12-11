@@ -622,3 +622,230 @@ def render_falsification_section(ach: dict[str, Any]) -> str:
     ])
     return "\n".join(lines)
 
+
+# ---------------------------------------------------------------------------
+# C：判断形成（结构化字段 + 置信度依据 + 修正痕迹 + 反事实校验）
+# ---------------------------------------------------------------------------
+CONFIDENCE_LEVELS = ("高", "中", "低")
+REQUIRED_BASIS_FIELDS = (
+    "evidence_tiers", "independent_sources", "cross_validated",
+    "ach_state", "falsification", "rule", "score",
+)
+_TIER_SCORE = {"DB": 0.75, "KB": 0.70, "WEB": 0.55}
+_ACTION_BY_SLOT = {
+    "universe": "据此锁定对手全集，定价/卖点对标不再漏项",
+    "sales": "按该销量口径更新目标与排产",
+    "price": "据此调整价格带与权益策略",
+    "policy": "据此评估政策敏感车型的投放节奏",
+    "policy_local": "据此细化地区补贴与渠道话术",
+    "params": "据此校核配置对标口径",
+    "reputation": "据此修正口碑短板与传播重点",
+    "tech": "据此校准技术路线判断",
+    "market": "据此调整细分市场进入/加码决策",
+    "competition": "据此确定竞争应对优先级",
+    "overview": "据此收窄后续取证范围",
+}
+
+
+def _evidence_ids(item: dict[str, Any]) -> str:
+    if item.get("n"):
+        return f"[cite:{item['n']}]"
+    return str(item.get("receipt") or item.get("locator") or item.get("title") or "")
+
+
+def _judgment_statement(issue: dict[str, Any], state: str) -> tuple[str, str, dict[str, str] | None]:
+    """返回 (原判断, 现判断, 修正痕迹)；被削弱/否证时必须留下前后对照。"""
+    dimension = str(issue.get("dimension") or issue.get("slot") or "")
+    question = str(issue.get("question") or "").rstrip("？?")
+    original = f"{dimension}：{question} → 答案为「成立」"
+    if state == "refuted":
+        revised = f"{dimension}：原判断被否证，修正为「现有反证不支持该结论」"
+    elif state == "weakened":
+        revised = f"{dimension}：原判断被削弱，修正为「证据存在反向冲突，结论降为待验证」"
+    else:
+        return original, original, None
+    return original, revised, {"before": original, "after": revised}
+
+
+def _confidence(ach_state: str, support: list[dict[str, Any]]) -> tuple[float, str, dict[str, Any]]:
+    tiers = sorted({str(item.get("tier") or "") for item in support
+                    if str(item.get("tier") or "")})
+    independent = _independent_count(support)
+    base = max((_TIER_SCORE.get(tier, 0.40) for tier in tiers), default=0.40)
+    score = base
+    if independent >= 2:
+        score += 0.10
+    cross_validated = len(tiers) >= 2
+    if cross_validated:
+        score += 0.05
+    if ach_state == "supported":
+        score += 0.05
+    elif ach_state == "unresolved":
+        score -= 0.10
+    elif ach_state == "weakened":
+        score = min(score, 0.50)
+    elif ach_state == "refuted":
+        score = min(score, 0.25)
+    score = max(0.0, min(score, 0.95))
+    level = "高" if score >= 0.75 else ("中" if score >= 0.50 else "低")
+    basis = {
+        "evidence_tiers": tiers or ["无"],
+        "independent_sources": independent,
+        "cross_validated": cross_validated,
+        "ach_state": ach_state,
+        "falsification": "有反证，已降档" if ach_state in {"weakened", "refuted"} else "未发现反证",
+        "rule": "层级基础分 + 独立来源≥2(+0.10) + 跨层交叉(+0.05) + ACH 支持(+0.05)；"
+                "削弱封顶 0.50、否证封顶 0.25、无证据封顶 0.40",
+        "score": round(score, 2),
+    }
+    return score, level, basis
+
+
+def build_judgments(issues: list[dict[str, Any]], ach: dict[str, Any],
+                    evidence: list[dict[str, Any]],
+                    requirements: list[dict[str, Any]] | None = None,
+                    universe: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """把 ACH 后的子问题形成结构化判断：证据编号、置信度依据、反事实、行动含义。
+
+    被否证/削弱的假设直接改写判断句并留「原判断→修正为」痕迹，置信度强制降档；
+    回溯不到实际证据的判断标「无证据判断」并降为低置信，不允许静默当成结论。
+    """
+    accepted = [item for item in evidence or [] if item.get("accepted", True)]
+    matrix = {str(row.get("issue_id")): row for row in (ach or {}).get("matrix") or []}
+    requirements = requirements or []
+    judgments: list[dict[str, Any]] = []
+    for index, issue in enumerate(issues or [], start=1):
+        issue_id = str(issue.get("id") or "")
+        slot = str(issue.get("slot") or "")
+        row = matrix.get(issue_id) or {}
+        state = str(row.get("state") or "unresolved")
+        support = [item for item in accepted
+                   if slot and slot in (item.get("slot_ids") or [])
+                   and not any(word in _item_text(item) for word in _CONTRA_WORDS)]
+        universe_count = 0
+        if slot == "universe":
+            universe_count = int((universe or {}).get("count")
+                                 or len((universe or {}).get("members") or []))
+            if universe_count > 0:
+                support = [*support, {"tier": "DB", "source_type": "universe",
+                                      "locator": "universe", "accepted": True}]
+        evidence_ids = [value for value in (_evidence_ids(item) for item in support) if value]
+        evidence_ids = list(dict.fromkeys(evidence_ids))[:5]
+        if universe_count:
+            evidence_ids = list(dict.fromkeys(
+                [f"universe:{universe_count}款", *evidence_ids]))[:5]
+        er_ids = [str(req.get("er_id")) for req in requirements
+                  if str(req.get("issue_id")) == issue_id and req.get("er_id")]
+        trace_ids = list(dict.fromkeys([*er_ids, issue_id, *evidence_ids]))
+        original, statement, revision = _judgment_statement(issue, state)
+        score, level, basis = _confidence(state, support)
+        no_evidence = not evidence_ids
+        if no_evidence:
+            score, level = min(score, 0.40), "低"
+            basis["falsification"] = "无实际证据回执，已降为无证据判断"
+        counterfactual = (
+            f"若{issue.get('refuted_if')}，该判断不成立" if issue.get("refuted_if")
+            else "若出现与支撑证据相反的一手回执，该判断不成立"
+        )
+        judgments.append({
+            "judgment_id": f"J{index}",
+            "issue_id": issue_id,
+            "slot": slot,
+            "statement": statement,
+            "original_statement": original,
+            "revision": revision,
+            "support_evidence_ids": evidence_ids,
+            "support_trace_ids": trace_ids,
+            "counter_evidence_ids": list(row.get("contra_receipts") or []),
+            "confidence": level,
+            "confidence_score": round(score, 2),
+            "confidence_basis": basis,
+            "ach_state": state,
+            "counterfactual": counterfactual,
+            "actionable_implication": _ACTION_BY_SLOT.get(
+                slot, "按该判断调整后续取证与决策优先级"),
+            "no_evidence": no_evidence,
+            "status": "无证据判断" if no_evidence else "有证据",
+        })
+    return judgments
+
+
+def validate_judgments(judgments: list[dict[str, Any]]) -> dict[str, Any]:
+    """判断字段校验：反事实为空、依据缺失、否证仍给高置信判失败；
+
+    回溯不到实际证据的判断单独计入 ``degraded``（已标「无证据判断」并降为低置信），
+    不与字段校验失败混为一谈。
+    """
+    failures: list[dict[str, Any]] = []
+    degraded: list[dict[str, Any]] = []
+    for judgment in judgments or []:
+        jid = judgment.get("judgment_id")
+        if not str(judgment.get("counterfactual") or "").strip():
+            failures.append({"judgment_id": jid, "field": "counterfactual",
+                             "reason": "反事实字段为空"})
+        if not judgment.get("support_evidence_ids"):
+            degraded.append({"judgment_id": jid,
+                             "reason": "无证据判断，已降级"})
+        basis = judgment.get("confidence_basis") or {}
+        for key in REQUIRED_BASIS_FIELDS:
+            if key not in basis or basis.get(key) in (None, "", []):
+                failures.append({"judgment_id": jid, "field": f"confidence_basis.{key}",
+                                 "reason": "置信度依据缺字段"})
+        if judgment.get("confidence") not in CONFIDENCE_LEVELS:
+            failures.append({"judgment_id": jid, "field": "confidence",
+                             "reason": "置信度档位非法"})
+        if (judgment.get("ach_state") in {"weakened", "refuted"}
+                and judgment.get("confidence") == "高"):
+            failures.append({"judgment_id": jid, "field": "confidence",
+                             "reason": "被削弱/否证的假设不得给高置信"})
+        if judgment.get("ach_state") in {"weakened", "refuted"} and not judgment.get("revision"):
+            failures.append({"judgment_id": jid, "field": "revision",
+                             "reason": "被削弱/否证但缺原判断→修正痕迹"})
+    return {"passed": not failures, "failures": failures, "degraded": degraded}
+
+
+def render_judgment_section(judgments: list[dict[str, Any]],
+                            validation: dict[str, Any] | None = None) -> str:
+    """渲染「核心判断」表；修正痕迹与无证据判断单独列出，不省略反事实。"""
+    if not judgments:
+        return ""
+    validation = validation or validate_judgments(judgments)
+    lines = [
+        "## 核心判断（结构化）",
+        "",
+        "| 判断 | 置信度 | 置信度依据 | 支撑证据 | 反方证据 | 反事实 | 可行动含义 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for judgment in judgments:
+        basis = judgment.get("confidence_basis") or {}
+        basis_text = (
+            f"{'/'.join(basis.get('evidence_tiers') or []) or '无'}；"
+            f"独立 {basis.get('independent_sources', 0)}；"
+            f"交叉验证{'是' if basis.get('cross_validated') else '否'}；"
+            f"ACH {basis.get('ach_state')}；{basis.get('falsification')}；"
+            f"score {basis.get('score')}"
+        )
+        lines.append(
+            f"| {judgment.get('statement')} | {judgment.get('confidence')} | "
+            f"{basis_text} | {'、'.join(judgment.get('support_evidence_ids') or []) or '无'} | "
+            f"{'、'.join(judgment.get('counter_evidence_ids') or []) or '无'} | "
+            f"{judgment.get('counterfactual')} | {judgment.get('actionable_implication')} |")
+    revisions = [judgment for judgment in judgments if judgment.get("revision")]
+    if revisions:
+        lines.extend(["", "**修正痕迹（原判断 → 修正为）**"])
+        for judgment in revisions:
+            revision = judgment["revision"]
+            lines.append(f"- {judgment['judgment_id']}：原判断「{revision['before']}」→ 修正为「{revision['after']}」")
+    no_evidence = [judgment for judgment in judgments if judgment.get("no_evidence")]
+    if no_evidence:
+        lines.extend(["", "**无证据判断（已降级）**：" + "、".join(
+            str(judgment.get("judgment_id")) for judgment in no_evidence)])
+    lines.extend([
+        "",
+        f"> 判断校验：{'通过' if validation.get('passed') else '失败'}；"
+        f"失败项 {len(validation.get('failures') or [])} 条；"
+        f"无证据降级 {len(validation.get('degraded') or [])} 条。",
+    ])
+    return "\n".join(lines)
+
+

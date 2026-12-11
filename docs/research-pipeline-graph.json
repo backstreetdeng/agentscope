@@ -133,7 +133,7 @@
     "n7_notes": {
       "title": "取证汇总",
       "deps": [
-        "n6b_ach"
+        "n7b_judgments"
       ],
       "conditional": false,
       "requires": [
@@ -141,6 +141,19 @@
       ],
       "outputs": [
         "notes"
+      ]
+    },
+    "n7b_judgments": {
+      "title": "判断形成（结构化）",
+      "deps": [
+        "n6b_ach"
+      ],
+      "conditional": false,
+      "requires": [],
+      "outputs": [
+        "judgment_section",
+        "judgment_validation",
+        "judgments"
       ]
     }
   }

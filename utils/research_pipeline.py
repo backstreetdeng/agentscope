@@ -1957,6 +1957,40 @@ async def _n6b_ach(ctx: dict[str, Any]) -> tuple[str, str]:
         f"refuted={len(ach['refuted'])}; weakened={len(ach['weakened'])}")
 
 
+async def _n7b_judgments(ctx: dict[str, Any]) -> tuple[str, str]:
+    """M3.5-C：ACH 之后形成结构化判断（证据编号/置信度依据/反事实/修正痕迹）。"""
+    from utils import research_argument as argument
+
+    issues = ctx.get("issues") or []
+    judgments = argument.build_judgments(
+        issues, ctx.get("ach") or {}, ctx["collector"].evidence,
+        ctx.get("evidence_requirements") or [],
+        ctx.get("universe") or {}) if ctx.get("_argument_enabled") else []
+    validation = argument.validate_judgments(judgments)
+    section = argument.render_judgment_section(judgments, validation)
+    ctx["judgments"] = judgments
+    ctx["judgment_validation"] = validation
+    ctx["judgment_section"] = section
+    skeleton = ctx.get("skeleton") or {}
+    markdown = str(skeleton.get("report_markdown") or "")
+    if section and markdown and section not in markdown:
+        skeleton["report_markdown"] = markdown.rstrip() + "\n\n" + section
+        ctx["skeleton"] = skeleton
+    meta = ctx.setdefault("node_meta", {})
+    meta["n7b_judgments"] = {
+        "receipts": [], "misses": [],
+        "metrics": {"judgments": len(judgments),
+                    "passed": validation["passed"],
+                    "failures": len(validation["failures"]),
+                    "degraded": len(validation.get("degraded") or []),
+                    "no_evidence": sum(1 for item in judgments
+                                       if item.get("no_evidence"))},
+    }
+    return "completed", (
+        f"judgments={len(judgments)}; passed={validation['passed']}; "
+        f"failures={len(validation['failures'])}")
+
+
 def _derived_gap_queries(ctx: dict[str, Any], collector: Collector) -> list[str]:
     """缺口补查检索词：读已取回证据派生「实体 + 缺失维度 / 冲突指标」。
 
@@ -2078,7 +2112,9 @@ def build_dag() -> ResearchDAG:
             requires=["unresolved_required_slots"], outputs=["gaps", "conflicts"])
     dag.add("n6b_ach", "否证检验（ACH）", ["n6_gap"], _n6b_ach,
             outputs=["ach", "falsification_section"])
-    dag.add("n7_notes", "取证汇总", ["n6b_ach"], _n7_notes,
+    dag.add("n7b_judgments", "判断形成（结构化）", ["n6b_ach"], _n7b_judgments,
+            outputs=["judgments", "judgment_validation", "judgment_section"])
+    dag.add("n7_notes", "取证汇总", ["n7b_judgments"], _n7_notes,
             requires=["coverage"], outputs=["notes"])
     return dag
 
@@ -2308,6 +2344,9 @@ async def run_research(question: str, *, use_model: bool = True,
         },
         "ach": ctx.get("ach") or {},
         "falsification_section": ctx.get("falsification_section") or "",
+        "judgments": ctx.get("judgments") or [],
+        "judgment_validation": ctx.get("judgment_validation") or {},
+        "judgment_section": ctx.get("judgment_section") or "",
         "selected_entity_id": ctx.get("selected_entity_id") or "",
         "routing": collector.routing,
         "conflict_cards": ctx.get("conflict_cards") or [],

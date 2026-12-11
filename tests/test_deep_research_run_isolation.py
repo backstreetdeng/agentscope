@@ -137,7 +137,10 @@ class ReportLayerMarkingTest(unittest.TestCase):
             kb_info={"hits": 0, "sufficient": False, "queries": ["理想L9 销量"]},
             db_info={"hits": 1, "tables": ["miit.ods_pz_base_info"], "gap": [], "queries": ["理想L9 销量"]},
         )
-        self.assertIn("内部数据库：命中 1 条", overview)
+        # 文案在 2026-12-11 改为「结构化事实再落内部数据库取权威口径（命中 N 条，表：…）」，
+        # 断言跟随真实期望：DB 层必须显示命中数与具体表名，且不得被标成未接入。
+        self.assertIn("内部数据库取权威口径（命中 1 条", overview)
+        self.assertIn("表：miit.ods_pz_base_info", overview)
         self.assertIn("来源分层：DB 1", overview)
         self.assertNotIn("未接入", overview)
 
