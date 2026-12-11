@@ -1,12 +1,14 @@
-"""回填矩阵 4 车型的价格维度：指导价/权益价/终端价分字段，不联网、不花钱。
+"""回填矩阵 4 车型的价格维度：三源三列，源内统计，不联网、不花钱。
 
 用法：
     ..\\Scripts\\python.exe -B ops/backfill_price_dimensions.py --write
-数据来源：
-- 指导价：miit.autohome_newcar_specs.min_price（P0，款型级，聚合成车系起售价+区间）
-- 终端价：public.autohome_koubei / public.dongchedi_koubei（车主成交，P1）
-- 经销商 offer：policy_monitor.website/wechat_vehicle_discount_events（P2）
-- 权益价：矩阵已有“价格权益”格（价格权益台账，C 置信度，P2）
+
+数据来源与列：
+- 指导价：miit.autohome_newcar_specs.min_price（P0，车系起售价+区间）
+- invoice_price：public.dongchedi_koubei（懂车帝提车/发票口径）
+- user_submitted_price：public.autohome_koubei（汽车之家用户自报花费）
+- editor_market_price：policy_monitor 折扣事件 + 矩阵价格权益台账（C 参考）
+- 落地价：只取源内真实字段；当前源表无落地价字段，留空并写原因
 """
 from __future__ import annotations
 
@@ -26,10 +28,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from utils.price_normalization import (  # noqa: E402
-    normalize_activity,
-    normalize_dealer_offers,
+    normalize_editor_market_price,
     normalize_msrp,
-    normalize_owner_transactions,
+    normalize_transaction_price,
     parse_price_range,
     validate_price_fields,
 )
@@ -67,44 +68,89 @@ def _msrp_values(cur, series_id: str) -> list[str]:
     return [str(row[0]) for row in cur.fetchall()]
 
 
-def _owner_rows(cur, series_id: str, model: str) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for table, source in (("public.autohome_koubei", "autohome_koubei"),
-                          ("public.dongchedi_koubei", "dongchedi_koubei")):
-        cur.execute(
-            f"select buyprice, bought_date from {table} "
-            f"where series_id_input=%s or carname ilike %s",
-            (int(series_id), f"%{model}%"))
-        for buyprice, bought_date in cur.fetchall():
-            rows.append({"value": buyprice, "date": bought_date, "source": source})
+def _dongchedi_rows(cur, series_id: str, model: str) -> list[dict[str, Any]]:
+    cur.execute("""
+        select buyprice, bought_date, buyplace, specname, collected_at,
+               raw_json->'buy_car_info'
+        from public.dongchedi_koubei
+        where series_id_input=%s or carname ilike %s
+    """, (int(series_id), f"%{model}%"))
+    rows = []
+    for buyprice, bought_date, buyplace, specname, collected_at, info in cur.fetchall():
+        info = info or {}
+        rows.append({
+            "source": "dongchedi_koubei",
+            "price_wan": buyprice,
+            "date": str(bought_date or info.get("bought_time") or ""),
+            "city": str(buyplace or info.get("location") or ""),
+            "config": str(specname or info.get("car_name") or ""),
+            "collected_at": str(collected_at or ""),
+            "raw": str(buyprice or ""),
+        })
     return rows
+
+
+def _autohome_rows(cur, series_id: str, model: str) -> list[dict[str, Any]]:
+    cur.execute("""
+        select buyprice, bought_date, coalesce(location, buyplace), specname, collected_at
+        from public.autohome_koubei
+        where series_id_input=%s or carname ilike %s
+    """, (int(series_id), f"%{model}%"))
+    return [{
+        "source": "autohome_koubei",
+        "price_wan": buyprice,
+        "date": str(bought_date or ""),
+        "city": str(city or ""),
+        "config": str(specname or ""),
+        "collected_at": str(collected_at or ""),
+        "raw": str(buyprice or ""),
+    } for buyprice, bought_date, city, specname, collected_at in cur.fetchall()]
 
 
 def _policy_rows(cur, model: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for table, source in (
-        ("policy_monitor.website_vehicle_discount_events", "website"),
-        ("policy_monitor.wechat_vehicle_discount_events", "wechat"),
+    for table, source, name_col in (
+        ("policy_monitor.website_vehicle_discount_events", "policy_monitor.website", "source_name"),
+        ("policy_monitor.wechat_vehicle_discount_events", "policy_monitor.wechat", "source_mp_name"),
     ):
-        cur.execute(
-            f"select offer_price_wan, list_price_wan, benefit_value_wan, "
-            f"discount_amount_wan, activity_start_date, source_url "
-            f"from {table} where model_name ilike %s",
-            (f"%{model}%",))
-        for offer, listed, benefit, discount, started, url in cur.fetchall():
+        cur.execute(f"""
+            select offer_price_wan, list_price_wan, discount_amount_wan,
+                   activity_start_date, article_publish_date, {name_col},
+                   source_url, last_seen_at
+            from {table} where model_name ilike %s
+        """, (f"%{model}%",))
+        for offer, listed, discount, started, published, source_name, url, seen in cur.fetchall():
             rows.append({
-                "offer_price_wan": offer, "list_price_wan": listed,
-                "benefit_value_wan": benefit, "discount_amount_wan": discount,
-                "date": str(started or ""), "source": source, "source_url": url,
+                "source": source,
+                "offer_price_wan": offer,
+                "list_price_wan": listed,
+                "discount_amount_wan": discount,
+                "date": str(started or published or ""),
+                "collected_at": str(seen or ""),
+                "city": "",
+                "config": str(source_name or ""),
+                "raw": str(offer or discount or ""),
+                "source_url": str(url or ""),
             })
     return rows
 
 
-def _activity_cell(cells: list[dict[str, Any]], model: str) -> dict[str, Any] | None:
+def _activity_rows(cells: list[dict[str, Any]], model: str) -> list[dict[str, Any]]:
+    rows = []
     for cell in cells:
-        if cell.get("model") == model and cell.get("dimension") == "价格权益":
-            return cell
-    return None
+        if cell.get("model") != model or cell.get("dimension") != "价格权益":
+            continue
+        rows.append({
+            "source": "price_activity_ledger",
+            "activity_text": str(cell.get("value") or ""),
+            "date": str(cell.get("as_of") or ""),
+            "collected_at": str(cell.get("as_of") or ""),
+            "city": "",
+            "config": "",
+            "raw": str(cell.get("value") or ""),
+            "receipt_id": cell.get("receipt_id"),
+        })
+    return rows
 
 
 def _trim_msrp(cells: list[dict[str, Any]], model: str) -> str:
@@ -115,18 +161,23 @@ def _trim_msrp(cells: list[dict[str, Any]], model: str) -> str:
     return ""
 
 
-def _conflicts(msrp: dict[str, Any], activity: dict[str, Any],
-               terminal: dict[str, Any], trim_value: str) -> list[dict[str, Any]]:
+def _conflicts(msrp: dict[str, Any], invoice: dict[str, Any],
+               user: dict[str, Any], editor: dict[str, Any], trim_value: str) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
+    low, high = msrp.get("msrp_min"), msrp.get("msrp_max")
     if not msrp.get("available"):
         return issues
-    low, high = msrp.get("msrp_min"), msrp.get("msrp_max")
-    if activity.get("activity_price_wan") and activity["activity_price_wan"] > high:
-        issues.append({"type": "activity_above_msrp", "activity": activity["activity_price_wan"],
-                       "msrp_max": high})
-    if terminal.get("available") and terminal["median"] > high:
-        issues.append({"type": "terminal_above_msrp", "median": terminal["median"],
-                       "msrp_max": high})
+    for column, record in (("invoice_price", invoice), ("user_submitted_price", user)):
+        for source, payload in (record.get("by_source") or {}).items():
+            median = payload.get("median")
+            if median is not None and median > high + 0.01:
+                issues.append({"type": f"{column}_above_msrp", "source": source,
+                               "median": median, "msrp_max": high})
+    for source, payload in (editor.get("by_source") or {}).items():
+        offer_max = (payload.get("offer") or {}).get("max")
+        if offer_max is not None and offer_max > high + 0.01:
+            issues.append({"type": "editor_offer_above_msrp", "source": source,
+                           "offer_max": offer_max, "msrp_max": high})
     parsed_trim = parse_price_range(trim_value)
     if parsed_trim["msrp_min"] is not None:
         trim = parsed_trim["msrp_min"]
@@ -139,45 +190,50 @@ def _conflicts(msrp: dict[str, Any], activity: dict[str, Any],
 def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
                 cur, today: date) -> dict[str, Any]:
     msrp = normalize_msrp(_msrp_values(cur, series_id), series_id=series_id)
-    owner = normalize_owner_transactions(_owner_rows(cur, series_id, model))
-    dealer = normalize_dealer_offers(_policy_rows(cur, model))
-    cell = _activity_cell(cells, model)
-    if cell:
-        activity = normalize_activity(
-            cell.get("value"), as_of=str(cell.get("as_of") or ""),
-            confidence="C", source_url=str(cell.get("source_url") or ""),
-            today=today)
-        activity["receipt_id"] = cell.get("receipt_id")
-    else:
-        activity = {
-            "price_kind": "activity_price", "price_basis": "activity_price",
-            "available": False, "reason": "矩阵无价格权益格", "source_tier": "P2",
-            "p0_eligible": False, "stale": True,
-        }
+    invoice = normalize_transaction_price(
+        _dongchedi_rows(cur, series_id, model), column="invoice_price",
+        value_keys=("price_wan", "buyprice"), landing_keys=("landing_price_wan",))
+    user = normalize_transaction_price(
+        _autohome_rows(cur, series_id, model), column="user_submitted_price",
+        value_keys=("price_wan", "buyprice"), landing_keys=("landing_price_wan",))
+    editor = normalize_editor_market_price(_policy_rows(cur, model) + _activity_rows(cells, model))
     trim_value = _trim_msrp(cells, model)
-    conflicts = _conflicts(msrp, activity, owner, trim_value)
-    for item in (msrp, activity, owner, dealer):
-        if item.get("available") is False:
-            continue
-        problems = validate_price_fields(item)
-        if problems:
-            item["validation_problems"] = problems
-    return {
+    conflicts = _conflicts(msrp, invoice, user, editor, trim_value)
+
+    unclassified = (
+        list(invoice.pop("unclassified", []))
+        + list(user.pop("unclassified", []))
+        + list(editor.pop("unclassified", []))
+    )
+    total_rows = invoice["n"] + user["n"] + editor["n"] + len(unclassified)
+    record = {
         "generated_at": today.isoformat(),
         "series_id": series_id,
         "msrp": msrp,
-        "activity_price": activity,
-        "owner_transaction": owner,
-        "dealer_offer": dealer,
+        "prices": {
+            "invoice_price": invoice,
+            "user_submitted_price": user,
+            "editor_market_price": editor,
+        },
+        "landing_price": invoice["landing"],
+        "unclassified": {
+            "n": len(unclassified),
+            "ratio": round(len(unclassified) / total_rows, 4) if total_rows else 0.0,
+            "items": unclassified[:20],
+        },
         "trim_msrp_raw": trim_value,
         "price_conflict": conflicts,
-        "stale": bool(activity.get("stale")),
         "notes": [
-            "指导价是车系起售价/区间，不是款型指导价；款型级仍见矩阵指导价格。",
-            "权益价来自价格权益台账（C 置信度，P2），只作参考，不进 P0。",
-            "终端价是车主成交参考，不是经销商报价；只在样本足够时给分位数。",
+            "三源三列：懂车帝=发票成交、汽车之家=用户自报、车主之家/政策监测=编辑行情；不跨列合并。",
+            "分位数只在同一列、同一来源内计算；跨列只并列展示与说明差异。",
+            "落地价只取源内真实字段；当前 dongchedi/autohome 源表无落地价字段，未做估算。",
         ],
     }
+    for column, payload in record["prices"].items():
+        problems = validate_price_fields(payload)
+        if problems:
+            payload["validation_problems"] = problems
+    return record
 
 
 def main() -> int:
@@ -186,7 +242,7 @@ def main() -> int:
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     path = Path(args.matrix)
-    matrix = json.loads(path.read_text(encoding="utf-8"))
+    matrix = json.loads(path.read_text(encoding="utf-8-sig"))
     cells = matrix.get("cells") or []
     conn = _connect()
     cur = conn.cursor()
@@ -209,12 +265,17 @@ def main() -> int:
             model["price"] = price
             summary.append({
                 "model": name, "matched": True, "series_id": mapped["series_id"],
-                "msrp_min": price["msrp"].get("msrp_min"),
-                "msrp_max": price["msrp"].get("msrp_max"),
-                "owner_n": price["owner_transaction"].get("n"),
-                "owner_median": price["owner_transaction"].get("median"),
-                "activity_available": price["activity_price"].get("available"),
-                "stale": price["stale"],
+                "invoice_n": price["prices"]["invoice_price"]["n"],
+                "user_n": price["prices"]["user_submitted_price"]["n"],
+                "editor_offer_n": sum(
+                    item.get("offer_n", 0)
+                    for item in price["prices"]["editor_market_price"]["by_source"].values()),
+                "unclassified_n": price["unclassified"]["n"],
+                "skipped_no_price": sum(
+                    item.get("skipped_no_price", 0)
+                    for item in price["prices"].values()),
+                "landing_available": price["landing_price"].get("available"),
+                "conflicts": len(price["price_conflict"]),
             })
     finally:
         conn.close()
