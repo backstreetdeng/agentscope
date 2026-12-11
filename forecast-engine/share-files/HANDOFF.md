@@ -6,6 +6,8 @@
 
 ## 当前任务及进度
 
+- 2026-12-11 队列 G（CHRONOS-016/017，TRAE 写入方；非生产）：新增只读接口 `GET /forecast/v1/province/energy`（124 格，可用 34/受限 82/不可用 8，仅可用格给点值）与 `GET /forecast/v1/shadow`（TFT shadow_only、MinT_WLS shadow_only_h3_h6、RULE_mix rejected + 2 条影子索引）；meta 增加 `extra_capabilities`。页面多视界区新增「省级能源四类 P2」「影子候选（TFT/MinT）」两个折叠区，`assets/forecast-engine.js` 版本戳升至 20261214a。契约测试 23/23 PASS、`node --check` PASS；7861 隔离实例 HTTP 200、浏览器渲染 PASS（燃油 9/纯电 4/插混 13/混动 8 省表与 TFT/MinT 表均显示，无「暂不可用」）；已停止 7861，未动 7860/8808。受限省仍按交付 tier（27/4），能源格按各自 tier，两者不混用。队列 H—I 继续。
+
 - 2026-12-11 队列 F（CHRONOS-016，TRAE 写入方；只出方案不接定时）：`stage6b_shadow_cycle.py` 新增 2027-02 h3 运行并连跑两次，数值一致、索引按 month+horizon 替换仍 2 行（幂等）。2027-02 h3：生产全国 1,459,182 / B0 1,303,001（−10.70%）；省级 A 1,149,327（−21.23%）/ P1 1,383,111（−5.21%）。方案 `CHRONOS-016/outputs/shadow_cycle_schedule_plan_20261214.md`（四标准目标月、计划任务命令、退出码/重试、stale 判定、回滚、授权清单）。**未创建/修改计划任务与生产配置，待授权**。队列 G—I 继续。
 
 - 2026-12-11 队列 E（CHRONOS-017，TRAE 写入方；只读）：MinT 层次＝全国→全国四类→省→省×四类，复跑 stage4g 并落逐省明细。省合计层 WAPE h1/3/6/12：A_fixed 12.42/16.14/20.42/26.13、MinT_OLS 13.49/16.37/20.99/27.83、MinT_WLS 13.58/14.33/18.39/29.10、P1 14.05/14.33/17.68/28.57。分省规则（NEV 变化/L1 阈值，混合后按全国锚再缩放）最优 h1 12.53~12.62，未超 A；h3/h6 明显差于 MinT_WLS；h12 略好 0.2~0.3pp。MinT_WLS 逐省 17/31 胜 A，但大省误差拉回合计。判定：**交付层维持 A**，MinT_WLS 仅 h3/h6 影子候选且需锁全国锚；不采用分省混合规则。产物 `CHRONOS-017/outputs/mint_province_selection_20261214.*` + `..._detail_20261214.csv`；脚本 stage6j。未写库、未改生产。队列 F—I 继续。

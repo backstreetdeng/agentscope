@@ -500,5 +500,22 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     目标月（2026-12/2027-02/2027-05/2027-11）、退出码与重试、stale 判定、回滚、授权清单。
   - **未创建/修改任何计划任务或生产配置**（待用户授权）；只读数据、未写库。
 
+- 2026-12-11（队列 G：接口与页面增补；非生产只读）：
+  - 接口 `integrations/forecast_results_api.py` 新增：
+    `GET /forecast/v1/province/energy`（124 格：31 省×四类，tier=可用 34/受限 82/不可用 8，
+    仅可用格给 2026-12 点值，`production=false`）；
+    `GET /forecast/v1/shadow`（TFT shadow_only、MinT_WLS shadow_only_h3_h6、RULE_mix rejected +
+    2 条影子索引）；`/forecast/v1/meta` 增加 `extra_capabilities` 与 `CHRONOS-017-P2`。
+  - 页面 `pages/forecast-engine.html` 多视界区块新增两个折叠区；`assets/forecast-engine.js`
+    新增 `renderExtraCandidates()` 渲染能源四类表与影子候选/索引表，并在说明中标注非生产、
+    不替换默认模型。受限省仍按交付 tier（27 可用/4 受限）显示，能源格按各自 tier 标注，两者不混用。
+  - 契约测试 `tests/test_forecast_results_api.py` 新增 4 项（meta 扩展、能源四类全量/筛选、
+    shadow），**23/23 PASS**；`node --check assets/forecast-engine.js` PASS。
+  - 隔离实例 7861 验证（未动 7860/8808）：HTTP 200；meta extra 两项为 true；
+    `province/energy?energy=bev` 31 格；shadow 3 候选+2 索引。浏览器渲染 PASS：多视界区显示
+    「数据截止 2026-11」，能源四类（燃油 9/纯电 4/插混 13/混动 8 省表）与 TFT/MinT 表均渲染，
+    无「暂不可用」。验证后已停止 7861 进程。
+
+
 
 
