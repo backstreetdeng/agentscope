@@ -516,6 +516,20 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     「数据截止 2026-11」，能源四类（燃油 9/纯电 4/插混 13/混动 8 省表）与 TFT/MinT 表均渲染，
     无「暂不可用」。验证后已停止 7861 进程。
 
+- 2026-12-11（队列 I：政策面板整理为可复用特征产物；只读、不入库）：
+  - 输入 `policy_features_province_month_active_20261214.csv`（1,457 格）+ 事件表 1,167 条；
+    重算生效期 active 与面板 **1,457/1,457 格一致（差异 0）**，保留面板为权威计数。
+  - 新增列：`active_events_effective`、`active_events_avail_gated`、`lookahead_gap`、
+    `feature_available_at`、`provenance_events`、`count_match`、`available_at_rule`、`as_of`、
+    `feature_version`。发现 **163 格（11.19%，200 个事件月）面板 active 含当月尚未发布的事件**；
+    无前视建模应使用 `active_events_avail_gated` 或按 `feature_available_at ≤ 预测起点` 过滤。
+  - 产物 `outputs/policy_features_province_month_v2_20261214.csv`、
+    `policy_events_feature_v2_20261214.csv`（含 available_ym/active_from/to）、
+    `policy_feature_dictionary_20261214.json`、`policy_feature_pack_20261214.md`；
+    脚本 `stage6k_policy_feature_pack.py`。
+  - 测试：1,457 行×31 省、事件 1,167 条、对账 1,457/1,457，断言 PASS；未写库、未改生产。
+
+
 
 
 
