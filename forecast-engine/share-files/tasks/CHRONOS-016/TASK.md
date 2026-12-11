@@ -301,4 +301,15 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   - 产物：`outputs/timesfm_real_20261211.md`、`outputs/timesfm_real_20261211.json`；
     脚本 `temp/20261211-timesfm/run_timesfm_real.py`；权重在 `temp/20261211-timesfm/weights20/`（未入库）。
   - 验收：A09 完成，新增 A25（TFT）未完成；总数 25 项 = 完成 20 / 部分 2 / 未完成 3。
+- 2026-12-11（TimesFM 同窗回测）：
+  - 协议与 `rolling_backtest.py` 一致：12 起点 2024-12~2025-11、h1/3/6/12、数据截止 2026-11；零样本、不微调；
+    direct=单次前向取第 k 步，rec=逐步递归（与 B0 对齐）。
+  - 结果（WAPE%）：direct 8.33/10.79/15.72/20.44；rec 8.33/11.60/14.88/16.97；
+    N0 12.10/11.68/14.58/25.23；B0 9.65/13.49/16.48/25.53。池化 WAPE rec 12.72%（N0 15.48、B0 15.84），
+    Bias rec +4.2%（N0 +8.46、B0 +10.28）。h1/h3/h12 优于 N0 与 B0，h6 略逊 N0（14.88 vs 14.58）。
+  - 结论：**留作 shadow 候选，不进推荐组合**（单窗、零样本、单变量、无显著性检验；长视界 Bias 仍 +16.97%）。
+  - 耗时：加载 1.43 s；direct 前向合计 1.65 s（12 次）；rec 合计 16.18 s（144 次）；脚本 20.5 s（CPU）。
+  - 产物：`outputs/backtest_national_timesfm_20261211.{json,md}`、`_detail.csv`、`run_manifest_bt-timesfm-*.json`；
+    脚本 `experiments/2026-12-national-multifactor/backtests/stage3a_timesfm_backtest.py`。
+  - 门禁：gates 7/7 PASS；regression 4/4 PASS（R1 19、R2 10 项哈希、R4 页面、8808 health）。
 
