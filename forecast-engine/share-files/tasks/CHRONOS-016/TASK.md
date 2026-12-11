@@ -50,7 +50,7 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
 - [x] T002 全国数据质量报告（179 月覆盖、恒等式、缺失、异常与归因）
 - [x] T003 Chronos-2 保护方案：备份清单、隔离边界、回归清单与判据
 - [x] T004 实验编号设计（N/P/C）并回写 V1.1 任务书
-- [ ] T005 预测目标与数据口径冻结说明（汇总成单独文档；数据事实已在 T002 核验）
+- [x] T005 预测目标与数据口径冻结说明（`outputs/freeze_spec_20261211.md`：数据源与 sha256、四类口径、PHEV 含增程、禁止拼接、视界/起点定义）
 
 ### 第二阶段：全国基线与回测（12/13—16）
 
@@ -99,7 +99,8 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
 - 接口实现与验证：`outputs/api_forecast_verification_20261211.md`；Chronos-2 复核：
   `outputs/chronos2_regression_20261211.md`。
 - 12/31 验收归档：`outputs/acceptance_1231_20261211.md`；Harness 对照评估：
-  `outputs/harness_assessment_20261211.md`（只评不做）。
+  `outputs/harness_assessment_20261211.md`（只评不做）；口径冻结：`outputs/freeze_spec_20261211.md`；
+  运行态证据：`outputs/runtime_checks_20261211.md`、影子比对 `outputs/shadow_compare_20261211.{json,md}`。
 
 ## 验收
 
@@ -259,4 +260,20 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     meta 返回 combination_note、N0 h3 `recommendation=shadow`，Playwright 渲染 PASS
     （h3 行标“参考 · shadow”，限制定性文案可见，全国 4 行 / 省级 31 行 / 上海受限）。
   - 未提交 Git：本轮页面/接口/测试改动与文档留在工作区，待授权后按任务线提交。
+- 2026-12-11（T005 + 字段字典 + 8808/403/影子/TimesFM）：
+  - T005 口径冻结：`outputs/freeze_spec_20261211.md`（数据源与 sha256、四类定义、PHEV 含增程、
+    禁止跨 2022-03 拼接、视界/起点/回测窗口、受限省规则）。
+  - 省级字段字典：CHRONOS-017 `outputs/province_field_dictionary_20261211.md`（CSV/接口字段、
+    类型、空值、受限标记、推荐不一致与回退规则）；017 T003 已勾选。
+  - 8808：按 `scripts/restart_7860.ps1` 口径启动，`/health` ok，`/province/forecast`（广东 phev h12）
+    返回点值与 P10-P90，`/province/availability` 返回 cells；保持运行（监听 PID 5024）。
+  - 403 实测：沙箱把 loopback 源地址归一为 127.0.0.1，换地址无效；用临时 7861 实例
+    仅设 `ALLOWED_IPS=10.255.255.0/24` 实测 HTTP 403 `ip_not_allowed`，临时进程已回收，
+    7860 默认配置未改。
+  - 影子并行（2026-12）：生产 2,053,654 vs 推荐 B0 2,248,364（+194,710，+9.48%）、
+    P1 1,842,258（−211,396，−10.29%）；`outputs/shadow_compare_20261211.{json,md}`；
+    只观察方向，不改生产、不改页面默认展示。
+  - TimesFM：transformers 5.21.0 + torch 2.14.1 随机权重前向通过（[2,32] → mean[2,8]，0.017 s），
+    无本地预训练权重，精度未验证；TFT 未动。
+  - 验收归档更新：完成 19 / 部分 3 / 未完成 2；`outputs/runtime_checks_20261211.md` 记录运行态证据。
 

@@ -38,7 +38,7 @@ P0—P1 只预测省总量（P0 硬性）；P2 为增强项，不阻塞验收。
 
 - [x] T001 《省级预测数据质量评估表》：31 省名称/行政区划代码、覆盖起止、缺失、异常、口径、规模与波动、逐省判定
 - [x] T002 省级数据快照口径记录（59 个月、sha256、meta）
-- [ ] T003 省级字段字典与缺失处理规则文档（从评估表拆出，12/13 前完成）
+- [x] T003 省级字段字典与缺失处理规则文档（`outputs/province_field_dictionary_20261211.md`，含类型、空值、受限标记与回退规则）
 
 ### 第二阶段：省级基线与回测（12/13—16）
 
@@ -74,6 +74,7 @@ P0—P1 只预测省总量（P0 硬性）；P2 为增强项，不阻塞验收。
 - 省级数据质量评估表（CSV）：`outputs/province_data_quality_20261210.csv`
 - 省级评估明细（JSON）：`outputs/province_data_quality_20261210.json`
 - 省级数据质量报告：`outputs/province_data_quality_report_20261210.md`
+- 字段字典：`outputs/province_field_dictionary_20261211.md`（CSV/接口字段、类型、空值、受限标记）
 - 后续 P0/P1 回测产物按 run_id 写 `experiments/2026-12-national-multifactor/backtests/`。
 
 ## 验收

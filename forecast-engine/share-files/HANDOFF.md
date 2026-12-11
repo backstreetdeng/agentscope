@@ -249,3 +249,21 @@
 - 验证：接口契约 19/19；7860 重启（主 38012 / 服务 18908，月报浏览器未运行）后
   meta/N0 h3 口径正确，Playwright 渲染 PASS（h3 行“参考 · shadow”、限制文案可见）。
 - Git：本轮页面/接口/测试/文档改动**未提交**，待授权后按任务线显式 add。
+
+### 2026-12-11 追加：T005 冻结 + 字段字典 + 8808/403/影子/TimesFM
+
+- 提交：`f8c0854`（接口 N0 h≥3 改 shadow + combination_note、页面限制文案、测试、TASK/TASKS/HANDOFF）。
+- T005：`CHRONOS-016/outputs/freeze_spec_20261211.md` 完成（数据源与 sha256、四类定义、PHEV 含增程、
+  禁止跨 2022-03 拼接、视界/起点/回测窗口）；017-T003 字段字典
+  `CHRONOS-017/outputs/province_field_dictionary_20261211.md` 完成，两项 TASK.md 已勾选。
+- 8808：已按既有口径启动并保持运行（监听 PID 5024）；`/health` ok，广东 phev h12 查询返回
+  48,765.6（P10-P90 20,632.7~87,607.3），`/province/availability` 返回 cells。
+  注意：`Start-Process` 拉起的子进程会被沙箱会话回收，持久启动需 WMI 调用
+  `temp/20261211-forecast-v1-api/start_8808.ps1`。
+- 403：loopback 换地址无效（沙箱把源地址归一为 127.0.0.1，探针已证）；用临时 7861 实例
+  仅设 `ALLOWED_IPS=10.255.255.0/24` 实测 HTTP 403 `ip_not_allowed`，7860 默认配置未改。
+- 影子并行 2026-12：生产 2,053,654 vs B0 2,248,364（+9.48%）、P1 1,842,258（−10.29%）；
+  `outputs/shadow_compare_20261211.{json,md}`；只观察，不改生产与页面默认展示。
+- TimesFM：transformers 5.21.0 / torch 2.14.1 随机权重前向通过（[2,32]→mean[2,8]，0.017 s），
+  HF 缓存无权重，精度未验证；TFT 未动。见 `outputs/runtime_checks_20261211.md`。
+- 验收归档更新：完成 19 / 部分 3 / 未完成 2（N3、P2）。
