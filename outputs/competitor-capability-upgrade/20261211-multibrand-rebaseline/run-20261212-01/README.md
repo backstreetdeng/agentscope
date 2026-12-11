@@ -7,8 +7,12 @@
 | 文件 | 说明 | 是否可清理 |
 |---|---|---|
 | `ACCEPTANCE.md` | 合格线定义、要素表、基线差距、判定方式 | 否（本轮交付） |
-| `thresholds.json` | 机读阈值（19/48/5、词表、要素清单） | 否 |
-| `baseline-lines.json` | 基线计数结果（由计数器生成） | 可重建 |
+| `thresholds.json` | 机读阈值（19/48/5、5% 判定阈、词表、要素清单） | 否 |
+| `baseline-lines.json` | 旧基线（l0-sample）计数结果 | 可重建 |
+| `JUDGMENTS.md` | 判断实跑结论：J 0→55、分布、价格四列、欠数据清单 | 否（本轮交付） |
+| `judgments-table.md` | 55 条合格判断表 + 30 条欠数据（生成物） | 可重建 |
+| `judgments.json` | 同上机读版（rows/lacking） | 可重建 |
+| `judgments-lines.json` | 对判断表的计数器结果（J=55，S=F=0） | 可重建 |
 
 重建命令：
 

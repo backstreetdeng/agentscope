@@ -32,6 +32,8 @@
     "receipt_or_url"
   ],
   "verdict_vocabulary": ["领先", "落后", "持平", "待核"],
+  "diff_threshold_pct": 5,
+  "baseline_rule": "同维度其余在库车型的中位数；|差值|<=diff_threshold_pct 判持平",
   "pass_rule": "J >= 19 且 S >= 48 且 F >= 5，且 J 的 qualified 计数只算七要素齐全行；任一低于目标即不合格",
   "counter": "scripts/count_delivery_lines.py",
   "gate_mount": "待接线（T5.2）：run-<id>/stage-validation.json 增加 delivery_lines 字段，不改 utils 现有校验"
