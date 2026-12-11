@@ -529,6 +529,22 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     脚本 `stage6k_policy_feature_pack.py`。
   - 测试：1,457 行×31 省、事件 1,167 条、对账 1,457/1,457，断言 PASS；未写库、未改生产。
 
+- 2026-12-12（授权放行：7860 重启、影子计划任务、政策前视复验；只读）：
+  - 7860 重启（重启前确认月报专用 Chrome profile 无进程）：`/forecast/v1/meta`、
+    `/forecast/v1/province/energy?energy=bev`、`/forecast/v1/shadow` 均 200；页面多视界、
+    能源四类、影子候选三处渲染 PASS。
+  - 计划任务 `\FORECAST_ShadowCycle`：每月 2 日 09:00，包装脚本 `scripts/run_shadow_cycle.ps1`
+    （按已出方案固定 2026-12/h1）；手动触发 Last Result=0，`shadow_index.csv` 仍 2 行（幂等），
+    下次执行 2027-01-02 09:00。
+  - 前视复验（stage6l）：全国政策特征本就按发布月生成，复算最大差 1.5e-11；N2 重跑池化
+    −0.30pp、p=0.8595，逐条预测最大差 4.7e-10。事件窗以旧换新 6/6：available_at −4.31
+    （p=0.034）、policy_start_date −5.87（p=0.0025）、active_avail_gated **−4.02（p=0.047）**；
+    3/3 为 −6.44/−8.27/−6.06。方向与 5% 显著性未变；−5.87 属生效月口径、含前视，撤下为主结论。
+  - 产物 `policy_lookahead_recheck_20261212.{json,md}`、`policy_event_onsets_compare_20261212.csv`、
+    `policy_n2_gated_recheck_20261212_detail.csv`、
+    `policy_features_national_month_avail_gated_20261212.csv`；验收 v3 更新为完成 33/待授权 0/阻塞 1。
+
+
 
 
 

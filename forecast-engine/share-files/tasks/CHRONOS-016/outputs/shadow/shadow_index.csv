@@ -1,3 +1,3 @@
 ﻿month,horizon,generated_at,national_prod,national_b0,national_b0_vs_prod_pct,province_prod_sum,province_a_sum,province_a_vs_prod_pct,province_p1_sum,province_p1_vs_prod_pct,national_delivery,province_delivery,delivery_sha256
-2026-12,1,2026-12-11T23:19:48+08:00,2053654.0,2248364.0,9.48,2053654.0,2248364.0,9.48,1842258.0,-10.29,delivery_national_multihorizon_20261211.csv,delivery_province_multihorizon_20261211.csv,99b16e1ae7e78825/3e2ba82eb0802935
+2026-12,1,2026-12-12T01:01:56+08:00,2053654.0,2248364.0,9.48,2053654.0,2248364.0,9.48,1842258.0,-10.29,delivery_national_multihorizon_20261211.csv,delivery_province_multihorizon_20261211.csv,99b16e1ae7e78825/3e2ba82eb0802935
 2027-02,3,2026-12-12T00:40:19+08:00,1459182.0,1303001.0,-10.7,1459182.0,1149327.0,-21.23,1383111.0,-5.21,delivery_national_multihorizon_20261211.csv,delivery_province_multihorizon_20261211.csv,99b16e1ae7e78825/3e2ba82eb0802935

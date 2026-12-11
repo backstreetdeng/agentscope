@@ -1,6 +1,6 @@
-# 影子运行周期化方案（2026-12-14，待授权）
+# 影子运行周期化方案（2026-12-14，2026-12-12 已授权创建）
 
-结论：脚本已具备周期执行条件（参数化月份/视界、幂等、带哈希与索引）；**定时任务未创建**，需授权后按本文命令接入。
+结论：脚本已具备周期执行条件（参数化月份/视界、幂等、带哈希与索引）；**计划任务已于 2026-12-12 创建并首跑成功**，记录见 §8。
 
 ## 1. 运行对象
 
@@ -57,12 +57,23 @@ schtasks /Create /TN "FORECAST_ShadowCycle" /SC MONTHLY /D 2 /ST 09:00 /TR "powe
 
 ## 6. 授权与验收
 
-- [ ] 用户授权创建计划任务 `FORECAST_ShadowCycle`（或指定外部调度平台）
-- [ ] 首次自动运行后核对：`shadow_index.csv` 新增/替换 1 行、JSON schema v1、日志有退出码 0
-- [ ] 不再修改生产配置；如需告警渠道（邮件/IM）另立需求
+- [x] 用户授权创建计划任务 `FORECAST_ShadowCycle`（2026-12-12）
+- [x] 首次手动运行核对：`shadow_index.csv` 仍 2 行（按 month+horizon 替换）、JSON schema v1、
+      日志有退出码 0
+- [x] 不再修改生产配置；如需告警渠道（邮件/IM）另立需求
 
 ## 7. 证据
 
 - 脚本：`stage6b_shadow_cycle.py`（2026-12-11 版）
+- 包装脚本：`scripts/run_shadow_cycle.ps1`（固定 2026-12/h1，日志追加 `forecast-engine/logs/shadow_cycle.log`）
 - 运行证据：`shadow/shadow_2026-12.json`、`shadow/shadow_2027-02.json`、`shadow_index.csv`
 - 本方案文件：`outputs/shadow_cycle_schedule_plan_20261214.md`
+
+## 8. 已创建任务记录（2026-12-12）
+
+- 任务名：`\FORECAST_ShadowCycle`（Windows 任务计划程序无独立数值 ID，以任务名标识）
+- 触发器：每月 2 日 09:00；状态 Ready；下次执行 **2027-01-02 09:00**
+- 动作：`powershell -NoProfile -ExecutionPolicy Bypass -File ...\scripts\run_shadow_cycle.ps1`
+- 手动触发：2026-12-12 01:01:55，Last Result=0；`shadow_index.csv` mtime 更新且仍为 2 行
+- 限制：目标月/视界按本方案固定为 2026-12/h1；交付刷新后需更新包装脚本参数，脚本不自动推断。
+- 回滚：`schtasks /Delete /TN FORECAST_ShadowCycle /F`

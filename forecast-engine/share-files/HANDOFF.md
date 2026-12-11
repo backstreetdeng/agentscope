@@ -6,6 +6,8 @@
 
 ## 当前任务及进度
 
+- 2026-12-12 授权放行（CHRONOS-016，TRAE 写入方；只读）：①7860 已重启（重启前月报 Chrome 未运行），`/forecast/v1/meta`、`/province/energy?energy=bev`、`/shadow` 均 200，页面三处新能力渲染 PASS；②计划任务 `\FORECAST_ShadowCycle` 已创建（每月 2 日 09:00，固定 2026-12/h1，包装脚本 `scripts/run_shadow_cycle.ps1`），手动触发 Last Result=0，下次 2027-01-02 09:00；③政策前视复验：N2 完全不变（池化 −0.30pp、p=0.8595，逐条预测差 4.7e-10），事件窗收紧后以旧换新 6/6 为 −4.02pp（p=0.047），方向与 5% 显著性未变，−5.87pp 含前视撤下。验收 v3 更新为完成 33/待授权 0/阻塞 1（仅 A08）。证据 `policy_lookahead_recheck_20261212.{json,md}`。未写库、未改生产参数。
+
 - 2026-12-11 队列 I + H（CHRONOS-016，TRAE 写入方；只读）：政策特征包 v2 完成——1,457/1,457 格与面板对账一致，新增 `active_events_effective/avail_gated/lookahead_gap/feature_available_at` 等列；**发现 163 格（11.19%，200 事件月）面板 active 含当月尚未发布事件**，无前视建模用 `active_events_avail_gated`。产物 `CHRONOS-016/outputs/policy_features_province_month_v2_20261214.csv`、`policy_events_feature_v2_20261214.csv`、`policy_feature_dictionary_20261214.json`、`policy_feature_pack_20261214.md`；脚本 stage6k。验收清单 v3 已出：`acceptance_1231_20261214_v3.md`，34 项=完成 32/部分完成待授权 1（A32 计划任务）/阻塞 1（A08 缺 12 个月连续终端价）。队列 A—I 全部执行完毕；待授权事项：计划任务、7860 重启生效新接口。未写库、未改生产。
 
 - 2026-12-11 队列 G（CHRONOS-016/017，TRAE 写入方；非生产）：新增只读接口 `GET /forecast/v1/province/energy`（124 格，可用 34/受限 82/不可用 8，仅可用格给点值）与 `GET /forecast/v1/shadow`（TFT shadow_only、MinT_WLS shadow_only_h3_h6、RULE_mix rejected + 2 条影子索引）；meta 增加 `extra_capabilities`。页面多视界区新增「省级能源四类 P2」「影子候选（TFT/MinT）」两个折叠区，`assets/forecast-engine.js` 版本戳升至 20261214a。契约测试 23/23 PASS、`node --check` PASS；7861 隔离实例 HTTP 200、浏览器渲染 PASS（燃油 9/纯电 4/插混 13/混动 8 省表与 TFT/MinT 表均显示，无「暂不可用」）；已停止 7861，未动 7860/8808。受限省仍按交付 tier（27/4），能源格按各自 tier，两者不混用。队列 H—I 继续。

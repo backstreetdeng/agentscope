@@ -1,0 +1,155 @@
+{
+  "run_id": "policy-lookahead-recheck-20261212-010635",
+  "generated_at": "2026-12-12T01:06:35+08:00",
+  "task": "CHRONOS-016 政策前视复验",
+  "data_cutoff": "2026-11",
+  "national_features_audit": {
+    "existing_file": "policy_features_national_month_20261212.csv",
+    "gated_recompute_file": "policy_features_national_month_avail_gated_20261212.csv",
+    "max_abs_diff_by_column": {
+      "pol_new": 0.0,
+      "pol_active": 0.0,
+      "pol_provinces": 0.0,
+      "pol_with_subsidy": 0.0,
+      "pol_subsidy_max_wan": 0.0,
+      "pol_subsidy_sum_wan": 1.4551915228366852e-11,
+      "pol_tradein": 0.0,
+      "pol_coupon": 0.0,
+      "pol_tax": 0.0,
+      "pol_purchase": 0.0,
+      "pol_nev": 0.0,
+      "pol_national_events": 0.0
+    },
+    "max_abs_diff": 1.4551915228366852e-11,
+    "already_gated": true,
+    "rule": "stage3d 以 monitor_date（发布月）为 active 起点，未使用生效日回填"
+  },
+  "n2_recheck": {
+    "pooled_wape_diff_pp": -0.3,
+    "pooled_p": 0.8595,
+    "stored_pooled_wape_diff_pp": -0.3,
+    "stored_pooled_p": 0.8595,
+    "max_abs_prediction_diff_vs_stored": 4.656612873077393e-10,
+    "by_horizon_wape_diff_pp": {
+      "1": 0.18,
+      "3": -2.11,
+      "6": 1.54,
+      "12": -0.82
+    },
+    "unchanged": true
+  },
+  "event_study_recheck": {
+    "onsets": {
+      "available_at": 604,
+      "policy_start_date": 566,
+      "active_avail_gated": 561
+    },
+    "gated_exclusions": {
+      "dropped_missing_start": 79,
+      "dropped_ended": 1
+    },
+    "tradein_compare": [
+      {
+        "definition": "available_at",
+        "window": "3/3",
+        "events": 52,
+        "mean_diff_pp": -6.44,
+        "t_p": 0.0197,
+        "same_direction_share": 0.385
+      },
+      {
+        "definition": "available_at",
+        "window": "6/6",
+        "events": 39,
+        "mean_diff_pp": -4.31,
+        "t_p": 0.034,
+        "same_direction_share": 0.308
+      },
+      {
+        "definition": "policy_start_date",
+        "window": "3/3",
+        "events": 51,
+        "mean_diff_pp": -8.27,
+        "t_p": 0.0014,
+        "same_direction_share": 0.314
+      },
+      {
+        "definition": "policy_start_date",
+        "window": "6/6",
+        "events": 38,
+        "mean_diff_pp": -5.87,
+        "t_p": 0.0025,
+        "same_direction_share": 0.237
+      },
+      {
+        "definition": "active_avail_gated",
+        "window": "3/3",
+        "events": 52,
+        "mean_diff_pp": -6.06,
+        "t_p": 0.0272,
+        "same_direction_share": 0.385
+      },
+      {
+        "definition": "active_avail_gated",
+        "window": "6/6",
+        "events": 39,
+        "mean_diff_pp": -4.02,
+        "t_p": 0.0466,
+        "same_direction_share": 0.308
+      }
+    ],
+    "available_at_6/6": {
+      "group": "以旧换新/报废更新",
+      "events": 39,
+      "mean_pre_pct": 6.09,
+      "mean_post_pct": 1.77,
+      "mean_diff_pp": -4.31,
+      "median_diff_pp": -5.09,
+      "positive_share": 0.308,
+      "same_direction_share": 0.308,
+      "same_direction_n": 39,
+      "t_p": 0.034,
+      "sign_p": 0.0237
+    },
+    "policy_start_date_6/6": {
+      "group": "以旧换新/报废更新",
+      "events": 38,
+      "mean_pre_pct": 7.35,
+      "mean_post_pct": 1.48,
+      "mean_diff_pp": -5.87,
+      "median_diff_pp": -6.05,
+      "positive_share": 0.237,
+      "same_direction_share": 0.237,
+      "same_direction_n": 38,
+      "t_p": 0.0025,
+      "sign_p": 0.0017
+    },
+    "active_avail_gated_6/6": {
+      "group": "以旧换新/报废更新",
+      "events": 39,
+      "mean_pre_pct": 5.94,
+      "mean_post_pct": 1.92,
+      "mean_diff_pp": -4.02,
+      "median_diff_pp": -4.81,
+      "positive_share": 0.308,
+      "same_direction_share": 0.308,
+      "same_direction_n": 39,
+      "t_p": 0.0466,
+      "sign_p": 0.0237
+    },
+    "significance_unchanged_vs_available_at": true,
+    "estimate_updated": true
+  },
+  "verdict": {
+    "conclusion_changed": false,
+    "estimate_updated": true,
+    "significance_unchanged": true,
+    "summary": "N2 完全未变（−0.30pp，p=0.86）；事件窗收紧后 −4.31→−4.02pp、p 0.034→0.047，方向与 5% 显著性未变；−5.87pp 为生效月口径，可能早于发布月，含前视，应撤下作为主结论。",
+    "action": "更新验收 v3/TASK/HANDOFF 数字为 −4.02pp（p=0.047），保留 −4.31pp 作发布月口径对照，−5.87pp 标注含前视；页面未引用该数字，无需改页面。"
+  },
+  "limitations": [
+    "事件窗为事后归因，不进入预测特征；n 小、跨类型重叠未剔除。",
+    "N2 全国特征本就按发布月生成，复验只能证明“未变”，不能证明政策有效。",
+    "省级面板 active_events 的 163 格前视只影响把该面板当特征的下游；N2 与事件窗均未消费该面板。"
+  ]
+}
