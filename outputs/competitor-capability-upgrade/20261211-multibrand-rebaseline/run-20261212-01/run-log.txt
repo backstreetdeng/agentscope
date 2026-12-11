@@ -5,7 +5,7 @@ fixtures_sha256={"benchmark-matrix.json": "384d7c66acbec8e29c2c0b3946d738b3273b2
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_judgment_table.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
 exit=0
-judgments=64 lacking=30 price_facts=4 -> outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
+judgments=64 lacking=30 price_facts=4 dedup_dropped=47 conflicts=0 -> outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\benchmark-matrix.json
 exit=0
@@ -27,10 +27,10 @@ exit=0
 {
   "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\REPORT.md",
   "judgments": {
-    "verdict_rows": 86,
-    "qualified": 81,
+    "verdict_rows": 85,
+    "qualified": 64,
     "misses": {
-      "无基准": 5,
+      "无基准": 21,
       "无幅度": 0,
       "无回执": 5
     }
@@ -50,8 +50,8 @@ exit=0
     "html_figures": 9
   },
   "chars": {
-    "cjk": 12016,
-    "nonspace": 35811
+    "cjk": 10956,
+    "nonspace": 35401
   }
 }
 
@@ -75,10 +75,10 @@ exit=0
 {
   "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\REPORT.md",
   "judgments": {
-    "verdict_rows": 86,
-    "qualified": 81,
+    "verdict_rows": 85,
+    "qualified": 64,
     "misses": {
-      "无基准": 5,
+      "无基准": 21,
       "无幅度": 0,
       "无回执": 5
     }
@@ -98,8 +98,8 @@ exit=0
     "html_figures": 9
   },
   "chars": {
-    "cjk": 12144,
-    "nonspace": 36110
+    "cjk": 11078,
+    "nonspace": 35689
   }
 }
 
@@ -123,10 +123,10 @@ exit=0
 {
   "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\REPORT.md",
   "judgments": {
-    "verdict_rows": 86,
-    "qualified": 81,
+    "verdict_rows": 85,
+    "qualified": 64,
     "misses": {
-      "无基准": 5,
+      "无基准": 21,
       "无幅度": 0,
       "无回执": 5
     }
@@ -146,9 +146,10 @@ exit=0
     "html_figures": 9
   },
   "chars": {
-    "cjk": 12144,
-    "nonspace": 36110
+    "cjk": 11078,
+    "nonspace": 35689
   }
 }
 
+contract={"passed": true, "issues": [], "anchors_checked": 60, "known_good": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\known-good.json", "note": "", "dimension_count": 32, "canonical_count": 28, "groups": 4, "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\dimension-map.json"}
 gate={"exit_code": 0, "passed": true}

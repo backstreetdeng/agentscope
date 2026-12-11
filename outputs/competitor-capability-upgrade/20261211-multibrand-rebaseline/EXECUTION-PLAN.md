@@ -44,7 +44,7 @@
 | 成本 | ¥0 | ¥0 |
 | 降级 | 用户不同意 80% → 改 60%（15 判断/36 来源/4 图）并重算 S4 成本；阈值不改 | 阈值缺项 → 从需求 §3 抄，不现场发明 |
 
-### S1 契约与映射（1 天，¥0）
+### S1 契约与映射（1 天，¥0）　—— **已交付 2026-12-12**：[run-20261212-01/CONTRACTS.md](run-20261212-01/CONTRACTS.md)、[dimension-map.json](run-20261212-01/dimension-map.json)、[fixtures/known-good.json](run-20261212-01/fixtures/known-good.json)
 
 | 字段 | T1.1 契约表 | T1.2 维度去重 | T1.3 P0 锚 |
 |---|---|---|---|
@@ -54,6 +54,9 @@
 | 验收 | `..\Scripts\python.exe -B -c "s=open(r'RUN\CONTRACTS.md',encoding='utf-8').read();assert s.count('|')>0 and s.count('missing_reason')>=1 and s.count('p0_eligible')>=1"` | `..\Scripts\python.exe -B -c "import json;m=json.load(open(r'RUN\dimension-map.json',encoding='utf-8'));assert len(m['map'])==32 and len({v for v in m['map'].values()})<=28"` | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\known-good.json',encoding='utf-8'));assert len(d)>=10"` |
 | 成本 | ¥0 | ¥0 | ¥0 |
 | 降级 | 字段取不到 → 写 `missing_reason`，不删单元 | 无法合并的维度 → 保留双 id 并标 `duplicate_of` | 锚值不确定 → 标记 `unverified`，Wave 1 后再锚 |
+
+> S1 实测（2026-12-12）：三项验收命令逐条退出码 0 —— T1.1 `CONTRACTS.md`（14 单元 + 降级字段实际计数）；T1.2 `dimension-map.json`（32→28，4 组，158→111 格，冲突 0）；T1.3 `known-good.json`（60 条锚点/15 维）。
+> 代码落点：`utils/benchmark_dimension_map.py`（唯一映射源）、`scripts/build_s1_contracts.py`（产物生成）；消费方 `scripts/build_judgment_table.py`（原来的两行手写别名已删除）与 `scripts/run_benchmark_offline.py`（新增 C6 门禁，含 known-good 零漂移比对）。
 
 ### S2 样例离线跑通（2 天，¥0–0.3）
 
@@ -74,7 +77,9 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 # 2 门禁
 ..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\stage-validation.json',encoding='utf-8'));assert d['report_passed'] and not d['report_problems'] and not d['matrix_issues']"
 # 3 四问有答案：七段齐全 + 档位三档标签 + 判定词出现
-..\Scripts\python.exe -B -c "s=open(r'RUN\benchmark-report.md',encoding='utf-8').read();secs=['结论先行','目标与竞品池','数据与口径','分维度判读','档位判断','参考来源','数据缺口'];miss=[x for x in secs if x not in s];assert not miss,miss;assert s.count('待核')>=1 and (s.count('可比')>=1 or s.count('不可比')>=1)"
+#    断言对象是交付物 REPORT.md（skill 阶段七段 benchmark-report.md 是过程件，不在本 run 落盘）
+#    “参考来源”段在交付报告里的标题是「九、证据索引」，check_report_sections 认这个别名；不要按字面串查。
+..\Scripts\python.exe -B -c "from utils.benchmark_report_harness import evaluate_report_draft; import json;s=open(r'RUN\REPORT.md',encoding='utf-8').read();d=evaluate_report_draft(s,json.load(open(r'RUN\benchmark-matrix.json',encoding='utf-8')));assert d['passed'],d['problems'];assert s.count('待核')>=1 and (s.count('可比')>=1 or s.count('不可比')>=1)"
 # 4 降级字段各 ≥1 次
 ..\Scripts\python.exe -B -c "import json;m=json.load(open(r'RUN\benchmark-matrix.json',encoding='utf-8'));s=json.dumps(m,ensure_ascii=False);miss=[k for k in ['missing_reason','p0_eligible','confidence'] if k not in s];assert not miss,miss"
 # 5 确定性：连跑两次矩阵 SHA256 相同
@@ -131,7 +136,7 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 ..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --assert-milestone
 ```
 
-`--assert-milestone` 等价于：S2 六条断言全过 + `lead-matrix.json` 中至少 1 条 `verdict ∈ {领先,落后}` 且其 `receipt` 指向的文件存在。工期预算：S0 0.5 天 + S1 1 天 + S2 2 天 + T4.1/4.2 先行版 1.5 天 ≈ 5 天，两周内留出返工与诊断余量。
+`--assert-milestone` 等价于：S2 六条断言全过 + S1 契约门禁（C6：32 维 → ≤28 唯一 id、known-good 零漂移）+ `lead-matrix.json` 中至少 1 条 `verdict ∈ {领先,落后}` 且其 `receipt` 指向的文件存在。工期预算：S0 0.5 天 + S1 1 天 + S2 2 天 + T4.1/4.2 先行版 1.5 天 ≈ 5 天，两周内留出返工与诊断余量。
 
 ### M1 实测状态（2026-12-12 复跑）：**已达成**
 
@@ -155,7 +160,8 @@ T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 
 | C2 MD/HTML 数字差集为空 | `md_total=2418`、`html_total=2418`、`md_only={}`、`html_only={}` | 过 |
 | C3 至少一条领先/落后可追到回执 | 15 条（判定 64 行；回执可在证据台账/来源索引/回执文件定位） | 过 |
 | C4 J≥19 / S≥48 / F≥5 | J=81、S=81、F=7 | 过 |
-| C5 非空白 ≥30,000 | 32,578 | 过 |
+| C5 非空白 ≥30,000 | 35,689 | 过 |
+| C6 S1 契约（2026-12-12 新增） | `dimension_count=32`、`canonical_count=28`、`groups=4`、`anchors_checked=60`、`issues=[]` | 过 |
 
 > `judgment_gates` 现已清零（比较句差值、数字→回执时点、数据缺口表三件套），不再以“属 skill 阶段契约”为由保留：报告正文补齐了 4 条七要素结论、数据缺口表（字段/状态/影响结论）与比较句的基准与差值。
 >

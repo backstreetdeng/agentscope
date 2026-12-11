@@ -5,7 +5,7 @@ fixtures_sha256={"benchmark-matrix.json": "4d1c61bc154dc2b72ed430ae41ef10f248729
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_judgment_table.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02 --pool outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\pool.json
 exit=0
-judgments=54 lacking=40 price_facts=9 -> outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02
+judgments=54 lacking=40 price_facts=9 dedup_dropped=24 conflicts=0 -> outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02 --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\benchmark-matrix.json --pool outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-02\pool.json
 exit=0
@@ -151,4 +151,5 @@ exit=0
   }
 }
 
+contract={"passed": true, "issues": [], "anchors_checked": 0, "known_good": "", "note": "fixtures 无 known-good.json（非首跑池子未生成锚点），本轮只做维度去重断言", "dimension_count": 32, "canonical_count": 28, "groups": 4, "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\dimension-map.json"}
 gate={"exit_code": 0, "passed": true}

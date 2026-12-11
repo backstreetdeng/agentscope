@@ -90,7 +90,7 @@
       "verdict": "落后",
       "magnitude": "-19.72kWh（-23.8%）",
       "receipt": "DAG-EV-021",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-021"
     },
     {
@@ -170,7 +170,7 @@
       "verdict": "领先",
       "magnitude": "-195kg（-9.5%）",
       "receipt": "DAG-EV-019",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-019"
     },
     {
@@ -440,7 +440,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-031",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-031"
     },
     {
@@ -480,7 +480,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-032",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-032"
     },
     {

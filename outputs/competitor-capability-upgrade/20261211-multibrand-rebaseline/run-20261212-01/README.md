@@ -19,13 +19,23 @@
 | `source-index.json` | 报告证据索引候选（81 行六字段，含 4 条零样本查询回执） | 可重建 |
 | `REPORT.md` | 交付报告：AutoInsight 八板块 + 64 条全量判断 + 81 行证据索引 | 否（本轮交付） |
 | `REPORT.html` | 同源 HTML：7 张内联 SVG 图 + 全表 | 否（本轮交付） |
-| `REPORT-LINES.json` | 对 REPORT.md/HTML 的计数器结果（J=81 / S=95 / F=9 / 非空白 36,110） | 可重建 |
+| `REPORT-LINES.json` | 对 REPORT.md/HTML 的计数器结果（qualified 判断 64 / 来源 95 / 图 9 / 非空白 35,689） | 可重建 |
+| `CONTRACTS.md` | S1 数据契约：14 单元表（必填/可选、取不到行为、输出标识）+ 降级字段实际计数 + 去重与 P0 锚点说明 | 否（本轮交付） |
+| `dimension-map.json` | S1 维度去重表：32 个维度名 → 28 个唯一 id、4 个合并组、同格去重 158→111 格、数值冲突 0 | 可重建 |
+| `fixtures/known-good.json` | S1 P0 锚点 60 条（15 维），S3 换真源后用来检测值漂移；冻结不随运行重算 | 否（本轮交付） |
+| `stage-validation.json` | 门禁结果：`report_passed=true`、`report_problems=[]`、`matrix_issues=[]` | 可重建 |
+| `lead-matrix.json` | 判定矩阵（64 行，15 条领先/落后可定位到回执） | 可重建 |
+| `md-html-number-diff.json` | MD/HTML 数字同源差集（2,791 vs 2,791，差集为空） | 可重建 |
+| `milestone-m1.json` | M1 六条断言（C1–C5 + S1 契约 C6）结果与判定命令退出码 | 可重建 |
+| `run-log.txt` | 逐条命令、退出码与 `db_calls=0 net_calls=0` 声明 | 可重建 |
 
 重建命令：
 
 ```powershell
 ..\Scripts\python.exe -B scripts\collect_price_receipts.py --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
 ..\Scripts\python.exe -B scripts\check_config_parity.py --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
+..\Scripts\python.exe -B scripts\build_s1_contracts.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures\benchmark-matrix.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
+..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\fixtures --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --assert-milestone
 ..\Scripts\python.exe -B scripts\build_judgment_table.py --matrix runtime\skill-runs\skill-20261210-090629-a78db1ae\outputs\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
 ..\Scripts\python.exe -B scripts\build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --matrix runtime\skill-runs\skill-20261210-090629-a78db1ae\outputs\benchmark-matrix.json --counts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\REPORT-LINES.json
 ..\Scripts\python.exe -B scripts\count_delivery_lines.py --report outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\REPORT.md --html outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\REPORT.html --json outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\REPORT-LINES.json
@@ -33,3 +43,5 @@
 ```
 
 边界：本轮未改 `utils/evidence_contract.py`、`utils/benchmark_validation.py`、`utils/benchmark_stage_cli.py`；门禁接线留到 T5.2。
+
+已知不一致（2026-12-12 复核，未在本轮修）：`JUDGMENTS.md` 标题与结论写的 “J：0 → 81”，与 `REPORT-LINES.json` 当前 `judgments.qualified=64` 不一致（85 行判定里 21 行无基准、5 行无回执）。该文件是 S0 叙述稿，不是计数器产物；本轮只按计数器口径更新 README，未改写叙述稿，留待 S3 重跑判定表时一并校正。

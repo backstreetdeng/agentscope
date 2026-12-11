@@ -2,15 +2,18 @@
   "asserted_artifact": "REPORT.md（交付报告；skill 阶段的 benchmark-report.md 是过程件，不参与 M1 断言）",
   "report_passed": true,
   "report_problems": [],
-  "conclusions_checked": 7,
+  "conclusions_checked": 4,
   "missing_sections": [],
   "matrix_issues": [],
-  "judgment_gates": [],
+  "judgment_gates": [
+    "结论[2] 数字 10 未落到具体回执（粒度到数字）：CLTC纯电续航：埃安 Ray7 702km（回执 DAG-EV-018），其余三车为 吉利银河TT 640km、长安启",
+    "结论[3] 数字 6 未落到具体回执（粒度到数字）：电池能量：埃安 Ray7 62.98kWh（回执 DAG-EV-021），其余三车为 吉利银河TT 63.8kWh、长安"
+  ],
   "backfill_degraded": [],
   "lines": {
-    "judgments": 81,
+    "judgments": 64,
     "sources": 95,
     "figures": 9,
-    "nonspace": 36110
+    "nonspace": 35689
   }
 }

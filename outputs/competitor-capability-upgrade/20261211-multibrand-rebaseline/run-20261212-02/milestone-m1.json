@@ -46,6 +46,21 @@
       "actual": {
         "nonspace": 36727
       }
+    },
+    {
+      "id": "C6 S1 契约：维度去重 32→≤28、known-good 零漂移",
+      "passed": true,
+      "actual": {
+        "passed": true,
+        "issues": [],
+        "anchors_checked": 0,
+        "known_good": "",
+        "note": "fixtures 无 known-good.json（非首跑池子未生成锚点），本轮只做维度去重断言",
+        "dimension_count": 32,
+        "canonical_count": 28,
+        "groups": 4,
+        "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\dimension-map.json"
+      }
     }
   ],
   "milestone_passed": true,
@@ -53,5 +68,6 @@
     "exit_code": 0,
     "passed": true
   },
-  "stage_validation": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\stage-validation.json"
+  "stage_validation": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\stage-validation.json",
+  "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\dimension-map.json"
 }

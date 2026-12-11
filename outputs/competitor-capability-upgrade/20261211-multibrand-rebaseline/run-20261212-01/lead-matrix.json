@@ -79,9 +79,9 @@
       "baseline": "其余三车中位 702km（同维同口径对比）",
       "verdict": "落后",
       "magnitude": "-87km（-12.4%）",
-      "receipt": "DAG-EV-653",
-      "as_of": "2026-12-10",
-      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-653"
+      "receipt": "DAG-EV-1037",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-1037"
     },
     {
       "model": "Ray7",
@@ -90,7 +90,7 @@
       "verdict": "落后",
       "magnitude": "-8.02kWh（-11.3%）",
       "receipt": "DAG-EV-021",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-021"
     },
     {
@@ -100,7 +100,7 @@
       "verdict": "落后",
       "magnitude": "-7.2kWh（-10.1%）",
       "receipt": "DAG-EV-008",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-008"
     },
     {
@@ -110,7 +110,7 @@
       "verdict": "领先",
       "magnitude": "+16.22kWh（+25.4%）",
       "receipt": "DAG-EV-320",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-320"
     },
     {
@@ -120,7 +120,7 @@
       "verdict": "领先",
       "magnitude": "+7.2kWh（+11.3%）",
       "receipt": "DAG-EV-656",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-656"
     },
     {
@@ -170,7 +170,7 @@
       "verdict": "持平",
       "magnitude": "-53kg（-2.8%）",
       "receipt": "DAG-EV-019",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-019"
     },
     {
@@ -180,7 +180,7 @@
       "verdict": "持平",
       "magnitude": "-13kg（-0.7%）",
       "receipt": "DAG-EV-006",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-006"
     },
     {
@@ -190,7 +190,7 @@
       "verdict": "持平",
       "magnitude": "+13kg（+0.7%）",
       "receipt": "DAG-EV-318",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-318"
     },
     {
@@ -200,7 +200,7 @@
       "verdict": "持平",
       "magnitude": "+82kg（+4.3%）",
       "receipt": "DAG-EV-654",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-654"
     },
     {
@@ -450,7 +450,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-030",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-030"
     },
     {
@@ -460,7 +460,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-014",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-014"
     },
     {
@@ -470,7 +470,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-327",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-327"
     },
     {
@@ -480,7 +480,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-667",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-667"
     },
     {
@@ -490,7 +490,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-031",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-031"
     },
     {
@@ -500,7 +500,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-015",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-015"
     },
     {
@@ -510,7 +510,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-329",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-329"
     },
     {
@@ -520,7 +520,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-668",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-668"
     },
     {
@@ -530,7 +530,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-032",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-032"
     },
     {
@@ -540,7 +540,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-016",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-016"
     },
     {
@@ -550,7 +550,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-330",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-330"
     },
     {
@@ -560,7 +560,7 @@
       "verdict": "持平",
       "magnitude": "0个（+0.0%）",
       "receipt": "DAG-EV-669",
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-06",
       "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-669"
     },
     {
