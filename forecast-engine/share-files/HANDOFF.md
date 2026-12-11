@@ -352,3 +352,16 @@
 - 产物：`CHRONOS-016/outputs/backtest_national_N2_policy_20261212.{json,md}`、政策特征三表与清洗日志、
   `run_manifest_bt-n2-policy-*.json`；脚本 `stage3d_build_policy_features.py`、`stage3e_policy_n2_backtest.py`。
 - 门禁：gates 7/7；regression 4/4 PASS。
+
+### 2026-12-13 追加：terminal_price 权限开通后核验
+
+- `public.terminal_price_4d_landing`：123,818 行、61 MB、单源 `16888_hangqing`；一行 = 城市×月×车系×款型；
+  330 城、4,614 车系、11,329 款型、17 个月；字段含 `month`/`pub_date`、`guide/discount/deal/landing_price_wan`
+  （万元）、`qc_flag`、`energy_est`，**无省字段、无 car_id**。
+- 时间：2024-12~2025-11 仅 366 行、6 个不连续月、8 城、15 车系；连续规模数据自 2026-07 起
+  （2026-09 峰值 30,456 行/39 城），2026-12 单批补采 42,982 行/329 城。
+- 质量：指导价/成交价无空值，优惠缺失 57%（2026-12 67%）；指导价 0 值 188 行、qc 异常 379 行；
+  “最高/最低”后缀车系 129 个；与 miit 车系名匹配 9.4%（抽样在库车系 100%，鑫源E3L 0%）。
+- 结论：**N3 不能进 2024-12~2025-11 回测**；可做 2026-07 起截面描述、N4 折扣描述、影子监控与未来在线特征；
+  缺口为连续月份、城市→省映射、car_id/名称规范化、优惠补齐。
+- 评估：`CHRONOS-016/outputs/n3n4_terminal_price_assessment_20261213.md`；T301、A08 已更新。
