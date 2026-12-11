@@ -1,12 +1,15 @@
-"""价格维度标准化：指导价、权益价、终端价分字段，不混用、不压区间。
+"""价格维度标准化：三源三列，源内统计，跨源只并列不合并。
 
-三硬约束（2026-12-10 用户确认）：
-1. 车系起售价必须带 ``price_kind=msrp_start``，保留 ``msrp_min/msrp_max/raw``；
-   报告口径写明"车系起售价，不是款型指导价"。
-2. 价格权益台账置信度 C 只作参考：不得进 P0，必须带 ``price_basis/as_of/stale``；
-   超过 30 天或 ``date_warn=Y`` 判 ``stale=true``。
-3. 指导价 ``msrp``、权益价 ``activity_price``、终端价 ``owner_transaction``/
-   ``dealer_offer`` 不混字段；终端价只输出中位数/P25/P75/样本数/日期区间。
+2026-12-11 用户定口径：
+- 懂车帝 → ``invoice_price``（提车/发票成交，含裸车价；落地价只在源有真实字段时保留）
+- 汽车之家 → ``user_submitted_price``（用户自报花费）
+- 车主之家（16888）→ ``editor_market_price``（编辑行情，接近经销商报价）
+
+硬约束：
+1. 三列分列，每列带 source / collected_at / city / config；禁止跨源合并中位数。
+2. 分位数只在同一列、同一 source 内计算。
+3. 落地价只取源内真实字段；没有就留空并写原因，不用“裸车+购置税+保险”估算。
+4. 无法判定属于哪一列的数据落 ``unclassified``，不猜。
 """
 from __future__ import annotations
 
@@ -15,12 +18,43 @@ import re
 from datetime import date, datetime
 from typing import Any, Iterable
 
-PRICE_KINDS = ("msrp_start", "activity_price", "owner_transaction", "dealer_offer")
+PRICE_BASES = ("msrp", "invoice_price", "user_submitted_price", "editor_market_price")
+PRICE_COLUMNS = ("invoice_price", "user_submitted_price", "editor_market_price")
 MSRP_NOTE = "车系起售价，不是款型指导价"
+LANDING_MISSING = "源内无真实落地价字段；不用裸车价+购置税+保险估算"
+SOURCE_NOTES = {
+    "invoice_price": "懂车帝提车/发票口径，作为成交价基准；样本少时只给区间",
+    "user_submitted_price": "汽车之家用户自报花费，不是发票价；仅作交叉验证",
+    "editor_market_price": "车主之家/政策监测编辑行情，接近经销商报价；不是车主发票",
+}
+# 源名 → (价格列, 判定依据)。按前缀匹配，表名可带 schema。
+SOURCE_TO_COLUMN: tuple[tuple[str, str, str], ...] = (
+    ("dongchedi", "invoice_price", "懂车帝：提车作业/发票成交口径"),
+    ("autohome", "user_submitted_price", "汽车之家：口碑用户自报花费"),
+    ("xl16888", "editor_market_price", "车主之家：编辑采集行情价"),
+    ("16888", "editor_market_price", "车主之家：编辑采集行情价"),
+    ("policy_monitor", "editor_market_price", "政策监测：编辑采集优惠行情"),
+    ("price_activity_ledger", "editor_market_price", "价格权益台账：C 置信度活动信息"),
+)
+
+
+def classify_price_source(source: Any) -> dict[str, Any]:
+    """把来源归入三列之一；无法判定返回 ``unclassified``，不猜。"""
+
+    text = str(source or "").strip().lower()
+    if not text:
+        return {"source": "", "column": "unclassified", "classified": False,
+                "reason": "来源为空"}
+    for prefix, column, reason in SOURCE_TO_COLUMN:
+        if prefix in text:
+            return {"source": text, "column": column, "classified": True, "reason": reason}
+    return {"source": text, "column": "unclassified", "classified": False,
+            "reason": "来源不在懂车帝/汽车之家/车主之家三源映射内"}
 
 
 def parse_price_range(raw: Any) -> dict[str, Any]:
     """解析 ``12.38万`` / ``11.99-15.89万`` / ``15.89万/14.89万``，保留原串。"""
+
     text = str(raw or "").strip()
     numbers = [
         float(item) for item in re.findall(
@@ -32,6 +66,23 @@ def parse_price_range(raw: Any) -> dict[str, Any]:
     result["msrp_min"] = round(min(numbers), 2)
     result["msrp_max"] = round(max(numbers), 2)
     return result
+
+
+def parse_price_wan(raw: Any) -> float | None:
+    """把 ``13.99万`` / ``139900元`` / ``13.99`` 解析成万元数值。"""
+
+    if isinstance(raw, (int, float)):
+        return round(float(raw), 2) if float(raw) > 0 else None
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(万|万元|元)?", text)
+    if not match:
+        return None
+    number = float(match.group(1))
+    if (match.group(2) or "").startswith("元"):
+        number /= 10000.0
+    return round(number, 2) if number > 0 else None
 
 
 def normalize_msrp(values: Iterable[Any], series_id: str = "") -> dict[str, Any]:
@@ -78,49 +129,6 @@ def extract_activity_price(text: Any) -> dict[str, Any]:
     return result
 
 
-def normalize_activity(
-    text: Any, *, as_of: str, confidence: str = "C",
-    source_url: str = "", date_warn: str | None = None,
-    today: date | None = None,
-) -> dict[str, Any]:
-    """权益/限时价：C 置信度只作参考，永不进 P0。"""
-    today = today or date.today()
-    extracted = extract_activity_price(text)
-    stale, stale_reason = _stale(as_of, date_warn, today)
-    return {
-        "price_kind": "activity_price",
-        "price_basis": "activity_price",
-        "available": bool(extracted["price_text"].strip()),
-        "numeric_available": bool(
-            extracted["activity_price_wan"] or extracted["cash_discount_wan"]),
-        "activity_price_wan": extracted["activity_price_wan"],
-        "cash_discount_wan": extracted["cash_discount_wan"],
-        "price_text": extracted["price_text"],
-        "confidence": str(confidence or "C").upper(),
-        "source_tier": "P2",
-        "p0_eligible": False,
-        "as_of": str(as_of or ""),
-        "stale": stale,
-        "stale_reason": stale_reason,
-        "date_warn": date_warn,
-        "source_url": str(source_url or ""),
-        "note": "价格权益台账/活动价，置信度 C 仅作参考，不是 P0 指导价",
-    }
-
-
-def _stale(as_of: str, date_warn: str | None, today: date) -> tuple[bool, str]:
-    if str(date_warn or "").upper() == "Y":
-        return True, "date_warn=Y"
-    try:
-        parsed = datetime.strptime(str(as_of)[:10], "%Y-%m-%d").date()
-    except ValueError:
-        return True, "as_of 无法解析，按 stale 处理"
-    age = (today - parsed).days
-    if age > 30:
-        return True, f"as_of 距今 {age} 天"
-    return False, ""
-
-
 def _percentile(sorted_values: list[float], q: float) -> float:
     if len(sorted_values) == 1:
         return sorted_values[0]
@@ -133,120 +141,222 @@ def _percentile(sorted_values: list[float], q: float) -> float:
     return sorted_values[lower] * (1 - fraction) + sorted_values[upper] * fraction
 
 
-def normalize_owner_transactions(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    """车主成交价：中位数/P25/P75/样本数/日期区间，绝不输出单点。"""
-    values: list[float] = []
-    dates: list[str] = []
-    sources: dict[str, int] = {}
-    for row in rows:
-        parsed = parse_price_range(row.get("value") or row.get("buyprice"))
-        if parsed["msrp_min"] is None:
-            continue
-        values.append((parsed["msrp_min"] + parsed["msrp_max"]) / 2)
-        when = str(row.get("date") or row.get("bought_date") or "").strip()
-        if when:
-            dates.append(when)
-        source = str(row.get("source") or "unknown")
-        sources[source] = sources.get(source, 0) + 1
+def _stats(values: list[float]) -> dict[str, Any]:
     if not values:
-        return {
-            "price_kind": "owner_transaction", "price_basis": "owner_transaction",
-            "available": False, "n": 0, "median": None, "p25": None, "p75": None,
-            "date_min": "", "date_max": "", "sources": sources,
-            "note": "无车主成交样本",
-        }
-    values.sort()
+        return {"n": 0, "median": None, "p25": None, "p75": None,
+                "min": None, "max": None}
+    ordered = sorted(values)
     return {
-        "price_kind": "owner_transaction",
-        "price_basis": "owner_transaction",
-        "available": True,
-        "n": len(values),
-        "median": round(_percentile(values, 0.5), 2),
-        "p25": round(_percentile(values, 0.25), 2),
-        "p75": round(_percentile(values, 0.75), 2),
-        "date_min": min(dates) if dates else "",
-        "date_max": max(dates) if dates else "",
-        "sources": sources,
-        "unit": "万元",
-        "source_tier": "P1",
-        "note": "车主成交价参考，不是经销商报价或官方指导价",
+        "n": len(ordered),
+        "median": round(_percentile(ordered, 0.5), 2),
+        "p25": round(_percentile(ordered, 0.25), 2),
+        "p75": round(_percentile(ordered, 0.75), 2),
+        "min": round(ordered[0], 2),
+        "max": round(ordered[-1], 2),
     }
 
 
-def normalize_dealer_offers(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    """经销商/活动 offer：保留区间与样本数，不冒充指导价。"""
-    offers: list[float] = []
-    dates: list[str] = []
-    sources: dict[str, int] = {}
+def _non_empty(values: Iterable[Any]) -> list[str]:
+    return [str(item).strip() for item in values if str(item or "").strip()]
+
+
+def _range(values: list[str]) -> tuple[str, str]:
+    return (min(values), max(values)) if values else ("", "")
+
+
+def _landing_block(rows: list[dict[str, Any]], landing_keys: tuple[str, ...]) -> dict[str, Any]:
+    landing: list[float] = []
     for row in rows:
-        value = row.get("offer_price_wan")
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            continue
-        offers.append(number)
-        when = str(row.get("date") or row.get("activity_start_date") or "").strip()
-        if when:
-            dates.append(when)
-        source = str(row.get("source") or "policy_monitor")
-        sources[source] = sources.get(source, 0) + 1
-    if not offers:
-        return {
-            "price_kind": "dealer_offer", "price_basis": "dealer_offer",
-            "available": False, "n": 0, "min": None, "max": None,
-            "date_min": "", "date_max": "", "sources": sources,
-            "note": "无本地经销商 offer 样本",
+        for key in landing_keys:
+            number = parse_price_wan(row.get(key))
+            if number is not None:
+                landing.append(number)
+    if not landing:
+        return {"available": False, "n": 0, "median": None, "p25": None, "p75": None,
+                "reason": LANDING_MISSING}
+    stats = _stats(landing)
+    return {"available": True, **stats, "reason": ""}
+
+
+def _source_payload(rows: list[dict[str, Any]], source: str) -> dict[str, Any]:
+    values = [row["price_wan"] for row in rows]
+    dates = _non_empty(row.get("date") for row in rows)
+    collected = _non_empty(row.get("collected_at") for row in rows)
+    city_values = _non_empty(row.get("city") for row in rows)
+    config_values = _non_empty(row.get("config") for row in rows)
+    date_min, date_max = _range(dates)
+    collected_min, collected_max = _range(collected)
+    samples = [
+        {
+            "price_wan": row["price_wan"], "date": row.get("date") or "",
+            "city": row.get("city") or "", "config": row.get("config") or "",
+            "collected_at": str(row.get("collected_at") or ""),
+            "source": source,
         }
+        for row in rows[:5]
+    ]
     return {
-        "price_kind": "dealer_offer",
-        "price_basis": "dealer_offer",
-        "available": True,
-        "n": len(offers),
-        "min": round(min(offers), 2),
-        "max": round(max(offers), 2),
-        "date_min": min(dates) if dates else "",
-        "date_max": max(dates) if dates else "",
-        "sources": sources,
-        "unit": "万元",
-        "source_tier": "P2",
-        "note": "经销商/活动报价，不是官方指导价",
+        "source": source,
+        "n": len(rows),
+        **_stats(values),
+        "date_min": date_min,
+        "date_max": date_max,
+        "collected_at_min": collected_min,
+        "collected_at_max": collected_max,
+        "city_n": len(set(city_values)),
+        "config_n": len(set(config_values)),
+        "samples": samples,
+    }
+
+
+def normalize_transaction_price(
+    rows: Iterable[dict[str, Any]], *, column: str,
+    value_keys: tuple[str, ...] = ("price_wan",),
+    landing_keys: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """成交类价格（发票/用户自报）按来源分组，分位数只在组内计算。"""
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    unclassified: list[dict[str, Any]] = []
+    for row in rows:
+        classified = classify_price_source(row.get("source"))
+        if classified["column"] != column:
+            unclassified.append({
+                "source": classified["source"], "column": classified["column"],
+                "reason": classified["reason"], "raw": row.get("raw") or row.get("price_wan"),
+            })
+            continue
+        number = None
+        for key in value_keys:
+            number = parse_price_wan(row.get(key))
+            if number is not None:
+                break
+        if number is None:
+            unclassified.append({
+                "source": classified["source"], "column": column,
+                "reason": "价格原串无法解析", "raw": row.get("raw") or row.get("price_wan"),
+            })
+            continue
+        prepared = dict(row)
+        prepared["price_wan"] = number
+        grouped.setdefault(classified["source"], []).append(prepared)
+
+    by_source = {source: _source_payload(items, source) for source, items in grouped.items()}
+    landing = _landing_block(
+        [row for items in grouped.values() for row in items], landing_keys)
+    if landing.get("available"):
+        landing["source"] = ",".join(sorted(by_source))
+    return {
+        "price_basis": column,
+        "available": bool(by_source),
+        "n": sum(item["n"] for item in by_source.values()),
+        "by_source": by_source,
+        "sources": sorted(by_source),
+        "landing": landing,
+        "unclassified": unclassified,
+        "note": SOURCE_NOTES[column] + "；分位数仅在同源内计算，不做跨源合并",
+    }
+
+
+def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """编辑行情价：优惠/报价按来源分组，保留区间、优惠额与活动文本。"""
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    unclassified: list[dict[str, Any]] = []
+    for row in rows:
+        classified = classify_price_source(row.get("source"))
+        if classified["column"] != "editor_market_price":
+            unclassified.append({
+                "source": classified["source"], "column": classified["column"],
+                "reason": classified["reason"], "raw": row.get("raw") or row.get("activity_text"),
+            })
+            continue
+        prepared = dict(row)
+        prepared["offer_wan"] = parse_price_wan(row.get("offer_price_wan"))
+        prepared["list_wan"] = parse_price_wan(row.get("list_price_wan"))
+        prepared["discount_wan"] = parse_price_wan(row.get("discount_amount_wan"))
+        if prepared["offer_wan"] is None and prepared["discount_wan"] is None \
+                and not str(row.get("activity_text") or "").strip():
+            unclassified.append({
+                "source": classified["source"], "column": "editor_market_price",
+                "reason": "既无报价/优惠额，也无活动文本", "raw": row.get("raw"),
+            })
+            continue
+        grouped.setdefault(classified["source"], []).append(prepared)
+
+    by_source: dict[str, Any] = {}
+    for source, items in grouped.items():
+        offers = [item["offer_wan"] for item in items if item["offer_wan"] is not None]
+        discounts = [item["discount_wan"] for item in items if item["discount_wan"] is not None]
+        dates = _non_empty(item.get("date") for item in items)
+        collected = _non_empty(item.get("collected_at") for item in items)
+        date_min, date_max = _range(dates)
+        collected_min, collected_max = _range(collected)
+        by_source[source] = {
+            "source": source,
+            "n": len(items),
+            "offer_n": len(offers),
+            "offer": _stats(offers),
+            "discount_n": len(discounts),
+            "discount": _stats(discounts),
+            "date_min": date_min,
+            "date_max": date_max,
+            "collected_at_min": collected_min,
+            "collected_at_max": collected_max,
+            "city_n": len(set(_non_empty(item.get("city") for item in items))),
+            "config_n": len(set(_non_empty(item.get("config") for item in items))),
+            "activity_samples": _non_empty(item.get("activity_text") for item in items)[:5],
+        }
+
+    return {
+        "price_basis": "editor_market_price",
+        "available": bool(by_source),
+        "n": sum(item["n"] for item in by_source.values()),
+        "by_source": by_source,
+        "sources": sorted(by_source),
+        "unclassified": unclassified,
+        "note": SOURCE_NOTES["editor_market_price"] + "；分位数仅在同源内计算，不做跨源合并",
     }
 
 
 def validate_price_fields(record: dict[str, Any]) -> list[str]:
-    """校验三类价格不混字段；返回问题列表，不抛异常。"""
+    """校验三列不混、不跨源合并；返回问题列表，不抛异常。"""
+
     problems: list[str] = []
     if not isinstance(record, dict):
         return ["价格记录必须是 dict"]
     basis = str(record.get("price_basis") or "")
-    kind = str(record.get("price_kind") or "")
-    if basis not in ("msrp", "activity_price", "owner_transaction", "dealer_offer"):
-        problems.append(f"未知 price_basis: {basis}")
-        return problems
-    if kind not in PRICE_KINDS:
-        problems.append(f"未知 price_kind: {kind}")
+    if basis not in PRICE_BASES:
+        return [f"未知 price_basis: {basis}"]
     if basis == "msrp":
         for key in ("msrp_min", "msrp_max", "raw"):
             if key not in record:
                 problems.append(f"msrp 缺少 {key}")
-        if record.get("activity_price_wan") is not None:
-            problems.append("msrp 混入 activity_price_wan")
-        if record.get("median") is not None:
-            problems.append("msrp 混入终端价 median")
-    elif basis == "activity_price":
-        if not record.get("as_of"):
-            problems.append("activity_price 缺少 as_of")
-        if str(record.get("confidence") or "").upper() == "C" and record.get("source_tier") == "P0":
-            problems.append("C 置信度不得进 P0")
-        if record.get("msrp_min") is not None:
-            problems.append("activity_price 混入 msrp_min")
-    elif basis == "owner_transaction":
-        for key in ("median", "p25", "p75", "n"):
-            if key not in record:
-                problems.append(f"owner_transaction 缺少 {key}")
-        if record.get("msrp_min") is not None or record.get("activity_price_wan") is not None:
-            problems.append("terminal 混入 msrp/activity 字段")
-    elif basis == "dealer_offer":
-        if record.get("msrp_min") is not None or record.get("activity_price_wan") is not None:
-            problems.append("dealer_offer 混入 msrp/activity 字段")
+        if record.get("median") is not None or record.get("by_source"):
+            problems.append("msrp 混入成交价字段")
+        return problems
+
+    if basis not in PRICE_COLUMNS:
+        problems.append(f"未知成交价列: {basis}")
+        return problems
+
+    by_source = record.get("by_source")
+    if not isinstance(by_source, dict) or not by_source:
+        problems.append(f"{basis} 缺少按来源分组")
+        return problems
+    for source, payload in by_source.items():
+        classified = classify_price_source(source)
+        if classified["column"] != basis:
+            problems.append(f"{basis} 混入 {classified['column']} 来源 {source}")
+        for key in ("source", "collected_at_min", "collected_at_max",
+                    "city_n", "config_n"):
+            if key not in payload:
+                problems.append(f"{basis}/{source} 缺少 {key}")
+    if any(key in record for key in ("median", "p25", "p75")):
+        problems.append(f"{basis} 顶层不得有跨源分位数")
+    if record.get("msrp_min") is not None or record.get("activity_price_wan") is not None:
+        problems.append(f"{basis} 混入指导价/权益价字段")
+    landing = record.get("landing") or {}
+    if landing.get("available") and not landing.get("source"):
+        problems.append(f"{basis} 落地价缺少 source")
     return problems
