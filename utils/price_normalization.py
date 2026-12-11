@@ -282,9 +282,12 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
             })
             continue
         prepared = dict(row)
-        prepared["offer_wan"] = parse_price_wan(row.get("offer_price_wan"))
-        prepared["list_wan"] = parse_price_wan(row.get("list_price_wan"))
-        prepared["discount_wan"] = parse_price_wan(row.get("discount_amount_wan"))
+        prepared["offer_wan"] = (parse_price_wan(row.get("offer_price_wan"))
+                                 or parse_price_wan(row.get("deal_price_wan")))
+        prepared["list_wan"] = (parse_price_wan(row.get("list_price_wan"))
+                                or parse_price_wan(row.get("guide_price_wan")))
+        prepared["discount_wan"] = (parse_price_wan(row.get("discount_amount_wan"))
+                                    or parse_price_wan(row.get("discount_wan")))
         if prepared["offer_wan"] is None and prepared["discount_wan"] is None \
                 and prepared["list_wan"] is None \
                 and not str(row.get("activity_text") or "").strip():
@@ -306,6 +309,9 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
         by_source[source] = {
             "source": source,
             "n": len(items),
+            "price_basis": "editor_market",
+            "confidence": "C",
+            "p0_eligible": False,
             "offer_n": len(offers),
             "offer": _stats(offers),
             "discount_n": len(discounts),
@@ -317,6 +323,22 @@ def normalize_editor_market_price(rows: Iterable[dict[str, Any]]) -> dict[str, A
             "city_n": len(set(_non_empty(item.get("city") for item in items))),
             "config_n": len(set(_non_empty(item.get("config") for item in items))),
             "activity_samples": _non_empty(item.get("activity_text") for item in items)[:5],
+            "samples": [
+                {
+                    "deal_price_wan": item["offer_wan"],
+                    "guide_price_wan": item["list_wan"],
+                    "discount_wan": item["discount_wan"],
+                    "date": item.get("date") or "",
+                    "city": item.get("city") or "",
+                    "config": item.get("config") or "",
+                    "collected_at": str(item.get("collected_at") or ""),
+                    "source": source,
+                    "price_basis": "editor_market",
+                    "confidence": "C",
+                    "p0_eligible": False,
+                }
+                for item in items[:5]
+            ],
         }
 
     return {
@@ -368,6 +390,12 @@ def validate_price_fields(record: dict[str, Any]) -> list[str]:
         problems.append(f"{basis} 顶层不得有跨源分位数")
     if record.get("msrp_min") is not None or record.get("activity_price_wan") is not None:
         problems.append(f"{basis} 混入指导价/权益价字段")
+    if basis == "editor_market_price":
+        for source, payload in by_source.items():
+            if payload.get("price_basis") not in (None, "editor_market"):
+                problems.append(f"{basis}/{source} price_basis 应为 editor_market")
+            if payload.get("p0_eligible") is True:
+                problems.append(f"{basis}/{source} 不得标 p0_eligible=true")
     landing = record.get("landing") or {}
     if landing.get("available") and not landing.get("source"):
         problems.append(f"{basis} 落地价缺少 source")

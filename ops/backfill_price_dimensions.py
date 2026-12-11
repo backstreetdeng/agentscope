@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg2
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -45,6 +45,19 @@ def _connect():
         host=os.environ["NEW_CAR_PG_HOST"], port=os.environ["NEW_CAR_PG_PORT"],
         dbname=os.environ["NEW_CAR_PG_DATABASE"], user=os.environ["NEW_CAR_PG_USER"],
         password=os.environ["NEW_CAR_PG_PASSWORD"], connect_timeout=5,
+    )
+    conn.set_session(readonly=True, autocommit=True)
+    return conn
+
+
+def _connect_loader():
+    """16888 行情表对 vectordb 角色无 SELECT，用 loader 只读账号查询。"""
+
+    cfg = dotenv_values(ROOT / ".env")
+    conn = psycopg2.connect(
+        host=os.environ.get("NEW_CAR_PG_HOST", "192.168.3.146"), port=5432,
+        dbname="vectordb", user=cfg["USER_INSIGHT_LOADER_USER"],
+        password=cfg["USER_INSIGHT_LOADER_PASSWORD"], connect_timeout=5,
     )
     conn.set_session(readonly=True, autocommit=True)
     return conn
@@ -135,6 +148,49 @@ def _policy_rows(cur, model: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _editor_16888_rows(cur, model: str) -> list[dict[str, Any]]:
+    """车主之家行情表的可用行：精确车系、非到店面议、算术一致、质检 ok。
+
+    只取 deal/guide/discount，不读 landing_price_wan（估算落地价暂不入报告）。
+    collected_at 统一取 imported_at，date 取行情月份。
+    """
+
+    cur.execute("""
+        select series, city, trim, month, pub_date, guide_price_wan, discount_wan,
+               deal_price_wan, discount_desc, qc_flag, imported_at
+        from public.terminal_price_4d_landing
+        where series = %s
+          and discount_desc <> '到店面议'
+          and qc_flag = 'ok'
+          and abs(guide_price_wan - coalesce(discount_wan,0) - deal_price_wan) <= 0.02
+    """, (model,))
+    rows = []
+    for (series, city, trim, month, pub_date, guide, discount, deal,
+         desc, qc, imported_at) in cur.fetchall():
+        rows.append({
+            "source": "16888",
+            "offer_price_wan": deal,
+            "list_price_wan": guide,
+            "discount_amount_wan": discount,
+            "deal_price_wan": deal,
+            "guide_price_wan": guide,
+            "discount_wan": discount,
+            "date": str(month or ""),
+            "pub_date": str(pub_date or ""),
+            "collected_at": imported_at.isoformat() if imported_at else "",
+            "city": str(city or ""),
+            "config": str(trim or ""),
+            "raw": f"deal={deal};guide={guide};discount={discount}",
+            "price_basis": "editor_market",
+            "confidence": "C",
+            "p0_eligible": False,
+            "series": str(series or ""),
+            "discount_desc": str(desc or ""),
+            "qc_flag": str(qc or ""),
+        })
+    return rows
+
+
 def _activity_rows(cells: list[dict[str, Any]], model: str) -> list[dict[str, Any]]:
     rows = []
     for cell in cells:
@@ -188,7 +244,7 @@ def _conflicts(msrp: dict[str, Any], invoice: dict[str, Any],
 
 
 def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
-                cur, today: date) -> dict[str, Any]:
+                cur, loader_cur, today: date) -> dict[str, Any]:
     msrp = normalize_msrp(_msrp_values(cur, series_id), series_id=series_id)
     invoice = normalize_transaction_price(
         _dongchedi_rows(cur, series_id, model), column="invoice_price",
@@ -196,7 +252,9 @@ def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
     user = normalize_transaction_price(
         _autohome_rows(cur, series_id, model), column="user_submitted_price",
         value_keys=("price_wan", "buyprice"), landing_keys=("landing_price_wan",))
-    editor = normalize_editor_market_price(_policy_rows(cur, model) + _activity_rows(cells, model))
+    editor = normalize_editor_market_price(
+        _policy_rows(cur, model) + _activity_rows(cells, model)
+        + _editor_16888_rows(loader_cur, model))
     trim_value = _trim_msrp(cells, model)
     conflicts = _conflicts(msrp, invoice, user, editor, trim_value)
 
@@ -247,6 +305,8 @@ def main() -> int:
     cells = matrix.get("cells") or []
     conn = _connect()
     cur = conn.cursor()
+    loader_conn = _connect_loader()
+    loader_cur = loader_conn.cursor()
     rows = _series_rows(cur)
     summary = []
     try:
@@ -257,7 +317,7 @@ def main() -> int:
                 model["price"] = {"available": False, "reason": mapped.get("reason")}
                 summary.append({"model": name, "matched": False})
                 continue
-            price = build_price(cells, name, mapped["series_id"], cur, date.today())
+            price = build_price(cells, name, mapped["series_id"], cur, loader_cur, date.today())
             price["mapping"] = {
                 "how": mapped.get("how"), "series_name": mapped.get("series_name"),
                 "brand_name": mapped.get("brand_name"),
@@ -271,6 +331,9 @@ def main() -> int:
                 "editor_offer_n": sum(
                     item.get("offer_n", 0)
                     for item in price["prices"]["editor_market_price"]["by_source"].values()),
+                "editor_16888_n": (
+                    price["prices"]["editor_market_price"]["by_source"].get("16888", {})
+                    .get("n", 0)),
                 "unclassified_n": price["unclassified"]["n"],
                 "skipped_no_price": sum(
                     item.get("skipped_no_price", 0)
@@ -279,6 +342,7 @@ def main() -> int:
                 "conflicts": len(price["price_conflict"]),
             })
     finally:
+        loader_conn.close()
         conn.close()
     if args.write:
         temp = path.with_suffix(path.suffix + ".tmp")

@@ -117,6 +117,30 @@ class EditorMarketPriceTest(unittest.TestCase):
         self.assertEqual(validate_price_fields(record), [])
 
 
+    def test_16888_deal_rows_keep_guide_discount_and_confidence(self) -> None:
+        rows = [
+            {"source": "16888", "deal_price_wan": 12.5, "guide_price_wan": 13.38,
+             "discount_wan": 0.88, "city": "保定", "config": "625 Max",
+             "date": "2026-12", "collected_at": "2026-12-11T16:44:04+08:00"},
+            {"source": "16888", "deal_price_wan": 13.0, "guide_price_wan": 13.38,
+             "discount_wan": 0.38, "city": "洛阳", "config": "510 Max",
+             "date": "2026-12", "collected_at": "2026-12-11T16:44:05+08:00"},
+        ]
+        record = normalize_editor_market_price(rows)
+        source = record["by_source"]["16888"]
+        self.assertEqual(source["n"], 2)
+        self.assertEqual(source["offer"]["median"], 12.75)
+        self.assertEqual(source["price_basis"], "editor_market")
+        self.assertEqual(source["confidence"], "C")
+        self.assertFalse(source["p0_eligible"])
+        sample = source["samples"][0]
+        self.assertEqual(sample["guide_price_wan"], 13.38)
+        self.assertEqual(sample["discount_wan"], 0.88)
+        self.assertEqual(sample["city"], "保定")
+        self.assertNotIn("median", record)
+        self.assertEqual(validate_price_fields(record), [])
+
+
 class PriceContractTest(unittest.TestCase):
     def test_parse_range(self) -> None:
         record = parse_price_range("11.99-15.89万")
