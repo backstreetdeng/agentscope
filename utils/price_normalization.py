@@ -8,7 +8,8 @@
 硬约束：
 1. 三列分列，每列带 source / collected_at / city / config；禁止跨源合并中位数。
 2. 分位数只在同一列、同一 source 内计算。
-3. 落地价只取源内真实字段；没有就留空并写原因，不用“裸车+购置税+保险”估算。
+3. 落地价只取源内真实字段；没有就留空并写事实原因。当前不提供估算值；
+   如需估算，须另行按明确算法单列并标 ``estimate``，不并入成交价列。
 4. 无法判定属于哪一列的数据落 ``unclassified``，不猜。
 """
 from __future__ import annotations
@@ -21,7 +22,10 @@ from typing import Any, Iterable
 PRICE_BASES = ("msrp", "invoice_price", "user_submitted_price", "editor_market_price")
 PRICE_COLUMNS = ("invoice_price", "user_submitted_price", "editor_market_price")
 MSRP_NOTE = "车系起售价，不是款型指导价"
-LANDING_MISSING = "源内无真实落地价字段；不用裸车价+购置税+保险估算"
+LANDING_MISSING = (
+    "源内无真实落地价字段（懂车帝仅 price，汽车之家无落地价）；"
+    "当前不提供估算值，如需可另行按明确算法单列并标 estimate"
+)
 SOURCE_NOTES = {
     "invoice_price": "懂车帝提车/发票口径，作为成交价基准；样本少时只给区间",
     "user_submitted_price": "汽车之家用户自报花费，不是发票价；仅作交叉验证",

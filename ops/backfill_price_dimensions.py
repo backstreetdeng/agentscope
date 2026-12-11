@@ -226,7 +226,8 @@ def build_price(cells: list[dict[str, Any]], model: str, series_id: str,
         "notes": [
             "三源三列：懂车帝=发票成交、汽车之家=用户自报、车主之家/政策监测=编辑行情；不跨列合并。",
             "分位数只在同一列、同一来源内计算；跨列只并列展示与说明差异。",
-            "落地价只取源内真实字段；当前 dongchedi/autohome 源表无落地价字段，未做估算。",
+            "落地价只取源内真实字段；dongchedi/autohome 源表无落地价字段，故留空；"
+            "当前不提供估算值，如需可另行按明确算法单列并标 estimate。",
         ],
     }
     for column, payload in record["prices"].items():
