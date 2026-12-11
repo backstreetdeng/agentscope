@@ -190,6 +190,17 @@ def _harness_enabled() -> bool:
     }
 
 
+def _argument_enabled() -> bool:
+    """M3.5-A 论证层开关：默认启用（子问题→证据要求→按证据要求取证）。
+
+    ``RESEARCH_ARGUMENT_LAYER=off`` 用于同题前后对照；关闭时节点仍保留但产出为空，
+    便于在不改 DAG 拓扑的前提下度量「有/无论证层」的差异。
+    """
+    return str(os.getenv("RESEARCH_ARGUMENT_LAYER", "on")).strip().lower() not in {
+        "off", "0", "false", "no",
+    }
+
+
 def get_active_harness() -> HarnessRun | None:
     return _ACTIVE_HARNESS.get()
 
@@ -1380,12 +1391,70 @@ async def _n1_resolve(ctx: dict[str, Any]) -> tuple[str, str]:
     )
 
 
+async def _n1b_issues(ctx: dict[str, Any]) -> tuple[str, str]:
+    """M3.5-A：把槽位改写成可证伪子问题并生成证据要求（确定性，不调模型）。"""
+    if not _argument_enabled():
+        ctx["issues"] = []
+        ctx["evidence_requirements"] = []
+        ctx["_argument_enabled"] = False
+        meta = ctx.setdefault("node_meta", {})
+        meta["n1b_issues"] = {"receipts": [], "misses": [],
+                              "metrics": {"issues": 0, "requirements": 0, "enabled": False}}
+        return "completed", "argument_layer=off"
+    from utils import research_argument as argument
+
+    understood = ctx.get("understood") or {}
+    resolved = ctx.get("resolved") or {}
+    issues = argument.build_issue_tree(ctx["question"], understood, resolved)
+    requirements = argument.build_evidence_requirements(
+        issues, understood.get("constraints") or {}, resolved.get("time_window") or {})
+    ctx["issues"] = issues
+    ctx["evidence_requirements"] = requirements
+    ctx["_argument_enabled"] = True
+    gaps = [issue["id"] for issue in issues if issue.get("status") == "gap"]
+    meta = ctx.setdefault("node_meta", {})
+    meta["n1b_issues"] = {
+        "receipts": [], "misses": [{"layer": "argument", "reason": reason}
+                                   for issue in issues
+                                   for reason in [issue.get("gap_reason")]
+                                   if reason],
+        "metrics": {"issues": len(issues), "requirements": len(requirements),
+                    "requirement_gaps": len(gaps), "enabled": True},
+    }
+    return "completed", (
+        f"issues={len(issues)}; requirements={len(requirements)}; gaps={gaps}")
+
+
 async def _n2_plan(ctx: dict[str, Any]) -> tuple[str, str]:
     understood = ctx["understood"]
     ctx["slot_queries"] = understood["slot_queries"]
+    # M3.5-A：证据要求 → 检索词（带 er_id/issue_id），排在槽位模板之前真实下发。
+    er_queries: list[dict[str, Any]] = []
+    if ctx.get("_argument_enabled"):
+        from utils import research_argument as argument
+
+        er_queries = argument.derive_queries(
+            ctx.get("evidence_requirements") or [],
+            (ctx.get("understood") or {}).get("constraints") or {},
+            (ctx.get("resolved") or {}).get("entities") or [],
+        )
+        if er_queries:
+            seen = {(item.get("slot"), item.get("query")) for item in ctx["slot_queries"]}
+            ctx["slot_queries"] = [
+                {"slot": item["slot"], "query": item["query"], "channel": item["channel"],
+                 "er_id": item["er_id"], "issue_id": item["issue_id"],
+                 "purpose": item["purpose"]}
+                for item in er_queries if (item["slot"], item["query"]) not in seen
+            ] + list(ctx["slot_queries"])
+    ctx["retrieval_trace"] = [
+        {"query": item["query"], "er_id": item["er_id"], "issue_id": item["issue_id"],
+         "issue_slot": item["issue_slot"], "purpose": item["purpose"]}
+        for item in er_queries]
     # 外部传入（t1 意图计划）的检索词优先保留，并并入语义理解派生词，去重后使用。
     merged: list[str] = []
-    for query in list(ctx.get("retrieval_queries") or []) + list(understood["retrieval_queries"]):
+    for query in ([item["query"] for item in er_queries]
+                  + list(ctx.get("retrieval_queries") or [])
+                  + list(understood["retrieval_queries"])):
         text = str(query or "").strip()
         if text and text not in merged:
             merged.append(text)
@@ -1394,9 +1463,11 @@ async def _n2_plan(ctx: dict[str, Any]) -> tuple[str, str]:
     meta["n2_plan"] = {
         "receipts": [], "misses": [],
         "metrics": {"slot_queries": len(ctx["slot_queries"]),
+                    "er_queries": len(er_queries),
                     "retrieval_queries": len(ctx["retrieval_queries"])},
     }
-    return "completed", f"slot_queries={len(ctx['slot_queries'])}; retrieval={len(ctx['retrieval_queries'])}"
+    return "completed", (f"slot_queries={len(ctx['slot_queries'])}; "
+                         f"er_queries={len(er_queries)}; retrieval={len(ctx['retrieval_queries'])}")
 
 
 async def _n2c_counter(ctx: dict[str, Any]) -> tuple[str, str]:
@@ -1616,6 +1687,17 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
     ctx["skeleton"] = {key: result.get(key) for key in (
         "validation", "conflict_cards", "corrections", "data_boundary", "resolved_entity",
         "steps", "fail_loud", "hypotheses", "report_markdown", "sample_pool")}
+    pool = list(result.get("sample_pool") or [])
+    ctx["universe"] = {
+        "status": "ok" if pool else "empty",
+        "count": len(pool),
+        "members": pool,
+        "wide": result.get("wide_universe") or {},
+        "source": "skeleton.sample_pool",
+        "enumeration_rule": "价格台账+工信部参数枚举，方盒子几何代理，逐成员核对销量",
+        "as_of": next((str(item.get("as_of") or "") for item in (result.get("evidence") or [])
+                       if item.get("as_of")), ""),
+    }
     ctx["conflict_cards"] = result.get("conflict_cards") or []
     ctx["corrections"] = result.get("corrections") or []
     ctx["data_boundary"] = result.get("data_boundary") or ""
@@ -1773,6 +1855,44 @@ async def _n6_gap(ctx: dict[str, Any]) -> tuple[str, str]:
     ctx["gaps"] = gaps
     ctx["conflicts"] = conflicts
 
+    if ctx.get("_argument_enabled"):
+        from utils import research_argument as argument
+
+        statuses = argument.evaluate_requirements(
+            ctx.get("evidence_requirements") or [], collector.evidence,
+            universe=ctx.get("universe") or {},
+            tried_layers=ctx.get("tried_layers") or {})
+        ctx["er_status"] = statuses
+        issues = {str(issue.get("id")): issue for issue in ctx.get("issues") or []}
+        requirements = {str(req.get("er_id")): req
+                        for req in ctx.get("evidence_requirements") or []}
+        created: list[str] = []
+        for status in statuses:
+            issue = issues.get(str(status.get("issue_id"))) or {}
+            if status.get("state") == "satisfied":
+                if issue:
+                    issue["status"] = "satisfied"
+                continue
+            requirement = requirements.get(str(status.get("er_id"))) or {}
+            slot = str(requirement.get("retrieval_slot") or status.get("issue_slot") or "")
+            in_slots = any(str(item.get("id")) == slot for item in ctx.get("slots") or [])
+            tried = list((ctx.get("tried_layers") or {}).get(slot) or [])
+            candidate = [layer for layer in requirement.get("source_priority") or []
+                         if layer not in tried] if in_slots else []
+            requery = [q for q in (status.get("requery") or []) if q]
+            gaps.append({
+                "gap_id": f"er{len(gaps) + 1}", "slot": slot,
+                "name": issue.get("question") or status.get("metric") or slot,
+                "reason": f"evidence_requirement_{status.get('state')}",
+                "tried_layers": tried, "candidate_layers": candidate,
+                "query": requery[0] if requery else str(status.get("metric") or ""),
+                "er_id": status.get("er_id"), "requery": requery,
+            })
+            created.append(str(status.get("er_id")))
+            if issue:
+                issue["status"] = str(status.get("state") or "insufficient")
+        ctx["argument_gap_ids"] = created
+
     inserted = 0
     dag = ctx.get("_dag")
     for gap in gaps:
@@ -1822,8 +1942,8 @@ def _derived_gap_queries(ctx: dict[str, Any], collector: Collector) -> list[str]
 async def _run_gapfill(ctx: dict[str, Any], gap: dict[str, Any]) -> tuple[str, str]:
     collector: Collector = ctx["collector"]
     slot = next((item for item in ctx["slots"] if item["id"] == gap["slot"]), {})
-    # 补查词读上一步结果派生（实体+缺失维度/冲突指标）；派生为空回落到静态模板。
-    derived = _derived_gap_queries(ctx, collector)
+    # 补查词优先用证据要求给出的反向补查词（换源不换题），再叠加结果派生词。
+    derived = list(gap.get("requery") or []) + _derived_gap_queries(ctx, collector)
     before = len(collector.evidence)
     query_used = ""
     for index, layer in enumerate(gap["candidate_layers"][:2]):
@@ -1885,8 +2005,11 @@ def build_dag() -> ResearchDAG:
             outputs=["understood"])
     dag.add("n1_resolve", "实体消歧与槽位", ["n0_understand"], _n1_resolve,
             requires=["understood"], outputs=["resolved"])
-    dag.add("n2_plan", "实体×槽位检索计划", ["n1_resolve"], _n2_plan,
-            requires=["understood", "resolved"], outputs=["retrieval_queries"])
+    dag.add("n1b_issues", "可证伪子问题与证据要求", ["n1_resolve"], _n1b_issues,
+            requires=["resolved"], outputs=["issues", "evidence_requirements"])
+    dag.add("n2_plan", "实体×槽位检索计划", ["n1b_issues"], _n2_plan,
+            requires=["understood", "resolved", "evidence_requirements"],
+            outputs=["retrieval_queries"])
     dag.add(
         "n2c_counter", "反方取证（t1 反方检索词）", ["n2_plan"], _n2c_counter,
         condition=lambda ctx: bool(ctx.get("counter_queries")),
@@ -2124,6 +2247,15 @@ async def run_research(question: str, *, use_model: bool = True,
         "counter_trace": ctx.get("counter_trace") or [],
         "entity_candidates": ctx.get("entity_candidates") or [],
         "entity_requery": ctx.get("entity_requery") or {},
+        "argument": {
+            "enabled": bool(ctx.get("_argument_enabled")),
+            "issues": ctx.get("issues") or [],
+            "evidence_requirements": ctx.get("evidence_requirements") or [],
+            "er_status": ctx.get("er_status") or [],
+            "retrieval_trace": ctx.get("retrieval_trace") or [],
+            "universe": ctx.get("universe") or {},
+            "gap_ids": ctx.get("argument_gap_ids") or [],
+        },
         "selected_entity_id": ctx.get("selected_entity_id") or "",
         "routing": collector.routing,
         "conflict_cards": ctx.get("conflict_cards") or [],

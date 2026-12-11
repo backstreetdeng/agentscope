@@ -1,0 +1,135 @@
+{
+  "_source": "utils.research_pipeline.build_dag()",
+  "nodes": {
+    "n0_understand": {
+      "title": "语义理解",
+      "deps": [],
+      "conditional": false,
+      "requires": [],
+      "outputs": [
+        "understood"
+      ]
+    },
+    "n1_resolve": {
+      "title": "实体消歧与槽位",
+      "deps": [
+        "n0_understand"
+      ],
+      "conditional": false,
+      "requires": [
+        "understood"
+      ],
+      "outputs": [
+        "resolved"
+      ]
+    },
+    "n1b_issues": {
+      "title": "可证伪子问题与证据要求",
+      "deps": [
+        "n1_resolve"
+      ],
+      "conditional": false,
+      "requires": [
+        "resolved"
+      ],
+      "outputs": [
+        "evidence_requirements",
+        "issues"
+      ]
+    },
+    "n2_plan": {
+      "title": "实体×槽位检索计划",
+      "deps": [
+        "n1b_issues"
+      ],
+      "conditional": false,
+      "requires": [
+        "evidence_requirements",
+        "resolved",
+        "understood"
+      ],
+      "outputs": [
+        "retrieval_queries"
+      ]
+    },
+    "n2c_counter": {
+      "title": "反方取证（t1 反方检索词）",
+      "deps": [
+        "n2_plan"
+      ],
+      "conditional": true,
+      "requires": [],
+      "outputs": [
+        "counter_trace"
+      ]
+    },
+    "n3_db": {
+      "title": "结构化底座层",
+      "deps": [
+        "n4_kb"
+      ],
+      "conditional": false,
+      "requires": [
+        "slots"
+      ],
+      "outputs": [
+        "coverage"
+      ]
+    },
+    "n4_kb": {
+      "title": "知识库层",
+      "deps": [
+        "n2c_counter"
+      ],
+      "conditional": true,
+      "requires": [
+        "slots"
+      ],
+      "outputs": [
+        "coverage"
+      ]
+    },
+    "n5_web": {
+      "title": "公网层",
+      "deps": [
+        "n3_db"
+      ],
+      "conditional": true,
+      "requires": [
+        "coverage",
+        "slots",
+        "unresolved_required_slots"
+      ],
+      "outputs": [
+        "coverage"
+      ]
+    },
+    "n6_gap": {
+      "title": "缺口与冲突",
+      "deps": [
+        "n5_web"
+      ],
+      "conditional": false,
+      "requires": [
+        "unresolved_required_slots"
+      ],
+      "outputs": [
+        "conflicts",
+        "gaps"
+      ]
+    },
+    "n7_notes": {
+      "title": "取证汇总",
+      "deps": [
+        "n6_gap"
+      ],
+      "conditional": false,
+      "requires": [
+        "coverage"
+      ],
+      "outputs": [
+        "notes"
+      ]
+    }
+  }
+}
