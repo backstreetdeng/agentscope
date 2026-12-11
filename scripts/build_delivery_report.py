@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -384,6 +385,28 @@ def main() -> int:
     sales_rows = [[m, (sales[m][0] if m in sales else "—"), (sales[m][1] if m in sales else "—")]
                   for m in MODELS]
 
+    # ---------- 政策台账（逐条 URL，口径=政策） ----------
+    policy_table: list[list[str]] = []
+    for model in MODELS:
+        block = receipts["models"].get(model) or {}
+        events = ((block.get("columns") or {}).get("editor_market_policy") or {}).get("events") or []
+        seen_urls: set[str] = set()
+        for event in events:
+            url = str(event.get("url") or "")
+            if not url or url in seen_urls:
+                continue
+            if all(event.get(key) is None for key in ("offer_wan", "list_wan", "discount_wan")):
+                continue
+            seen_urls.add(url)
+            policy_table.append([
+                model,
+                str(event.get("date") or event.get("collected_at") or "—"),
+                "政策",
+                (f"{event['offer_wan']} 万元" if event.get("offer_wan") is not None else "—"),
+                (f"{event.get('discount_wan')} 万元" if event.get("discount_wan") is not None else "—"),
+                url,
+            ])
+
     # ---------- 持平核查 ----------
     parity_car_rows = []
     for model in MODELS:
@@ -410,7 +433,38 @@ def main() -> int:
                 trim.get("摄像头数量", "—"), trim.get("整备质量(kg)", "—"),
             ])
 
+    # ---------- 口碑均分（只披露，不判定） ----------
+    koubei_rows: list[list[Any]] = []
+    for model in MODELS:
+        for row in (receipts.get("koubei") or {}).get(model) or []:
+            if not row.get("n") or row.get("average_score") is None:
+                koubei_rows.append([model, row.get("label") or "", 0, "无口碑样本",
+                                    row.get("collected_at") or "—", "—"])
+                continue
+            receipt_id = (
+                f"R-KOUBEI-{row['table'].split('.')[-1].replace('_koubei', '').upper()}"
+                f"-{hashlib.sha256(model.encode('utf-8')).hexdigest()[:6]}"
+                f"-n{row['n']}-{row['average_score']}"
+            )
+            koubei_rows.append([model, row.get("label") or "", row["n"], row["average_score"],
+                                row.get("collected_at") or "—", receipt_id])
+
     # ---------- 图表 ----------
+    monthly = receipts.get("sales_monthly") or {}
+    sales_periods = ["2026-08", "2026-09", "2026-10"]
+    sales_timeline: dict[str, dict[str, float | None]] = {}
+    for model in MODELS:
+        series: dict[str, float | None] = {period: None for period in sales_periods}
+        for row in monthly.get(model) or []:
+            if row.get("period") in series:
+                series[row["period"]] = float(row.get("volume") or 0)
+        if model in sales:
+            series["2026-10"] = float(sales[model][0])
+        sales_timeline[model] = series
+    price_by_source: dict[str, dict[str, float | None]] = {
+        "懂车帝自报": dcd, "汽车之家自报": ah, "编辑行情": xl,
+    }
+
     figures = []
     figure_md: list[str] = []
     figure_specs: list[tuple[int, str, str, list[str],
@@ -442,6 +496,16 @@ def main() -> int:
          ["领先", "落后", "持平", "待核"],
          [("判断条数", {key: verdicts.get(key, 0) for key in ("领先", "落后", "持平", "待核")})],
          "条"),
+        (8, "价格三源分列对比（同车不同源，不合并）",
+         "口径：三条价格列各自源内中位，同一根柱只取自一个源；单位万元；"
+         "回执见板块四价格回执表（R-PRICE-DCD/AH/XL-*）；某车某源 0 样本时该柱留空，不做插值。",
+         ["懂车帝自报", "汽车之家自报", "编辑行情"],
+         [(model, {key: price_by_source[key].get(model) for key in price_by_source})
+          for model in MODELS], "万元"),
+        (9, "2026-08 至 2026-10 月销时序（第三方零售口径）",
+         "口径：车主之家销量榜月销（零售推算）；单位辆；回执 2026-10 见 R-DBSALES-XL-*、"
+         "2026-08/09 见板块九索引；某车某月无记录时留空（Ray7 仅 2026-10 有记录）。",
+         sales_periods, [(model, sales_timeline[model]) for model in MODELS], "辆"),
     ]
     for index, title, caption, categories, series, unit in figure_specs:
         svg, ticks = _svg_grouped(categories, series, unit)
@@ -648,8 +712,8 @@ def main() -> int:
          "无三车基准，该维度不进板块二，动力差异只在欠数据清单披露"],
         ["座舱芯片算力（型号齐全、算力无统一口径）", "缺席",
          "只披露型号档位，不折算算力差值，避免用不可比口径出胜负"],
-        ["口碑评价分值（四车均无有效评价样本）", "缺席",
-         "口碑只披露不判定，不参与 J 计数"],
+        ["口碑评价分值（埃安 Ray7 两平台均 0 条，另三车有样本）", "缺席",
+         "Ray7 口碑不出判定，只在板块八披露；矩阵格仍是 na，等终端上量后回填"],
         ["日产N7 款型指导价（本轮回填）", "替代",
          "用 miit 申报口径替代空值，指导价覆盖由 3/4 变为 4/4，判定为持平"],
     ]))
@@ -676,6 +740,10 @@ def main() -> int:
               "也就是说 Ray7 与 N7 站在价格带上沿，两台 14.99 万元的竞品把下沿封住；"
               "如果只看“入门价”，Ray7 贵 0.39 万元，如果看款型价，它比 N7 便宜 0.31 万元。"
               "这种“上沿不最高、下沿不最低”的位置，决定了它既不能用“最贵所以更好”叙事，也不能用“更便宜”叙事。")
+    md.append("")
+    md.append("政策与权益台账（口径=政策，逐条给原文 URL；只披露不改判，权益不并入指导价判定）：")
+    md.append("")
+    md.append(_table(["车型", "时点", "口径", "到手报价", "优惠额", "来源 URL"], policy_table))
     md.append("")
     md.append("**为什么是这个结论**")
     md.append("")
@@ -820,7 +888,8 @@ def main() -> int:
     md.append("## 八、附录：核心数据图鉴、参数对齐与口碑原声")
     md.append("")
     md.append("图鉴规则沿用成品做法：只在有判断、有回执的维度出图，一图一判断，数据不足的图直接省略；"
-              "七张图分别对应价格四组、续航、电池、电耗、整备质量、传感器数量与判断分布。")
+              "九张图分别对应价格四组、续航、电池、电耗、整备质量、传感器数量、判断分布、"
+              "价格三源分列与月销时序（后两张分别回答“三列口径差多少”与“规模差怎么演化”）。")
     md.append("")
     md.extend(figure_md)
     md.append("")
@@ -828,9 +897,13 @@ def main() -> int:
     md.append("")
     md.append(_table(["参数", "单位"] + MODELS, alignment_rows))
     md.append("")
-    md.append("口碑与市场信号（口碑维度四车均无有效评价样本，按规则只披露不判定；销量为第三方聚合口径）：")
+    md.append("口碑与市场信号（口碑只在有样本的车上披露均分，不参与判定；销量为第三方聚合口径）：")
     md.append("")
     md.append(_table(["车型", "2026-10 月销量（辆）", "回执"], sales_rows))
+    md.append("")
+    md.append("口碑均分（分平台聚合；Ray7 两平台均无口碑样本，按规则不插值、不判定）：")
+    md.append("")
+    md.append(_table(["车型", "平台", "有效样本", "均分", "采集时点", "回执"], koubei_rows))
     md.append("")
     md.append(f"1. 市场信号：埃安 Ray7 2026-10 月销 {sales['Ray7'][0]} 辆，较四车中位 {_fmt(sales_median_all)} 辆少 {sales_median_all - sales['Ray7'][0]:.0f} 辆（{(sales['Ray7'][0] - sales_median_all) / sales_median_all * 100:+.2f}%），落后，回执 {sales['Ray7'][1]}，时点 2026-10。")
     md.append("")
@@ -844,7 +917,7 @@ def main() -> int:
               "按七要素要求产不出“基准+幅度”，因此不凑判定，只在附录披露；"
               "这与板块三的零样本结论相互印证：终端样本少，既反映在成交价查不到，也反映在口碑尚未形成。")
     md.append("")
-    md.append("图鉴读法：七张图中，价格四组对照用四组柱并列，同一台车不跨源合并，所以看到的是“同一台车在不同源下的位置”，"
+    md.append("图鉴读法：九张图中，价格四组对照用四组柱并列，同一台车不跨源合并，所以看到的是“同一台车在不同源下的位置”，"
               "而不是“四车市场均价”；续航、电池、电耗、整备质量四张是单指标对照，纵轴从 0 起，"
               "差值读绝对值即可；传感器一张把三个数量放进同一坐标系，四车柱高相同正说明同配置；"
               "最后一张判断分布按判定词分四类，用来核对板块二的分布是否与正文描述一致。"

@@ -1,5 +1,5 @@
 {
-  "count": 81,
+  "count": 95,
   "rows": [
     {
       "source_type": "查询回执",
@@ -83,6 +83,22 @@
     },
     {
       "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-21",
+      "basis": "政策",
+      "value": "银河TT 报价 12.99 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/yweWsCMQD8HHTKtKbahCog"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-22",
+      "basis": "政策",
+      "value": "银河TT 报价 12.99 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/8PguLxVmzc_qxjTdRvJkHA"
+    },
+    {
+      "source_type": "库表",
       "source_id": "public.dongchedi_koubei",
       "as_of": "2026-07-14",
       "basis": "自报",
@@ -136,6 +152,102 @@
       "basis": "政策",
       "value": "日产N7 报价 10.99 万元优惠 1.0 万元",
       "receipt_or_url": "https://www.autohome.com.cn/news/202609/1317359.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "银河TT 2026-08 月销量 414 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-669355-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "银河TT 2026-09 月销量 6894 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-669355-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "长安启源A06 2026-08 月销量 5351 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e75eda-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "长安启源A06 2026-09 月销量 3958 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e75eda-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "日产N7 2026-08 月销量 928 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-d8da03-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "日产N7 2026-09 月销量 1386 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-d8da03-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT 懂车帝口碑 n=165 均分 4.18",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-669355-n165-4.18"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT 汽车之家口碑 n=171 均分 4.68",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-669355-n171-4.68"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "长安启源A06 懂车帝口碑 n=200 均分 4.15",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-e75eda-n200-4.15"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "长安启源A06 汽车之家口碑 n=200 均分 4.53",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-e75eda-n200-4.53"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "日产N7 懂车帝口碑 n=52 均分 4.29",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-d8da03-n52-4.29"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "日产N7 汽车之家口碑 n=200 均分 4.6",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-d8da03-n200-4.6"
     },
     {
       "source_type": "库表",

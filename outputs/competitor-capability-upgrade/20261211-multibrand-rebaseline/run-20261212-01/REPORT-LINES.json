@@ -10,8 +10,8 @@
     }
   },
   "sources": {
-    "index_rows": 81,
-    "qualified": 81,
+    "index_rows": 95,
+    "qualified": 95,
     "misses": {
       "无标识": 0,
       "无时点": 0,
@@ -21,10 +21,10 @@
   "figures": {
     "md_images": 0,
     "html_images": 0,
-    "html_figures": 7
+    "html_figures": 9
   },
   "chars": {
-    "cjk": 11505,
-    "nonspace": 32578
+    "cjk": 12144,
+    "nonspace": 36110
   }
 }

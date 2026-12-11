@@ -11,11 +11,11 @@
 | 线 | 目标 | 本次 | 判定 |
 |---|---|---|---|
 | J 判断 | 19 | **81** | **达标**（板块二全量表 64 = 矩阵 56 + 价格 8；分板块判断 17） |
-| S 来源 | 48 | **81** | **达标**（见 [REPORT.md](REPORT.md) §九 证据索引） |
-| F 图表 | 5 | **7** | **达标**（见 [REPORT.html](REPORT.html)） |
-| 非空白字符（辅助） | 30,000 | **32,578** | **达到辅助线**（八板块扩写 + 图表数据表进 MD 后） |
+| S 来源 | 48 | **95** | **达标**（见 [REPORT.md](REPORT.md) §九 证据索引；含政策台账、月销时序与口碑均分） |
+| F 图表 | 5 | **9** | **达标**（见 [REPORT.html](REPORT.html)；新增价格三源分列、月销时序） |
+| 非空白字符（辅助） | 30,000 | **36,110** | **达到辅助线**（八板块扩写 + 图表数据表进 MD 后） |
 
-计数器原文（`REPORT-LINES.json`）：`actual={'J': 81, 'S': 81, 'F': 7}`，门禁 `PASS`。
+计数器原文（`REPORT-LINES.json`）：`actual={'J': 81, 'S': 95, 'F': 9}`，门禁 `PASS`。
 
 ## 2. 怎么算出来的（可复现）
 
@@ -78,10 +78,10 @@ TT 编辑行情 n=0 性质为 `coverage_gap`（同车其它列有样本），属
 judgments: {"verdict_rows": 81, "qualified": 81, "misses": {"无基准": 0, "无幅度": 0, "无回执": 0}}
 sources:   {"index_rows": 81, "qualified": 81, "misses": {"无标识": 0, "无时点": 0, "无口径": 0}}
 figures:   {"md_images": 0, "html_images": 0, "html_figures": 7}
-chars:     {"cjk": 11505, "nonspace": 32578}
+chars:     {"cjk": 12128, "nonspace": 36081}
 
 > ..\Scripts\python.exe -B scripts\check_delivery_lines.py --counts ...\REPORT-LINES.json --thresholds ...\thresholds.json
-actual={'J': 81, 'S': 81, 'F': 7} targets={'J': 19, 'S': 48, 'F': 5}
+actual={'J': 81, 'S': 95, 'F': 9} targets={'J': 19, 'S': 48, 'F': 5}
 PASS
 exit=0
 ```

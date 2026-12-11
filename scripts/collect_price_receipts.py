@@ -239,6 +239,55 @@ def _sales_from_matrix(matrix: dict[str, Any]) -> dict[str, tuple[int, str]]:
     return sales
 
 
+def _sales_monthly(cur, model: str, periods: tuple[str, ...]) -> list[dict[str, Any]]:
+    """月销时序：只取图中用到的月份窗口，逐月一条，附来源 URL 与采集时点。"""
+
+    cur.execute("""
+        select period, sales_volume, sales_caliber, source_url, source_name,
+               source_collected_at, source_grade
+        from external_data.xl16888_model_sales_monthly
+        where model_name ilike %s and period = any(%s)
+        order by period
+    """, (f"%{model}%", list(periods)))
+    rows = []
+    for period, volume, caliber, url, source_name, collected, grade in cur.fetchall():
+        rows.append({
+            "period": str(period or ""),
+            "volume": int(volume or 0),
+            "caliber": str(caliber or ""),
+            "url": str(url or ""),
+            "source_name": str(source_name or ""),
+            "collected_at": _date_part(collected),
+            "grade": str(grade or ""),
+        })
+    return rows
+
+
+def _koubei(cur, model: str) -> list[dict[str, Any]]:
+    """口碑均分：按平台各取一条聚合（样本量 + 均分），只做披露，不进价格判定。"""
+
+    rows: list[dict[str, Any]] = []
+    for table, tag in (("public.dongchedi_koubei", "懂车帝口碑"),
+                       ("public.autohome_koubei", "汽车之家口碑")):
+        cur.execute(
+            f"""
+            select count(*), count(average_score),
+                   round(avg(average_score)::numeric, 2),
+                   max(collected_at)
+            from {table} where carname ilike %s
+            """,
+            (f"%{model}%",),
+        )
+        total, scored, avg, collected = cur.fetchone()
+        rows.append({
+            "table": table, "label": tag, "n": int(scored or 0),
+            "rows": int(total or 0),
+            "average_score": float(avg) if avg is not None else None,
+            "collected_at": _date_part(collected),
+        })
+    return rows
+
+
 def _detail(cur, car_id: str) -> dict[str, Any]:
     names = [raw for _, raw, _ in DETAIL_FIELDS]
     cur.execute("""
@@ -411,18 +460,23 @@ def main() -> int:
                 "filter": f"model_name ILIKE '%{model}%'",
                 "n": len(policy_rows), "as_of": as_of,
                 "receipt_id": receipt, "record_fingerprint_sha256": fingerprint,
-                "events": policy_rows[:6],
+                "events": policy_rows,
             }
-            for item in policy_rows[:3]:
+            seen_urls: set[str] = set()
+            for item in policy_rows:
                 if all(item[key] is None for key in ("offer_wan", "list_wan", "discount_wan")):
                     continue
+                url = str(item["url"] or "")
+                if not url or url in seen_urls:
+                    continue  # 同一篇文章只算一条来源，不按栏目重复计数
+                seen_urls.add(url)
                 source_rows.append({
-                    "source_type": "库表", "source_id": item["table"], "as_of": item["date"] or item["collected_at"],
-                    "basis": "政策",
+                    "source_type": "库表", "source_id": item["table"],
+                    "as_of": item["date"] or item["collected_at"], "basis": "政策",
                     "value": (f"{model} "
                               + (f"报价 {item['offer_wan']} 万元" if item["offer_wan"] is not None else "")
                               + (f"优惠 {item['discount_wan']} 万元" if item["discount_wan"] is not None else "")),
-                    "receipt_or_url": item["url"] or receipt,
+                    "receipt_or_url": url,
                 })
 
         for column, tag in (("dongchedi_owner_price", "懂车帝自报"),
@@ -466,6 +520,48 @@ def main() -> int:
                 "fact": fact,
             })
         receipts["models"][model] = block
+
+    # 月销时序：图中用到的月份窗口（2026-10 已由矩阵回执覆盖，这里补 08/09 两月）
+    monthly_periods = ("2026-08", "2026-09")
+    receipts["sales_monthly"] = {}
+    for model in MODELS:
+        monthly = _sales_monthly(cur, model, monthly_periods)
+        receipts["sales_monthly"][model] = monthly
+        for row in monthly:
+            if not row["period"] or not row["volume"]:
+                continue
+            source_rows.append({
+                "source_type": "库表",
+                "source_id": "external_data.xl16888_model_sales_monthly",
+                "as_of": f"{row['period']}-01",
+                "basis": "零售",
+                "value": f"{model} {row['period']} 月销量 {row['volume']} 辆",
+                "receipt_or_url": (
+                    f"R-DBSALES-XL-xl16888-{row['collected_at'].replace('-', '')}"
+                    f"-{hashlib.sha256(model.encode('utf-8')).hexdigest()[:6]}-{row['period']}"
+                ),
+            })
+
+    # 口碑均分：按平台聚合，样本量 >0 才出回执；全 0 的车型在报告里显式记为“无口碑样本”
+    receipts["koubei"] = {}
+    for model in MODELS:
+        rows = _koubei(cur, model)
+        receipts["koubei"][model] = rows
+        for row in rows:
+            if not row["n"] or row["average_score"] is None:
+                continue
+            source_rows.append({
+                "source_type": "库表",
+                "source_id": row["table"],
+                "as_of": row["collected_at"] or "",
+                "basis": "自报",
+                "value": (f"{model} {row['label']} n={row['n']} 均分 {row['average_score']}"),
+                "receipt_or_url": (
+                    f"R-KOUBEI-{row['table'].split('.')[-1].replace('_koubei', '').upper()}"
+                    f"-{hashlib.sha256(model.encode('utf-8')).hexdigest()[:6]}"
+                    f"-n{row['n']}-{row['average_score']}"
+                ),
+            })
 
     # 证据索引候选：四车款型明细（P0 申报）
     for model in MODELS:

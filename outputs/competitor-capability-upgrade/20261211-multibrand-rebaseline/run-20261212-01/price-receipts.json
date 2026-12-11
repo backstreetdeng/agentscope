@@ -122,6 +122,36 @@
               "date": "2026-09-21",
               "collected_at": "2026-09-23",
               "url": "https://mp.weixin.qq.com/s/zPD2iBhvA_0tbjzZJGRGZg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/4HT9Ft8aa942U93w12qCJw"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/SL9RN14xgFjkaMvsVqU4NA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/tX6m3BLGdZhAhHdSGfr7YA"
             }
           ]
         }
@@ -278,6 +308,56 @@
               "date": "2026-09-10",
               "collected_at": "2026-09-23",
               "url": "https://mp.weixin.qq.com/s/yweWsCMQD8HHTKtKbahCog"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 12.99,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-22",
+              "url": "https://mp.weixin.qq.com/s/8PguLxVmzc_qxjTdRvJkHA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-10",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/8PguLxVmzc_qxjTdRvJkHA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-10",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/8PguLxVmzc_qxjTdRvJkHA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-23",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/YiUATQ1KvTlGGwKvffJH6Q"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-24",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/WolItBQ51VGnwB8vX62KUQ"
             }
           ]
         }
@@ -446,5 +526,142 @@
       },
       "facts": []
     }
+  },
+  "sales_monthly": {
+    "Ray7": [],
+    "银河TT": [
+      {
+        "period": "2026-08",
+        "volume": 414,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 6894,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ],
+    "长安启源A06": [
+      {
+        "period": "2026-08",
+        "volume": 5351,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 3958,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ],
+    "日产N7": [
+      {
+        "period": "2026-08",
+        "volume": 928,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 1386,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ]
+  },
+  "koubei": {
+    "Ray7": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      }
+    ],
+    "银河TT": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 165,
+        "rows": 165,
+        "average_score": 4.18,
+        "collected_at": "2026-12-11"
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 171,
+        "rows": 171,
+        "average_score": 4.68,
+        "collected_at": "2026-12-11"
+      }
+    ],
+    "长安启源A06": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 200,
+        "rows": 200,
+        "average_score": 4.15,
+        "collected_at": "2026-07-14"
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 200,
+        "rows": 200,
+        "average_score": 4.53,
+        "collected_at": "2026-11-04"
+      }
+    ],
+    "日产N7": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 52,
+        "rows": 52,
+        "average_score": 4.29,
+        "collected_at": "2026-07-14"
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 200,
+        "rows": 200,
+        "average_score": 4.6,
+        "collected_at": "2026-11-04"
+      }
+    ]
   }
 }

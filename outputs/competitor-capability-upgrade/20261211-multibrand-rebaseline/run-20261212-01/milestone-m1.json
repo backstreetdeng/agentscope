@@ -17,8 +17,8 @@
       "passed": true,
       "actual": {
         "passed": true,
-        "md_total": 2418,
-        "html_total": 2418,
+        "md_total": 2728,
+        "html_total": 2728,
         "md_only": {},
         "html_only": {}
       }
@@ -36,15 +36,15 @@
       "passed": true,
       "actual": {
         "J": 81,
-        "S": 81,
-        "F": 7
+        "S": 95,
+        "F": 9
       }
     },
     {
       "id": "C5 非空白 ≥30,000",
       "passed": true,
       "actual": {
-        "nonspace": 32578
+        "nonspace": 36110
       }
     }
   ],
