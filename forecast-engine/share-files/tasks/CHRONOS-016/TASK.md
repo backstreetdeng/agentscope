@@ -312,4 +312,18 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   - 产物：`outputs/backtest_national_timesfm_20261211.{json,md}`、`_detail.csv`、`run_manifest_bt-timesfm-*.json`；
     脚本 `experiments/2026-12-national-multifactor/backtests/stage3a_timesfm_backtest.py`。
   - 门禁：gates 7/7 PASS；regression 4/4 PASS（R1 19、R2 10 项哈希、R4 页面、8808 health）。
+- 2026-12-11（TimesFM 显著性与省层）：
+  - 显著性：DM（HLN 修正）逐视界仅 h1/h3/h6 可执行，p 0.55~0.99 均不显著；h12 因 n=12、h=12
+    使 HLN=0，**判定不可执行**，只报 bootstrap CI；池化按起点聚合后 rec vs N0 −2.76pp
+    CI [−5.14,−0.12] p=0.56，rec vs B0 −3.12pp CI [−6.94,+0.42] p=0.64。n=12 功效不足。
+  - 省层（direct，31 省×12 起点）：池化 overall WAPE 16.82%（P1 17.73、P0 17.64），h1 12.61、
+    h3 13.19、h6 17.05、h12 26.12；可用 27 省中 16 更好、3 更差（北京/浙江/海南）、8 居中；
+    受限 4 省单列（西藏/宁夏/青海 更低、上海更差，仅参考）。
+  - 结论：**仍只作 shadow，不进推荐组合**；省层无足以改变去留的例外（省层样本仅 36~47 月上下文）。
+  - 耗时：省层加载 1.51 s、372 次前向 52.0 s、脚本 74.7 s（CPU）。
+  - 产物：`outputs/significance_timesfm_20261211.{json,md}`；
+    `CHRONOS-017/outputs/backtest_province_timesfm_20261211.{json,md}`、`_detail.csv`、
+    `run_manifest_bt-timesfm-prov-*.json`；脚本 `stage3b_timesfm_significance.py`、
+    `stage3c_timesfm_province.py`。
+  - 门禁/回归：gates 7/7 PASS；regression 4/4 PASS。
 
