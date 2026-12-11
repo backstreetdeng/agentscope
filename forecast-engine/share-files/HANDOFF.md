@@ -315,3 +315,16 @@
   `CHRONOS-017/outputs/backtest_province_timesfm_20261211.{json,md}`、`_detail.csv`、
   `run_manifest_bt-timesfm-prov-*.json`；脚本 `stage3b/stage3c`。
 - 门禁/回归：gates 7/7、regression 4/4 PASS。
+
+### 2026-12-12 追加：N3/N4 数据源核查（只读）
+
+- `public.terminal_price_4d_landing`：存在（估计 12 万行/61MB），但当前用户 `vectordb` **无 SELECT 权限**，
+  列与覆盖无法核验；缺 `GRANT SELECT ... TO vectordb`（未换库降级）。
+- `miit.ods_pz_base_info` 3,882 行（一款型一行）、`ods_pz_detail_info` 881,734 行（款型×参数，~227 项/款型）；
+  仅两批次（`202612061033` 2026-12-06、`None` 3 行 2026-11-02）→ **只有当前快照，无月度历史**。
+- 指导价 `厂商指导价(元)`：3,882 行 = 3,882 `car_id`（1:1，覆盖 base 100%）、653 车系，
+  文本如“30.98万\n计算器”，万/元混用（25 行无“万”）；同表有 `经销商报价`（非成交价）。
+- 过滤方式：`model_name`（车系）最稳、`car_id` 最精确、`type_name LIKE` 依赖命名；样本 零跑B10 6/6、
+  铂智3X 10/10、iCAR 超级V23 18/18、钛3 3/3，**海狮05 在 base 中无同名车系**（命名差异）。
+- 结论：N3 不可用（权限+无历史+无省市），N4 仅当前截面；详见
+  `CHRONOS-016/outputs/n3n4_datasource_assessment_20261212.md`，T301 已更新。
