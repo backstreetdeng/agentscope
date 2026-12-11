@@ -62,10 +62,9 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
 
 ### 第三阶段：政策与油价（12/17—21）
 
-- [ ] T201 政策事件表字段补齐（subsidy_amount/rate/cap、状态机、available_at）——**部分可解**：`public.policy_record`
-  可读 1,184 条（省/市/起止日/名称/补贴金额文本），窗内新生效 275 条覆盖 31 省；仍缺数值化补贴档位、
-  2024~2025 段政策类型（仅 50 条有）、17 组重复与 2 条省份错填需清洗。见
-  `outputs/policy_record_assessment_20261212.md`
+- [x] T201 政策事件表字段补齐（subsidy_amount/rate/cap、状态机、available_at）——12/12 实装：
+  `policy_features_{national,province}_month_20261212.csv` + 清洗日志；金额仍为文本解析的最大档（无标准档位），
+  2024~2025 类型按名称正则补齐；N2 回测已完成（见 12/12 记录）
 - [x] T202 B0/N1/N2 回测（新口径：B0=历史销量；N1=B0+政策（评估窗无事件，未验证）；N2=N1+全国油价；与 N0 同窗）
 - [x] T203 全国油价序列：发改委汽油月末有效价（元/吨），无现成 92# 元/升月均价，已说明并采用可用口径
 - [x] T204 旧「N3」（N2+可用政策乘数）作废：编号错位且评估窗无事件；新 N3（终端价格）未跑，外部数据未到位（12/12 已核查数据源，见 T301）
@@ -319,6 +318,20 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   - 产物：`outputs/backtest_national_timesfm_20261211.{json,md}`、`_detail.csv`、`run_manifest_bt-timesfm-*.json`；
     脚本 `experiments/2026-12-national-multifactor/backtests/stage3a_timesfm_backtest.py`。
   - 门禁：gates 7/7 PASS；regression 4/4 PASS（R1 19、R2 10 项哈希、R4 页面、8808 health）。
+- 2026-12-12（N2 政策实装回测）：
+  - 特征：省×月 + 全国×月；事件 1,184→去重 1,167（17 组）、苏州→江苏 2 条、available_at=发布日；
+    金额多档文本取最大档归一为元（1,094 条多档），类型按名称正则分 5 类+其他。
+  - 全国特征 12 维：pol_new、pol_active、pol_provinces、pol_with_subsidy、pol_subsidy_max_wan、
+    pol_subsidy_sum_wan、tradein/coupon/tax/purchase/nev、pol_national_events；B0 基线 14 维 + 政策 12 维。
+  - 结果（WAPE%）：N2 9.83/11.38/18.02/24.71（池化 15.54），N1 9.65/13.49/16.48/25.53（15.84），
+    N0 12.10/11.68/14.58/25.23（15.48）；N2−N1 池化 −0.30pp，bootstrap CI [−1.19, +0.71]、DM p=0.86；
+    h3 −2.11pp（CI 不含 0，DM p=0.49）、h6 +1.54pp 劣化、h12 −0.82pp（DM 不可执行）；政策特征重要度 1.4%。
+  - 结论：**不带来可主张增益，不进推荐组合**，保留为解释变量/影子监控；n=12 功效不足，不作“无效”定论。
+  - 产物：`outputs/backtest_national_N2_policy_20261212.{json,md}`、`_detail.csv`、
+    `policy_features_{national,province}_month_20261212.csv`、`policy_events_clean_20261212.csv`、
+    `policy_cleaning_log_20261212.json`、`run_manifest_bt-n2-policy-*.json`；
+    脚本 `stage3d_build_policy_features.py`、`stage3e_policy_n2_backtest.py`。
+  - 门禁：gates 7/7 PASS；regression 4/4 PASS。
 - 2026-12-11（TimesFM 显著性与省层）：
   - 显著性：DM（HLN 修正）逐视界仅 h1/h3/h6 可执行，p 0.55~0.99 均不显著；h12 因 n=12、h=12
     使 HLN=0，**判定不可执行**，只报 bootstrap CI；池化按起点聚合后 rec vs N0 −2.76pp
