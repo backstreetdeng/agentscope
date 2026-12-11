@@ -39,6 +39,12 @@ NATIONAL_N0_B0_JSON = NATIONAL_DIR / "backtest_national_N0_B0_20261211.json"
 NATIONAL_B0_N1_N2_JSON = NATIONAL_DIR / "backtest_national_B0_N1_N2_20261211.json"
 PROVINCE_P0_P1_JSON = PROVINCE_DIR / "backtest_province_P0_P1_20261211.json"
 COORDINATION_JSON = NATIONAL_DIR / "coordination_national_province_20261211.json"
+PROVINCE_ENERGY_CSV = PROVINCE_DIR / "province_energy_p2_20261214.csv"
+PROVINCE_ENERGY_FORECAST_CSV = PROVINCE_DIR / "province_energy_p2_forecast_20261214.csv"
+PROVINCE_ENERGY_JSON = PROVINCE_DIR / "province_energy_p2_20261214.json"
+SHADOW_INDEX_CSV = NATIONAL_DIR / "shadow" / "shadow_index.csv"
+TFT_COMPARE_JSON = NATIONAL_DIR / "tft_compare_20261214.json"
+MINT_SELECTION_JSON = PROVINCE_DIR / "mint_province_selection_20261214.json"
 
 CALIBER = "four_class_v2"
 DATA_CUTOFF = "2026-11"
@@ -415,6 +421,140 @@ def _province(query: dict[str, list[str]], rows: list[dict[str, str]], meta: dic
     }
 
 
+ENERGY_COLUMNS = {"ice": "燃油", "bev": "纯电", "phev_incl_erev": "插混含增程", "hev": "油电混动"}
+
+
+def _province_energy(query: dict[str, list[str]]) -> dict[str, Any]:
+    """省级能源四类 P2 基线（CHRONOS-017-P2，仅可用格给点值；非生产）。"""
+    try:
+        cells = _read_csv(PROVINCE_ENERGY_CSV)
+        meta = _read_json(PROVINCE_ENERGY_JSON)
+    except FileNotFoundError as exc:
+        raise ApiError(503, "data_unavailable", "省级能源 P2 产物缺失，接口暂不可用。") from exc
+    forecast_path = PROVINCE_ENERGY_FORECAST_CSV
+    forecasts = _read_csv(forecast_path) if forecast_path.is_file() else []
+    values = {(row.get("province"), row.get("energy_class")): row for row in forecasts}
+    energy_arg = _q1(query, "energy").lower()
+    if energy_arg and energy_arg not in ENERGY_COLUMNS:
+        raise ApiError(400, "invalid_energy", "energy 只能是 ice/bev/phev_incl_erev/hev。")
+    tier_arg = _q1(query, "tier")
+    province_arg = _q1(query, "province")
+
+    items = []
+    for row in cells:
+        label = row.get("energy_class")
+        column = row.get("column")
+        if energy_arg and column != energy_arg:
+            continue
+        if tier_arg and row.get("tier") != tier_arg:
+            continue
+        if province_arg and row.get("province") != province_arg:
+            continue
+        hit = values.get((row.get("province"), label)) or {}
+        tier = row.get("tier") or "不可用"
+        items.append({
+            "scope": "province_energy",
+            "province": row.get("province"),
+            "energy_class": label,
+            "energy": column,
+            "tier": tier,
+            "tier_reason": row.get("tier_reason"),
+            "usable_for_commitment": False,
+            "forecast_month": hit.get("forecast_month") or "2026-12",
+            "forecast_value": _num(hit.get("forecast_value")) if tier == "可用" else None,
+            "model": "P2-naive-seasonal",
+            "experiment_id": "CHRONOS-017-P2",
+            "generation_method": hit.get("generation_method") or "y[t-12]",
+            "backtest": {
+                "horizon": 1,
+                "wape_pct": _num(row.get("naive_wape_h1")),
+                "mae": _num(row.get("naive_mae_h1")),
+                "window": dict(BACKTEST_WINDOW),
+                "metric_scope": "pooled origins, naive h1",
+            },
+            "data_cutoff": hit.get("data_cutoff") or DATA_CUTOFF,
+        })
+    if province_arg and not items:
+        raise ApiError(404, "province_not_found", "未找到该省的能源四类记录。")
+    tiers: dict[str, int] = {}
+    for item in items:
+        tiers[item["tier"]] = tiers.get(item["tier"], 0) + 1
+    return {
+        "scope": "province_energy",
+        "level": "province_energy",
+        "production": False,
+        "model": "P2-naive-seasonal",
+        "experiment_id": "CHRONOS-017-P2",
+        "forecast_month": "2026-12",
+        "data_cutoff": DATA_CUTOFF,
+        "usable_rule": (meta.get("protocol") or {}).get("tier_rule"),
+        "consistency": meta.get("consistency"),
+        "tier_summary": tiers,
+        "items": items,
+        "total": len(items),
+        "note": ("省级能源四类为季节朴素最小基线，只验证可扩展范围；"
+                 "仅「可用」格给 2026-12 点值，受限/不可用格 forecast_value=null；"
+                 "不进入生产/页面默认展示，不作业务承诺。"),
+        "generated_at": (meta.get("generated_at") if isinstance(meta, dict) else None),
+    }
+
+
+def _shadow() -> dict[str, Any]:
+    """影子候选与判定（TFT / MinT），全部非生产、不替换 A/P0/P1。"""
+    candidates = []
+    if TFT_COMPARE_JSON.is_file():
+        tft = _read_json(TFT_COMPARE_JSON)
+        prov = next((row for row in tft.get("province_tft") or []
+                     if row.get("horizon") == 1), {})
+        candidates.append({
+            "name": "TFT(3.146)",
+            "status": "shadow_only",
+            "decision": "无显著领先，不替换；仅影子候选",
+            "evidence": str(TFT_COMPARE_JSON.relative_to(PROJECT_DIR)),
+            "metrics": {"province_wape_h1": _num(prov.get("wape_pct")),
+                        "province_bias_h1_pct": _num(prov.get("bias_pct"))},
+            "scope": "national_and_province",
+        })
+    if MINT_SELECTION_JSON.is_file():
+        mint = _read_json(MINT_SELECTION_JSON)
+        wape = mint.get("wape_province") or {}
+        candidates.append({
+            "name": "MinT_WLS",
+            "status": "shadow_only_h3_h6",
+            "decision": "交付层维持 A；MinT_WLS 仅 h3/h6 影子，需锁定全国锚",
+            "evidence": str(MINT_SELECTION_JSON.relative_to(PROJECT_DIR)),
+            "metrics": {key: (wape.get(key) or {}) for key in ("A_fixed", "MinT_WLS", "P1")},
+            "scope": "province_total",
+        })
+        candidates.append({
+            "name": "RULE_mix(分省混合)",
+            "status": "rejected",
+            "decision": "无净收益且破坏加总一致性，不采用",
+            "evidence": str(MINT_SELECTION_JSON.relative_to(PROJECT_DIR)),
+            "metrics": {"best_h1": (mint.get("best_by_h1") or {})},
+            "scope": "province_total",
+        })
+    runs = []
+    if SHADOW_INDEX_CSV.is_file():
+        runs = [{
+            "month": row.get("month"), "horizon": _num(row.get("horizon")),
+            "generated_at": row.get("generated_at"),
+            "national_b0_vs_prod_pct": _num(row.get("national_b0_vs_prod_pct")),
+            "province_a_vs_prod_pct": _num(row.get("province_a_vs_prod_pct")),
+        } for row in _read_csv(SHADOW_INDEX_CSV)]
+    if not candidates and not runs:
+        raise ApiError(503, "data_unavailable", "影子比对产物缺失，接口暂不可用。")
+    return {
+        "scope": "shadow",
+        "production": False,
+        "candidates": candidates,
+        "shadow_runs": runs,
+        "note": ("影子候选只用于方向与量级观察，不替换生产，不改页面默认展示；"
+                 "候选数值为模型差异，不是精度结论。"),
+        "generated_at": _now(),
+    }
+
+
 def _meta(national_meta: dict[str, Any], province_meta: dict[str, Any]) -> dict[str, Any]:
     return {
         "service": "forecast-results-readonly",
@@ -440,6 +580,11 @@ def _meta(national_meta: dict[str, Any], province_meta: dict[str, Any]) -> dict[
         "experiment_ids": {
             "national": ["CHRONOS-016-N0", "CHRONOS-016-B0", "CHRONOS-016-N1", "CHRONOS-016-N2"],
             "province": ["CHRONOS-017-A", "CHRONOS-017-P1", "CHRONOS-017-P0"],
+            "extra": ["CHRONOS-017-P2"],
+        },
+        "extra_capabilities": {
+            "province_energy": PROVINCE_ENERGY_CSV.is_file(),
+            "shadow": SHADOW_INDEX_CSV.is_file() or TFT_COMPARE_JSON.is_file(),
         },
         "run_ids": {
             "delivery_national": national_meta.get("run_id"),
@@ -472,6 +617,10 @@ def handle(path: str, query: dict[str, list[str]] | None = None) -> tuple[int, d
             return 200, _national(query, national_rows, national_meta)
         if action == "province":
             return 200, _province(query, province_rows, province_meta)
+        if action == "province/energy":
+            return 200, _province_energy(query)
+        if action == "shadow":
+            return 200, _shadow()
         raise ApiError(404, "not_found", "未知接口路径。")
     except ApiError as exc:
         return exc.status, {"error": exc.code, "message": exc.message}

@@ -693,8 +693,64 @@
         }).join('')
         + '</tbody></table></div>';
       block.hidden = false;
+      renderExtraCandidates(meta.extra_capabilities || {});
     } catch (error) {
       national.innerHTML = `<p class="nf-hint">多视界只读数据暂不可用：${esc(error.message)}</p>`;
+    }
+  }
+
+  async function renderExtraCandidates(capabilities) {
+    const energyHost = $('nf-mh-energy'), shadowHost = $('nf-mh-shadow');
+    if (!energyHost && !shadowHost) return;
+    if (capabilities.province_energy !== false) {
+      try {
+        const energy = await request('/forecast/v1/province/energy', {}, 60000);
+        const tiers = energy.tier_summary || {};
+        const usable = (energy.items || []).filter((item) => item.tier === '可用');
+        const groups = { ice: [], bev: [], phev_incl_erev: [], hev: [] };
+        usable.forEach((item) => { (groups[item.energy] = groups[item.energy] || []).push(item); });
+        let html = `<p class="nf-hint">非生产最小基线（季节朴素）：仅「可用」格给 2026-12 点值（${usable.length}/124），受限/不可用格不出点值；不影响省总量与默认页。可用 ${number(tiers['可用'] || 0)}、受限 ${number(tiers['受限'] || 0)}、不可用 ${number(tiers['不可用'] || 0)}。</p>`;
+        Object.keys(groups).forEach((key) => {
+          const rows = groups[key];
+          if (!rows.length) return;
+          html += `<h4 class="nf-capability-pt">${esc(rows[0].energy_class)}（${rows.length} 省）</h4>`
+            + '<table class="nf-capability-table"><thead><tr><th>省</th><th>2026-12 基线 · 万辆</th><th>h1 回测 WAPE</th><th>判定</th></tr></thead><tbody>'
+            + rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${wan(row.forecast_value)}</td><td>${mhPct(row.backtest && row.backtest.wape_pct)}</td><td>${esc(row.tier)}</td></tr>`).join('')
+            + '</tbody></table>';
+        });
+        energyHost.innerHTML = html;
+        $('nf-energy-block').hidden = false;
+      } catch (error) {
+        energyHost.innerHTML = `<p class="nf-hint">省级能源四类数据暂不可用：${esc(error.message)}</p>`;
+        $('nf-energy-block').hidden = false;
+      }
+    }
+    if (capabilities.shadow === false) return;
+    try {
+      const shadow = await request('/forecast/v1/shadow', {}, 60000);
+      const candidates = shadow.candidates || [];
+      const runs = shadow.shadow_runs || [];
+      let html = '<p class="nf-hint">影子候选只作方向/量级观察：不替换生产，不改默认展示；候选差值是模型差异，不是精度结论。</p>'
+        + '<table class="nf-capability-table"><thead><tr><th>候选</th><th>状态</th><th>判定</th><th>关键指标</th><th>证据</th></tr></thead><tbody>'
+        + candidates.map((row) => {
+          const metrics = row.name === 'MinT_WLS'
+            ? `A ${mhPct(row.metrics && row.metrics.A_fixed && row.metrics.A_fixed.h1)} / MinT ${mhPct(row.metrics && row.metrics.MinT_WLS && row.metrics.MinT_WLS.h1)}（h1）`
+            : row.name === 'TFT(3.146)'
+              ? `省级 h1 WAPE ${mhPct(row.metrics && row.metrics.province_wape_h1)}`
+              : `最优 h1 ${esc(JSON.stringify(row.metrics && row.metrics.best_h1 || {}))}`;
+          return `<tr><td>${esc(row.name)}</td><td>${esc(row.status)}</td><td>${esc(row.decision)}</td><td>${metrics}</td><td><code>${esc(row.evidence || '')}</code></td></tr>`;
+        }).join('')
+        + '</tbody></table>';
+      if (runs.length) {
+        html += '<h4 class="nf-capability-pt">影子比对索引</h4><table class="nf-capability-table"><thead><tr><th>预测月</th><th>视界</th><th>生成时间</th><th>全国 B0 差</th><th>省级 A 差</th></tr></thead><tbody>'
+          + runs.map((run) => `<tr><td>${esc(run.month)}</td><td>h${esc(run.horizon)}</td><td>${esc(run.generated_at)}</td><td>${mhPct(run.national_b0_vs_prod_pct)}</td><td>${mhPct(run.province_a_vs_prod_pct)}</td></tr>`).join('')
+          + '</tbody></table>';
+      }
+      shadowHost.innerHTML = html;
+      $('nf-shadow-block').hidden = false;
+    } catch (error) {
+      shadowHost.innerHTML = `<p class="nf-hint">影子候选数据暂不可用：${esc(error.message)}</p>`;
+      $('nf-shadow-block').hidden = false;
     }
   }
 

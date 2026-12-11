@@ -44,10 +44,12 @@
   </div>
   <section class="nf-capability" aria-labelledby="nf-mh-title" id="nf-multihorizon">
     <div class="nf-panel-heading"><span id="nf-mh-title">多视界只读预测（2026-12 起 h1 / h3 / h6 / h12）</span><span class="nf-hint" id="nf-mh-meta">正在读取交付…</span></div>
-    <p class="nf-hint" id="nf-mh-note">只读实验交付，不参与上方预测计算；口径 four_class_v2（插混含增程），数据截止 2026-11。仅 h1=B0 属有模型增益的部分；h3—h12=N0 是季节朴素水平参照（h3/h6/h12 WAPE 11.68/14.58/25.23），不是模型增益，与 B0 的差异来自递推误差累积。省级表内 h1—h6 展示分配层 A（滚动 12 月份额 × 全国锚，非精度升级），独立基线 P1 作为推荐/回退，h12=P0；shadow 与受限省结果显式标注，单月点值不作业务承诺。</p>
+    <p class="nf-hint" id="nf-mh-note">只读实验交付，不参与上方预测计算；口径 four_class_v2（插混含增程），数据截止 2026-11。仅 h1=B0 属有模型增益的部分；h3—h12=N0 是季节朴素水平参照（h3/h6/h12 WAPE 11.68/14.58/25.23），不是模型增益，与 B0 的差异来自递推误差累积。省级表内 h1—h6 展示分配层 A（滚动 12 月份额 × 全国锚，非精度升级），独立基线 P1 作为推荐/回退，h12=P0；shadow 与受限省结果显式标注，单月点值不作业务承诺。下方「省级能源四类 P2」与「影子候选（TFT/MinT）」为只读折叠区，均非生产、不替换默认模型；能源四类只在可用格出点值，影子候选仅作方向观察。</p>
     <p class="nf-hint" id="nf-mh-limit"></p>
     <div class="nf-result-table" id="nf-mh-national"><p class="nf-hint">正在读取多视界交付…</p></div>
     <details class="nf-evidence" id="nf-mh-province-block" hidden><summary>省级多视界（31 省，只读）</summary><div id="nf-mh-province"></div></details>
+    <details class="nf-evidence" id="nf-energy-block" hidden><summary>省级能源四类 P2（仅可用格，2026-12，非生产）</summary><div id="nf-mh-energy"></div></details>
+    <details class="nf-evidence" id="nf-shadow-block" hidden><summary>影子候选与判定（TFT / MinT，非生产）</summary><div id="nf-mh-shadow"></div></details>
   </section>
   <section class="nf-capability" aria-labelledby="nf-capability-title">
     <div class="nf-panel-heading"><span id="nf-capability-title">生产口径总览</span><span class="nf-hint" id="nf-capability-meta">正在读取口径…</span></div>

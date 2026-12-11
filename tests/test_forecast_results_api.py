@@ -259,5 +259,70 @@ class ForecastResultsApiAuthTest(unittest.TestCase):
             self.assertEqual(payload["error"], "ip_not_allowed")
 
 
+class ForecastResultsExtraContractTest(unittest.TestCase):
+    """省级能源四类 P2 与影子候选接口（CHRONOS-017-P2 / TFT / MinT）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        for path in (api.PROVINCE_ENERGY_CSV, api.PROVINCE_ENERGY_JSON,
+                     api.SHADOW_INDEX_CSV, api.TFT_COMPARE_JSON):
+            if not path.is_file():
+                raise unittest.SkipTest(f"缺少扩展产物：{path.name}")
+
+    def test_meta_extra_capabilities(self):
+        status, payload = api.handle("/forecast/v1/meta", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["extra_capabilities"]["province_energy"])
+        self.assertTrue(payload["extra_capabilities"]["shadow"])
+        self.assertIn("CHRONOS-017-P2", payload["experiment_ids"]["extra"])
+
+    def test_province_energy_contract(self):
+        status, payload = api.handle("/forecast/v1/province/energy", {})
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["production"])
+        self.assertEqual(payload["model"], "P2-naive-seasonal")
+        self.assertEqual(payload["total"], 124)
+        self.assertEqual(payload["tier_summary"], {"可用": 34, "受限": 82, "不可用": 8})
+        for item in payload["items"]:
+            self.assertIn(item["energy"], {"ice", "bev", "phev_incl_erev", "hev"})
+            self.assertIn(item["tier"], {"可用", "受限", "不可用"})
+            self.assertFalse(item["usable_for_commitment"])
+            if item["tier"] == "可用":
+                self.assertIsNotNone(item["forecast_value"])
+            else:
+                self.assertIsNone(item["forecast_value"])
+        dumped = json.dumps(payload, ensure_ascii=False)
+        self.assertNotIn("share-files", dumped)
+        self.assertNotIn("E:\\", dumped)
+
+    def test_province_energy_filters(self):
+        status, payload = api.handle("/forecast/v1/province/energy", q(energy="bev"))
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["total"], 31)
+        self.assertTrue(all(item["energy"] == "bev" for item in payload["items"]))
+        status, payload = api.handle("/forecast/v1/province/energy", q(province="广东"))
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["total"], 4)
+        self.assertEqual({item["energy"] for item in payload["items"]},
+                         {"ice", "bev", "phev_incl_erev", "hev"})
+        code, payload = api.handle("/forecast/v1/province/energy", q(energy="xx"))
+        self.assertEqual(code, 400)
+        self.assertEqual(payload["error"], "invalid_energy")
+
+    def test_shadow_contract(self):
+        status, payload = api.handle("/forecast/v1/shadow", {})
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["production"])
+        names = {item["name"] for item in payload["candidates"]}
+        self.assertIn("TFT(3.146)", names)
+        self.assertIn("MinT_WLS", names)
+        for item in payload["candidates"]:
+            self.assertIn(item["status"], {"shadow_only", "shadow_only_h3_h6", "rejected"})
+            self.assertTrue(item["decision"])
+        self.assertGreaterEqual(len(payload["shadow_runs"]), 2)
+        dumped = json.dumps(payload, ensure_ascii=False)
+        self.assertNotIn("E:\\", dumped)
+
+
 if __name__ == "__main__":
     unittest.main()
