@@ -1282,24 +1282,77 @@ async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, A
             collector.miss("web", "web_search", query, reason)
 
 
+_WEB_FETCH_LIMIT_DEFAULT = 8
+
+
+def _web_fetch_limit() -> int:
+    """正文穿透上限：默认 8 条，可用 RESEARCH_WEB_FETCH_LIMIT 覆盖（1–20）。"""
+    try:
+        value = int(os.getenv("RESEARCH_WEB_FETCH_LIMIT", str(_WEB_FETCH_LIMIT_DEFAULT)))
+    except (TypeError, ValueError):
+        value = _WEB_FETCH_LIMIT_DEFAULT
+    return max(1, min(value, 20))
+
+
+def _url_key(url: str) -> str:
+    """去重键：同域名+路径视为同页，忽略协议、查询串与锚点。"""
+    parsed = urlparse(str(url or ""))
+    host = (parsed.hostname or "").lower()
+    return f"{host}{parsed.path.rstrip('/')}"
+
+
 async def _web_fetch(collector: Collector, ctx: dict[str, Any]) -> None:
-    """对公网证据补正文，最多 2 条；正文为空记 miss，不把摘要当精读。"""
-    candidates = [item for item in collector.evidence
-                  if item["layer"] == "web" and item["source_type"] == "web_search"
-                  and not item["page_text"]][:2]
+    """对公网证据补正文：默认上限 8 条（可配置）、URL 去重、失败逐条记账。"""
+    limit = _web_fetch_limit()
+    eligible = [item for item in collector.evidence
+                if item["layer"] == "web" and item["source_type"] == "web_search"
+                and not item["page_text"]]
+    seen_urls: set[str] = set()
+    seen_titles: set[str] = set()
+    candidates: list[dict[str, Any]] = []
+    deduped = 0
+    for item in eligible:
+        url_key = _url_key(item["locator"])
+        title_key = re.sub(r"[\s\-_/·（）()【】\[\]、,，.]+", "",
+                           str(item.get("title") or "")).lower()[:40]
+        if (url_key and url_key in seen_urls) or (title_key and title_key in seen_titles):
+            deduped += 1
+            continue
+        if url_key:
+            seen_urls.add(url_key)
+        if title_key:
+            seen_titles.add(title_key)
+        candidates.append(item)
+        if len(candidates) >= limit:
+            break
+    stats = {
+        "limit": limit, "eligible": len(eligible), "attempted": 0,
+        "ok": 0, "empty": 0, "error": 0, "deduped": deduped,
+        "skipped_over_limit": max(0, len(eligible) - deduped - len(candidates)),
+        "failures": [],
+    }
     for item in candidates:
+        stats["attempted"] += 1
         try:
             data, elapsed = await _call("web_search", "unified_fetch", url=item["locator"], max_chars=6000)
         except CapabilityError as exc:
+            stats["error"] += 1
+            stats["failures"].append({"url": item["locator"],
+                                      "reason": f"{exc.error_type}: {exc}"[:160]})
+            collector.call("web", "web_fetch", 0)
             collector.miss("web", "web_fetch", item["locator"], f"{exc.error_type}: {exc}")
             continue
         collector.call("web", "web_fetch", elapsed)
         body = str(data.get("raw") or "")
         if "未取得正文" in body:
+            stats["empty"] += 1
+            stats["failures"].append({"url": item["locator"], "reason": "empty"})
             collector.miss("web", "web_fetch", item["locator"], "empty")
             continue
+        stats["ok"] += 1
         # 正文归入已有公网证据，不另计一条命中，避免 hits 与 evidence 条数不一致。
         item["page_text"] = _clip(body, 1200)
+    ctx["web_fetch_stats"] = stats
 
 
 # ---------------------------------------------------------------------------
@@ -1842,6 +1895,7 @@ async def _n5_web(ctx: dict[str, Any]) -> tuple[str, str]:
         "receipts": [item["receipt"] for item in collector.evidence if item["layer"] == "web"],
         "misses": [item for item in collector.misses if item["layer"] == "web"],
         "metrics": {"calls": stats["calls"], "hits": stats["hits"], "misses": stats["misses"]},
+        "fetch": ctx.get("web_fetch_stats") or {},
     }
     return "completed", (
         f"calls={stats['calls']}; hits={stats['hits']}; misses={stats['misses']}; "

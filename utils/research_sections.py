@@ -25,6 +25,7 @@ forecast-engine/share-files/tasks/MKT-003/outputs/autoinsight_deep_report_teardo
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Callable
 
 ToolRunner = Callable[[str, str], dict[str, Any]]
@@ -573,7 +574,8 @@ def _hypotheses(universe: dict[str, Any], sales: dict[str, Any],
 
 
 def _caliber(constraints: dict[str, Any], narrow: dict[str, Any],
-             wide: dict[str, Any]) -> dict[str, Any]:
+             wide: dict[str, Any],
+             coverage: dict[str, Any] | None = None) -> dict[str, Any]:
     def count(universe: dict[str, Any]) -> int:
         return sum(1 for row in (universe.get("series") or [])
                    if row.get("boxy_flag") in {"AUTO_BOXY", "MANUAL_REVIEW"})
@@ -589,13 +591,28 @@ def _caliber(constraints: dict[str, Any], narrow: dict[str, Any],
             name = str(row.get("series") or "")
             if name and name not in boundary:
                 boundary.append(name)
+    cov = coverage or {}
+    detail_month = cov.get("detail_latest_complete") or "2026-05"
+    xl_month = cov.get("xl_latest") or ""
+    latest = cov.get("latest") or detail_month
+    if xl_month:
+        as_of = (f"{latest}（库内最新月；明细完整口径至 {detail_month}，"
+                 f"2026-06 起为 xl16888 第三方推定零售）")
+        sales_text = (
+            f"上险零售（完整口径）截至 {detail_month}；2026-06~{xl_month} 为 xl16888 "
+            "retail_inferred 第三方推定零售，两段不求和、不算环比；不得称为行业综合销量"
+        )
+    else:
+        as_of = f"{detail_month}（库内最新月）"
+        sales_text = f"上险零售，截至库内最新月 {detail_month}；不得称为行业综合销量"
     return {
         "category": "方盒子 SUV：AUTO_BOXY 几何代理判定；46 个待人工复核单列，不计入格子判定",
         "price_band": (f"窄口径 20–25 万（{narrow_count} 款）；宽口径 19.5–25.5 万（{wide_count} 款）；"
                        "两套分列，不混用、不相减、不取平均"),
-        "as_of": "2026-05（库内最新月）",
+        "as_of": as_of,
         "powertrain": "纯电 / 插混 / 燃油（台账 powertrain_class 三分类）",
-        "sales": "上险零售，截至库内最新月 2026-05；不得称为行业综合销量",
+        "sales": sales_text,
+        "detail_month": detail_month, "xl_month": xl_month, "latest_month": latest,
         "narrow_count": narrow_count, "wide_count": wide_count, "boundary": boundary,
     }
 
@@ -614,74 +631,104 @@ def _counter_arguments() -> list[dict[str, str]]:
     ]
 
 
+def _cite(receipt: str) -> str:
+    """内联引用：只渲染真实回执号，占位符（RCPT-*-*）一律不写。"""
+    receipt = str(receipt or "")
+    return f"[{receipt}]" if receipt.count("-") >= 2 and "*" not in receipt else ""
+
+
 def _step5_report(base: str, constraints: dict[str, Any], pool: list[dict[str, Any]],
                   sales: dict[str, Any], hypotheses: list[dict[str, Any]],
                   step3: dict[str, Any], gaps: list[dict[str, Any]],
                   *, falsified: dict[str, Any] | None = None,
                   caliber: dict[str, Any] | None = None,
                   counter_args: list[dict[str, str]] | None = None,
-                  wide: dict[str, Any] | None = None) -> str:
+                  wide: dict[str, Any] | None = None,
+                  source_audit: dict[str, Any] | None = None) -> str:
     auto = [row for row in pool if row.get("boxy_flag") == "AUTO_BOXY"]
     inband = [row for row in auto if str(row.get("price_subband") or "") in {"20-22.5万", "22.5-25万"}]
     sales_map = {str(row.get("series") or ""): row for row in (sales.get("series") or [])}
+    pool_map = {str(row.get("series") or ""): row for row in pool}
     by_band: dict[str, int] = {}
+    by_band_receipt: dict[str, str] = {}
     for row in inband:
-        by_band[str(row.get("price_subband") or "价格未知")] = by_band.get(str(row.get("price_subband") or "价格未知"), 0) + 1
+        band = str(row.get("price_subband") or "价格未知")
+        by_band[band] = by_band.get(band, 0) + 1
+        if band not in by_band_receipt:
+            by_band_receipt[band] = str(row.get("receipt") or "")
     total_band = sum(by_band.values()) or 1
     ranked = sorted(
-        ((str(row.get("series") or ""), sales_map.get(str(row.get("series") or ""), {}).get("total", 0))
+        ((str(row.get("series") or ""),
+          sales_map.get(str(row.get("series") or ""), {}).get("total", 0),
+          sales_map.get(str(row.get("series") or ""), {}).get("latest_month", ""),
+          sales_map.get(str(row.get("series") or ""), {}).get("latest_volume", ""),
+          sales_map.get(str(row.get("series") or ""), {}).get("receipt", ""))
          for row in auto), key=lambda item: item[1], reverse=True)
-    max_sales = max((v for _, v in ranked), default=1) or 1
+    max_sales = max((item[1] for item in ranked), default=1) or 1
     caliber = caliber or {}
     falsified = falsified or {"rows": [], "summary": {}}
     counter_args = counter_args or []
     summary = falsified.get("summary") or {}
+    detail_month = caliber.get("detail_month") or "2026-05"
+    xl_month = caliber.get("xl_month") or ""
+    latest_month = caliber.get("latest_month") or detail_month
     lines = [
         f"# {base}：五步取证稿",
         "",
         "## 0. 口径声明（固定五要素）",
         f"- 品类定义：{caliber.get('category') or '未锁定'}",
         f"- 价格带：{caliber.get('price_band') or '未锁定'}",
-        f"- 时间时点：{caliber.get('as_of') or '2026-05'}",
+        f"- 时间时点：{caliber.get('as_of') or detail_month}",
         f"- 动力范围：{caliber.get('powertrain') or '纯电/插混/燃油'}",
-        f"- 销量口径：{caliber.get('sales') or '上险零售，截至库内最新月 2026-05；不得称为行业综合销量'}",
+        f"- 销量口径：{caliber.get('sales') or f'上险零售，截至 {detail_month}'}",
         f"- 缺口：{'；'.join(g.get('reason', '') for g in gaps[:5]) or '无'}",
         "",
         "## 1. 价格带分布（图1）",
-        "| 价格子段 | 方盒子车系数 | 占比 | 分布 |",
-        "|---|---|---|---|",
+        "| 价格子段 | 方盒子车系数 | 占比 | 分布 | 回执 |",
+        "|---|---|---|---|---|",
     ]
     for band, count in sorted(by_band.items()):
-        lines.append(f"| {band} | {count} | {count / total_band:.0%} | {_bar(count, total_band)} |")
+        lines.append(f"| {band} | {count} | {count / total_band:.0%} | {_bar(count, total_band)} | "
+                     f"{_cite(by_band_receipt.get(band)) or '—'} |")
     boundary = list(caliber.get("boundary") or [])
+    band_receipts = [_cite(v) for v in list(by_band_receipt.values())[:5] if _cite(v)]
     lines += ["", f"> 20–25万内 {len(inband)} 个 AUTO_BOXY；另有 {len(auto) - len(inband)} 个价格未知或低于20万未计入。",
               f"> 宽口径另含边界车 {len(boundary)} 款（整段在 20–25 万外、但在 19.5–25.5 万内）："
               f"{'、'.join(boundary[:8]) or '无'}；窄/宽两套数不混用、不相减、不取平均。",
-              "> 来源：价格权益台账 + 工信部公告；时点：价格台账最新日期/2026-12；"
-              "回执：RCPT-PRICE-* / RCPT-MIIT-*。", "",
+              "> 来源：价格权益台账 + 工信部公告；回执：" + ("、".join(band_receipts) or "本次无回执"), "",
               "## 2. 逐车销量对比（图2，方盒子 Top10）",
-              "| 车系 | 近12月销量 | 对比 |", "|---|---|---|"]
-    for name, total in ranked[:10]:
-        lines.append(f"| {name} | {total:,} | {_bar(total, max_sales)} |")
-    lines += ["", "> 来源：上险零售 `public.new_car_monthly_sales_detail`；时点：2026-05；"
-              "回执：RCPT-SALES12-*。", "",
-              "## 3. 空位矩阵与验伪（图3）", "| 价格 | 尺寸 | 座位 | 动力 | 状态 | 代表车系/需求 |",
-              "|---|---|---|---|---|---|"]
+              f"| 车系 | 上险近12月（至 {detail_month}） | 最新月（{latest_month}） | 对比 | 回执 |",
+              "|---|---|---|---|---|"]
+    for name, total, latest, volume, rcpt in ranked[:10]:
+        lines.append(f"| {name} | {total:,} | {latest or '时序缺失'} / {volume if volume != '' else '—'} | "
+                     f"{_bar(total, max_sales)} | {_cite(rcpt) or '—'} |")
+    lines += ["", "> 来源：上险零售 `public.new_car_monthly_sales_detail`（至 "
+              f"{detail_month}）"
+              + (f" + xl16888 第三方推定零售（2026-06~{xl_month}，口径断点不求和）" if xl_month else "")
+              + "；回执：" + "、".join(_cite(item[4]) for item in ranked[:10] if _cite(item[4])), "",
+              "## 3. 空位矩阵与验伪（图3）", "| 价格 | 尺寸 | 座位 | 动力 | 状态 | 代表车系/需求 | 回执 |",
+              "|---|---|---|---|---|---|---|"]
     matrix = step3.get("matrix") or {}
     for item in (matrix.get("occupied") or [])[:6]:
+        receipts = [str((pool_map.get(name) or {}).get("receipt") or "")
+                    for name in (item.get("boxy_series") or [])]
         lines.append(f"| {item.get('price')} | {item.get('size')} | {item.get('seats')} | "
-                     f"{item.get('powertrain')} | 已占 | {'、'.join(item.get('boxy_series') or [])} |")
+                     f"{item.get('powertrain')} | 已占 | {'、'.join(item.get('boxy_series') or [])} | "
+                     f"{'、'.join(_cite(x) for x in receipts[:2] if _cite(x)) or '—'} |")
     for item in (matrix.get("empty_validated") or [])[:6]:
         demand = "；".join(item.get("non_boxy_demand") or [])[:40]
         lines.append(f"| {item.get('price')} | {item.get('size')} | {item.get('seats')} | "
-                     f"{item.get('powertrain')} | 待验伪 | {demand} |")
+                     f"{item.get('powertrain')} | 待验伪 | {demand} | — |")
     lines += ["", "### 3.1 逐格验伪（三问：同格在售 / 需求证据 / 是否仅数据缺失）",
-              "| 格子 | 同格方盒子 | 需求(辆/月) | 验伪结论 | 理由 |", "|---|---|---|---|---|"]
+              "| 格子 | 同格方盒子 | 需求(辆/月) | 验伪结论 | 理由 | 回执 |", "|---|---|---|---|---|---|"]
     for row in falsified.get("rows") or []:
         demand = row.get("demand_units")
         key_text = str(row.get("key") or "").replace("|", "·")
+        receipts = [str((pool_map.get(name) or {}).get("receipt") or "")
+                    for name in (row.get("existing_boxy") or [])]
         lines.append(f"| {key_text} | {'、'.join(row.get('existing_boxy') or []) or '无'} | "
-                     f"{demand if demand is not None else '缺失'} | **{row.get('verdict')}** | {row.get('reason')} |")
+                     f"{demand if demand is not None else '缺失'} | **{row.get('verdict')}** | {row.get('reason')} | "
+                     f"{'、'.join(_cite(x) for x in receipts[:2] if _cite(x)) or '—'} |")
     cut = summary.get("cut") or []
     cut_text = "；".join(
         f"{str(r.get('key') or '').replace('|', '·')}（{r.get('reason')}）" for r in cut) or "无"
@@ -689,14 +736,17 @@ def _step5_report(base: str, constraints: dict[str, Any], pool: list[dict[str, A
               f"伪需求 {summary.get('pseudo_demand', 0)}、证据空白 {summary.get('evidence_blank', 0)}；"
               f"另有 {summary.get('no_demand_cells', 0)} 个空网格无需求数据（证据空白，不作为候选）。",
               f"> 被砍掉：{cut_text}",
-              "> 来源：空位矩阵判定（价格×尺寸×座位×动力）；时点：2026-05；"
-              "口径：同格有非方盒子需求但无方盒子在售；需求阈值 ≥500 辆/月。", "",
+              f"> 来源：空位矩阵判定（价格×尺寸×座位×动力）；时点：{detail_month}（上险完整口径，"
+              "位置矩阵固定用该月）；口径：同格有非方盒子需求但无方盒子在售；需求阈值 ≥500 辆/月。", "",
               "## 4. 假设验证表（H1..Hn）",
-              "| 编号 | 假设 | 结论 | 依据 | 置信度 | 降级条件 |", "|---|---|---|---|---|---|"]
+              "| 编号 | 假设 | 结论 | 依据 | 置信度 | 降级条件 | 依据回执 |", "|---|---|---|---|---|---|---|"]
     for h in hypotheses:
         downgrade = h.get("downgrade") or {}
+        cited = [str((sales_map.get(name) or {}).get("receipt") or "")
+                 for name in [item[0] for item in ranked[:3]]]
         lines.append(f"| {h['id']} | {h['hypothesis']} | **{h['conclusion']}** | {h['basis']} | "
-                     f"{h['confidence']} | 若 {downgrade.get('if', '')}，则 {downgrade.get('then', '')} |")
+                     f"{h['confidence']} | 若 {downgrade.get('if', '')}，则 {downgrade.get('then', '')} | "
+                     f"{'、'.join(_cite(x) for x in cited[:2] if _cite(x)) or '—'} |")
     lines += ["", "## 5. 反方专章与降级条件",
               "| # | 最强反驳 | 可观测触发条件（指标+阈值） | 触发后降级 |", "|---|---|---|---|"]
     for item in counter_args:
@@ -705,9 +755,100 @@ def _step5_report(base: str, constraints: dict[str, Any], pool: list[dict[str, A
     for source, info in (step3.get("sources") or {}).items():
         lines.append(f"- {source}：命中 {info.get('hits', 0)} 条；状态 {info.get('status')}"
                      + (f"；错误 {info.get('error')}" if info.get("error") else ""))
+    audit = source_audit or {}
+    if audit:
+        lines.append(
+            f"- 取证盘点：独立来源（去重回执）{audit.get('distinct_sources', 0)} 个；"
+            f"分渠道 {audit.get('by_channel', {})}；工具调用 {audit.get('calls', {})}。")
     for gap in gaps:
         lines.append(f"- 缺口：{gap.get('name')}（{gap.get('reason')}）")
     return "\n".join(lines)
+
+
+def _channel_of(receipt: str) -> str:
+    for prefix, channel in (
+        ("RCPT-SALES12", "销量"), ("RCPT-SALES", "销量"),
+        ("RCPT-PRICE", "参数/价格"), ("RCPT-MIIT", "参数/价格"), ("RCPT-SK-P", "参数/价格"),
+        ("RCPT-SK-K", "知识库"), ("RCPT-KB", "知识库"),
+        ("RCPT-SK-W", "联网"), ("RCPT-WEB", "联网"),
+    ):
+        if receipt.upper().startswith(prefix.upper()):
+            return channel
+    return "其他"
+
+
+_CITATION_RE = re.compile(r"RCPT-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*-[0-9a-fA-F]{10}")
+
+
+def _source_audit(evidence: list[dict[str, Any]], ledger: list[dict[str, Any]],
+                  sales: dict[str, Any]) -> dict[str, Any]:
+    """取证盘点：去重回执数、分渠道分布、工具调用次数。"""
+    receipts = [str(item.get("receipt") or "") for item in evidence
+                if item.get("receipt") and "*" not in str(item.get("receipt"))]
+    distinct = sorted(set(receipts))
+    by_channel: dict[str, int] = {}
+    for receipt in distinct:
+        channel = _channel_of(receipt)
+        by_channel[channel] = by_channel.get(channel, 0) + 1
+    calls: dict[str, int] = {}
+    for row in ledger:
+        tool = str(row.get("tool") or "unknown")
+        calls[tool] = calls.get(tool, 0) + 1
+    budget = sales.get("query_budget") or {}
+    return {
+        "distinct_sources": len(distinct),
+        "by_channel": by_channel,
+        "receipts_sample": distinct[:30],
+        "calls": calls,
+        "models_queried": len({str(item.get("series") or "") for item in (sales.get("series") or [])}),
+        "series_with_timeline": sum(1 for item in (sales.get("series") or [])
+                                    if int(item.get("months_count") or 0) >= 12),
+        "series_missing_timeline": int(budget.get("models_missing_timeline_count") or 0),
+        "series_stale": int(budget.get("models_stale_count") or 0),
+    }
+
+
+def _density(report_md: str, audit: dict[str, Any],
+             chart_basis: dict[str, bool] | None = None) -> dict[str, Any]:
+    """成稿密度核对：低于阈值只进披露，不改判验收、不返工。
+
+    ``chart_basis`` 给定时，只有确有数据支撑的图才计数；有图无数据进披露。
+    """
+    labels = {"fig1_price_band": "（图1", "fig2_sales_top10": "（图2", "fig3_gap_matrix": "（图3"}
+    if chart_basis is None:
+        charts = sum(1 for label in labels.values() if label in report_md)
+        unsupported: list[str] = []
+    else:
+        charts = sum(1 for key, label in labels.items()
+                     if label in report_md and chart_basis.get(key, False))
+        unsupported = [key for key, label in labels.items()
+                       if label in report_md and not chart_basis.get(key, False)]
+    values = {
+        "independent_sources": int(audit.get("distinct_sources") or 0),
+        "inline_citations": len(_CITATION_RE.findall(report_md)),
+        "charts": charts,
+    }
+    thresholds = {"independent_sources": 8, "inline_citations": 20, "charts": 2}
+    shortfalls = [key for key, value in values.items() if value < thresholds[key]]
+    disclosures = [
+        f"密度未达阈值：{key}={values[key]} < {thresholds[key]}，按披露交付不返工"
+        for key in shortfalls
+    ] + [f"图表无数据支撑：{key}，不得作为结论依据" for key in unsupported]
+    return {
+        "values": values,
+        "thresholds": thresholds,
+        "shortfalls": shortfalls,
+        "chart_basis": chart_basis or {},
+        "unsupported_charts": unsupported,
+        "disclosures": disclosures,
+    }
+
+
+def latest_expected_month(sales_items: list[dict[str, Any]]) -> str:
+    """报告实际呈现的最新月：各实体库内最新月的最大值。"""
+    months = [str(item.get("latest_month") or "") for item in sales_items]
+    months = [month for month in months if len(month) == 7 and month[4] == "-"]
+    return max(months) if months else ""
 
 
 def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolRunner,
@@ -762,6 +903,18 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
                   "hits": len(sales_items), "status": sales.get("status") or ("hit" if sales_items else "empty"),
                   "period": sales.get("period_range") or ""})
     evidence.extend(sales_items)
+    coverage = sales.get("coverage") or {}
+    budget = sales.get("query_budget") or {}
+    if budget.get("models_stale_count"):
+        stale_sample = "、".join(str(x) for x in (budget.get("models_stale") or [])[:8])
+        gaps.append({"section": "sales", "name": "销量时效",
+                     "reason": (f"{budget['models_stale_count']} 个车系最新月落后库内应到月 "
+                                f"{coverage.get('latest') or '未知'}（例：{stale_sample or '—'}）；"
+                                "报告按各实体库内最新月标注，不冒充全市场最新月")})
+    if budget.get("models_missing_timeline_count"):
+        gaps.append({"section": "sales", "name": "时序缺失",
+                     "reason": (f"{budget['models_missing_timeline_count']} 个车系不足 12 个月时序，"
+                                "已逐车显式标注「时序缺失」，不参与趋势外推")})
     if not sales_items:
         gaps.append({"section": "sales", "name": "逐车型12月销量", "reason": "STEP2 为空，停止"})
         return _fail_steps(question, constraints, {"steps": []}, [], ledger,
@@ -795,7 +948,7 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
                      "reason": f"KB {step3_sources['kb'].get('status')} {step3_sources['kb'].get('error') or ''}".strip()})
 
     falsified = _falsify_gaps(universe.get("matrix") or {})
-    caliber = _caliber(constraints, universe, wide_universe or universe)
+    caliber = _caliber(constraints, universe, wide_universe or universe, coverage)
     counter_args = _counter_arguments()
     hypotheses = _hypotheses(universe, sales, pool)
     steps.append({"step": 4, "name": "假设验证 H1..Hn", "sources": ["销量", "参数", "空位矩阵"],
@@ -804,12 +957,29 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
                   "falsification": falsified["summary"],
                   "counter_arguments": len(counter_args), "table": hypotheses})
 
+    source_audit = _source_audit(evidence, ledger, sales)
     step3_bundle = {"sources": step3_sources, "matrix": universe.get("matrix") or {}}
     report_md = _step5_report(base, constraints, pool, sales, hypotheses, step3_bundle, gaps,
                               falsified=falsified, caliber=caliber,
-                              counter_args=counter_args, wide=wide_universe)
+                              counter_args=counter_args, wide=wide_universe,
+                              source_audit=source_audit)
+    matrix_basis = universe.get("matrix") or {}
+    chart_basis = {
+        "fig1_price_band": any(str(row.get("price_subband") or "") in {"20-22.5万", "22.5-25万"}
+                               for row in pool),
+        "fig2_sales_top10": any(int(item.get("total") or 0) > 0 for item in sales_items),
+        "fig3_gap_matrix": bool(matrix_basis.get("occupied") or matrix_basis.get("empty_validated")),
+    }
+    density = _density(report_md, source_audit, chart_basis)
+    if density["disclosures"]:
+        report_md += "\n\n## 7. 交付披露（密度未达阈值，按披露交付不返工）\n" + "\n".join(
+            f"- {item}" for item in density["disclosures"])
+    cited = sum(1 for item in evidence
+                if item.get("receipt") and str(item["receipt"]) in report_md)
+    inline_rate = round(cited / len(evidence), 4) if evidence else 0.0
     steps.append({"step": 5, "name": "成稿（图表+来源）", "sources": ["STEP1-4"],
-                  "hits": report_md.count("（图"), "report_chars": len(report_md)})
+                  "hits": report_md.count("（图"), "report_chars": len(report_md),
+                  "density": density["values"], "source_audit": source_audit})
 
     sales_map = {str(item.get("series") or ""): item for item in sales_items}
     sample_pool: list[dict[str, Any]] = []
@@ -825,6 +995,10 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
             "guide_price": price,
             "body_structure": row.get("body_structure") or "方盒子",
             "sales_12m": hit.get("total") or "",
+            "sales_latest_month": hit.get("latest_month") or "",
+            "sales_latest_volume": hit.get("latest_volume") if hit else "",
+            "sales_caliber_break": hit.get("caliber_break") if hit else False,
+            "timeline_status": hit.get("timeline_status") or "missing",
             "sources": ["STEP1 价格台账/工信部"] + (["STEP2 上险零售"] if hit else []),
             "receipts": [str(x) for x in (row.get("receipt"), hit.get("receipt")) if x],
         })
@@ -853,7 +1027,28 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
          "value": True},
         {"name": "step 事件 1-5 齐全", "ok": {s["step"] for s in steps} == {1, 2, 3, 4, 5},
          "value": sorted(s["step"] for s in steps)},
+        {"name": "独立来源≥8", "ok": source_audit["distinct_sources"] >= 8,
+         "value": source_audit["distinct_sources"]},
+        {"name": "逐车时序完整或显式标缺失",
+         "ok": all(int(item.get("months_count") or 0) >= 12
+                   or item.get("timeline_status") in {"insufficient", "missing"}
+                   for item in sales_items),
+         "value": {"with_12m": source_audit["series_with_timeline"],
+                   "missing": source_audit["series_missing_timeline"]}},
+        {"name": "报告最新月=库内应到最新月",
+         "ok": bool(coverage.get("latest")) and latest_expected_month(sales_items) == coverage.get("latest"),
+         "value": {"report": latest_expected_month(sales_items), "db": coverage.get("latest")}},
     ]
+    validation = {"passed": all(c["ok"] for c in checks), "checks": checks}
+    try:
+        from utils.deep_research_engine import classify_delivery
+
+        delivery_class = classify_delivery(
+            validation_status="passed" if validation["passed"] else "failed",
+            gaps=gaps, disclosures=density["disclosures"],
+        )
+    except Exception:  # noqa: BLE001 - 分档失败不阻断交付，退回验收结果
+        delivery_class = "pass" if validation["passed"] else "needs_repair"
     return {
         "question": question, "constraints": constraints,
         "ledger": ledger, "steps": steps, "sections": [],
@@ -865,6 +1060,10 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
         "conflict_cards": _conflict_cards(evidence),
         "corrections": _self_correct([], evidence),
         "data_boundary": _data_boundary(evidence, gaps),
-        "inline_source_rate": 1.0,
-        "validation": {"passed": all(c["ok"] for c in checks), "checks": checks},
+        "sales_coverage": coverage,
+        "source_audit": source_audit,
+        "density": density,
+        "delivery_class": delivery_class,
+        "inline_source_rate": inline_rate,
+        "validation": validation,
     }

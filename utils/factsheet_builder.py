@@ -20,7 +20,8 @@
 6. 座位段：5 座 / 6-7 座。
 7. 「空位」定义：同一（价格子段 × 尺寸段 × 座位段）内，有非方盒子 SUV 零售销量 > 0，
    但没有方盒子车系在售，记为有需求验证的空位。
-8. 销量证据：2026-05 上险零售（库内最新月）；批发 2026-10 只作渠道先行指标，不当销量口径。
+8. 销量证据：上险零售完整口径截至 2026-05；2026-06 起用 xl16888 第三方推定零售补到库内最新月，
+   逐车标口径断点，跨断点不求和、不算环比；批发 2026-10 只作渠道先行指标，不当销量口径。
 
 用法：
     python -m utils.factsheet_builder --out outputs/factsheet/20261207-boxy-suv/run1
@@ -65,6 +66,12 @@ POWERTRAIN_CLASS = {
 SALES_MONTH = (2026, 5)
 WS_MONTH = "2026-10"
 PRICE_BAND_LABEL = "20-25万"
+# 明细表 2026-06 起仅国产、进口缺失，完整口径止于 2026-05；
+# 2026-06 起由 xl16888 第三方推定零售补足（口径断点，跨断点不求和/不算环比）。
+DETAIL_CUTOFF_MONTH = "2026-05"
+SALES_DETAIL_TABLE = "public.new_car_monthly_sales_detail"
+SALES_XL_TABLE = "external_data.xl16888_model_sales_monthly"
+XL_CALIBER_BREAK_MONTH = "2026-06"
 
 # 名称对齐（执行方设定的显式别名，只处理同车系不同写法；不改判据）
 ALIASES = {
@@ -311,6 +318,67 @@ def miit_catalog(conn, m: Metrics) -> tuple[dict[str, dict[str, Any]], dict[str,
     return out, trim_counts
 
 
+def sales_coverage(conn, m: Metrics) -> dict[str, Any]:
+    """读两表实际覆盖：明细完整口径截止月 + xl16888 最新月 + 应到最新月。"""
+    cur = conn.cursor()
+    cur.execute(f"SELECT max(make_date(year, month, 1)) FROM {SALES_DETAIL_TABLE}")
+    row = cur.fetchone()
+    detail_max = str(row[0])[:7] if row and row[0] else ""
+    m.db_queries += 1
+    cur.execute(f"SELECT max(period) FROM {SALES_XL_TABLE}")
+    row = cur.fetchone()
+    xl_latest = str(row[0])[:7] if row and row[0] else ""
+    m.db_queries += 1
+    detail_complete = min(detail_max, DETAIL_CUTOFF_MONTH) if detail_max else ""
+    latest = max(x for x in (detail_complete, xl_latest) if x)
+    return {
+        "detail_latest_raw": detail_max,
+        "detail_latest_complete": detail_complete,
+        "xl_latest": xl_latest,
+        "latest": latest,
+        "caliber_break_month": XL_CALIBER_BREAK_MONTH if xl_latest >= XL_CALIBER_BREAK_MONTH else "",
+    }
+
+
+def load_xl_latest(conn, m: Metrics) -> dict[str, dict[str, Any]]:
+    """xl16888 每车型最新月与销量（只取 2026-06 起的补充段）。"""
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute(
+        f"SELECT model_name, period, sales_volume, import_batch FROM {SALES_XL_TABLE} "
+        "WHERE period > %s",
+        (DETAIL_CUTOFF_MONTH,),
+    )
+    out: dict[str, dict[str, Any]] = {}
+    for r in cur.fetchall():
+        month = str(r["period"])[:7]
+        key = norm(r["model_name"])
+        if not key:
+            continue
+        if key not in out or month > out[key]["month"]:
+            out[key] = {"month": month, "volume": int(r["sales_volume"] or 0),
+                        "batch": str(r["import_batch"] or "")}
+    m.db_queries += 1
+    return out
+
+
+def match_xl(name: str, miit_name: str, raw_names: list[str],
+             xl_latest: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """xl16888 车型名匹配：先精确归一，再车系名前后包含，取最长命中。"""
+    keys = [norm(name), norm(miit_name), norm(ALIASES.get(norm(name), ""))]
+    keys += [norm(x) for x in raw_names]
+    keys = [k for k in keys if k]
+    for key in keys:
+        if key in xl_latest:
+            return xl_latest[key]
+    best: tuple[int, dict[str, Any]] | None = None
+    for key in keys:
+        for xl_key, value in xl_latest.items():
+            if len(key) >= 2 and len(xl_key) >= 2 and (key in xl_key or xl_key in key):
+                if best is None or len(xl_key) > best[0]:
+                    best = (len(xl_key), value)
+    return best[1] if best else None
+
+
 def load_sales(conn, m: Metrics) -> tuple[pd.DataFrame, dict[str, dict[str, Any]]]:
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute(
@@ -412,6 +480,8 @@ def build_run(out_dir: Path) -> dict[str, Any]:
     conn = svc._connect()
     try:
         miit, trim_counts = miit_catalog(conn, m)
+        coverage = sales_coverage(conn, m)
+        xl_latest = load_xl_latest(conn, m)
         sales_df, sales = load_sales(conn, m)
         wholesale = load_wholesale(conn, m)
     finally:
@@ -545,6 +615,11 @@ def build_run(out_dir: Path) -> dict[str, Any]:
             boxy_flag, boxy_reason = "AUTO_NOT_BOXY", f"高/宽={hw:.3f}，接近角={approach}，离去角={departure}"
 
         price_text = "；".join(item["price_texts"][:3])
+        xl_hit = match_xl(name, item["miit_name"] or "", item["price_raw_models"], xl_latest)
+        detail_month = coverage["detail_latest_complete"]
+        latest_month = (xl_hit or {}).get("month") or (detail_month if sale else "")
+        latest_volume = ((xl_hit or {}).get("volume") if xl_hit
+                         else ((sale or {}).get("volume") if sale else None))
         gaps: list[str] = []
         if item["price_lo"] is None:
             gaps.append("GAP-PRICE-NONE")
@@ -565,9 +640,11 @@ def build_run(out_dir: Path) -> dict[str, Any]:
                 gaps.append("GAP-CLEARANCE")
             if len(str((mit or {}).get("adas_chip") or "")) == 0:
                 gaps.append("GAP-ADAS-HW")
-        if sale is None:
+        if sale is None and xl_hit is None:
             gaps.append("GAP-SALES-NONE")
-        gaps.append("GAP-SALES-STALE")  # 库内零售最新 2026-05，落后应到月
+        # 时效按「该实体库内最新月 vs 应到最新月」判定，不再无条件写死落后。
+        if latest_month and latest_month < coverage["latest"]:
+            gaps.append("GAP-SALES-STALE")
         if ws is None:
             gaps.append("GAP-WHOLESALE-NONE")
         gaps.append("GAP-TRIM-INSALE")  # 公告款型数 ≠ 在售款型数
@@ -635,6 +712,15 @@ def build_run(out_dir: Path) -> dict[str, Any]:
             "sales_energies": (sale or {}).get("energies", ""),
             "sales_receipt": receipt("SALES", f"{name}|{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}|{sales_batch}") if sale else "",
             "sales_tier": "P0-上险零售",
+            "sales_latest_month": latest_month,
+            "sales_latest_volume": latest_volume,
+            "sales_latest_source": ((xl_hit or {}).get("source") if xl_hit else
+                                     ("detail" if sale else "")),
+            "sales_latest_receipt": (
+                receipt("SALESXL", f"{name}|{(xl_hit or {}).get('month','')}|{(xl_hit or {}).get('batch','')}")
+                if xl_hit else ""),
+            "sales_caliber_break": bool(xl_hit),
+            "sales_expected_month": coverage["latest"],
             "wholesale_month": WS_MONTH,
             "wholesale_volume": (ws or {}).get("volume"),
             "wholesale_caliber": (ws or {}).get("caliber", "") if ws else "",
@@ -686,11 +772,16 @@ def build_run(out_dir: Path) -> dict[str, Any]:
             ("lidar_count", (mit or {}).get("lidar", ""), "个", (mit or {}).get("receipt", ""),
              (mit or {}).get("as_of", ""), "P0-工信部公告", ""),
             ("sales_volume", (sale or {}).get("volume"), "辆", receipt("SALES", f"{name}|{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}|{sales_batch}") if sale else "",
-             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else "GAP-SALES-STALE"),
+             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else ""),
             ("sales_volume_20_25", (sale or {}).get("volume_band"), "辆", receipt("SALES", f"{name}|{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}|{sales_batch}") if sale else "",
-             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else "GAP-SALES-STALE"),
+             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else ""),
             ("sales_rank_suv", (sale or {}).get("rank_suv"), "名", receipt("SALES", f"{name}|{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}|{sales_batch}") if sale else "",
-             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else "GAP-SALES-STALE"),
+             f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}", "P0-上险零售", "GAP-SALES-NONE" if not sale else ""),
+            ("sales_volume_latest", latest_volume, "辆",
+             receipt("SALESXL", f"{name}|{(xl_hit or {}).get('month','')}|{(xl_hit or {}).get('batch','')}") if xl_hit else (
+                 receipt("SALES", f"{name}|{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}|{sales_batch}") if sale else ""),
+             latest_month, "P1-第三方推定零售" if xl_hit else "P0-上险零售",
+             "GAP-SALES-NONE" if not latest_month else ("GAP-SALES-STALE" if latest_month < coverage["latest"] else "")),
             ("wholesale_volume", (ws or {}).get("volume"), "辆", receipt("WS", f"{name}|{WS_MONTH}|{(ws or {}).get('run_id','')}") if ws else "",
              WS_MONTH, "P1-批发(仅渠道先行指标)", "GAP-WHOLESALE-NONE" if not ws else ""),
         ]
@@ -727,9 +818,13 @@ def build_run(out_dir: Path) -> dict[str, Any]:
             "price_band_wan": [PRICE_LO, PRICE_HI],
             "boxy": {"height_width_min": BOXY_HW_MIN, "approach_min": BOXY_APPROACH_MIN,
                      "departure_min": BOXY_DEPARTURE_MIN},
-            "sales_month": f"{SALES_MONTH[0]}-{SALES_MONTH[1]:02d}",
+            "sales_month": coverage["latest"],
+            "sales_detail_month": coverage["detail_latest_complete"],
+            "sales_xl_month": coverage["xl_latest"],
+            "sales_caliber_break_month": coverage["caliber_break_month"],
             "wholesale_month": WS_MONTH,
         },
+        "sales_coverage": coverage,
         "counts": {
             "price_rows": len(price_rows),
             "candidate_series": len(rows),
@@ -856,15 +951,17 @@ def write_factsheet_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, A
         "| --- | --- | --- | --- | --- |",
         f"| 指导价 | 价格权益台账 HTTP CSV | {meta['price_ledger']['generated_at']} | P1 | RCPT-PRICE-* |",
         f"| 尺寸/轴距/座位/动力/续航/智驾硬件 | 146 vectordb `miit` schema | 最新款型批次 | P0 | RCPT-MIIT-* |",
-        f"| 零售销量/排名 | 146 vectordb `public.new_car_monthly_sales_detail` | {meta['criteria']['sales_month']} | P0 | RCPT-SALES-* |",
+        f"| 零售销量/排名 | 146 vectordb `public.new_car_monthly_sales_detail`（至 {meta['criteria']['sales_detail_month']}）"
+        f" + `external_data.xl16888_model_sales_monthly`（至 {meta['criteria']['sales_xl_month'] or '—'}） | "
+        f"{meta['criteria']['sales_month']} | P0/P1 | RCPT-SALES-* / RCPT-SALESXL-* |",
         f"| 批发产量（仅渠道指标，不当销量） | 146 vectordb `external_data.car_model_sales` | {meta['criteria']['wholesale_month']} | P1 | RCPT-WS-* |",
         "",
         "每车每指标的回执、时点、缺口码见 `factsheet_long.csv`；宽表见 `factsheet.csv`。",
         "",
         "## 2. 方盒子候选（几何代理命中或待人工判定）",
         "",
-        "| 车系 | 指导价(万) | 子段 | 尺寸段 | 座位 | 动力 | 高/宽 | 接近/离去 | 20–25万段零售 | 段内SUV排名 | 方盒判定 | 主要缺口 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 车系 | 指导价(万) | 子段 | 尺寸段 | 座位 | 动力 | 高/宽 | 接近/离去 | 20–25万段零售（上险） | 库内最新月/销量 | 段内SUV排名 | 方盒判定 | 主要缺口 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in boxy:
         gaps = r["gap_codes"].split(";") if r["gap_codes"] else []
@@ -874,15 +971,23 @@ def write_factsheet_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, A
             f'| {r["series"]} | {fmt(r["price_lo_wan"], 2)}–{fmt(r["price_hi_wan"], 2)} | {r["price_subband"]} | '
             f'{r["size_band"]} | {fmt(r["seats"])} | {r["powertrain_class"] or "—"} | '
             f'{fmt(r["height_width_ratio"], 3)} | {fmt(r["approach_deg"])}/{fmt(r["departure_deg"])} | '
-            f'{fmt(r["sales_volume_20_25"])} | {fmt(r["sales_rank_band_suv"])} | {r["boxy_flag"]} | {",".join(key_gaps) or "—"} |'
+            f'{fmt(r["sales_volume_20_25"])} | '
+            f'{r["sales_latest_month"] or "—"}/{fmt(r["sales_latest_volume"])}'
+            f'{"（推定）" if r["sales_caliber_break"] else ""} | '
+            f'{fmt(r["sales_rank_band_suv"])} | {r["boxy_flag"]} | {",".join(key_gaps) or "—"} |'
         )
     lines += [
+        "",
+        f'> 最新月按各车系库内实际最新月标注：上险完整口径至 {meta["criteria"]["sales_detail_month"]}，'
+        f'2026-06 起为 xl16888 第三方推定零售（至 {meta["criteria"]["sales_xl_month"] or "—"}），'
+        "跨断点不求和、不算环比。多动力变体在库内分列时，本表按车系名匹配到单一车型，"
+        "车系合计销量以 STEP2 逐车时序为准。",
         "",
         "## 3. 位置矩阵（价格子段 × 尺寸段 × 座位段 × 动力）",
         "",
         "### 3.1 已占位置",
         "",
-        "| 价格子段 | 尺寸段 | 座位 | 动力 | 占位车系 | 该格零售合计(2026-05) |",
+        f'| 价格子段 | 尺寸段 | 座位 | 动力 | 占位车系 | 该格零售合计({meta["criteria"]["sales_detail_month"]} 上险) |',
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for c in matrix["occupied"]:
@@ -892,7 +997,7 @@ def write_factsheet_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, A
         "",
         "### 3.2 有需求验证的空位（同格有非方盒子 SUV 零售，但无方盒子）",
         "",
-        "| 价格子段 | 尺寸段 | 座位 | 动力 | 同格非方盒子需求（零售 2026-05） | 合计 |",
+        f'| 价格子段 | 尺寸段 | 座位 | 动力 | 同格非方盒子需求（零售 {meta["criteria"]["sales_detail_month"]} 上险） | 合计 |',
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for c in matrix["empty_validated"][:15]:
@@ -928,7 +1033,9 @@ def write_factsheet_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, A
         lines.append("| — | — | — | — | 本次未发现冲突项 | — |")
     lines += [
         "",
-        "> 零售（2026-05 上险）与批发（2026-10）不可互换，故并列展示不进同一分母；批发仅作渠道先行指标。",
+        f"> 零售（上险完整口径至 {meta['criteria']['sales_detail_month']}；2026-06~"
+        f"{meta['criteria']['sales_xl_month'] or '—'} 为 xl16888 推定零售）与批发（{WS_MONTH}）不可互换，"
+        "故并列展示不进同一分母；批发仅作渠道先行指标。",
         "",
         "## 5. 冻结判据与复现",
         "",
@@ -945,9 +1052,14 @@ def write_factsheet_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, A
 
 
 def write_gaps_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
+    detail_month = meta["criteria"]["sales_detail_month"]
+    xl_month = meta["criteria"]["sales_xl_month"] or "—"
+    latest_month = meta["criteria"]["sales_month"]
     gap_defs = {
-        "GAP-SALES-STALE": ("零售销量落后", "库内上险零售最新 2026-05，距交付时点约 7 个月；需 2026-06 以后月度零售明细", "数据维护方 / WorkBuddy"),
-        "GAP-SALES-NONE": ("无零售销量", "该车系在 2026-05 零售明细中无记录（可能未上市或车型名不一致）", "数据维护方核对车型映射"),
+        "GAP-SALES-STALE": ("零售销量落后",
+                            f"该车系库内最新月早于应到月 {latest_month}；已按实体实际月份标注，未冒充全市场最新月",
+                            "数据维护方核对车型映射/增量入库"),
+        "GAP-SALES-NONE": ("无零售销量", f"该车系在上险明细（至 {detail_month}）与 xl16888（至 {xl_month}）均无记录（可能未上市或车型名不一致）", "数据维护方核对车型映射"),
         "GAP-MIIT-NAME": ("公告参数未匹配", "价格台账车型名无法对应工信部公告车系，无法取尺寸/角度/座位", "补充车型别名映射或核对公告名"),
         "GAP-MIIT-ANGLE": ("接近/离去角缺失", "公告参数缺角度，几何代理无法判定，需人工看图或查官方参数页", "产品/市场人工判定"),
         "GAP-CLEARANCE": ("离地间隙缺失", "公告参数未给最小离地间隙", "官方配置页/实测"),
@@ -981,7 +1093,8 @@ def write_gaps_md(path: Path, rows: list[dict[str, Any]], meta: dict[str, Any]) 
         "",
         "## 结论前必须补齐的三项",
         "",
-        "1. **2026-06 以后零售销量**：当前最新 2026-05，无法回答“现在谁卖得好”。",
+        f"1. **上险完整口径零售**：明细完整口径至 {detail_month}；2026-06~{xl_month} 只有 xl16888 "
+        "第三方推定零售（retail_inferred），要答“现在谁卖得好”需上险口径增量入库。",
         "2. **在售款型数与款型级价格**：公告款型数≠在售；价格台账是车型/活动级文本，未逐款型对齐。",
         "3. **方盒子造型人工判定**：几何代理只能筛“高且方”的车，复古圆灯/方灯、外挂备胎等造型语义需人工看车。",
         "",
@@ -1000,18 +1113,23 @@ def write_judgment_md(path: Path, rows: list[dict[str, Any]], matrix: dict[str, 
     ev_series = [r["series"] for r in boxy if "纯电" in r["powertrain_class"]]
     ev_text = "、".join(ev_series) + "（含纯电版，销量未单列）" if ev_series else "无"
     six_text = "、".join(r["series"] for r in boxy if r["seats_band"] == "6-7座") or "无"
+    detail_month = meta["criteria"]["sales_detail_month"]
+    xl_month = meta["criteria"]["sales_xl_month"] or "—"
+    latest_month = meta["criteria"]["sales_month"]
     lines = [
         "# 判断稿：20–25 万方盒子还有几个位置",
         "",
-        f"> 依据全部来自 `factsheet.csv` 的具体行与回执；销量证据截至 {meta['criteria']['sales_month']}（零售），"
+        f"> 依据全部来自 `factsheet.csv` 的具体行与回执；上险零售截至 {detail_month}，"
+        f"2026-06~{xl_month} 为 xl16888 第三方推定零售（口径断点，不跨段求和）；"
         f"批发 {meta['criteria']['wholesale_month']} 仅作渠道指标。",
         "",
         "## 结论 1｜20–25 万方盒子已经是“少数车系占多数销量”的集中市场。",
         "",
-        f'- 依据：几何代理命中 {len(boxy)} 个车系，20–25 万段零售合计 {total_sales} 辆；'
+        f'- 依据：几何代理命中 {len(boxy)} 个车系，20–25 万段上险零售（{detail_month}）合计 {total_sales} 辆；'
         f'前三 {top_text}。',
         f'- 回执：{"；".join(r["sales_receipt"] for r in top)}。',
-        "- 置信度：中高（零售口径可靠，但月份落后约 7 个月）。",
+        f'- 置信度：中高（上险口径可靠，但完整口径止于 {detail_month}；'
+        f'{latest_month} 起的数字为第三方推定零售）。',
         "",
         "## 结论 2｜已占位置集中在“5 座 / 中型 / 插混或燃油”，不是纯电。",
         "",
@@ -1021,7 +1139,7 @@ def write_judgment_md(path: Path, rows: list[dict[str, Any]], matrix: dict[str, 
     for c in matrix["occupied"]:
         if c["seats"] == "5座":
             lines.append(f'| {c["price"]} · {c["size"]} · {c["powertrain"]} | {", ".join(c["boxy_series"])} | '
-                         f'该格零售 {c["boxy_sales"]} 辆（2026-05） |')
+                         f'该格零售 {c["boxy_sales"]} 辆（{detail_month} 上险） |')
     lines += [
         "",
         "- 置信度：高（位置由公告尺寸/座位/动力直接决定，不依赖销量月份）。",
@@ -1031,7 +1149,7 @@ def write_judgment_md(path: Path, rows: list[dict[str, Any]], matrix: dict[str, 
         f'- 依据：36 格中已占 {len(matrix["occupied"])} 格；有非方盒子 SUV 零售需求、但无方盒子的格子 '
         f'{len(matrix["empty_validated"])} 个。',
         "",
-        "| 空位（价格·尺寸·座位·动力） | 同格非方盒子需求（2026-05 零售） | 证据 |",
+        "| 空位（价格·尺寸·座位·动力） | 同格非方盒子需求（上险零售） | 证据 |",
         "| --- | --- | --- |",
     ]
     for c in matrix["empty_validated"][:6]:
@@ -1047,7 +1165,7 @@ def write_judgment_md(path: Path, rows: list[dict[str, Any]], matrix: dict[str, 
         "",
         f'- 纯电方盒子：{ev_text}；6–7 座方盒子：{six_text}。',
         "- 依据：`factsheet.csv` 的 `powertrain_class` / `seats_band` 列；回执见各行 `miit_receipt`。",
-        "- 置信度：中（车型存在，但其中部分为 2026-05 后上市，缺零售验证）。",
+        "- 置信度：中（车型存在，但部分为明细完整口径截止后上市，缺上险验证）。",
         "",
         "## 结论 5｜可对外回答的口径：不是“还剩 N 个价格位”，而是“还剩 N 个被需求验证的组合位”。",
         "",
@@ -1057,7 +1175,7 @@ def write_judgment_md(path: Path, rows: list[dict[str, Any]], matrix: dict[str, 
         f'{sum(1 for c in matrix["empty_validated"] if c["non_boxy_sales"] >= 500)} 个。',
         f'- 首个优先空位：{matrix["empty_validated"][0]["key"] if matrix["empty_validated"] else "—"}'
         f'（同格非方盒子月零售 {matrix["empty_validated"][0]["non_boxy_sales"] if matrix["empty_validated"] else 0} 辆）。',
-        "- 不外推：没有 2026-06 以后零售数据，不能判断这些空位是“没人做”还是“做了卖不动”。",
+        f"- 不外推：{detail_month} 后的数字为第三方推定零售，不能据此判断这些空位是“没人做”还是“做了卖不动”。",
         "- 置信度：中。",
         "",
         "## 附：待人工判定的车系（几何代理不足）",
