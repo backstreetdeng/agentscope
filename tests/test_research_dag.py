@@ -76,18 +76,90 @@ class TestResearchDag(unittest.TestCase):
         self.assertEqual(results["b"]["status"], "skipped")
         self.assertIn("DB 已覆盖", results["b"]["summary"])
 
-    def test_node_failure_does_not_block_downstream(self):
+    def test_node_failure_blocks_downstream(self):
+        """M1.5-D2：普通节点失败必须阻断下游，下游不得读空 ctx 继续跑成「完成」。"""
         dag = ResearchDAG()
+        ran = []
 
         async def boom(ctx):
             raise RuntimeError("工具超时")
 
+        async def downstream(ctx):
+            ran.append("b")
+            return "completed", "ok"
+
         dag.add("a", "A", [], boom)
-        dag.add("b", "B", ["a"], _ok())
+        dag.add("b", "B", ["a"], downstream)
         results = asyncio.run(dag.run({}))
         self.assertEqual(results["a"]["status"], "failed")
         self.assertIn("工具超时", results["a"]["summary"])
-        self.assertEqual(results["b"]["status"], "completed")
+        self.assertEqual(results["b"]["status"], "blocked")
+        self.assertEqual(ran, [], "下游节点不得在上游失败后执行")
+
+    def test_blocked_propagates_transitively(self):
+        dag = ResearchDAG()
+        ran = []
+
+        async def boom(ctx):
+            raise RuntimeError("上游异常")
+
+        def downstream(name):
+            async def run(ctx):
+                ran.append(name)
+                return "completed", name
+            return run
+
+        dag.add("a", "A", [], boom)
+        dag.add("b", "B", ["a"], downstream("b"))
+        dag.add("c", "C", ["b"], downstream("c"))
+        results = asyncio.run(dag.run({}))
+        self.assertEqual({k: v["status"] for k, v in results.items()},
+                         {"a": "failed", "b": "blocked", "c": "blocked"})
+        self.assertEqual(ran, [])
+
+    def test_missing_required_input_blocks_node(self):
+        """节点入节点前校验必需键；缺键即 blocked，不得带着空 ctx 执行。"""
+        dag = ResearchDAG()
+        ran = []
+
+        async def needs_sources(ctx):
+            ran.append("node")
+            return "completed", "ok"
+
+        dag.add("a", "A", [], needs_sources, requires=["sources"])
+        results = asyncio.run(dag.run({}))
+        self.assertEqual(results["a"]["status"], "blocked")
+        self.assertEqual(ran, [])
+
+    def test_required_input_present_runs_normally(self):
+        dag = ResearchDAG()
+        dag.add("a", "A", [], _ok(), requires=["sources"])
+        results = asyncio.run(dag.run({"sources": [1]}))
+        self.assertEqual(results["a"]["status"], "completed")
+
+    def test_missing_declared_output_marks_failed(self):
+        """节点声明输出键却未产出，视为契约不满足（failed），不得静默完成。"""
+        dag = ResearchDAG()
+
+        async def forget(ctx):
+            ctx["partial"] = 1
+            return "completed", "ok"
+
+        dag.add("a", "A", [], forget, outputs=["report"])
+        results = asyncio.run(dag.run({}))
+        self.assertEqual(results["a"]["status"], "failed")
+        self.assertIn("report", results["a"]["summary"])
+
+    def test_declared_output_present_completes(self):
+        dag = ResearchDAG()
+
+        async def produce(ctx):
+            ctx["report"] = "正文"
+            return "completed", "ok"
+
+        dag.add("a", "A", [], produce, outputs=["report"])
+        results = asyncio.run(dag.run({}))
+        self.assertEqual(results["a"]["status"], "completed")
 
     def test_fatal_error_aborts_graph(self):
         dag = ResearchDAG()
