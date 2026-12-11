@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-12-12T00:26:08+08:00",
+  "source": {
+    "terminal_table": "public.terminal_price_4d_landing",
+    "xl_file": "D:\\work\\2026\\02_核心业务_智能体项目\\11_外部采集信息\\05_销量\\零售销量\\xl16888_full_energy_tagged.csv",
+    "xl_models": 1135
+  },
+  "rules": {
+    "normalize": "NFKC + 去空格 + 大写",
+    "noise_tail": [
+      "4S店",
+      "最高",
+      "最低",
+      "报价",
+      "促销",
+      "特价",
+      "优惠"
+    ],
+    "paren": "(进口|国产|合资|平行进口) 尾缀剥离",
+    "priority": "exact > exact_clean > model_prefix(最长) > model_prefix_reverse(唯一)",
+    "energy_guard": "车系含新能源词而车型为燃油 → energy_conflict 不匹配",
+    "energy_class4": {
+      "纯电动": "bev",
+      "插电混动": "phev_incl_erev",
+      "增程式": "phev_incl_erev",
+      "燃油车(推断)": "ice",
+      "混动(油电/插电未细分)": "hev_or_phev"
+    }
+  },
+  "coverage": {
+    "scale_202607_11": {
+      "scope": "2026-07~11",
+      "series_total": 3594,
+      "series_matched": 768,
+      "series_rate": 21.37,
+      "rows_total": 79933,
+      "rows_matched": 35655,
+      "rows_rate": 44.61,
+      "by_method": {
+        "exact_clean": 681,
+        "model_prefix": 76,
+        "no_match": 2810,
+        "energy_conflict": 16,
+        "model_prefix_reverse": 11
+      }
+    },
+    "all": {
+      "scope": "全表",
+      "series_total": 4614,
+      "series_matched": 857,
+      "series_rate": 18.57,
+      "rows_total": 123818,
+      "rows_matched": 62287,
+      "rows_rate": 50.31,
+      "by_method": {
+        "exact_clean": 765,
+        "model_prefix": 81,
+        "no_match": 3741,
+        "energy_conflict": 16,
+        "model_prefix_reverse": 11
+      }
+    }
+  },
+  "limitations": [
+    "xl 销量表只含乘用车零售；皮卡/微卡/商用车（乐福、金刚炮、长安星卡等）无权重，计入未命中。",
+    "model_prefix_reverse 为近似映射（如 哈弗猛龙 → 哈弗猛龙新能源），权重可能偏大。",
+    "混动(油电/插电未细分) 无法拆 hev/phev，四类计算时单列或排除。",
+    "映射基于命名规则，未逐车型人工复核；关键车型可回查 CSV。"
+  ]
+}

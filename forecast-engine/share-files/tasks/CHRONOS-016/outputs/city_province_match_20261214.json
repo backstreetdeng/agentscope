@@ -1,0 +1,56 @@
+{
+  "source": {
+    "admin": "CHRONOS-016/data/adcodes_cpca_0.5.5.csv（cpca 0.5.5 行政区划，adcode 12 位；首次生成需 temp 安装 cpca，字典本身可独立复用）",
+    "table": "public.terminal_price_4d_landing",
+    "read_only": true
+  },
+  "target_cities": 330,
+  "matched_cities": 330,
+  "unresolved": [],
+  "coverage": {
+    "cities": {
+      "matched": 330,
+      "total": 330,
+      "rate": 100.0
+    },
+    "rows_all": {
+      "matched": 123818,
+      "total": 123818,
+      "rate": 100.0
+    },
+    "rows_202607_11": {
+      "matched": 79933,
+      "total": 79933,
+      "rate": 100.0
+    }
+  },
+  "method_counts": {
+    "city_exact": 2,
+    "city_prefix": 322,
+    "county_prefix": 6
+  },
+  "rules": {
+    "priority": "city_exact > city_prefix > county_prefix > province_exact > province_prefix",
+    "suffix_strip": [
+      "特别行政区",
+      "维吾尔自治区",
+      "壮族自治区",
+      "回族自治区",
+      "自治区",
+      "自治州",
+      "地区",
+      "省",
+      "市",
+      "盟",
+      "州",
+      "县",
+      "区"
+    ],
+    "ambiguity": "同层多省 = 歧义，不落字典",
+    "special_case": "海南 → 青海海南藏族自治州（city_prefix 优先于省名精确）；terminal 该城市 186 行，量级与果洛/玉树等州一致，按州处理"
+  },
+  "limitations": [
+    "未逐城人工复核；地名歧义（如海南）按量级与州名规则判定，已在 special_case 标注。",
+    "adcode 源为 cpca 0.5.5 快照，行政区划调整后需更新数据文件并重跑。"
+  ]
+}
