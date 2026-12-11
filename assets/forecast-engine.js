@@ -654,6 +654,7 @@
       const months = meta.prediction_months || {};
       const combo = (meta.recommended_combination || {}).national || {};
       text('nf-mh-meta', `数据截止 ${meta.data_cutoff} · 口径 ${meta.caliber} · 访问控制 ${meta.auth_mode === 'off' ? '已关闭（调试）' : 'IP 白名单'}`);
+      if ($('nf-mh-limit')) text('nf-mh-limit', meta.combination_note || '');
       const nationalRows = await Promise.all(MH_HORIZONS.map((horizon) => {
         const model = String(combo[String(horizon)] || (horizon === 1 ? 'B0' : 'N0')).toLowerCase();
         return request(`/forecast/v1/national?month=${months[String(horizon)]}&model=${model}&horizon=${horizon}`);

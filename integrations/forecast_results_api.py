@@ -62,13 +62,16 @@ NATIONAL_METRIC_SOURCE = {
 NATIONAL_INFO = {
     "N0": {
         "risk_level": "medium",
-        "risk_notes": ["季节朴素，不建模结构与政策变化", "h≥3 相对 B0 更稳，h1 精度低于 B0"],
-        "applicability": "全国总量 h≥3 的稳健参照与推荐值；不用于分能源结构判断",
+        "risk_notes": ["季节朴素，不建模结构与政策变化",
+                       "h3—h12 为季节朴素水平参照：h3/h6/h12 WAPE 11.68/14.58/25.23，"
+                       "与 B0 的差异主要来自递推误差累积，不构成模型增益",
+                       "仅 h1 的模型对比（B0 vs N0）能体现模型增益"],
+        "applicability": "全国总量 h≥3 的季节朴素水平参照（非模型增益）；不用于分能源结构判断",
     },
     "B0": {
         "risk_level": "medium",
         "risk_notes": ["N1 政策层无可用事件，政策效应未验证", "h≥3 为递归多步，误差累积，h1 为主验收"],
-        "applicability": "全国总量 h1 点预测；h≥3 仅作对照，推荐改用 N0",
+        "applicability": "全国总量 h1 点预测（唯一有模型增益的步长）；h≥3 改用 N0 仅作季节朴素参照",
     },
     "N1": {
         "risk_level": "medium",
@@ -205,7 +208,8 @@ def _national_recommendation(model: str, horizon: int) -> str:
         return "shadow"
     if model == "B0":
         return "recommended" if horizon == 1 else "shadow"
-    return "recommended" if horizon >= 3 else "shadow"
+    # N0：h1 是基线对照；h≥3 是季节朴素水平参照，不是模型增益，统一标 shadow。
+    return "shadow"
 
 
 def _national_item(row: dict[str, str], model: str, horizon: int) -> dict[str, Any]:
@@ -430,6 +434,8 @@ def _meta(national_meta: dict[str, Any], province_meta: dict[str, Any]) -> dict[
             "national": national_meta.get("recommended_combination"),
             "province": province_meta.get("recommended_combination"),
         },
+        "combination_note": ("仅 h1=B0 属有模型增益的部分；h3—h12=N0 为季节朴素水平参照"
+                             "（h12 WAPE 25.23%），与 B0 的差异来自递推误差，不是模型增益。"),
         "anchors_used_for_province": national_meta.get("anchors_used_for_province"),
         "experiment_ids": {
             "national": ["CHRONOS-016-N0", "CHRONOS-016-B0", "CHRONOS-016-N1", "CHRONOS-016-N2"],

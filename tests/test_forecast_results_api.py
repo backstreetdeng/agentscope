@@ -45,6 +45,7 @@ class ForecastResultsApiContractTest(unittest.TestCase):
         self.assertEqual(payload["prediction_months"]["3"], "2027-02")
         self.assertEqual(payload["prediction_months"]["12"], "2027-11")
         self.assertEqual(payload["recommended_combination"]["national"]["3"], "N0")
+        self.assertIn("不是模型增益", payload["combination_note"])
         self.assertEqual(payload["auth_mode"], "ip")
         self.assertTrue(payload["run_ids"]["delivery_national"])
         json.dumps(payload, ensure_ascii=False)
@@ -77,13 +78,15 @@ class ForecastResultsApiContractTest(unittest.TestCase):
         self.assertNotIn("share-files", dumped)
         self.assertNotIn("E:\\", dumped)
 
-    def test_national_n0_h3_is_recommended(self):
+    def test_national_n0_h3_is_reference_not_gain(self):
         status, payload = api.handle("/forecast/v1/national", q(month="2027-02", model="n0", horizon="3"))
         self.assertEqual(status, 200)
         self.assertEqual(payload["forecast_month"], "2027-02")
         self.assertEqual(payload["horizon"], 3)
         self.assertEqual(payload["forecast_value"], 1149328)
-        self.assertEqual(payload["recommendation"], "recommended")
+        self.assertEqual(payload["recommendation"], "shadow")
+        self.assertTrue(any("季节朴素水平" in note for note in payload["risk"]["notes"]))
+        self.assertIn("非模型增益", payload["applicability"])
         self.assertEqual(payload["generation_method"], "seasonal_naive_y[t-12]")
         self.assertEqual(payload["backtest"]["wape_pct"], 11.68)
         self.assertEqual(payload["backtest"]["by_horizon"]["12"]["wape_pct"], 25.23)

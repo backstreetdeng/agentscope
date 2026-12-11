@@ -229,3 +229,23 @@
   R2 九项哈希不变、R3 EXIT=0 且三情景哈希不变。
 - 注意：Browser Use 复用旧标签页对同 URL hash 导航不会重载文档，可能看到旧页面；验证用带 query 的
   cache-busting URL（`?v=...#forecast-engine`）或 Playwright。
+
+### 2026-12-11 追加：12/31 验收归档 + 口径收紧 + Harness 评估
+
+- 验收归档：`CHRONOS-016/outputs/acceptance_1231_20261211.md`。清单以 T001 审计 §7 的 V1.1
+  要求 16 项为基线（仓库未收录 V1.1 原文），并入任务验收条款，共 24 项：**完成 15 / 部分 3 / 未完成 6**。
+  部分完成：口径冻结文档（T005）、政策层（评估窗无事件、不可识别）、403 实测（仅单测）。
+  未完成：N3 终端价格、TFT/TimesFM、影子运行、**8808 未运行**、省级字段字典（017-T003）、
+  P2 四类增强。`8808 未运行`与`403 仅单测覆盖`已登记为待验项。
+- 口径收紧（不改预测计算与数值）：接口 N0 h≥3 的 `recommendation` 由 `recommended` 改为 `shadow`，
+  风险说明/applicability 明写「季节朴素水平参照，非模型增益（h3/6/12 WAPE 11.68/14.58/25.23）」；
+  meta 增加 `combination_note`；页面 `#nf-mh-note`/`#nf-mh-limit` 同步；交付 manifest 改称“参考组合”。
+  仅 h1=B0 属有模型增益部分，长视界未被模型解决。
+- Harness 评估：`CHRONOS-016/outputs/harness_assessment_20261211.md`。只读 D 盘方案文档，结论：
+  Run/State/Contract/Quality 与本项目 TASK.md/TASKS/HANDOFF/复盘五项自查/tests 大量重复；
+  真正缺口是机器可读 run manifest、结构化交付门禁、固定回归集。建议最小新增
+  `harness/run_manifest.py`、`harness/gates.py`、`harness/regression.py`，按
+  1) manifest → 2) 门禁脚本化 → 3) 回归固定集 → 4) 状态字段 → 5) 恢复分类 推进；**未实施**。
+- 验证：接口契约 19/19；7860 重启（主 38012 / 服务 18908，月报浏览器未运行）后
+  meta/N0 h3 口径正确，Playwright 渲染 PASS（h3 行“参考 · shadow”、限制文案可见）。
+- Git：本轮页面/接口/测试/文档改动**未提交**，待授权后按任务线显式 add。

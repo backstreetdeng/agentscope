@@ -83,7 +83,7 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
 
 - [ ] T501 影子运行方案与运行记录（与生产链路并行，不替换；方案已写入交付 manifest，未启动并行）
 - [x] T502 全国预测交付 + 接口字段映射文档（7860/8808 调用方；12/11 产出交付包与字段草案，不实现服务）
-- [x] T503 Chronos-2 回归验证并出具报告（R1/R2/R3/R5 通过；R4 因服务未启动未验证）
+- [x] T503 Chronos-2 回归验证并出具报告（R1/R2/R3/R5 通过；R4 已于 12/11 在 7860 重启后补验）
 - [x] T504 只读预测结果查询接口 v1（`/forecast/v1/*`，读交付 CSV/JSON；多视界 h1/3/6/12 + IP 白名单鉴权；契约测试 19/19；7860 重启后冒烟通过）
 
 ## 交付物
@@ -98,6 +98,8 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   `experiments/2026-12-national-multifactor/backtests/stage2g_multihorizon_delivery.py`。
 - 接口实现与验证：`outputs/api_forecast_verification_20261211.md`；Chronos-2 复核：
   `outputs/chronos2_regression_20261211.md`。
+- 12/31 验收归档：`outputs/acceptance_1231_20261211.md`；Harness 对照评估：
+  `outputs/harness_assessment_20261211.md`（只评不做）。
 
 ## 验收
 
@@ -243,4 +245,18 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     R2 九项哈希不变、R3 两链路 EXIT=0 且三情景哈希不变。
   - 验证方法说明：Browser Use 复用旧标签页同 hash 导航未重载文档，首轮看到旧页面；
     改用 `?v=...#forecast-engine` 后 Playwright 渲染通过，属方法问题。
+- 2026-12-11（12/31 验收归档 + 口径收紧 + Harness 评估）：
+  - 验收归档：`outputs/acceptance_1231_20261211.md`，按 V1.1 要求 16 项 + 任务验收条款
+    映射为 24 项：完成 15、部分完成 3（口径冻结文档、政策层无事件、403 实测）、未完成 6
+    （N3、TFT/TimesFM、影子运行、8808、省级字段字典、P2 增强）。
+  - 口径收紧：N0 的 h≥3 在接口由 `recommended` 改为 `shadow`，风险说明与 applicability
+    明写「季节朴素水平参照，非模型增益（h12 WAPE 25.23%）」；meta 增加 `combination_note`；
+    页面 `#nf-mh-note`/`#nf-mh-limit` 同步；交付 manifest 的“推荐组合”改为“参考组合”。
+    仅改展示口径与文案，未改预测计算、交付数值与生产数据。
+  - Harness 评估：`outputs/harness_assessment_20261211.md`，只读方案文档后给出可落地项、
+    重复项、最小新增组件（run_manifest / gates / regression）与五步实施顺序，未实施。
+  - 测试：接口契约 19/19；7860 重启（主 38012 / 服务 18908，重启前确认月报浏览器未运行）后
+    meta 返回 combination_note、N0 h3 `recommendation=shadow`，Playwright 渲染 PASS
+    （h3 行标“参考 · shadow”，限制定性文案可见，全国 4 行 / 省级 31 行 / 上海受限）。
+  - 未提交 Git：本轮页面/接口/测试改动与文档留在工作区，待授权后按任务线提交。
 
