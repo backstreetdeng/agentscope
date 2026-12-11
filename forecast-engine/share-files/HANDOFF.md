@@ -279,3 +279,14 @@
 - 回归：R2 哈希 10 项一致、R1 契约 19/19、R4 页面标记齐全、8808 health ok，4/4 PASS；
   报告 `outputs/regression/regression_20261211_115400.json`（git 忽略）。
 - 用法与退出码见 `harness/README.md`；未改预测逻辑、生产链路与页面默认展示。
+
+### 2026-12-11 追加：TimesFM 真实权重验证
+
+- 网络：huggingface.co 直连超时；hf-mirror.com 可用（Windows 证书吊销检查离线，curl 需 `-k`）。
+- 2.5-200m（925MB）键布局为 google-research 命名，`TimesFmModelForPrediction` 333 参数 0 命中，
+  推理无效已弃用；2.0-500m（1.995GB）813/813 键完全匹配。
+- 真实推理：全国 179 月输入，h1(2026-12)=**2,253,044**，加载 1.53 s、前向 0.138 s（CPU）；
+  vs 季节朴素 2,328,503 −3.24%，vs B0 2,248,364 +0.21%；单点、未滚动回测，不作精度结论。
+- 产物：`CHRONOS-016/outputs/timesfm_real_20261211.md`、`timesfm_real_20261211.json`；
+  脚本 `temp/20261211-timesfm/run_timesfm_real.py`；权重 `temp/20261211-timesfm/weights20/`（不入库）。
+- 验收：A09 完成，新增 A25（TFT）未完成；25 项 = 完成 20 / 部分 2 / 未完成 3。
