@@ -167,10 +167,11 @@ def write_manifest(nat_rows, prov_frame, run_id, generated_at):
 
 
 def write_api_draft(generated_at):
-    return """# 预测结果字段与接口草案（只定义，不实现）
+    return """# 预测结果字段与接口（v1 已实现，支持多视界）
 
 - 生成时间：%s
-- 状态：草案；不改 7860/8808 现有接口，不新增服务。
+- 状态：v1 已实现（`integrations/forecast_results_api.py`，`/forecast/v1/*`，h1/3/6/12）；
+  本文件保留字段定义与边界说明，实施与验证见 `api_forecast_verification_20261211.md`。
 - 原则：只读、显式标数据截止与实验编号、回测指标随值返回、缺失显式 null 或状态码。
 
 ## 1. 全国预测
