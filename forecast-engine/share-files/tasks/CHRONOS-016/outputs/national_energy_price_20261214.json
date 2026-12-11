@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-12T00:26:52+08:00",
+  "scope": {
+    "geography": "全国（终端行为城市级，汇总到全国）",
+    "months": [
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "weight_source": "D:\\work\\2026\\02_核心业务_智能体项目\\11_外部采集信息\\05_销量\\零售销量\\xl16888_full_energy_tagged.csv",
+    "weight_cutoff": "2026-10（xl 表最新月），2026-11 加权值不可用"
+  },
+  "definition": {
+    "guide_price": "guide_price_wan（厂商指导价，万元）",
+    "discount_rate": "discount_wan / guide_price_wan；仅 discount 非空行",
+    "weighted": "先按 (月,车型) 求均值，再按该月销量加权的类均值",
+    "unweighted_row": "全部终端行等权均值",
+    "unweighted_model": "车型均值再等权平均"
+  },
+  "month_coverage": [
+    {
+      "month": "2026-07",
+      "rows": 5597,
+      "rows_matched": 2761,
+      "row_match_rate": 49.33,
+      "cities": 23,
+      "series": 385,
+      "series_matched": 199
+    },
+    {
+      "month": "2026-08",
+      "rows": 19818,
+      "rows_matched": 10592,
+      "row_match_rate": 53.45,
+      "cities": 32,
+      "series": 1163,
+      "series_matched": 434
+    },
+    {
+      "month": "2026-09",
+      "rows": 30456,
+      "rows_matched": 13094,
+      "row_match_rate": 42.99,
+      "cities": 39,
+      "series": 1385,
+      "series_matched": 454
+    },
+    {
+      "month": "2026-10",
+      "rows": 18057,
+      "rows_matched": 8019,
+      "row_match_rate": 44.41,
+      "cities": 25,
+      "series": 1079,
+      "series_matched": 336
+    },
+    {
+      "month": "2026-11",
+      "rows": 6005,
+      "rows_matched": 1525,
+      "row_match_rate": 25.4,
+      "cities": 28,
+      "series": 746,
+      "series_matched": 149
+    }
+  ],
+  "unmatched_top": [
+    {
+      "series": "乐福",
+      "rows": 2530
+    },
+    {
+      "series": "金刚炮",
+      "rows": 800
+    },
+    {
+      "series": "长安星卡",
+      "rows": 613
+    },
+    {
+      "series": "长安神骐T30",
+      "rows": 550
+    },
+    {
+      "series": "郑州日产Z9",
+      "rows": 453
+    },
+    {
+      "series": "风景i",
+      "rows": 420
+    },
+    {
+      "series": "跨越星光EV",
+      "rows": 406
+    },
+    {
+      "series": "长安星卡PLUS",
+      "rows": 367
+    },
+    {
+      "series": "锐骐6 pro",
+      "rows": 358
+    },
+    {
+      "series": "宝典",
+      "rows": 356
+    },
+    {
+      "series": "依维柯欧胜4S店",
+      "rows": 350
+    },
+    {
+      "series": "江淮T8",
+      "rows": 336
+    },
+    {
+      "series": "锐骐7",
+      "rows": 332
+    },
+    {
+      "series": "锐骐",
+      "rows": 304
+    },
+    {
+      "series": "炮",
+      "rows": 287
+    }
+  ],
+  "limitations": [
+    "车型销量为零售口径（xl16888），与终端价表的经销商报价不是同一采集口径，加权仅用于原型。",
+    "hev 无法从 xl「混动(油电/插电未细分)」拆出，四类中 hev 缺失，混动单列不计入。",
+    "未匹配车系（皮卡/微卡/商用车为主）无权重，不进入加权版；占比见 month_coverage。",
+    "2026-11 权重缺失，仅有未加权值；不能把 11 月加权值与 7-10 月直接比较。",
+    "全国城市覆盖 48 城（2026-07~11），不是真全国普查；报价行数受城市覆盖影响。"
+  ]
+}
