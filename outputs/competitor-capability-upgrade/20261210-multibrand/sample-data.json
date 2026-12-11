@@ -1,0 +1,103 @@
+{
+  "meta": {
+    "title": "多品牌专题 L0 结构样张：价格带 × 智能化配置",
+    "date": "2026-12-11",
+    "source_note": "单一数据字典 sample-data.json；Markdown 与 HTML 由同一渲染路径生成",
+    "fingerprint": {"cells": 158, "evidence": 1163},
+    "price_columns": "懂车帝→dongchedi_owner_price；汽车之家→user_submitted_price；车主之家/政策监测→editor_market_price"
+  },
+  "guide_prices": [
+    {"model": "Ray7", "range": "12.38–15.38", "trim": "15.38"},
+    {"model": "银河TT", "range": "13.99–19.59", "trim": "14.99"},
+    {"model": "长安启源A06", "range": "10.99–15.99", "trim": "14.99"},
+    {"model": "日产N7", "range": "11.99–15.89", "trim": "无回执（待核）"}
+  ],
+  "dongchedi_owner": [
+    {"model": "Ray7", "n": 0, "median": "无样本", "p25_p75": "—", "window": "—", "cities": "—", "trims": "—"},
+    {"model": "银河TT", "n": 132, "median": "14.00", "p25_p75": "13.99–14.99", "window": "2026-09~2026-11", "cities": 77, "trims": 5},
+    {"model": "长安启源A06", "n": 156, "median": "12.99", "p25_p75": "12.00–13.99", "window": "2025-11~2026-06", "cities": 79, "trims": 10},
+    {"model": "日产N7", "n": 37, "median": "14.00", "p25_p75": "12.99–14.99", "window": "2025-05~2026-07", "cities": 27, "trims": 5}
+  ],
+  "user_submitted": [
+    {"model": "Ray7", "n": 0, "median": "无样本", "p25_p75": "—", "window": "—", "cities": "—", "trims": "—"},
+    {"model": "银河TT", "n": 95, "median": "15.39", "p25_p75": "14.59–15.79", "window": "2026-07~2026-10", "cities": 55, "trims": 4},
+    {"model": "长安启源A06", "n": 200, "median": "13.19", "p25_p75": "12.49–13.99", "window": "2025-11~2026-10", "cities": 65, "trims": 10},
+    {"model": "日产N7", "n": 200, "median": "13.99", "p25_p75": "12.99–14.00", "window": "2025-05~2026-10", "cities": 74, "trims": 7}
+  ],
+  "editor_16888": [
+    {"model": "Ray7", "rows": 0, "months": "—", "cities": "—", "trims": "—", "median": "—", "range": "—"},
+    {"model": "银河TT", "rows": 0, "months": "—", "cities": "—", "trims": "—", "median": "—", "range": "—"},
+    {"model": "长安启源A06", "rows": 150, "months": "2026-12~2026-12", "cities": 25, "trims": 6, "median": "14.04", "range": "11.69–15.69"},
+    {"model": "日产N7", "rows": 183, "months": "2026-09~2026-12", "cities": 18, "trims": 15, "median": "13.49", "range": "10.99–14.89"}
+  ],
+  "policy_rows": [
+    {"model": "Ray7", "source": "policy_monitor.website", "quote_n": 0, "quote_range": "—", "discount_n": 1, "discount_median": "0.17", "text": "—"},
+    {"model": "Ray7", "source": "policy_monitor.wechat", "quote_n": 0, "quote_range": "—", "discount_n": 1, "discount_median": "0.20", "text": "—"},
+    {"model": "Ray7", "source": "price_activity_ledger", "quote_n": 0, "quote_range": "—", "discount_n": 0, "discount_median": "—", "text": "上市限时11万47起"},
+    {"model": "银河TT", "source": "policy_monitor.website", "quote_n": 0, "quote_range": "—", "discount_n": 2, "discount_median": "0.30", "text": "—"},
+    {"model": "银河TT", "source": "policy_monitor.wechat", "quote_n": 2, "quote_range": "12.99–12.99", "discount_n": 0, "discount_median": "—", "text": "—"},
+    {"model": "银河TT", "source": "price_activity_ledger", "quote_n": 0, "quote_range": "—", "discount_n": 0, "discount_median": "—", "text": "优惠降幅1.00万"},
+    {"model": "长安启源A06", "source": "price_activity_ledger", "quote_n": 0, "quote_range": "—", "discount_n": 0, "discount_median": "—", "text": "↓0.30万"},
+    {"model": "日产N7", "source": "policy_monitor.website", "quote_n": 1, "quote_range": "10.99–10.99", "discount_n": 1, "discount_median": "1.00", "text": "—"},
+    {"model": "日产N7", "source": "price_activity_ledger", "quote_n": 0, "quote_range": "—", "discount_n": 0, "discount_median": "—", "text": "优惠1万元"}
+  ],
+  "landing": [
+    {"model": "Ray7", "basis": "指导价推算", "n": 0, "low": "15.48", "mid": "16.12", "high": "16.76", "fees": "0.60 / 0.08 / 0.05"},
+    {"model": "银河TT", "basis": "指导价推算", "n": 0, "low": "15.09", "mid": "15.71", "high": "16.34", "fees": "0.59 / 0.08 / 0.05"},
+    {"model": "长安启源A06", "basis": "源内公式", "n": 150, "low": "13.66", "mid": "15.09", "high": "15.78", "fees": "0.62 / 0.38 / 0.05"},
+    {"model": "日产N7", "basis": "源内公式", "n": 183, "low": "13.97", "mid": "14.51", "high": "15.04", "fees": "0.60 / 0.37 / 0.05"}
+  ],
+  "landing_params": [
+    {"tier": "低档", "tax": "0.000%", "insurance": "0.45%", "license": "0.03", "assumption": "新能源购置税免征假设；保险按指导价 0.45%；上牌 0.03 万"},
+    {"tier": "中档", "tax": "4.425%", "insurance": "0.55%", "license": "0.05", "assumption": "新能源购置税减半假设（4.425%）；保险按指导价 0.55%；上牌 0.05 万"},
+    {"tier": "高档", "tax": "8.850%", "insurance": "0.65%", "license": "0.08", "assumption": "购置税按全额 8.85% 假设；保险按指导价 0.65%；上牌 0.08 万"}
+  ],
+  "config": [
+    {"model": "Ray7", "chip": "高通骁龙8295P", "os": "ADiGO 7.0", "cluster": "8.8英寸", "hud": "无", "voice": "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（双区域唤醒）"},
+    {"model": "银河TT", "chip": "龍鹰6P", "os": "银河 Flyme Auto 2", "cluster": "10.2英寸", "hud": "无回执", "voice": "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（四区域唤醒）"},
+    {"model": "长安启源A06", "chip": "MTK8676", "os": "天枢智能座舱", "cluster": "10.17英寸", "hud": "无", "voice": "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒）"},
+    {"model": "日产N7", "chip": "高通骁龙8295P", "os": "NISSAN OS", "cluster": "10.25英寸", "hud": "无", "voice": "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒，支持车外语音）"}
+  ],
+  "attribution": {
+    "same_band": [
+      "三车款型价重叠；N7 款型价缺失，配置仍横向比。",
+      "Ray7 领先项：8295P 芯片与 N7 同级，高于银河TT 龍鹰6P、A06 MTK8676（型号层面，性能待核）。",
+      "Ray7 落后项：仪表屏 8.8 英寸最小；HUD 无；语音仅双区域。",
+      "归因：**产品配置差距**，与价格无关。"
+    ],
+    "price": [
+      "懂车帝自报：银河TT 中位 14.00、A06 12.99、N7 14.00；Ray7 n=0。",
+      "自报价：银河TT 15.39、A06 13.19、N7 13.99；与懂车帝自报差 0.20–1.39 万，说明两源不可混算。",
+      "落地价改用估算区间（见 2.5），不参与“同配置成交价”比较；Ray7 价格差标**待核**。"
+    ]
+  },
+  "decisions": [
+    "短期传播避开屏幕/HUD 堆料正面战，改打芯片与座舱流畅度。",
+    "中期改款优先补仪表尺寸与 HUD 选装。",
+    "价格动作暂缓：先补懂车帝用户自报样本（n≥30），再决定权益对冲。"
+  ],
+  "labels": [
+    {"dimension": "价格", "metric": "指导价（款型）", "tag": "可比", "basis": "3 车有 P0 款型价；N7 无回执，仅车系区间", "receipt": "DAG-EV-180/426/553"},
+    {"dimension": "价格", "metric": "懂车帝用户自报提车价", "tag": "待核", "basis": "Ray7 n=0；其余 3 车 n≥30，但只在本列内统计", "receipt": "dongchedi_owner_price/by_source"},
+    {"dimension": "价格", "metric": "用户自报花费（汽车之家）", "tag": "待核", "basis": "Ray7 n=0；其余 3 车有样本", "receipt": "user_submitted_price/by_source"},
+    {"dimension": "价格", "metric": "编辑行情价（16888/政策监测）", "tag": "不可比", "basis": "16888 仅 A06 150 行、N7 183 行；Ray7/银河TT 无样本", "receipt": "editor_market_price/by_source"},
+    {"dimension": "配置", "metric": "座舱芯片", "tag": "待核", "basis": "型号齐全但缺统一算力口径，不可直接定强弱", "receipt": "MIIT-79413/78854/79410/79283"},
+    {"dimension": "配置", "metric": "车机系统", "tag": "可比", "basis": "4 车均有系统名，同为 P2 单源", "receipt": "RCPT-COCKPIT-*-OS-20261210"},
+    {"dimension": "配置", "metric": "仪表屏", "tag": "可比", "basis": "4 车均有 P0 液晶仪表尺寸，单位一致", "receipt": "MIIT-PZ-*-仪表屏"},
+    {"dimension": "配置", "metric": "HUD", "tag": "待核", "basis": "3 车有明确有/无；银河TT 无 HUD 格", "receipt": "MIIT-PZ-79410-HUD、RCPT-COCKPIT-*-HUD"},
+    {"dimension": "配置", "metric": "语音", "tag": "可比", "basis": "4 车均有 P0 语音控制项与唤醒区域", "receipt": "MIIT-PZ-*-语音"}
+  ],
+  "label_stats": {"comparable": 4, "pending": 4, "incomparable": 1},
+  "evidence": [
+    "DAG-EV-180", "DAG-EV-426", "DAG-EV-553", "MIIT-79413", "MIIT-78854", "MIIT-79410", "MIIT-79283",
+    "MIIT-PZ-*-仪表屏", "MIIT-PZ-*-语音", "MIIT-PZ-79283-车机系统", "MIIT-PZ-79410-HUD",
+    "RCPT-COCKPIT-*-OS-20261210", "RCPT-COCKPIT-*-HUD-20261210",
+    "public.dongchedi_koubei", "public.autohome_koubei", "policy_monitor.*_discount_events", "price_activity_ledger"
+  ],
+  "boundary": [
+    "三源分列，不引入第四源；未分类率 0%，空价格行计 skipped，不冒充样本。",
+    "落地价独立为 landing_price 估算字段，全部标 estimate；参数见 model_config/landing_price_params.json。",
+    "车机系统为 P2 单源；芯片型号不等于性能排名；权益台账 C 仅参考。",
+    "Ray7 无成交样本；对外版本不得把待核价格写成确定结论。"
+  ]
+}

@@ -847,6 +847,17 @@ def _assemble_stage(run: StageRun, _: dict[str, Any]) -> list[Path]:
     result = assemble_parts(run.run_dir, "outputs/benchmark-report.md")
     if not result.get("passed"):
         raise SystemExit("装配失败：" + "；".join(result.get("failures") or []))
+    html_path = run.outputs / "benchmark-report.html"
+    if html_path.is_file():
+        from utils.same_source_report import SameSourceError, assert_same_source
+
+        try:
+            assert_same_source(
+                (run.outputs / "benchmark-report.md").read_text(encoding="utf-8"),
+                html_path.read_text(encoding="utf-8"),
+            )
+        except SameSourceError as exc:
+            raise SystemExit("装配失败（MD/HTML 不同源）：" + str(exc)) from exc
     return [run.outputs / "benchmark-report.md"]
 
 
