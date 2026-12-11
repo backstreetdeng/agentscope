@@ -9,12 +9,16 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from utils.benchmark_matrix_writer import contract_errors, write_matrix
 from utils.benchmark_validation import validate_cells, validate_schema
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 DIMENSIONS = ["指导价", "仪表屏", "语音", "车机系统", "HUD", "芯片总算力", "辅助驾驶芯片"]
 
@@ -172,6 +176,93 @@ class RebuildBackfillTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self._write(tmp, matrix, calls)
         self.assertEqual(calls, [])
+
+
+class DegradedBackfillTests(unittest.TestCase):
+    """数据库不可达：重建继续，但必须留痕，且门禁不得静默放行。"""
+
+    @staticmethod
+    def _boom(_car_ids: list[str]) -> dict:
+        raise RuntimeError("could not connect to server: Connection refused")
+
+    def test_degraded_run_keeps_building_and_records_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "benchmark-matrix.json"
+            write_matrix(path, _rebuilt_matrix(), backfill_provider=self._boom)
+            self.assertTrue(path.exists(), "数据库不可达不应中断重建落盘")
+            payload = json.loads(path.read_text(encoding="utf-8-sig"))
+            self.assertEqual(len(payload["backfill_degraded"]), 1)
+            record = payload["backfill_degraded"][0]
+            self.assertEqual(record["type"], "backfill_degraded")
+            self.assertIn("Connection refused", record["reason"])
+            self.assertTrue(record["occurred_at"])
+            self.assertIn("指导价", record["fields"])
+            self.assertIn("日产N7", record["models"])
+            self.assertGreaterEqual(record["cells_pending"], 6)
+            # 重建不中断 ≠ 允许伪造：该补没补上的格仍是 na
+            self.assertEqual(_cell(payload, "日产N7", "指导价")["status"], "na")
+            self.assertEqual(validate_schema(payload), [])
+
+    def test_recovery_clears_stale_degraded_record(self):
+        matrix = _rebuilt_matrix()
+        matrix["backfill_degraded"] = [{"type": "backfill_degraded", "reason": "旧记录"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = self._write_ok(tmp, matrix)
+        self.assertEqual(payload["backfill_degraded"], [])
+        self.assertEqual(_cell(payload, "日产N7", "指导价")["status"], "confirmed")
+
+    @staticmethod
+    def _write_ok(tmp: str, matrix: dict) -> dict:
+        path = Path(tmp) / "benchmark-matrix.json"
+
+        def provider(car_ids: list[str]) -> dict:
+            return {car_id: STUB_ROWS.get(car_id, {}) for car_id in car_ids}
+
+        write_matrix(path, matrix, backfill_provider=provider)
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+
+    def _gate(self, tmp: Path, matrix_payload: dict | None) -> subprocess.CompletedProcess:
+        counts = {"judgments": {"qualified": 99}, "sources": {"qualified": 99},
+                  "figures": {"html_figures": 9, "md_images": 0}}
+        thresholds = {"targets": {"judgments": 19, "sources": 48, "figures": 5}}
+        (tmp / "counts.json").write_text(json.dumps(counts), encoding="utf-8")
+        (tmp / "thresholds.json").write_text(json.dumps(thresholds), encoding="utf-8")
+        command = [sys.executable, "-B", "scripts/check_delivery_lines.py",
+                   "--counts", str(tmp / "counts.json"),
+                   "--thresholds", str(tmp / "thresholds.json")]
+        if matrix_payload is not None:
+            matrix_path = tmp / "matrix.json"
+            matrix_path.write_text(json.dumps(matrix_payload, ensure_ascii=False), encoding="utf-8")
+            command += ["--matrix", str(matrix_path)]
+        return subprocess.run(command, cwd=PROJECT_ROOT, capture_output=True, text=True,
+                              encoding="utf-8")
+
+    def test_gate_fails_when_backfill_degraded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "benchmark-matrix.json"
+            write_matrix(path, _rebuilt_matrix(), backfill_provider=self._boom)
+            degraded = json.loads(path.read_text(encoding="utf-8-sig"))
+            # 三条线都过（J/S/F=99/99/9），唯一问题是回填降级 → 必须 fail
+            result = self._gate(Path(tmp), degraded)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("FAIL backfill_degraded", result.stdout)
+        self.assertIn("Connection refused", result.stdout)
+        self.assertIn("待补格数", result.stdout)
+
+    def test_gate_passes_when_backfill_healthy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = self._write_ok(tmp, _rebuilt_matrix())
+            result = self._gate(Path(tmp), payload)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("backfill_degraded: 0 条", result.stdout)
+        self.assertIn("PASS", result.stdout)
+
+    def test_gate_fails_when_matrix_never_went_through_writer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            matrix = _rebuilt_matrix()  # 手工构造，没有 backfill_degraded 字段
+            result = self._gate(Path(tmp), matrix)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("未经 utils.benchmark_matrix_writer.write_matrix", result.stdout)
 
 
 if __name__ == "__main__":

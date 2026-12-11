@@ -44,6 +44,8 @@ margin-top:8px;line-height:1.6}
 <p>**对 Ray7 的含义**</p>
 <ul><li>64 条里真正方向向上的只有 7 条，且集中在三电效率（续航、电耗、单位续航电池量）与车身轻量化；方向向下的 8 条集中在电池容量、仪表屏尺寸、语音唤醒区域与价格。这说明 Ray7 的强弱分布是“效率强、配置密度中等、价格偏高”，不是一条全面占优或全面不利的曲线。</li><li>对外做对标物料时，应按这张表逐行引用，不要把“同档”的维度写成方向向上；表内每条都带回执，抽检可逐条回源。</li><li>同档维度（如尺寸、雷达数量）不要拿来当差异点，否则会被竞品的同类参数直接抵消。</li></ul>
 <h2>三、数据边界声明（覆盖补齐与零样本性质）</h2>
+<p>**款型回填状态（backfill_degraded）**</p>
+<p>本轮矩阵经唯一写入口 <code>write_matrix</code> 落盘，款型字段回填已执行，<code>backfill_degraded</code> 为空（0 条）。该字段由 <code>utils/benchmark_manual_backfill.py</code> 维护：数据库不可达时不中断重建，但一定写入原因、时间、跳过字段与受影响车型；交付门禁读到非空即判失败，因此“格子悄悄回到 na、报告照常通过”不会发生。</p>
 <p>**补数回执：日产N7 款型指导价**</p>
 <p>上一轮矩阵里 N7 指导价格为 <code>na</code>（<code>missing_reason=该维度不适用（na）</code>），但同车 <code>car_id=79283</code> 在 <code>miit.ods_pz_detail_info</code> 能取到 <code>厂商指导价(元)=15.69万</code>。本轮按正常补数流程回源落格，新增四条评分回执（四车各一条），矩阵 evidence 由 1163 条增至 1167 条，N7 指导价格由 na 变为 confirmed，未改动任何既有取值。</p>
 <table><thead><tr><th>回执</th><th>车系</th><th>car_id</th><th>厂商指导价</th><th>款型</th><th></th><th>---</th><th>---</th><th>---</th><th>---</th><th>---</th><th></th><th>MIIT-PZ-79413-厂商指导价</th><th>Ray7</th><th>79413</th><th>15.38 万元</th><th>2027款 702 后驱EMB激光宁德版</th><th></th><th>MIIT-PZ-78854-厂商指导价</th><th>银河TT</th><th>78854</th><th>14.99 万元</th><th>2026款 640 后驱尊贵</th><th></th><th>MIIT-PZ-79410-厂商指导价</th><th>长安启源A06</th><th>79410</th><th>14.99 万元</th><th>2027款 800激光远航版</th><th></th><th>MIIT-PZ-79283-厂商指导价</th><th>日产N7</th><th>79283</th><th>15.69 万元</th><th>2027款 615 Max 黑骑士 激光雷达版</th></tr></thead><tbody></tbody></table>
@@ -121,7 +123,7 @@ margin-top:8px;line-height:1.6}
 <ol><li>四车各取一个在售款型，结论不外推到全系；款型不同则配置差可能变化，跨款型比较需另取同款型重跑。</li><li>价格三列的样本口径不同（车主自报 vs 编辑行情），只在同列内比较中位，跨源差值只做说明，不合并成一个“市场价”。</li><li>Ray7 三列价格样本为 0，属市场信号；成交价侧的结论需要等样本出现后再判，不能用指导价替代。</li><li>编辑行情价属 C 置信度（非 P0），只做源内参考；政策监测回执保留 URL，但优惠金额不并入成交价中位。</li><li>N7 款型指导价本轮已按回源补数落格（15.69 万元，回执 MIIT-PZ-79283-厂商指导价），补数后价格结论方向未变；矩阵补丁需在下次矩阵生成后复核是否被覆盖。</li><li>座舱芯片、电机功率、驱动形式、政策事件、口碑五类维度仍无四车可比值，登记在板块三欠数据清单，不参与判定。</li><li>判定阈 5% 为 S0 冻结值，本轮未调整；如需更严口径，应先改 <code>thresholds.json</code> 再重跑，不在报告里手改结论。</li><li>本报告 MD 与 HTML 由同一份行文本生成，HTML 只做排版转换，不额外写入文字；图表为内联 SVG，不依赖外部资源。</li></ol>
 <h2>十一、复跑计数（count_delivery_lines.py）</h2>
 <p>计数口径：判断行须同时含判定词、数字、回执 ID 与基准词；来源行只统计证据索引类二级章节，且须同时含来源标识、时点与口径；图表取 <code>&lt;figure&gt;</code> 与 Markdown 图片语法的较大值；字数取非空白字符。</p>
-<table><thead><tr><th>线</th><th>合格数</th><th>目标</th><th>结果</th><th></th><th>---</th><th>---</th><th>---</th><th>---</th><th></th><th>J 判断</th><th>81</th><th>19</th><th>达标</th><th></th><th>S 来源</th><th>81</th><th>48</th><th>达标</th><th></th><th>F 图表</th><th>7</th><th>5</th><th>达标</th><th></th><th>非空白字符（辅助）</th><th>30239</th><th>30000</th><th>达到辅助线</th></tr></thead><tbody></tbody></table>
+<table><thead><tr><th>线</th><th>合格数</th><th>目标</th><th>结果</th><th></th><th>---</th><th>---</th><th>---</th><th>---</th><th></th><th>J 判断</th><th>81</th><th>19</th><th>达标</th><th></th><th>S 来源</th><th>81</th><th>48</th><th>达标</th><th></th><th>F 图表</th><th>7</th><th>5</th><th>达标</th><th></th><th>非空白字符（辅助）</th><th>30537</th><th>30000</th><th>达到辅助线</th></tr></thead><tbody></tbody></table>
 <p>判断构成：板块二全量表 64 条（矩阵 56 + 价格 8），其余 17 条分布在板块一、三、四、五、六、七、八的分板块判断；全量方向分布见板块二：方向向上 7 条、方向向下 8 条、阈值内 49 条、口径待补 0 条（仅表内 64 条口径）。</p>
-<p class="note">本表由 <code>scripts/count_delivery_lines.py</code> 实跑后回填；机读版为 <code>REPORT-LINES.json</code>。</p>
+<p class="note">本表由 <code>scripts/count_delivery_lines.py</code> 实跑后回填；机读版为 <code>REPORT-LINES.json</code>。门禁 <code>scripts/check_delivery_lines.py</code> 需同时传 <code>--matrix</code>：除 J/S/F 三条线外，<code>backfill_degraded</code> 非空或缺失一律判失败。</p>
 </main></body></html>

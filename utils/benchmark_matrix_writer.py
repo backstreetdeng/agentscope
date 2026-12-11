@@ -655,7 +655,7 @@ def write_matrix(
     else:
         summary = {"canonicalized": False}
     summary["manual_backfill"] = {
-        key: backfill.get(key) for key in ("filled", "unchanged", "skipped")
+        key: backfill.get(key) for key in ("filled", "unchanged", "skipped", "degraded")
     }
     if backfill.get("cells"):
         summary["manual_backfill"]["cells"] = backfill["cells"]

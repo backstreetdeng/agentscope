@@ -489,6 +489,26 @@ def main() -> int:
     # ===== 板块三 =====
     md.append("## 三、数据边界声明（覆盖补齐与零样本性质）")
     md.append("")
+    degraded = matrix.get("backfill_degraded")
+    md.append("**款型回填状态（backfill_degraded）**")
+    md.append("")
+    if degraded:
+        for item in degraded:
+            md.append(f"- 原因：{item.get('reason', '')}（{item.get('occurred_at', '')}）")
+            md.append(f"- 跳过字段：{'、'.join(item.get('fields') or []) or '—'}；"
+                      f"受影响车型：{'、'.join(item.get('models') or []) or '—'}；"
+                      f"待补格数：{item.get('cells_pending', 0)}")
+            md.append(f"- 处置：{item.get('fix', '')}")
+        md.append("")
+        md.append("该矩阵的款型字段回填未能执行，上述格仍是 `na`。交付门禁 "
+                  "`scripts/check_delivery_lines.py` 读到非空 `backfill_degraded` 即判失败，"
+                  "本报告不能按“通过”交付。")
+    else:
+        md.append("本轮矩阵经唯一写入口 `write_matrix` 落盘，款型字段回填已执行，"
+                  "`backfill_degraded` 为空（0 条）。该字段由 `utils/benchmark_manual_backfill.py` 维护："
+                  "数据库不可达时不中断重建，但一定写入原因、时间、跳过字段与受影响车型；"
+                  "交付门禁读到非空即判失败，因此“格子悄悄回到 na、报告照常通过”不会发生。")
+    md.append("")
     md.append("**补数回执：日产N7 款型指导价**")
     md.append("")
     md.append("上一轮矩阵里 N7 指导价格为 `na`（`missing_reason=该维度不适用（na）`），"
@@ -802,7 +822,9 @@ def main() -> int:
                   "其余 17 条分布在板块一、三、四、五、六、七、八的分板块判断；"
                   f"全量方向分布见板块二：方向向上 {up} 条、方向向下 {down} 条、阈值内 {flat} 条、口径待补 {pending} 条（仅表内 64 条口径）。")
         md.append("")
-        md.append("> 本表由 `scripts/count_delivery_lines.py` 实跑后回填；机读版为 `REPORT-LINES.json`。")
+        md.append("> 本表由 `scripts/count_delivery_lines.py` 实跑后回填；机读版为 `REPORT-LINES.json`。"
+              "门禁 `scripts/check_delivery_lines.py` 需同时传 `--matrix`：除 J/S/F 三条线外，"
+              "`backfill_degraded` 非空或缺失一律判失败。")
     else:
         md.append("本轮计数见 `REPORT-LINES.json`，由 `scripts/count_delivery_lines.py` 生成。")
     md.append("")

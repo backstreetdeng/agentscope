@@ -122,6 +122,10 @@
 
 ## 三、数据边界声明（覆盖补齐与零样本性质）
 
+**款型回填状态（backfill_degraded）**
+
+本轮矩阵经唯一写入口 `write_matrix` 落盘，款型字段回填已执行，`backfill_degraded` 为空（0 条）。该字段由 `utils/benchmark_manual_backfill.py` 维护：数据库不可达时不中断重建，但一定写入原因、时间、跳过字段与受影响车型；交付门禁读到非空即判失败，因此“格子悄悄回到 na、报告照常通过”不会发生。
+
 **补数回执：日产N7 款型指导价**
 
 上一轮矩阵里 N7 指导价格为 `na`（`missing_reason=该维度不适用（na）`），但同车 `car_id=79283` 在 `miit.ods_pz_detail_info` 能取到 `厂商指导价(元)=15.69万`。本轮按正常补数流程回源落格，新增四条评分回执（四车各一条），矩阵 evidence 由 1163 条增至 1167 条，N7 指导价格由 na 变为 confirmed，未改动任何既有取值。
@@ -470,9 +474,9 @@
 | J 判断 | 81 | 19 | 达标 |
 | S 来源 | 81 | 48 | 达标 |
 | F 图表 | 7 | 5 | 达标 |
-| 非空白字符（辅助） | 30239 | 30000 | 达到辅助线 |
+| 非空白字符（辅助） | 30537 | 30000 | 达到辅助线 |
 
 判断构成：板块二全量表 64 条（矩阵 56 + 价格 8），其余 17 条分布在板块一、三、四、五、六、七、八的分板块判断；全量方向分布见板块二：方向向上 7 条、方向向下 8 条、阈值内 49 条、口径待补 0 条（仅表内 64 条口径）。
 
-> 本表由 `scripts/count_delivery_lines.py` 实跑后回填；机读版为 `REPORT-LINES.json`。
+> 本表由 `scripts/count_delivery_lines.py` 实跑后回填；机读版为 `REPORT-LINES.json`。门禁 `scripts/check_delivery_lines.py` 需同时传 `--matrix`：除 J/S/F 三条线外，`backfill_degraded` 非空或缺失一律判失败。
 

@@ -13,7 +13,10 @@
   其它来源（如 ``RCPT-COCKPIT-*``、``DAG-EV-*``）的既有取值一律不动；
 - 同一 DB 状态下重复执行结果一致：值与回执 ID 由 ``car_id + 字段名`` 决定，
   证据按 ID 去重，不追加重复条目；
-- DB 不可用时静默跳过（不阻断重建），同一进程内不重试。
+- DB 不可用时不中断重建，但**不静默**：矩阵里写入 ``backfill_degraded``
+  （原因/时间/跳过字段/受影响车型/待补格数），交付门禁
+  ``scripts/check_delivery_lines.py`` 见非空即判失败——避免“格子悄悄回到 na、
+  报告照常通过”。
 
 单独使用（不带 ``--write`` 时只打印将要写入的格）::
 
@@ -25,7 +28,8 @@ from __future__ import annotations
 import json
 import os
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -44,8 +48,13 @@ CAR_IDS: dict[str, str] = {
 _SOURCE_TABLE = "miit.ods_pz_detail_info"
 _EMPTY_VALUES = {"", "na", "—", "-", "none", "null"}
 
-# 同一进程内 DB 不可用后不再重试，避免每次落盘都等连接超时。
+# 同一进程内 DB 不可用后不再重试，避免每次落盘都等连接超时；原因保留用于留痕。
 _DB_DISABLED = False
+_DB_ERROR = ""
+
+
+def _now() -> str:
+    return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def _clean(raw: Any) -> list[str]:
@@ -219,17 +228,28 @@ def load_miit_fields(car_ids: list[str]) -> dict[str, dict[str, tuple[str, str]]
         conn.close()
 
 
-def default_provider(car_ids: list[str]) -> dict[str, dict[str, tuple[str, str]]]:
-    """默认 DB 提供者；不可用时静默跳过，不阻断矩阵重建。"""
+class BackfillUnavailable(RuntimeError):
+    """回填数据源不可用：重建可继续，但必须在产物里留下 ``backfill_degraded``。"""
 
-    global _DB_DISABLED
-    if _DB_DISABLED or os.environ.get("BENCHMARK_MANUAL_BACKFILL", "").lower() in {"0", "off"}:
-        return {}
+
+def default_provider(car_ids: list[str]) -> dict[str, dict[str, tuple[str, str]]]:
+    """默认 DB 提供者；不可用时抛 ``BackfillUnavailable``，由调用方记录降级。
+
+    不做静默吞异常：静默跳过会让格子在重建后悄悄回到 ``na``、报告照常通过，
+    与“年份规则静默丢数字”是同一类病。
+    """
+
+    global _DB_DISABLED, _DB_ERROR
+    if os.environ.get("BENCHMARK_MANUAL_BACKFILL", "").lower() in {"0", "off"}:
+        raise BackfillUnavailable("已通过 BENCHMARK_MANUAL_BACKFILL=off 显式关闭款型回填")
+    if _DB_DISABLED:
+        raise BackfillUnavailable(_DB_ERROR or "数据库此前已判定不可用")
     try:
         return load_miit_fields(car_ids)
-    except Exception:  # noqa: BLE001 - 重建不能因数据库不可达而失败
+    except Exception as exc:  # noqa: BLE001 - 统一转成可留痕的降级原因
         _DB_DISABLED = True
-        return {}
+        _DB_ERROR = f"{type(exc).__name__}: {exc}".replace("\n", " ")[:300]
+        raise BackfillUnavailable(_DB_ERROR) from exc
 
 
 def build_cell(
@@ -331,13 +351,43 @@ def _needs_fill(cell: dict[str, Any], spec: ManualField, value: str, receipt: st
     return True
 
 
+def _pending(matrix: dict[str, Any], targets: dict[str, str]) -> tuple[list[str], list[str], int]:
+    """统计“应当被补、但现在仍是 na”的字段/车型/格数（降级时写进留痕）。"""
+
+    fields: list[str] = []
+    models: list[str] = []
+    cells = 0
+    for cell in matrix.get("cells") or []:
+        if not isinstance(cell, dict):
+            continue
+        model = str(cell.get("model") or "")
+        if model not in targets:
+            continue
+        spec = FIELDS_BY_DIMENSION.get(str(cell.get("dimension") or ""))
+        if spec is None:
+            continue
+        if spec.dimension not in fields:
+            fields.append(spec.dimension)
+        existing = str(cell.get("value") or "").strip().lower()
+        if existing in _EMPTY_VALUES:
+            cells += 1
+            if model not in models:
+                models.append(model)
+    return fields, models, cells
+
+
 def apply_manual_backfill(
     matrix: dict[str, Any],
     *,
     provider: Callable[[list[str]], dict[str, dict[str, tuple[str, str]]]] | None = None,
     car_ids: dict[str, str] | None = None,
+    now: Callable[[], str] | None = None,
 ) -> dict[str, Any]:
-    """就地回填矩阵；返回 ``{filled, unchanged, skipped, cells:[...]}`` 审计摘要。"""
+    """就地回填矩阵；返回 ``{filled, unchanged, skipped, degraded, cells:[...]}``。
+
+    数据源不可用时**不中断重建**，但一定把 ``backfill_degraded`` 写进矩阵，
+    并在摘要里返回同一条记录：让“格子回到 na、报告照常通过”不可能发生。
+    """
 
     mapping = dict(CAR_IDS)
     if car_ids:
@@ -349,14 +399,34 @@ def apply_manual_backfill(
     ]
     targets = {model: mapping[model] for model in models if model in mapping}
     summary: dict[str, Any] = {
-        "filled": 0, "unchanged": 0, "skipped": 0, "cells": [],
+        "filled": 0, "unchanged": 0, "skipped": 0, "cells": [], "degraded": None,
     }
     if not targets:
         summary["status"] = "skipped"
         summary["reason"] = "矩阵内没有可回填的车型（无 car_id 映射）"
         return summary
 
-    rows_by_car = (provider or default_provider)(sorted(set(targets.values()))) or {}
+    try:
+        rows_by_car = (provider or default_provider)(sorted(set(targets.values()))) or {}
+    except Exception as exc:  # noqa: BLE001 - 降级留痕，不阻断重建
+        fields, affected, pending = _pending(matrix, targets)
+        record = {
+            "type": "backfill_degraded",
+            "reason": str(exc).replace("\n", " ")[:300] or type(exc).__name__,
+            "occurred_at": (now or _now)(),
+            "source_table": _SOURCE_TABLE,
+            "fields": fields,
+            "models": affected or sorted(targets),
+            "cells_pending": pending,
+            "fix": ("恢复 miit 库连接后重新执行矩阵写入口（write_matrix）或 "
+                    "scripts/backfill_matrix_fields.py --write；不要带着 na 交付"),
+        }
+        matrix["backfill_degraded"] = [record]
+        summary["degraded"] = record
+        summary["status"] = "degraded"
+        return summary
+
+    matrix["backfill_degraded"] = []  # 正常路径显式清零，避免上一轮的降级记录滞留
     summary["provider_cars"] = sorted(set(targets.values()))
     for cell in matrix.get("cells") or []:
         if not isinstance(cell, dict):
@@ -401,9 +471,11 @@ def backfill_file(
     raw = target.read_bytes()
     encoding = "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8"
     matrix = json.loads(raw.decode(encoding))
+    had_status = "backfill_degraded" in matrix
     summary = apply_manual_backfill(matrix, provider=provider)
     summary["path"] = str(target)
-    if write and summary.get("filled"):
+    # 即使本轮回填 0 格，也要落盘一次把 backfill_degraded 写进矩阵（门禁靠它判定）。
+    if write and (summary.get("filled") or summary.get("degraded") or not had_status):
         from utils.benchmark_matrix_writer import write_matrix
 
         write_matrix(target, matrix, encoding=encoding)
