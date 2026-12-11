@@ -1760,8 +1760,10 @@ def _skeleton_runner():
                         continue
                     items.append({"title": str(row.get("title") or ""),
                                   "snippet": str(row.get("snippet") or ""),
+                                  "locator": _kb_portal_url(row),
                                   "receipt": _rid("RCPT-SK-K", query, row.get("document_id")),
-                                  "as_of": "", "tier": "KB"})
+                                  "as_of": _kb_evidence_as_of(str(row.get("title") or "")),
+                                  "tier": "KB"})
                 return {"items": items}
             if tool == "web":
                 data = _call_sync("web_search", "unified_search",
@@ -1790,7 +1792,11 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
 
     constraints = (ctx.get("understood") or {}).get("constraints") or {}
     out_dir = f"outputs/MKT-002/_factsheet/{get_active_trace_id() or 'adhoc'}"
-    market_like = bool(constraints.get("category") or constraints.get("price_min"))
+    # 只有「枚举/找空位」意图才跑五步稿全集枚举；因果/事实题即便带品类+价格带也只跑轻骨架，
+    # 否则会用与问题无关的车型全集把销量的证据与可答性判据带偏。
+    intent = str(constraints.get("intent") or "")
+    market_like = (bool(constraints.get("category") or constraints.get("price_min"))
+                   and intent in {"", "market_gap", "model_list"})
     try:
         if market_like:
             result = await asyncio.wait_for(
@@ -1843,7 +1849,8 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
         collector.hit(_evidence(
             layer=layer, source_type="skeleton",
             title=str(item.get("title") or ""),
-            locator=str(item.get("receipt") or ""),
+            # 五步稿的 locator 是真实 URL；不能拿回执号顶替，否则报告参考来源缺 URL 直接验收失败。
+            locator=str(item.get("locator") or item.get("receipt") or ""),
             as_of=str(item.get("as_of") or ""),
             snippet=str(item.get("snippet") or ""),
             query="", entity_id=_model(ctx), slot_ids=[slot_id],
@@ -1984,6 +1991,26 @@ async def _n6_gap(ctx: dict[str, Any]) -> tuple[str, str]:
     ])
     ctx["gaps"] = gaps
     ctx["conflicts"] = conflicts
+    # 口径冲突必须同步落成冲突卡：否则 caliber_conflict 门禁只有「发现 N 处冲突」没有卡片，
+    # 会以「尚未形成冲突卡」判失败并触发整体降级；五步稿已产卡的场景不覆盖。
+    if conflicts and not ctx.get("conflict_cards"):
+        ctx["conflict_cards"] = [
+            {
+                "metric": conflict.get("metric"),
+                "unit": conflict.get("unit"),
+                "spread_pct": conflict.get("spread_pct"),
+                "values": [
+                    {"value": entry.get("raw_value", entry.get("value")),
+                     "source": entry.get("host") or f"来源{entry.get('n')}",
+                     "tier": entry.get("tier"), "n": entry.get("n")}
+                    for entry in (conflict.get("entries") or [])[:3]
+                ],
+                "judgment": "判定为口径差异（统计口径/版本/价格类型不同），不是数据错误；"
+                            "引用时须并列口径，不可直接相减或取平均。",
+                "recommendation": "正文同时引用并标注各自口径与来源；差异未解释前不进入结论数字。",
+            }
+            for conflict in conflicts
+        ]
 
     if ctx.get("_argument_enabled"):
         from utils import research_argument as argument

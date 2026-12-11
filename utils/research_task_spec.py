@@ -45,7 +45,11 @@ def parse_task_spec(
     band = str(constraints.get("price_band_label") or "")
     entities = resolved.get("entities") or []
     has_model = any(str(entity.get("type")) == "model" for entity in entities)
-    market_like = bool(category or band) and not has_model
+    # 市场枚举门禁只在「枚举/找空位」意图下适用：因果或事实题即使出现品类+价格带，
+    # 也不该用 59 款样本池的字段完整度去卡可答性（否则会被 sales_12m 缺失率 100% 误判降级）。
+    intent = str(constraints.get("intent") or "")
+    market_like = (bool(category or band) and not has_model
+                   and intent in {"", "market_gap", "model_list"})
     return {
         "question": question,
         "market_like": market_like,
