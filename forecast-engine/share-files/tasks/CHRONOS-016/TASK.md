@@ -357,4 +357,87 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
     `run_manifest_bt-timesfm-prov-*.json`；脚本 `stage3b_timesfm_significance.py`、
     `stage3c_timesfm_province.py`。
   - 门禁/回归：gates 7/7 PASS；regression 4/4 PASS。
+- 2026-12-11（修正轮：七项核对与重跑，只读）：
+  - 触发：上一版 CO2/政策结论存在事实错误与判据问题；本轮按要求逐项核对，沿用 CHRONOS-016/017 目录与
+    `rolling_backtest.py` 同窗协议（12 起点 2024-12~2025-11、h1/3/6/12），只读数据、不写库、不改生产链路与
+    Chronos-2 生产参数。
+  - Item1 Chronos-2 协变量：本机安装包实测支持 past-only/known-future（含分类，须 numpy str），
+    `cross_learning` 为顶层参数，上下文 8192、预测上限 1024；协变量是 input dict 键而非顶层参数；
+    生产 `models/m3_chronos.py` 仍为 `(1,1,history)` 单变量、5 条序列独立，未用协变量。
+    产物 `outputs/corr_item1_chronos_covariate_20261211.{json,md}`（含 raw_probe 签名/源码行号/生产调用原文）；
+    脚本 `stage4a_chronos_covariate_probe.py`。
+  - Item2 政策事件窗：全国 21 个事件（购置税 7、以旧换新 7、新能源补贴 7）；购置税 +16.75pp（同向 85.7%，
+    p=0.266），以旧换新 −4.30pp（p=0.380）；省级 onset 604 个（2023 135/2024 166/2025 160/2026 143），
+    P1 6/6 窗：以旧换新 −4.31pp（p=0.034）、地方购车补贴 −1.42pp（p=0.161）、消费券 −2.47pp（p=0.120）。
+    P0 事件窗受 2022 疫情低基数污染，−40pp 级结果不作证据。
+    产物 `corr_item2_policy_event_study_20261211.*`；脚本 `stage4b_policy_event_study.py`。
+  - Item3 显著性：全国 h1 N2 9.83 vs N1 9.65（+0.18pp），DM p=0.924，MDD 1.63pp，4/6 窗胜率 44.4%/57.1%；
+    省级 h1 A 12.72 vs P1 13.88（−1.16pp），origin-level DM p=0.880，h3/h6 反而 +2.25/+2.30pp；
+    0.18pp/1.16pp 均未达显著，只能写方向性。
+    产物 `corr_item3_dm_windows_20261211.*`；脚本 `stage4c_dm_rolling_windows.py`。
+  - Item4 油价分层：训练起点统一 2022-01；h1 total lag6 8.21（B0 8.75）、ice lag3 11.42（14.13）、
+    phev lag3 10.52（11.17）、hev lag3 13.95（15.49）、bev 同期 8.27（8.70）；同期版对 total/ice 有害
+    （+2.73/+2.15pp）；DM 全部不显著（ice lag3 p=0.370）。
+    产物 `corr_item4_oil_lag_stratified_20261211.*`；脚本 `stage4d_oil_lag_stratified.py`。
+  - Item5 基线：h1 P0 14.44、P1 13.88、池化 LGBM 13.94（vs P1 p=0.989）、C2_indep 11.75、
+    C2_cross 10.80（vs P1 p=0.563）；池化未解决样本不足，Chronos cross 方向性最好但不显著；
+    Chronos 为 direct 多步、P1 为递归，h≥3 协议有差异。详见 017。
+  - Item6 数据缺口：购置税 17 条、国家以旧换新 7 条可回溯；31 省 p92 月均价 2021-01~2026-11 无缺失；
+    NDRC 调价 224 条（169 条 verified）；2023 前省级地方补贴 0 条，是唯一真实缺口。
+    判定不挂全局阻塞。产物 `corr_item6_data_gap_verify_20261211.*`；脚本 `stage4f_data_gap_verify.py`。
+  - Item7 MinT：全样本省合计 h1 A 12.42 最优（P1 14.05、MinT_OLS 13.49、WLS 13.58）；底层 h1 A 17.28
+    优于 MinT（19.79/19.71）；高 NEV 分化 10 省 A 16.38 vs WLS 14.10（−2.28pp），低分化省 A 10.11 最优；
+    A/MinT 省加总=全国调和值（残差 0），MinT 全国锚调整 OLS +1.64%/WLS +2.04%。
+    结论：按省分化程度选择调和方式，不全局切换。详见 017。
+  - 汇总 `outputs/correction_round_summary_20261211.md`；运行清单 `outputs/correction_round_manifest_20261211.json`
+    （7 脚本 + 19 产物哈希 + 数据哈希 + git HEAD + 环境）；gates 7/7 PASS；未改生产代码/参数/接口，未提交 Git。
+  复现命令：`python -B experiments/2026-12-national-multifactor/backtests/stage4a_* .. stage4g_*`。
+
+- 2026-12-11（Item8：Chronos-2 cross-learning + 政策/油价协变量组合，只读）：
+  - 组合：31 省同 batch（cross_learning=True），6 协变量（购置税/以旧换新/地方补贴哑变量+强度、
+    油价 3/6 月滞后 MA）；政策按起点前已发布信息构造，已公告未来生效进入 known-future。
+  - h1 WAPE：total C2_cov 11.39 vs C2_cross 11.79 / A 12.72 / P1 13.88；ice 14.80 vs 14.81/17.52/17.78；
+    nev 13.97 vs 14.31/14.88/16.02。total 全视界优于 A/P1，相对 C2_cross 改善
+    0.40/0.48/0.42/1.05pp（h1/3/6/12），但 DM 均不显著（vs A p=0.84/0.58/0.34，h12 不可执行）。
+  - 分层：ice h1/h3/h6 比 C2_cross 改善 0.01/0.55/0.50pp，h12 反而 +0.89pp；nev h1/h3 改善
+    0.34/0.52pp，h6 恶化 0.42pp，h3/h6 差于 A/P1，触发停止准则（≥2 视界未同时优于 A/P1 且 DM 不显著）。
+  - 判定：total 层为 shadow 候选，不替代 A 交付层；生产链路与 Chronos-2 生产参数未动、未写库。
+    产物 `outputs/corr_item8_combo_20261211.{json,md,_detail.csv}`；脚本 `stage5a_chronos_covariate_combo.py`。
+
+- 2026-12-11（Item9：C2_cov total 24 起点功效检验，只读）：
+  - 起点扩至 2023-12~2025-11（24 个，目标月截至 2026-11），协变量/模型与 Item8 完全一致。
+  - WAPE：C2_cov 12.45/13.80/14.81/18.87；C2_cross 12.83/14.62/15.20/19.19；
+    A 11.63/13.46/14.99/19.20；P1 16.38/15.79/16.61/20.90；N0_prov 14.56/13.42/15.24/19.12。
+  - DM vs A p=0.924/0.966/0.981/0.951，vs P1 0.584/0.729/0.729/0.673，vs C2_cross 0.528/0.505/0.635/0.673；
+    起点胜率 vs A 54/38/46/54%，4/6 窗胜率 43-79%；vs C2_cross 6 窗胜率 94.7/94.7/73.7/63.2%。
+  - 冲突：late12 复现 Item8（C2_cov 11.39 vs A 12.72）；early12 A 10.55 vs C2_cov 13.51，
+    因 Chronos 早期上下文仅 24~35 月、A 只需 12 月份额。
+  - 判定：无显著领先且 A 在 h1/h3 更优 → 归档，不再扩展 C2_cov 线；生产链路/参数未动、未写库。
+    产物 `outputs/corr_item9_cov_power24_20261211.{json,md,_detail.csv}`；脚本 `stage5b_cov_power_24origins.py`。
+
+- 2026-12-11（V1.1 通宵轮，文件后缀 20261214；按用户 2026-12-14 Agent Inbox 六项 + 两项补充）：
+  - 计划：`PLAN_20261214.md`（六项 + TFT/终价补充，含验收判据、依赖、产物、阻塞处理；顺序调整为 1→2→3→5→6→4）。
+  - 政策历史（Item1）：2023 年前省级补贴本地记录 0，判定不可重建（policy_record/policy_events 均自 2023-01 起，
+    公开入口评估见 `policy_data_feasibility_20261211.md`）；2023—2026 省×月活动面板 1,457 格
+    （31 省×47 月，新增 618 格、存续 1,204 格）落 `policy_features_province_month_active_20261214.csv`；
+    事件窗重跑两口径：以旧换新 6/6 窗 available_at −4.31pp（39 事件，p=0.034）、
+    policy_start_date −5.87pp（38 事件，p=0.0025）；3/3 窗 −6.44/−8.27pp；地方购车补贴 −1.42/−2.04pp。
+    产物 `policy_history_reconstruct_20261214.{json,md,_detail.csv}`；脚本 `stage6a_policy_history_reconstruct.py`。
+  - 影子周期化（Item2）：`stage6b_shadow_cycle.py`，固定 schema v1 + `shadow_index.csv`；
+    2026-12 复跑与 v1 一致：生产 2,053,654 / B0 2,248,364（+9.48%）/ P1 1,842,258（−10.29%）；
+    脚本可指定任意月/视界；**未接定时任务**（待授权）。
+  - 省级 P2（Item3，产物归 017）：31 省×四类可行性 + 季节朴素最小基线；可用 9 燃油/4 纯电/13 插混/8 混动，
+    34 格 2026-12 预测；四类之和=省总量、预测之和=总量预测差均 0。详见 017。
+  - 页面/API 口径（Item5）：修正 API 中过时的「政策层无可用事件」表述（政策已可识别、N1 未重跑）；
+    页面注明 A 为分配层、非精度升级；7861 临时实例 Playwright 6/6 PASS，接口契约 24/24；
+    截图 `outputs/screenshots/page_sync_20261214.png`；证据 `outputs/page_api_sync_20261214.md`；7860 未重启。
+  - 阻塞（Item6）：`outputs/blockers_20261214.md`——TFT（146 SSH 不可达/无私钥，出同窗方案与解锁条件）、
+    N3 终端价（同 1 导入日批量入库，2026-07 前每月≤370 行，完整月仅 5 个）、2023 前省级补贴（外部台账）。
+  - 补充：终端价归因脚本 `stage6d_terminal_price_provenance.py`，
+    产物 `terminal_price_coverage_20261214.{json,md}`：99.27% 行来自 2026-07 及以后；
+    imported_at 仅 1 个导入日（2026-12-11），月份差异来自抓取覆盖演进；最早连续规模起点 2026-07。
+  - 验收：`acceptance_1231_20261214.md` 27 项 = 完成 25 / 阻塞 2（A08 N3、A25 TFT）。
+  - 测试：4 个新脚本 py_compile PASS；工件断言 PASS（pre-2023=0、面板 1,457、−4.31/−5.87、一致性 0）；
+    gates 7/7、manifest 待本轮收口后重跑。
+  - 未改生产链路、未写库、未改 Chronos-2 参数、未重启 7860/8808。
 

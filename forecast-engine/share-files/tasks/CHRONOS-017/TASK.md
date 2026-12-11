@@ -172,4 +172,49 @@ P0—P1 只预测省总量（P0 硬性）；P2 为增强项，不阻塞验收。
   7861 临时实例验证 10/10 后关闭，7860/8808 未重启。
   未验证：7860 未重启，路由尚未在主服务生效；未改生产路由与 8808 契约。
   未提交 Git。
+- 2026-12-11（修正轮 Item3/5/7：省级结果，只读）：
+  - Item3 显著性：省级 h1 A_share 12.72 vs P1 13.88（−1.16pp），池化 DM p=0.940（n=372 非独立），
+    按起点池化 n=12 的 DM p=0.880；逐起点 A 胜率 75.0%，4/6 连续窗口胜率 44.4%/71.4%；
+    h3/h6 A 反而劣化 +2.25/+2.30pp；h12 −2.00pp。结论：方向性、未达显著。
+    产物 `outputs/corr_item3_province_dm_20261211.md`。
+  - Item5 基线：h1 P0 14.44、P1 13.88、全局池化 LGBM 13.94（DM p=0.989）、
+    Chronos-2 独立 11.75、cross-learning 10.80（vs P1 p=0.563，均 n=12）；
+    池化没有自动解决单省样本不足；Chronos cross 方向性最好但未显著；
+    Chronos 为 direct 多步（一次前向 12 步），P1 为递归，h1 可直接比、h≥3 含递归误差成分。
+    产物 `outputs/corr_item5_baseline_pooling_20261211.{json,md,_detail.csv}`；
+    脚本 `stage4e_baseline_pooling.py`。
+  - Item7 MinT：层次=全国合计→全国分能源(4)→省合计(31)→省×能源(124)，基础预测为全国 B0、省 P1、
+    省×能源逐序列 LGBM；省合计 h1：P1 14.05、A_fixed 12.42、MinT_OLS 13.49、MinT_WLS 13.58；
+    底层 h1：基础 17.85、A 17.28、MinT_OLS 19.79、MinT_WLS 19.71。
+    新能源分化分组（h1）：低分化省 A 10.11 最优；高分化省 A 16.38、MinT_WLS 14.10（−2.28pp）。
+    A/MinT 省加总=全国调和值（残差 0）；MinT 全国锚调整 OLS 均值 +1.640%（−3.893~+10.455%）、
+    WLS +2.037%（−18.200~+24.081%）；P1 省加总 vs 全国基础预测最大差 579,675、均值 +0.668%。
+    结论：全样本 h1 固定份额最优，但偏差集中在高 NEV 分化省；应按分化程度选择 A 或 MinT_WLS，
+    不全局切换。产物 `outputs/corr_item7_mint_reconciliation_20261211.{json,md,_detail.csv}`；
+    脚本 `stage4g_mint_reconciliation.py`。
+  - 汇总见 CHRONOS-016 `outputs/correction_round_summary_20261211.md`；只读数据、未写库、未改生产路由、
+    未重启服务、未提交 Git。
+
+- 2026-12-11（Item8 省级分层：Chronos-2 cross-learning + 协变量，只读）：
+  - 省级 h1：total C2_cov 11.39 vs C2_cross 11.79 / A 12.72 / P1 13.88；
+    ice 14.80 vs 14.81/17.52/17.78；nev 13.97 vs 14.31/14.88/16.02。
+  - 分层：ice h1/h3/h6 相对 C2_cross 改善 0.01/0.55/0.50pp，h12 恶化 0.89pp；
+    nev h1/h3 改善 0.34/0.52pp，h6 恶化 0.42pp，且 h3/h6 差于 A/P1，触发停止准则。
+  - total 层全视界优于 A/P1 但 DM 不显著（vs A p=0.84/0.58/0.34，h12 不可执行），
+    total 仅 shadow 候选，不替代 A；nev 停止继续扩特征。未改生产路由/参数，未写库。
+    产物 `CHRONOS-016/outputs/corr_item8_combo_20261211.*` 与
+    `CHRONOS-017/outputs/corr_item8_summary_20261211.md`。
+  - 后续 Item9：total C2_cov 在 24 起点下无显著领先、A 在 h1/h3 更优，已归档；
+    省级 C2_cov/nev 组合线不再跟进。详见 CHRONOS-016 `corr_item9_cov_power24_20261211.md`。
+
+- 2026-12-11（V1.1 通宵轮 P2 四类增强，只读实验）：
+  - 逐格评估 31 省 × 四类（2022-01~2026-11，59 月）：零值月、月均、CV、占省总量份额；
+    效果=季节朴素 h1（12 起点 2024-12~2025-11）WAPE；判据：可用=零值≤3 且月均≥500 且 WAPE≤20%，
+    受限=WAPE≤35% 且月均≥200，其余不可用。
+  - 可用格：燃油 9 省、纯电 4 省、插混含增程 13 省、油电混动 8 省（清单见报告）；
+    受限 18~22 省/类；不可用：纯电 6、混动 2。可用格已输出 2026-12 季节朴素预测 34 行
+    （`CHRONOS-017-P2`、`P2-naive-seasonal`），不进入生产/页面默认展示。
+  - 一致性：四类之和=省总量行级最大差 0；四类朴素预测之和 vs 省总量朴素预测最大差 0。
+  - 产物 `outputs/province_energy_p2_20261214.{csv,json,md}`、`province_energy_p2_forecast_20261214.csv`；
+    脚本 `stage6c_province_energy_p2.py`；未改生产路由、未重启服务、未写库。
 
