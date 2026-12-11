@@ -55,6 +55,8 @@
 .nf-tier-interval{background:#fff4e5;color:#9a5b12;border:1px solid #f3dcb8}
 .nf-tier-total{background:#f2f3f7;color:#5b6473;border:1px solid #dfe2ea}
 .nf-tier-reason{display:block;margin-top:3px;font-size:11px;line-height:1.55;color:var(--nf-muted);white-space:normal}
+.nf-tier-shadow{background:#fff4e5;color:#9a5b12;border:1px solid #f3dcb8}
+.nf-tier-restricted{background:#fdecec;color:#a33a3a;border:1px solid #f3cccc}
 .nf-no-interval{color:#a0552a;font-size:11px}
 /* 分省全量表需要展开全部 31 省，覆盖 .nf-evidence>div 的 250px 内滚限制 */
 #nf-province-block>#nf-province-split{max-height:none;overflow:visible;white-space:normal}

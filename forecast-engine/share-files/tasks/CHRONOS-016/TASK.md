@@ -226,4 +226,21 @@ N* 为从 B0—N4 中按稳定性与数据可用性选出的最简单方案，�
   - 未验证：非白名单来源的真实 403（仅单测覆盖）；8808 未运行。
   - Git 提交：`bff0909`（分支 `feature/user-insight-t0-t4`，只含 CHRONOS-016/017 任务线；
     `outputs/` 交付文件与运行时 meta/events 文件按规则不入库）。
+- 2026-12-11（h12 核查 + 页面接入）：
+  - h12 核查：全国 N0 h12=1,686,499 与 2026-11 实际相同，是 `predict_naive` 的
+    `values[origin+k-12]` 在 h12 时取到截止月的定义性结果（目标月 2027-11），
+    非兜底、非索引错位；h1/h3/h6 分别对应 2025-12/2026-02/2026-05 实际，四行索引无重复。
+    证据脚本 `temp/20261211-forecast-v1-api/verify_n0_h12.py`，结论写入接口验证文档第 8 节。
+    未重新生成交付（无缺陷，避免无意义 run_id 漂移）。
+  - 页面：`pages/forecast-engine.html` 新增 `#nf-multihorizon` 只读区块（不改既有区块/交互）；
+    `assets/forecast-engine.js` 新增 `renderMultiHorizon()`，全国按推荐组合取 B0 h1 / N0 h3—12，
+    省级展示 A（h1/3/6）与 P0（h12），列出预测月、视界、模型、数据截止、回测 WAPE、
+    生成方式/不确定性、推荐/参考与受限标注；CSS 增加 shadow/受限徽章与说明行。
+  - 验证：7861 临时实例 24/24（`verify_page_7861.py`）；契约+Chronos-2 共 86 项全过
+    （接口 19 + Chronos-2 67）；7860 重启（主 9996 / 服务 41712）后接口冒烟与
+    无头 Chromium 渲染 PASS（全国 4 行、省级 31 行、上海“受限 · 仅参考”），
+    截图 `outputs/screenshots/forecast-engine-multihorizon-20261211.png`；
+    R2 九项哈希不变、R3 两链路 EXIT=0 且三情景哈希不变。
+  - 验证方法说明：Browser Use 复用旧标签页同 hash 导航未重载文档，首轮看到旧页面；
+    改用 `?v=...#forecast-engine` 后 Playwright 渲染通过，属方法问题。
 

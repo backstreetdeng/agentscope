@@ -213,3 +213,19 @@
   （`data/events.gate.json`、`outputs/province_forecast_*.meta.json`、`config/evidence_state.json`、
   `.trae/`、`share-files/weknora-inbox/`）与 `outputs/` 交付文件按规则不入库。
 - 下一步：①提交本任务线；②非白名单来源真实 403 需在部署环境复验；③8808 未运行，未验证。
+
+### 2026-12-11 追加：h12 核查 + 页面接入
+
+- h12 核查：全国 N0 h12=1,686,499 等于 2026-11 实际，是季节朴素 `y[t-12]` 在目标月 2027-11 的定义性结果，
+  非回退/错位；h1/h3/h6 分别取 2025-12/2026-02/2026-05 实际，四行索引无重复；未重新生成交付。
+  证据：`temp/20261211-forecast-v1-api/verify_n0_h12.py` 与接口验证文档第 8 节。
+- 页面：`pages/forecast-engine.html` 新增 `#nf-multihorizon` 只读区块；`assets/forecast-engine.js` 新增
+  `renderMultiHorizon()`（与原有渲染并行、失败只影响本区块）；`assets/forecast-engine.css` 增加
+  shadow/受限徽章与说明行。全国按推荐组合展示 B0 h1 + N0 h3—12；省级 h1/3/6 展示 A、h12 展示 P0，
+  逐行标出“该省推荐 P1”与“受限 · 仅参考”。未改预测计算与既有区块交互。
+- 验证：7861 临时实例 24/24；接口 19 + Chronos-2 67 = 86 项全过；7860 重启（主 9996 / 服务 41712，
+  启动前确认月报浏览器未运行）后接口冒烟通过，Playwright 无头 Chromium 渲染 PASS
+  （全国 4 行、省级 31 行、上海受限标注），截图 `outputs/screenshots/forecast-engine-multihorizon-20261211.png`；
+  R2 九项哈希不变、R3 EXIT=0 且三情景哈希不变。
+- 注意：Browser Use 复用旧标签页对同 URL hash 导航不会重载文档，可能看到旧页面；验证用带 query 的
+  cache-busting URL（`?v=...#forecast-engine`）或 Playwright。

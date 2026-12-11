@@ -637,6 +637,66 @@
     $('nf-capability-matrix').hidden = false;
   }
 
+  const MH_HORIZONS = [1, 3, 6, 12];
+  const mhPct = (value) => (value === null || value === undefined) ? '—' : number(value, 2) + '%';
+  const mhBadge = (data) => {
+    if (data.recommendation === 'recommended') return '<span class="nf-tier nf-tier-point">推荐</span>';
+    if (data.recommendation === 'not_recommended') return '<span class="nf-tier nf-tier-restricted">不推荐</span>';
+    return '<span class="nf-tier nf-tier-shadow">参考 · shadow</span>';
+  };
+
+  async function renderMultiHorizon() {
+    const national = $('nf-mh-national');
+    if (!national) return;
+    national.innerHTML = '<p class="nf-hint">正在读取多视界交付…</p>';
+    try {
+      const meta = await request('/forecast/v1/meta');
+      const months = meta.prediction_months || {};
+      const combo = (meta.recommended_combination || {}).national || {};
+      text('nf-mh-meta', `数据截止 ${meta.data_cutoff} · 口径 ${meta.caliber} · 访问控制 ${meta.auth_mode === 'off' ? '已关闭（调试）' : 'IP 白名单'}`);
+      const nationalRows = await Promise.all(MH_HORIZONS.map((horizon) => {
+        const model = String(combo[String(horizon)] || (horizon === 1 ? 'B0' : 'N0')).toLowerCase();
+        return request(`/forecast/v1/national?month=${months[String(horizon)]}&model=${model}&horizon=${horizon}`);
+      }));
+      national.innerHTML = '<table><caption class="sr-only">全国多视界只读预测</caption><thead><tr><th>预测月</th><th>视界</th><th>模型</th><th>预测值 · 万辆</th><th>数据截止</th><th>回测 WAPE</th><th>生成方式 / 不确定性</th><th>标注</th></tr></thead><tbody>'
+        + nationalRows.map((row) => `<tr><td>${esc(row.forecast_month)}</td><td>h${esc(row.horizon)}</td><td>${esc(row.model)}</td><td>${wan(row.forecast_value)}</td><td>${esc(row.data_cutoff)}</td><td>${mhPct(row.backtest && row.backtest.wape_pct)}</td><td>${esc(row.generation_method || '—')}<span class="nf-tier-reason">${esc(row.uncertainty || '')}</span></td><td>${mhBadge(row)}</td></tr>`).join('')
+        + '</tbody></table>';
+
+      const block = $('nf-mh-province-block'), target = $('nf-mh-province');
+      if (!block || !target) return;
+      target.textContent = '正在读取省级多视界交付…';
+      const payloads = await Promise.all(MH_HORIZONS.map((horizon) => {
+        const model = horizon === 12 ? 'p0' : 'a';
+        return request(`/forecast/v1/province?month=${months[String(horizon)]}&model=${model}&horizon=${horizon}`, {}, 60000);
+      }));
+      const cellFor = (payload, province) => (payload.items || []).find((row) => row.province === province) || null;
+      const provinces = (payloads[0].items || []).map((item) => item.province);
+      const header = MH_HORIZONS.map((horizon) => `<th>h${horizon}${horizon === 12 ? ' · P0' : ' · A'}</th>`).join('');
+      target.innerHTML = '<p class="nf-hint">A=滚动 12 月份额 × 全国锚（h1 锚 B0、h3/6/12 锚 N0），省加总等于全国锚；h12 展示 P0。东北三省与受限省推荐 P1/P0，表内标出差异；受限省仅参考，不作业务承诺。</p>'
+        + '<div class="nf-province-scroll"><table class="nf-province-table"><caption class="sr-only">省级多视界只读预测</caption><thead><tr><th>省份</th>' + header + '<th>推荐模型</th><th>标注</th></tr></thead><tbody>'
+        + provinces.map((province) => {
+          const first = cellFor(payloads[0], province);
+          const cells = payloads.map((payload, index) => {
+            const item = cellFor(payload, province) || {};
+            const display = MH_HORIZONS[index] === 12 ? 'P0' : 'A';
+            const mismatch = item.recommended_model && item.recommended_model !== display;
+            return `<td>${wan(item.forecast_value)}${mismatch ? `<span class="nf-tier-reason">该省推荐 ${esc(item.recommended_model)}</span>` : ''}</td>`;
+          }).join('');
+          const restricted = first && first.tier === '受限';
+          const recommended = [...new Set(payloads.map((payload) => (cellFor(payload, province) || {}).recommended_model).filter(Boolean))].join(' / ') || '—';
+          const badges = (restricted ? '<span class="nf-tier nf-tier-restricted">受限 · 仅参考</span>' : '')
+            + (recommended === 'A' ? '<span class="nf-tier nf-tier-point">分配层</span>' : '')
+            + (recommended !== 'A' && !restricted ? '<span class="nf-tier nf-tier-shadow">回退推荐</span>' : '');
+          const context = first ? [first.region, first.size_group].filter(Boolean).join(' · ') : '';
+          return `<tr><td>${esc(province)}</td>${cells}<td>${esc(recommended)}</td><td>${badges || '—'}<span class="nf-tier-reason">${esc(context)}</span></td></tr>`;
+        }).join('')
+        + '</tbody></table></div>';
+      block.hidden = false;
+    } catch (error) {
+      national.innerHTML = `<p class="nf-hint">多视界只读数据暂不可用：${esc(error.message)}</p>`;
+    }
+  }
+
   async function load() {
     if (loaded || loading) return; loading = true;
     const root = $('forecast-engine-mount');
@@ -699,6 +759,7 @@
       } catch (error) { setState('历史数据不可用', error.message, true); }
       try { renderCapability(await request('/api/forecast-engine/province-availability')); }
       catch (error) { text('nf-capability-meta', '口径数据暂不可用：' + error.message); }
+      renderMultiHorizon();
       await restoreRuns(); refreshCompareHint();
       loaded = true;
     } catch (error) { root.textContent = error.message + ' 请刷新页面重试。'; }
