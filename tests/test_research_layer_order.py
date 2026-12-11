@@ -39,7 +39,9 @@ class TestDagOrder(unittest.TestCase):
     def test_kb_before_db_before_web(self) -> None:
         dag = build_dag()
         nodes = dag._nodes
-        self.assertEqual(nodes["n4_kb"]["deps"], ["n2_plan"])
+        # M1.5 起 n2_plan 与 n4_kb 之间插入反方取证节点 n2c_counter（可条件跳过）。
+        self.assertEqual(nodes["n2c_counter"]["deps"], ["n2_plan"])
+        self.assertEqual(nodes["n4_kb"]["deps"], ["n2c_counter"])
         self.assertEqual(nodes["n3_db"]["deps"], ["n4_kb"])
         self.assertEqual(nodes["n5_web"]["deps"], ["n3_db"])
 

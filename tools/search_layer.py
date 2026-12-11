@@ -1085,6 +1085,8 @@ class SearchRouter:
         self.search_timeout = max(5.0, _env_float('SEARCH_TIMEOUT', 30.0))
         self.cache_ttl = max(0, _env_int('SEARCH_CACHE_TTL', 1800))
         self.cache_max = max(16, _env_int('SEARCH_CACHE_MAX_ENTRIES', 256))
+        # 真合并去重：成功引擎达到该数量后停止继续尝试（仍受健康/熔断/额度约束）。
+        self.merge_engines = max(1, _env_int('SEARCH_MERGE_MAX_ENGINES', 2))
         self._cache: dict[str, tuple[float, SearchResponse]] = {}
         self.breaker_threshold = max(1, _env_int('SEARCH_BREAKER_THRESHOLD', 3))
         self.breaker_cooldown = max(10, _env_int('SEARCH_BREAKER_COOLDOWN', 120))
@@ -1181,11 +1183,25 @@ class SearchRouter:
     # -- 检索 --
     def _run_search(self, order: list[str], query: str, count: int, timeout: float,
                     cache_key: str, operation: str = 'search') -> SearchResponse:
+        """多引擎真合并去重：逐个引擎尝试，成功结果并集按 URL 去重。
+
+        与旧「首个成功即返回」的区别：首个引擎成功后仍继续尝试下一引擎（受
+        ``merge_engines`` 上限、健康、熔断与任务额度约束），把多引擎结果合并后
+        按 URL（无 URL 时按标题）去重，``attempts`` 保留每个引擎的真实回执。
+        任一引擎失败不丢弃已合并结果；全部失败才返回 ok=False。
+        """
         started = time.monotonic()
         self.ensure_health()
         attempts: list[dict[str, Any]] = []
         captcha_seen = False
-        failed_before = False
+        degraded = False
+        merged: list[dict[str, Any]] = []
+        seen_keys: set[str] = set()
+        merged_engines: list[str] = []
+        billed = False
+        cost_usd = 0.0
+        attempted_engines = 0
+        success_count = 0
         for name in order:
             provider = self.providers.get(name)
             if not provider or not provider.supports_search:
@@ -1195,13 +1211,13 @@ class SearchRouter:
                 attempts.append({'engine': name, 'status': 'skipped_unhealthy',
                                  'elapsed_ms': 0, 'count': 0, 'captcha': False,
                                  'billed': False, 'error': detail})
-                failed_before = True
+                degraded = True
                 continue
             if self._breaker_open(name):
                 attempts.append({'engine': name, 'status': 'skipped_circuit_open',
                                  'elapsed_ms': 0, 'count': 0, 'captcha': False,
                                  'billed': False, 'error': '熔断冷却中'})
-                failed_before = True
+                degraded = True
                 continue
             budget: dict[str, Any] | None = None
             if name in BUDGET_LIMITS:
@@ -1212,8 +1228,9 @@ class SearchRouter:
                         'count': 0, 'captcha': False, 'billed': False,
                         'error': f"任务额度已用尽 {budget['calls']}/{budget['limit']}",
                     })
-                    failed_before = True
+                    degraded = True
                     continue
+            attempted_engines += 1
             result = provider.search(query, count, timeout)
             if name in BUDGET_LIMITS:
                 record_budget_hit(name, bool(result.ok and result.results))
@@ -1225,20 +1242,33 @@ class SearchRouter:
             })
             self._note(name, result.ok, result.status)
             if result.ok:
-                elapsed = int((time.monotonic() - started) * 1000)
-                response = SearchResponse(
-                    True, operation, query, engine=name, results=result.results,
-                    elapsed_ms=elapsed, captcha=captcha_seen, degraded=failed_before,
-                    billed=result.billed, cost_usd=result.cost_usd, attempts=attempts)
-                self._log(response)
-                self._cache_put(cache_key, response)
-                return response
-            failed_before = True
+                success_count += 1
+                merged_engines.append(name)
+                billed = billed or bool(result.billed)
+                cost_usd += float(result.cost_usd or 0.0)
+                for item in result.results:
+                    key = _result_key(item)
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    merged.append(item)
+            else:
+                degraded = True
+            if success_count >= 1 and attempted_engines >= self.merge_engines:
+                break
 
         elapsed = int((time.monotonic() - started) * 1000)
+        if merged:
+            response = SearchResponse(
+                True, operation, query, engine='+'.join(merged_engines), results=merged,
+                elapsed_ms=elapsed, captcha=captcha_seen, degraded=degraded,
+                billed=billed, cost_usd=cost_usd, attempts=attempts)
+            self._log(response)
+            self._cache_put(cache_key, response)
+            return response
         response = SearchResponse(
             False, operation, query, elapsed_ms=elapsed, captcha=captcha_seen,
-            degraded=failed_before, attempts=attempts,
+            degraded=degraded, attempts=attempts,
             error='所有可用引擎均未返回结果')
         self._log(response)
         return response
@@ -1371,6 +1401,14 @@ def reset_router() -> None:
 # ---------------------------------------------------------------------------
 # 输出格式与 AgentScope 工具
 # ---------------------------------------------------------------------------
+def _result_key(item: dict[str, Any]) -> str:
+    """合并去重键：优先规范化 URL，无 URL 时退回标题。"""
+    url = str(item.get('url') or '').strip().lower()
+    if url:
+        return url.rstrip('/')
+    return 'title:' + str(item.get('title') or '').strip().lower()
+
+
 def _receipt_ids(items: list[dict[str, Any]], query: str) -> list[str]:
     digest = hashlib.sha1(f'unified_search|{query}'.encode('utf-8')).hexdigest()[:8].upper()
     return [f'RCPT-RET-{digest}-{index:02d}' for index in range(1, len(items) + 1)]

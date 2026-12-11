@@ -181,9 +181,12 @@ def _research_budget() -> RunBudget:
 
 
 def _harness_enabled() -> bool:
-    """RESEARCH_HARNESS=on 才启用控制层；默认 off，保持原有取证路径。"""
-    return str(os.getenv("RESEARCH_HARNESS", "off")).strip().lower() in {
-        "on", "1", "true", "yes",
+    """深研入口默认启用 harness 控制层：阶段门/预算/工具纪律真跑。
+
+    仅当显式设置 ``RESEARCH_HARNESS=off|0|false|no`` 时才关闭（应急降级）。
+    """
+    return str(os.getenv("RESEARCH_HARNESS", "on")).strip().lower() not in {
+        "off", "0", "false", "no",
     }
 
 
@@ -679,6 +682,77 @@ def _model(ctx: dict[str, Any]) -> str:
     return ""
 
 
+def _norm_entity(text: Any) -> str:
+    return re.sub(r"\s+", "", str(text or "")).lower()
+
+
+def select_model_candidate(
+    items: list[dict[str, Any]],
+    expected_model: str,
+    selected_id: str | None = None,
+) -> dict[str, Any]:
+    """实体消歧决策（纯函数）：无精确匹配或同名多版本时返回候选，禁止静默取首行。
+
+    返回 {match, pick, candidates, requires_requery}：
+    - match=exact：唯一精确同名，pick=该行；
+    - match=selected：显式 selected_id 命中，pick=该行；
+    - match=ambiguous：无精确匹配 / 同名多版本，pick=None，requires_requery=True；
+    - match=none：无候选，pick=None。
+    candidates 每项含 id/name/source_table/match/reason（契约 §3.1）。
+    """
+    records: list[tuple[dict[str, Any], str, str]] = []
+    for row in items or []:
+        cid = str(row.get("car_id") or row.get("id") or "").strip()
+        if not cid:
+            continue
+        name = str(row.get("model_name") or row.get("model") or "").strip()
+        type_name = str(row.get("type_name") or "").strip()
+        full = f"{name} {type_name}".strip() or name
+        records.append((row, cid, full))
+
+    if not records:
+        return {"match": "none", "pick": None, "candidates": [], "requires_requery": False}
+
+    def _candidate(cid: str, full: str, match: str, reason: str) -> dict[str, Any]:
+        return {"id": cid, "name": full,
+                "source_table": "miit.ods_pz_base_info",
+                "match": match, "reason": reason}
+
+    if selected_id:
+        hit = next((rec for rec in records if rec[1] == selected_id), None)
+        if hit is None:
+            return {"match": "ambiguous", "pick": None, "requires_requery": True,
+                    "candidates": [_candidate(cid, full, "partial", "selected_id 不在候选中")
+                                   for _row, cid, full in records]}
+        candidates = [
+            _candidate(cid, full, "selected" if cid == selected_id else "partial",
+                       "按 selected_id 重查")
+            for _row, cid, full in records
+        ]
+        return {"match": "selected", "pick": hit[0],
+                "candidates": candidates, "requires_requery": False}
+
+    expected = _norm_entity(expected_model)
+    exact = [rec for rec in records
+             if _norm_entity(rec[0].get("model_name") or rec[0].get("model")) == expected]
+    if len(exact) == 1:
+        row, cid, full = exact[0]
+        candidates = [
+            _candidate(c, f, "exact" if c == cid else "partial", "")
+            for _r, c, f in records
+        ]
+        return {"match": "exact", "pick": row, "candidates": candidates,
+                "requires_requery": False}
+    if len(exact) > 1:
+        return {"match": "ambiguous", "pick": None, "requires_requery": True,
+                "candidates": [_candidate(cid, full, "exact", "同名多版本，需显式选择")
+                               for _row, cid, full in records]}
+    # 无精确同名：只有近似候选，不得静默替换
+    return {"match": "ambiguous", "pick": None, "requires_requery": True,
+            "candidates": [_candidate(cid, full, "partial", "无精确匹配，仅近似候选")
+                           for _row, cid, full in records]}
+
+
 async def _path_params(collector: Collector, ctx: dict[str, Any], slot_id: str) -> None:
     model = _model(ctx)
     if not model:
@@ -694,7 +768,23 @@ async def _path_params(collector: Collector, ctx: dict[str, Any], slot_id: str) 
     if not items:
         collector.miss("db", "miit_search", f"{model} 公告参数", "empty")
         return
-    pick = next((row for row in items if "2026" in str(row.get("type_name"))), items[0])
+    decision = select_model_candidate(items, model,
+                                      selected_id=ctx.get("selected_entity_id"))
+    ctx.setdefault("entity_candidates", []).extend(
+        {**c, "query_model": model} for c in decision["candidates"])
+    if decision["pick"] is None:
+        reason = ("entity_ambiguous" if decision["match"] == "ambiguous"
+                  else "entity_absent")
+        collector.miss("db", "miit_search", f"{model} 公告参数", reason)
+        requery = ctx.setdefault("entity_requery", {})
+        requery.setdefault("models", {})[model] = {
+            "match": decision["match"],
+            "requires_requery": decision["requires_requery"],
+            "candidates": decision["candidates"],
+        }
+        # 未消歧不取任何候选作答，交由上层带 ID 重查或按「无数据」交付。
+        return
+    pick = decision["pick"]
     car_id = str(pick.get("car_id") or "")
     try:
         detail, elapsed = await _call(
@@ -1011,13 +1101,15 @@ async def _kb_portal_call(query: str, top_docs: int = 3) -> dict[str, Any]:
     return receipt.data
 
 
-async def _kb_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, Any]) -> None:
+async def _kb_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, Any],
+                   query_override: str = "") -> None:
     """知识库槽位：主路 18982 网关（按资料领域），失败降级旧门户并写回执。
 
     口径：只有网关返回的 strong 结果、且满足槽位 must_include 才计入命中；
     weak_only / empty / 降级备路召回一律记 miss，不得当命中。
+    ``query_override`` 非空时优先使用（缺口补查的结果派生词）。
     """
-    queries = _queries_for_slot(ctx, slot["id"], "kb") or [""]
+    queries = [query_override] if query_override else (_queries_for_slot(ctx, slot["id"], "kb") or [""])
     domain = _kb_domain(slot["id"])
     kept_total = 0
     for query in queries[:2]:
@@ -1129,8 +1221,9 @@ def _parse_search_text(text: str) -> list[dict[str, str]]:
     return results
 
 
-async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, Any]) -> None:
-    queries = _queries_for_slot(ctx, slot["id"], "web") or [""]
+async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, Any],
+                    query_override: str = "") -> None:
+    queries = [query_override] if query_override else (_queries_for_slot(ctx, slot["id"], "web") or [""])
     kept_total = 0
     for query in queries[:3]:
         if not query:
@@ -1290,7 +1383,13 @@ async def _n1_resolve(ctx: dict[str, Any]) -> tuple[str, str]:
 async def _n2_plan(ctx: dict[str, Any]) -> tuple[str, str]:
     understood = ctx["understood"]
     ctx["slot_queries"] = understood["slot_queries"]
-    ctx["retrieval_queries"] = understood["retrieval_queries"]
+    # 外部传入（t1 意图计划）的检索词优先保留，并并入语义理解派生词，去重后使用。
+    merged: list[str] = []
+    for query in list(ctx.get("retrieval_queries") or []) + list(understood["retrieval_queries"]):
+        text = str(query or "").strip()
+        if text and text not in merged:
+            merged.append(text)
+    ctx["retrieval_queries"] = merged
     meta = ctx.setdefault("node_meta", {})
     meta["n2_plan"] = {
         "receipts": [], "misses": [],
@@ -1298,6 +1397,39 @@ async def _n2_plan(ctx: dict[str, Any]) -> tuple[str, str]:
                     "retrieval_queries": len(ctx["retrieval_queries"])},
     }
     return "completed", f"slot_queries={len(ctx['slot_queries'])}; retrieval={len(ctx['retrieval_queries'])}"
+
+
+async def _n2c_counter(ctx: dict[str, Any]) -> tuple[str, str]:
+    """执行 t1 计划给出的反方检索词，回执写入 counter_trace（默认路径真实执行）。"""
+    collector: Collector = ctx["collector"]
+    counter_queries = [str(q).strip() for q in (ctx.get("counter_queries") or []) if str(q).strip()]
+    trace: list[dict[str, Any]] = []
+    hits = 0
+    for query in counter_queries[:4]:
+        entry: dict[str, Any] = {"query": query, "stage": "counter_search"}
+        try:
+            data, elapsed = await _call("web_search", "unified_search", query=query, max_results=3)
+        except CapabilityError as exc:
+            entry.update({"status": "error", "reason": f"{exc.error_type}: {exc}"[:160]})
+            collector.miss("web", "counter_search", query, f"counter_error:{exc.error_type}")
+            trace.append(entry)
+            continue
+        collector.call("web", "counter_search", elapsed)
+        results = _parse_search_text(str(data.get("raw") or ""))
+        hits += len(results)
+        entry.update({"status": "ok" if results else "empty",
+                      "result_count": len(results), "elapsed_ms": elapsed,
+                      "titles": [row["title"] for row in results[:3]]})
+        trace.append(entry)
+        if not results:
+            collector.miss("web", "counter_search", query, "empty")
+    ctx["counter_trace"] = trace
+    meta = ctx.setdefault("node_meta", {})
+    meta["n2c_counter"] = {
+        "receipts": [], "misses": [],
+        "metrics": {"counter_queries": len(counter_queries), "results": hits},
+    }
+    return "completed", f"counter_queries={len(counter_queries)}; results={hits}"
 
 
 def _router_items(data: Any) -> list[Any]:
@@ -1661,15 +1793,45 @@ async def _n6_gap(ctx: dict[str, Any]) -> tuple[str, str]:
     return "completed", f"gaps={len(gaps)}; inserted={inserted}; conflicts={len(conflicts)}"
 
 
+def _derived_gap_queries(ctx: dict[str, Any], collector: Collector) -> list[str]:
+    """缺口补查检索词：读已取回证据派生「实体 + 缺失维度 / 冲突指标」。
+
+    与槽位静态模板的区别：查询由已取回证据的覆盖情况决定；派生为空时由调用方
+    回落到 ``_queries_for_slot`` 的静态模板。派生过程写入 ``ctx["derive_trace"]``，
+    使「检索词来自哪一步结果」可追溯。
+    """
+    from utils.deep_research_engine import derive_followup_queries
+
+    queries = [str(q) for q in (ctx.get("retrieval_queries") or []) if str(q).strip()]
+    sources = [
+        {"title": item.get("title") or "", "snippet": item.get("snippet") or "",
+         "page_text": item.get("page_text") or ""}
+        for item in (collector.evidence or []) if item.get("accepted", True)
+    ]
+    followups, meta = derive_followup_queries(queries, sources)
+    ctx.setdefault("derive_trace", {}).setdefault("gapfill", []).append({
+        "entity": meta.get("entity"),
+        "missing_dims": list(meta.get("missing_dims") or []),
+        "conflict_metrics": list(meta.get("conflict_metrics") or []),
+        "followups": list(followups),
+        "query_used": followups[0] if followups else "",
+    })
+    return followups
+
+
 async def _run_gapfill(ctx: dict[str, Any], gap: dict[str, Any]) -> tuple[str, str]:
     collector: Collector = ctx["collector"]
     slot = next((item for item in ctx["slots"] if item["id"] == gap["slot"]), {})
+    # 补查词读上一步结果派生（实体+缺失维度/冲突指标）；派生为空回落到静态模板。
+    derived = _derived_gap_queries(ctx, collector)
     before = len(collector.evidence)
-    for layer in gap["candidate_layers"][:2]:
+    query_used = ""
+    for index, layer in enumerate(gap["candidate_layers"][:2]):
+        attempt_query = derived[index] if index < len(derived) else (derived[0] if derived else "")
         if layer == "kb":
-            await _kb_slot(collector, ctx, slot)
+            await _kb_slot(collector, ctx, slot, query_override=attempt_query)
         elif layer == "web":
-            await _web_slot(collector, ctx, slot)
+            await _web_slot(collector, ctx, slot, query_override=attempt_query)
         elif layer == "db":
             # 结构化补证：按槽位形态走对应底座
             if slot["id"] == "price":
@@ -1680,6 +1842,8 @@ async def _run_gapfill(ctx: dict[str, Any], gap: dict[str, Any]) -> tuple[str, s
                 await _path_reputation(collector, ctx, slot["id"])
             elif slot["id"] == "params":
                 await _path_params(collector, ctx, slot["id"])
+        if layer in {"kb", "web"} and attempt_query:
+            query_used = attempt_query
         if len(collector.evidence) > before:
             break
     ctx["coverage"] = _coverage(ctx["slots"], collector.evidence)
@@ -1689,6 +1853,8 @@ async def _run_gapfill(ctx: dict[str, Any], gap: dict[str, Any]) -> tuple[str, s
     meta[f"gf_{gap['gap_id']}"] = {
         "receipts": [item["receipt"] for item in collector.evidence[before:]],
         "misses": [], "metrics": {"added": added},
+        "query_source": "derived" if query_used else "template",
+        "query_used": query_used,
     }
     return "completed", f"gap={gap['gap_id']}; added={added}; tried={gap['candidate_layers']}"
 
@@ -1715,22 +1881,36 @@ async def _n7_notes(ctx: dict[str, Any]) -> tuple[str, str]:
 # ---------------------------------------------------------------------------
 def build_dag() -> ResearchDAG:
     dag = ResearchDAG()
-    dag.add("n0_understand", "语义理解", [], _n0_understand)
-    dag.add("n1_resolve", "实体消歧与槽位", ["n0_understand"], _n1_resolve)
-    dag.add("n2_plan", "实体×槽位检索计划", ["n1_resolve"], _n2_plan)
+    dag.add("n0_understand", "语义理解", [], _n0_understand,
+            outputs=["understood"])
+    dag.add("n1_resolve", "实体消歧与槽位", ["n0_understand"], _n1_resolve,
+            requires=["understood"], outputs=["resolved"])
+    dag.add("n2_plan", "实体×槽位检索计划", ["n1_resolve"], _n2_plan,
+            requires=["understood", "resolved"], outputs=["retrieval_queries"])
     dag.add(
-        "n4_kb", "知识库层", ["n2_plan"], _n4_kb,
+        "n2c_counter", "反方取证（t1 反方检索词）", ["n2_plan"], _n2c_counter,
+        condition=lambda ctx: bool(ctx.get("counter_queries")),
+        skip_reason="t1 未产出反方检索词，跳过反方取证",
+        outputs=["counter_trace"],
+    )
+    dag.add(
+        "n4_kb", "知识库层", ["n2c_counter"], _n4_kb,
         condition=lambda ctx: _should_run_kb(ctx),
         skip_reason="全部槽位均不含知识库层（纯结构化题），知识库层不适用",
+        requires=["slots"], outputs=["coverage"],
     )
-    dag.add("n3_db", "结构化底座层", ["n4_kb"], _n3_db)
+    dag.add("n3_db", "结构化底座层", ["n4_kb"], _n3_db,
+            requires=["slots"], outputs=["coverage"])
     dag.add(
         "n5_web", "公网层", ["n3_db"], _n5_web,
         condition=lambda ctx: _should_run_web(ctx),
         skip_reason="内部层证据已覆盖全部必需槽位且证据厚度达标",
+        requires=["slots", "coverage", "unresolved_required_slots"], outputs=["coverage"],
     )
-    dag.add("n6_gap", "缺口与冲突", ["n5_web"], _n6_gap)
-    dag.add("n7_notes", "取证汇总", ["n6_gap"], _n7_notes)
+    dag.add("n6_gap", "缺口与冲突", ["n5_web"], _n6_gap,
+            requires=["unresolved_required_slots"], outputs=["gaps", "conflicts"])
+    dag.add("n7_notes", "取证汇总", ["n6_gap"], _n7_notes,
+            requires=["coverage"], outputs=["notes"])
     return dag
 
 
@@ -1809,7 +1989,10 @@ def _degraded_reasons(ctx: dict[str, Any], harness: HarnessRun,
 
 
 async def run_research(question: str, *, use_model: bool = True,
-                       harness: HarnessRun | None = None) -> dict[str, Any]:
+                       harness: HarnessRun | None = None,
+                       retrieval_queries: list[str] | None = None,
+                       counter_queries: list[str] | None = None,
+                       selected_entity_id: str | None = None) -> dict[str, Any]:
     """执行一次检索模式 DAG，返回证据、缺口、分层统计与 trace。
 
     开关：``RESEARCH_HARNESS=on`` 时启用 Harness 控制层（节点状态机、工具纪律、
@@ -1846,6 +2029,12 @@ async def run_research(question: str, *, use_model: bool = True,
         "collector": Collector(),
         "node_meta": {},
         "_dag": dag,
+        "retrieval_queries": [str(q) for q in (retrieval_queries or []) if str(q).strip()],
+        "counter_queries": [str(q) for q in (counter_queries or []) if str(q).strip()],
+        "counter_trace": [],
+        "selected_entity_id": str(selected_entity_id or ""),
+        "entity_candidates": [],
+        "entity_requery": {},
     }
     if enabled:
         ctx["_harness"] = harness
@@ -1930,6 +2119,12 @@ async def run_research(question: str, *, use_model: bool = True,
         "evidence_quality": collector.evidence_quality(),
         "confidence_cap": confidence_cap(collector.evidence),
         "route": ctx.get("route") or [],
+        "retrieval_queries": ctx.get("retrieval_queries") or [],
+        "counter_queries": ctx.get("counter_queries") or [],
+        "counter_trace": ctx.get("counter_trace") or [],
+        "entity_candidates": ctx.get("entity_candidates") or [],
+        "entity_requery": ctx.get("entity_requery") or {},
+        "selected_entity_id": ctx.get("selected_entity_id") or "",
         "routing": collector.routing,
         "conflict_cards": ctx.get("conflict_cards") or [],
         "corrections": ctx.get("corrections") or [],
