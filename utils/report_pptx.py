@@ -248,6 +248,119 @@ def build_pptx(report_md: str, out_path: str | Path, source_text: str = "来源�
             "tables": tables, "title": rep["title"]}
 
 
+# ---------- 逐页策划 → pptx（页面与章节一一对应，不按段落切块） ----------
+
+JUDGMENT_VERBS = (
+    "是", "为", "有", "无", "未", "超", "低于", "高于", "达", "仅", "需", "应",
+    "说明", "表明", "意味着", "不存在", "尚未", "成立", "推翻", "缺口", "机会",
+    "占", "集中", "锁定", "披露",
+)
+
+
+def is_judgment_title(text: str) -> bool:
+    """页标题是否判断句：含数字或结论性谓语（可机器判定）。"""
+    title = str(text or "").strip()
+    if not title:
+        return False
+    if re.search(r"\d", title):
+        return True
+    return any(verb in title for verb in JUDGMENT_VERBS)
+
+
+def _page_slide(prs, page: dict, no: int, total: int, footer: str):
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    bar = s.shapes.add_shape(1, Emu(0), Emu(0), SLIDE_W, Emu(int(SLIDE_H * 0.035)))
+    bar.fill.solid(); bar.fill.fore_color.rgb = ACCENT; bar.line.fill.background()
+    tf = _box(s, SLIDE_W * 0.05, SLIDE_H * 0.06, SLIDE_W * 0.9, SLIDE_H * 0.2)
+    kicker = str(page.get("kicker") or "")
+    if kicker:
+        _put(tf, _plain(kicker), 11, False, GREY, first=True)
+        _put(tf, str(page.get("title") or ""), 22, True, NAVY)
+    else:
+        _put(tf, str(page.get("title") or ""), 22, True, NAVY, first=True)
+    evidence = [str(x) for x in (page.get("evidence") or []) if str(x).strip()]
+    if evidence:
+        tf2 = _box(s, SLIDE_W * 0.05, SLIDE_H * 0.27, SLIDE_W * 0.9, SLIDE_H * 0.16)
+        first = True
+        for line in evidence[:3]:
+            _put(tf2, "· " + _plain(line)[:150], 12, False, GREY, first=first)
+            first = False
+    chart = page.get("chart") or {}
+    series = [
+        sr for sr in (chart.get("series") or [])
+        if isinstance(sr.get("data"), list) and sr["data"]
+        and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in sr["data"])
+    ]
+    if chart and series and str(page.get("cites") or ""):
+        chart_data = CategoryChartData()
+        chart_data.categories = [str(x) for x in (chart.get("categories") or [])]
+        for sr in series[:4]:
+            chart_data.add_series(_plain(str(sr.get("name") or ""))[:24], tuple(sr["data"]))
+        s.shapes.add_chart(
+            XL_CHART_TYPE.COLUMN_CLUSTERED,
+            Emu(int(SLIDE_W * 0.06)), Emu(int(SLIDE_H * 0.45)),
+            Emu(int(SLIDE_W * 0.62)), Emu(int(SLIDE_H * 0.4)), chart_data)
+        tf_c = _box(s, SLIDE_W * 0.7, SLIDE_H * 0.47, SLIDE_W * 0.27, SLIDE_H * 0.2)
+        _put(tf_c, "数据来源 " + str(page.get("cites"))[:120], 8, False, GREY, first=True)
+        if chart.get("caption"):
+            _put(tf_c, _plain(str(chart["caption"]))[:80], 8, False, GREY)
+    elif page.get("table"):
+        t = page["table"]
+        header = [str(x) for x in (t.get("header") or [])]
+        rows = [[str(c) for c in row] for row in (t.get("rows") or [])]
+        rows = rows[:_MAX_TABLE_ROWS]
+        cols = max(len(header), 1)
+        if rows or header:
+            gt = s.shapes.add_table(len(rows) + 1, cols, Emu(int(SLIDE_W * 0.06)),
+                                    Emu(int(SLIDE_H * 0.44)), Emu(int(SLIDE_W * 0.88)),
+                                    Emu(int(SLIDE_H * 0.4))).table
+            for j, h in enumerate(header[:cols]):
+                gt.cell(0, j).text = _plain(h)[:30]
+            for i, row in enumerate(rows, start=1):
+                for j in range(cols):
+                    gt.cell(i, j).text = _plain(row[j])[:30] if j < len(row) else ""
+    cites = str(page.get("cites") or "")
+    if cites:
+        tf3 = _box(s, SLIDE_W * 0.05, SLIDE_H * 0.87, SLIDE_W * 0.9, SLIDE_H * 0.05)
+        _put(tf3, "引用：" + cites[:180], 8, False, GREY, first=True)
+    _add_footer(s, footer, no, total)
+
+
+def build_pptx_from_pages(pages: list[dict], out_path: str | Path,
+                          *, footer: str = "来源：深度调研管线产出") -> dict:
+    """逐页策划直接渲染：一页=一个章节，标题为判断句，附证据与引用。
+
+    返回可机器验收的审计字段：页数、标题清单、非判断句标题、无数据页、
+    原生图数，以及重新打开文件得到的页数（证明文件真实可读）。
+    """
+    pages = [page for page in pages if str(page.get("title") or "").strip()]
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = SLIDE_W, SLIDE_H
+    total = len(pages)
+    for no, page in enumerate(pages, start=1):
+        _page_slide(prs, page, no, total, footer)
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(str(out_path))
+
+    reopened = Presentation(str(out_path))
+    titles = [str(page.get("title") or "") for page in pages]
+    return {
+        "out": str(out_path),
+        "file_size": out_path.stat().st_size,
+        "slides": len(prs.slides),
+        "reopened_slides": len(reopened.slides),
+        "titles": titles,
+        "non_judgment_titles": [t for t in titles if not is_judgment_title(t)],
+        "pages_without_data": [
+            i + 1 for i, page in enumerate(pages)
+            if not (page.get("chart") or page.get("table") or str(page.get("cites") or ""))
+        ],
+        "native_charts": sum(1 for sl in prs.slides for sh in sl.shapes if sh.has_chart),
+        "slides_with_evidence": sum(1 for page in pages if page.get("evidence")),
+    }
+
+
 if __name__ == "__main__":
     import sys
 

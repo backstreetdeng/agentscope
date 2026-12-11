@@ -25,7 +25,10 @@ forecast-engine/share-files/tasks/MKT-003/outputs/autoinsight_deep_report_teardo
 """
 from __future__ import annotations
 
+import asyncio
 import re
+import tempfile
+from pathlib import Path
 from typing import Any, Callable
 
 ToolRunner = Callable[[str, str], dict[str, Any]]
@@ -637,6 +640,31 @@ def _cite(receipt: str) -> str:
     return f"[{receipt}]" if receipt.count("-") >= 2 and "*" not in receipt else ""
 
 
+def _run_coro(coro: Any) -> Any:
+    """同步上下文里执行协程；已有事件循环时移到独立线程，避免重复实现。"""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
+
+
+def _fetch_web_bodies(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """五步稿正文穿透：复用 DAG 的 fetch_web_bodies（去重/上限/逐条记账）。"""
+    from utils.research_pipeline import fetch_body_sync, fetch_web_bodies
+
+    async def _run() -> dict[str, Any]:
+        async def _fetch(url: str) -> tuple[str, float]:
+            return await asyncio.to_thread(fetch_body_sync, url)
+
+        return await fetch_web_bodies(items, _fetch)
+
+    return _run_coro(_run())
+
+
 def _step5_report(base: str, constraints: dict[str, Any], pool: list[dict[str, Any]],
                   sales: dict[str, Any], hypotheses: list[dict[str, Any]],
                   step3: dict[str, Any], gaps: list[dict[str, Any]],
@@ -760,6 +788,20 @@ def _step5_report(base: str, constraints: dict[str, Any], pool: list[dict[str, A
         lines.append(
             f"- 取证盘点：独立来源（去重回执）{audit.get('distinct_sources', 0)} 个；"
             f"分渠道 {audit.get('by_channel', {})}；工具调用 {audit.get('calls', {})}。")
+    web_fetch = ((step3.get("sources") or {}).get("web") or {}).get("fetch") or {}
+    if web_fetch:
+        lines.append(
+            f"- 正文穿透：尝试 {web_fetch.get('attempted', 0)}、成功 {web_fetch.get('ok', 0)}、"
+            f"空正文 {web_fetch.get('empty', 0)}、失败 {web_fetch.get('error', 0)}、"
+            f"标题/URL 去重 {web_fetch.get('deduped', 0)}、超上限未抓 {web_fetch.get('skipped_over_limit', 0)}。")
+    excerpts = list(step3.get("web_excerpts") or [])
+    if excerpts:
+        lines += ["", "### 6.1 公网原文摘录（正文穿透，按回执可回溯）"]
+        for item in excerpts[:8]:
+            text = re.sub(r"\s+", " ", str(item.get("page_text") or ""))[:90]
+            lines.append(
+                f"- {_cite(str(item.get('receipt') or ''))}｜{str(item.get('title') or '')[:36]}｜"
+                f"{str(item.get('locator') or '')[:80]}｜「{text}…」")
     for gap in gaps:
         lines.append(f"- 缺口：{gap.get('name')}（{gap.get('reason')}）")
     return "\n".join(lines)
@@ -851,10 +893,107 @@ def latest_expected_month(sales_items: list[dict[str, Any]]) -> str:
     return max(months) if months else ""
 
 
+def _deck_pages(base: str, constraints: dict[str, Any], pool: list[dict[str, Any]],
+                sales_items: list[dict[str, Any]], hypotheses: list[dict[str, Any]],
+                falsified: dict[str, Any], counter_args: list[dict[str, str]],
+                audit: dict[str, Any], gaps: list[dict[str, Any]],
+                coverage: dict[str, Any], chart_basis: dict[str, bool],
+                web_fetch: dict[str, Any], boundary: list[str] | None = None) -> list[dict[str, Any]]:
+    """逐页策划：一页=一个章节，标题为判断句，每页给一条证据与可回溯引用。"""
+    auto = [row for row in pool if row.get("boxy_flag") == "AUTO_BOXY"]
+    inband = [row for row in auto
+              if str(row.get("price_subband") or "") in {"20-22.5万", "22.5-25万"}]
+    by_band: dict[str, int] = {}
+    by_band_receipt: dict[str, str] = {}
+    for row in inband:
+        band = str(row.get("price_subband") or "价格未知")
+        by_band[band] = by_band.get(band, 0) + 1
+        if band not in by_band_receipt:
+            by_band_receipt[band] = str(row.get("receipt") or "")
+    top_band = max(by_band.items(), key=lambda kv: kv[1], default=("", 0))
+    band_total = sum(by_band.values()) or 1
+    sales_map = {str(item.get("series") or ""): item for item in (sales_items or [])}
+    ranked = sorted(
+        ((str(row.get("series") or ""),
+          int((sales_map.get(str(row.get("series") or "")) or {}).get("total") or 0),
+          str((sales_map.get(str(row.get("series") or "")) or {}).get("receipt") or ""))
+         for row in auto), key=lambda item: item[1], reverse=True)
+    top10 = ranked[:10]
+    top10_total = sum(item[1] for item in top10)
+    summary = (falsified or {}).get("summary") or {}
+    n_refuted = sum(1 for h in hypotheses if h.get("conclusion") == "推翻")
+    n_hold = len(hypotheses) - n_refuted
+    latest = coverage.get("latest") or latest_expected_month(sales_items) or ""
+    detail_month = str(constraints.get("detail_month") or "2026-05")
+    pool_receipts = [str(row.get("receipt") or "") for row in pool[:3] if row.get("receipt")]
+    audit_receipts = [str(x) for x in (audit.get("receipts_sample") or [])[:3]]
+    instrument = "、".join(_cite(x) for x in pool_receipts[:2] if _cite(x))
+
+    def cites(*rows: str) -> str:
+        values = [str(x) for x in rows if str(x)]
+        return "、".join(_cite(x) for x in values[:6] if _cite(x))
+
+    pages = [
+        {"kicker": "0 口径声明", "title":
+            f"口径锁定：{constraints.get('price_band_label') or '20-25万'} "
+            f"{constraints.get('category') or '品类'}，销量基于上险零售（至 {detail_month}）"
+            + (f" + xl16888（至 {latest}）" if latest and latest != detail_month else ""),
+         "evidence": [f"动力范围 {constraints.get('powertrain') or '纯电/插混/燃油'}；"
+                      f"销量口径 上险零售，口径断点不求和"],
+         "cites": instrument},
+        {"kicker": "1 价格带分布", "title":
+            f"价格带分布：20-25 万内 {len(inband)} 款方盒子，"
+            f"{top_band[0] or '主力子段'}占 {top_band[1] / band_total:.0%}",
+         "evidence": [f"宽口径另含边界车 {len(boundary or [])} 款，"
+                      f"窄宽两套数不混用、不相减"],
+         "cites": cites(*by_band_receipt.values()),
+         "chart": {"name": "方盒子车系数", "categories": list(by_band),
+                   "series": [{"name": "车系数", "data": list(by_band.values())}],
+                   "caption": "按价格子段统计 AUTO_BOXY 车系数"}
+         if chart_basis.get("fig1_price_band") else None},
+        {"kicker": "2 逐车销量", "title":
+            f"销量集中度：方盒子 Top10 近 12 月合计 {top10_total:,} 辆，"
+            f"{top10[0][0] if top10 else '—'} 居首 {top10[0][1] if top10 else 0:,} 辆",
+         "evidence": [f"逐车序列逐月标口径来源；落后或不足 12 月的车系已显式标「时序缺失」"],
+         "cites": cites(*[item[2] for item in top10]),
+         "chart": {"name": "近12月销量", "categories": [item[0] for item in top10],
+                   "series": [{"name": "近12月销量（辆）", "data": [item[1] for item in top10]}],
+                   "caption": f"数据至 {latest or detail_month}，跨口径断点不求和"}
+         if chart_basis.get("fig2_sales_top10") and top10 else None},
+        {"kicker": "3 空位验伪", "title":
+            f"空位验伪：{summary.get('candidates', 0)} 个候选格中真机会 "
+            f"{summary.get('true_opportunities', 0)}、伪需求 {summary.get('pseudo_demand', 0)}、"
+            f"证据空白 {summary.get('evidence_blank', 0)}",
+         "evidence": [f"验伪三问：同格在售 / 需求 ≥500 辆每月 / 是否仅数据缺失；"
+                      f"{summary.get('no_demand_cells', 0)} 个空网格无需求数据"],
+         "cites": cites(*[str(row.get('receipt') or '') for row in pool[:3]]),
+         "table": {"header": ["验伪结论", "格数"],
+                   "rows": [["真机会", summary.get("true_opportunities", 0)],
+                            ["伪需求", summary.get("pseudo_demand", 0)],
+                            ["证据空白", summary.get("evidence_blank", 0)],
+                            ["无需求空网格", summary.get("no_demand_cells", 0)]]}},
+        {"kicker": "4 假设验证", "title":
+            f"假设检验：{len(hypotheses)} 条假设中 {n_hold} 条成立、{n_refuted} 条被推翻",
+         "evidence": ["每条假设带依据、置信度与可观测降级条件（指标+阈值）"],
+         "cites": cites(*audit_receipts)},
+        {"kicker": "5 反方专章", "title":
+            f"反方压力测试：{len(counter_args)} 条最强反驳均给出可观测降级触发条件",
+         "evidence": ["触发条件为可观测指标+阈值，不是定性描述"],
+         "cites": cites(*audit_receipts[1:3])},
+        {"kicker": "6 来源与缺口", "title":
+            f"取证盘点：独立来源 {audit.get('distinct_sources', 0)} 个、缺口 {len(gaps)} 项，"
+            f"正文抓取成功 {web_fetch.get('ok', 0)}/{web_fetch.get('attempted', 0)} 条",
+         "evidence": [f"缺口：{'；'.join(str(g.get('name')) for g in gaps[:3]) or '无'}"],
+         "cites": cites(*audit_receipts)},
+    ]
+    return [page for page in pages if page.get("title")]
+
+
 def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolRunner,
                   universe_runner: Callable[[float, float], dict[str, Any]],
-                  sales12_runner: Callable[[list[str]], dict[str, Any]]) -> dict[str, Any]:
-    """竞品五步：全集枚举 → 逐车销量 → KB+联网 → H1..Hn → 成稿（图表+来源）。"""
+                  sales12_runner: Callable[[list[str]], dict[str, Any]],
+                  artifact_dir: str | Path | None = None) -> dict[str, Any]:
+    """竞品五步：全集枚举 → 逐车销量 → KB+联网 → H1..Hn → 成稿（图表+来源+pptx）。"""
     base = " ".join(part for part in (str(constraints.get("price_band_label") or ""),
                                       str(constraints.get("category") or "")) if part).strip() \
         or question[:40]
@@ -934,11 +1073,34 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
                           for item in items[:3]],
         }
         evidence.extend(items)
+    # 正文穿透：公网命中不回正文就只是摘要，复用 DAG 的去重/上限/逐条记账实现。
+    web_items = [item for item in evidence
+                 if str(item.get("receipt") or "").upper().startswith("RCPT-SK-W")
+                 and item.get("locator")]
+    web_fetch: dict[str, Any] = {"attempted": 0, "ok": 0, "empty": 0, "error": 0,
+                                 "deduped": 0, "eligible": len(web_items), "failures": []}
+    if web_items:
+        try:
+            web_fetch = _fetch_web_bodies(web_items)
+        except Exception as exc:  # noqa: BLE001 - 抓取失败如实记账，不伪装成功
+            web_fetch = {"attempted": len(web_items), "ok": 0, "empty": 0,
+                         "error": len(web_items), "deduped": 0,
+                         "failures": [{"url": "batch",
+                                       "reason": f"{type(exc).__name__}: {exc}"[:160]}]}
+    web_excerpts = [item for item in web_items if item.get("page_text")]
+    step3_sources["web"]["fetch"] = web_fetch
+    step3_sources["web"]["body_hits"] = len(web_excerpts)
+    if web_fetch.get("attempted") and not web_fetch.get("ok"):
+        gaps.append({"section": "web", "name": "正文穿透",
+                     "reason": (f"尝试 {web_fetch.get('attempted')} 条，成功 0"
+                                f"（空正文 {web_fetch.get('empty', 0)}、失败 {web_fetch.get('error', 0)}）；"
+                                "报告只用检索摘要，未取得原文")})
     steps.append({"step": 3, "name": "竞争格局与投放节奏", "sources": ["kb", "web"],
                   "hits": {key: val["hits"] for key, val in step3_sources.items()},
                   "status": {key: val["status"] for key, val in step3_sources.items()},
                   "top_items": {key: val["top_items"] for key, val in step3_sources.items()},
-                  "kb_error": step3_sources["kb"].get("error") or ""})
+                  "kb_error": step3_sources["kb"].get("error") or "",
+                  "web_fetch": web_fetch, "web_body_hits": len(web_excerpts)})
 
     if sales.get("unmatched_models"):
         gaps.append({"section": "sales", "name": "车型名未匹配",
@@ -958,7 +1120,8 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
                   "counter_arguments": len(counter_args), "table": hypotheses})
 
     source_audit = _source_audit(evidence, ledger, sales)
-    step3_bundle = {"sources": step3_sources, "matrix": universe.get("matrix") or {}}
+    step3_bundle = {"sources": step3_sources, "matrix": universe.get("matrix") or {},
+                    "web_excerpts": web_excerpts}
     report_md = _step5_report(base, constraints, pool, sales, hypotheses, step3_bundle, gaps,
                               falsified=falsified, caliber=caliber,
                               counter_args=counter_args, wide=wide_universe,
@@ -977,9 +1140,24 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
     cited = sum(1 for item in evidence
                 if item.get("receipt") and str(item["receipt"]) in report_md)
     inline_rate = round(cited / len(evidence), 4) if evidence else 0.0
-    steps.append({"step": 5, "name": "成稿（图表+来源）", "sources": ["STEP1-4"],
+    artifact_dir = Path(artifact_dir) if artifact_dir else Path(tempfile.mkdtemp(prefix="five-step-"))
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    deck_plan = _deck_pages(base, constraints, pool, sales_items, hypotheses, falsified,
+                            counter_args, source_audit, gaps, coverage, chart_basis,
+                            web_fetch, boundary)
+    pptx_info: dict[str, Any] = {}
+    try:
+        from utils.report_pptx import build_pptx_from_pages
+
+        pptx_info = build_pptx_from_pages(
+            deck_plan, artifact_dir / "report.pptx",
+            footer=f"来源：五步取证稿｜{base}｜{latest_expected_month(sales_items) or ''}")
+    except Exception as exc:  # noqa: BLE001 - pptx 失败如实记账，不影响 md 交付
+        pptx_info = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:160]}
+    steps.append({"step": 5, "name": "成稿（图表+来源+pptx）", "sources": ["STEP1-4"],
                   "hits": report_md.count("（图"), "report_chars": len(report_md),
-                  "density": density["values"], "source_audit": source_audit})
+                  "density": density["values"], "source_audit": source_audit,
+                  "deck_pages": len(deck_plan), "pptx": pptx_info})
 
     sales_map = {str(item.get("series") or ""): item for item in sales_items}
     sample_pool: list[dict[str, Any]] = []
@@ -1038,6 +1216,26 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
         {"name": "报告最新月=库内应到最新月",
          "ok": bool(coverage.get("latest")) and latest_expected_month(sales_items) == coverage.get("latest"),
          "value": {"report": latest_expected_month(sales_items), "db": coverage.get("latest")}},
+        {"name": "五步稿正文穿透记账",
+         "ok": (sum(int(web_fetch.get(key) or 0) for key in ("ok", "empty", "error"))
+                == int(web_fetch.get("attempted") or 0)
+                and (int(step3_sources["web"].get("hits") or 0) == 0
+                     or int(web_fetch.get("attempted") or 0) > 0)),
+         "value": web_fetch},
+        {"name": "PPTX 页数=章节数",
+         "ok": bool(pptx_info.get("slides")) and pptx_info.get("slides") == len(deck_plan),
+         "value": {"slides": pptx_info.get("slides"), "sections": len(deck_plan)}},
+        {"name": "PPTX 可重新打开且页数一致",
+         "ok": bool(pptx_info.get("slides"))
+               and pptx_info.get("reopened_slides") == pptx_info.get("slides"),
+         "value": {"reopened": pptx_info.get("reopened_slides"),
+                   "slides": pptx_info.get("slides")}},
+        {"name": "每页标题为判断句",
+         "ok": bool(pptx_info) and not pptx_info.get("non_judgment_titles"),
+         "value": pptx_info.get("non_judgment_titles")},
+        {"name": "图表页均可回溯引用",
+         "ok": all(page.get("cites") for page in deck_plan if page.get("chart")),
+         "value": [i + 1 for i, page in enumerate(deck_plan) if page.get("chart")]},
     ]
     validation = {"passed": all(c["ok"] for c in checks), "checks": checks}
     try:
@@ -1065,5 +1263,10 @@ def run_five_step(question: str, constraints: dict[str, Any], tool_runner: ToolR
         "density": density,
         "delivery_class": delivery_class,
         "inline_source_rate": inline_rate,
+        "deck_plan": deck_plan,
+        "pptx": pptx_info,
+        "web_fetch": web_fetch,
+        "web_excerpts": web_excerpts,
+        "artifact_dir": str(artifact_dir),
         "validation": validation,
     }

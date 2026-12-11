@@ -524,6 +524,47 @@ def render_deck(clean: dict[str, Any], evidence: list[dict[str, Any]],
 </html>"""
 
 
+def _outline_pages(clean: dict[str, Any], evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """大纲 → 逐页策划（一页=一个章节，标题取结论句，证据挂回执）。"""
+    by_ref = {}
+    for item in evidence:
+        if item.get("receipt"):
+            by_ref[str(item["receipt"])] = item
+        if item.get("n"):
+            by_ref[f"n:{item['n']}"] = item
+
+    def cites_of(points: list[dict[str, Any]]) -> str:
+        refs = []
+        for point in points:
+            ref = str(point.get("source_ref") or "")
+            resolved = by_ref.get(ref) or by_ref.get(f"n:{ref.lstrip('Nn:')}")
+            if resolved and resolved.get("receipt"):
+                refs.append(f"[{resolved['receipt']}]")
+        return "、".join(dict.fromkeys(refs))[:180]
+
+    pages: list[dict[str, Any]] = []
+    concl = clean.get("conclusion") or {}
+    concl_points = list(concl.get("points") or [])
+    pages.append({
+        "kicker": "核心结论",
+        "title": str(concl.get("headline") or concl.get("title") or "核心结论")[:80],
+        "evidence": [str(p.get("text") or "")[:120] for p in concl_points[:2]],
+        "cites": cites_of(concl_points),
+    })
+    for key in REQUIRED_SECTIONS:
+        section = clean.get("sections", {}).get(key) or {}
+        points = list(section.get("points") or [])
+        title, _en = SECTION_TITLES.get(key, (key, ""))
+        headline = str(section.get("headline") or section.get("title") or title)[:80]
+        pages.append({
+            "kicker": title,
+            "title": headline,
+            "evidence": [str(p.get("text") or "")[:120] for p in points[:2]],
+            "cites": cites_of(points),
+        })
+    return pages
+
+
 def build_research_deck(
     outline: dict[str, Any],
     evidence: list[dict[str, Any]],
@@ -533,13 +574,22 @@ def build_research_deck(
     misses: list[dict[str, Any]] | None = None,
     coverage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """校验大纲并写出自包含 HTML deck。返回统计与剔除记录。"""
+    """校验大纲并写出自包含 HTML deck + pptx。返回统计与剔除记录。"""
     if title and not outline.get("title"):
         outline = {**outline, "title": title}
     clean = validate_outline(outline, evidence)
     html_text = render_deck(clean, evidence, misses or [], coverage or {})
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html_text, encoding="utf-8")
+    pptx_info: dict[str, Any] = {}
+    try:
+        from utils.report_pptx import build_pptx_from_pages
+
+        pptx_info = build_pptx_from_pages(
+            _outline_pages(clean, evidence), output_path.parent / "deck.pptx",
+            footer=f"来源：{title or clean.get('title') or '深度调研管线'}")
+    except Exception as exc:  # noqa: BLE001 - pptx 失败不阻断 HTML/md 交付
+        pptx_info = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:160]}
     return {
         "success": True,
         "path": str(output_path),
@@ -550,6 +600,7 @@ def build_research_deck(
         "dropped": clean["dropped"],
         "dropped_count": len(clean["dropped"]),
         "clean_outline": clean,
+        "pptx": pptx_info,
     }
 
 

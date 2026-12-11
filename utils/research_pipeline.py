@@ -1283,15 +1283,25 @@ async def _web_slot(collector: Collector, ctx: dict[str, Any], slot: dict[str, A
 
 
 _WEB_FETCH_LIMIT_DEFAULT = 8
+PAGE_TEXT_LIMIT = 1200
 
 
-def _web_fetch_limit() -> int:
+def web_fetch_limit(config: int | None = None) -> int:
     """正文穿透上限：默认 8 条，可用 RESEARCH_WEB_FETCH_LIMIT 覆盖（1–20）。"""
+    if config is not None:
+        try:
+            return max(1, min(int(config), 20))
+        except (TypeError, ValueError):
+            pass
     try:
         value = int(os.getenv("RESEARCH_WEB_FETCH_LIMIT", str(_WEB_FETCH_LIMIT_DEFAULT)))
     except (TypeError, ValueError):
         value = _WEB_FETCH_LIMIT_DEFAULT
     return max(1, min(value, 20))
+
+
+def _web_fetch_limit() -> int:
+    return web_fetch_limit()
 
 
 def _url_key(url: str) -> str:
@@ -1301,20 +1311,36 @@ def _url_key(url: str) -> str:
     return f"{host}{parsed.path.rstrip('/')}"
 
 
-async def _web_fetch(collector: Collector, ctx: dict[str, Any]) -> None:
-    """对公网证据补正文：默认上限 8 条（可配置）、URL 去重、失败逐条记账。"""
-    limit = _web_fetch_limit()
-    eligible = [item for item in collector.evidence
-                if item["layer"] == "web" and item["source_type"] == "web_search"
-                and not item["page_text"]]
+def _title_key(title: str) -> str:
+    return re.sub(r"[\s\-_/·（）()【】\[\]、,，.]+", "", str(title or "")).lower()[:40]
+
+
+async def fetch_web_bodies(
+    items: list[dict[str, Any]],
+    fetch: Callable[[str], Any],
+    *,
+    limit: int | None = None,
+    page_chars: int = PAGE_TEXT_LIMIT,
+    on_ok: Callable[[dict[str, Any], float], None] | None = None,
+    on_empty: Callable[[dict[str, Any]], None] | None = None,
+    on_error: Callable[[dict[str, Any], Exception], None] | None = None,
+) -> dict[str, Any]:
+    """正文穿透唯一实现：DAG 的 web_fetch 与章节五步稿共用。
+
+    ``fetch(url)`` 为协程函数，返回 ``(body, elapsed)``；命中正文写回
+    ``item["page_text"]``。去重、上限、成功/空/失败/超限全部记账，
+    不把摘要当精读（空正文记 empty，不写 page_text）。
+    """
+    cap = web_fetch_limit(limit)
+    eligible = [item for item in items
+                if not item.get("page_text") and str(item.get("locator") or "")]
     seen_urls: set[str] = set()
     seen_titles: set[str] = set()
     candidates: list[dict[str, Any]] = []
     deduped = 0
     for item in eligible:
         url_key = _url_key(item["locator"])
-        title_key = re.sub(r"[\s\-_/·（）()【】\[\]、,，.]+", "",
-                           str(item.get("title") or "")).lower()[:40]
+        title_key = _title_key(item.get("title") or "")
         if (url_key and url_key in seen_urls) or (title_key and title_key in seen_titles):
             deduped += 1
             continue
@@ -1323,10 +1349,10 @@ async def _web_fetch(collector: Collector, ctx: dict[str, Any]) -> None:
         if title_key:
             seen_titles.add(title_key)
         candidates.append(item)
-        if len(candidates) >= limit:
+        if len(candidates) >= cap:
             break
-    stats = {
-        "limit": limit, "eligible": len(eligible), "attempted": 0,
+    stats: dict[str, Any] = {
+        "limit": cap, "eligible": len(eligible), "attempted": 0,
         "ok": 0, "empty": 0, "error": 0, "deduped": deduped,
         "skipped_over_limit": max(0, len(eligible) - deduped - len(candidates)),
         "failures": [],
@@ -1334,24 +1360,53 @@ async def _web_fetch(collector: Collector, ctx: dict[str, Any]) -> None:
     for item in candidates:
         stats["attempted"] += 1
         try:
-            data, elapsed = await _call("web_search", "unified_fetch", url=item["locator"], max_chars=6000)
-        except CapabilityError as exc:
+            body, elapsed = await fetch(item["locator"])
+        except Exception as exc:  # noqa: BLE001 - 逐条记账，不中断其余抓取
             stats["error"] += 1
             stats["failures"].append({"url": item["locator"],
-                                      "reason": f"{exc.error_type}: {exc}"[:160]})
-            collector.call("web", "web_fetch", 0)
-            collector.miss("web", "web_fetch", item["locator"], f"{exc.error_type}: {exc}")
+                                      "reason": f"{type(exc).__name__}: {exc}"[:160]})
+            if on_error:
+                on_error(item, exc)
             continue
-        collector.call("web", "web_fetch", elapsed)
-        body = str(data.get("raw") or "")
-        if "未取得正文" in body:
+        if on_ok:
+            on_ok(item, float(elapsed or 0))
+        body = str(body or "")
+        if "未取得正文" in body or not body.strip():
             stats["empty"] += 1
             stats["failures"].append({"url": item["locator"], "reason": "empty"})
-            collector.miss("web", "web_fetch", item["locator"], "empty")
+            if on_empty:
+                on_empty(item)
             continue
         stats["ok"] += 1
-        # 正文归入已有公网证据，不另计一条命中，避免 hits 与 evidence 条数不一致。
-        item["page_text"] = _clip(body, 1200)
+        # 正文归入已有证据，不另计一条命中，避免 hits 与 evidence 条数不一致。
+        item["page_text"] = _clip(body, page_chars)
+    return stats
+
+
+def fetch_body_sync(url: str) -> tuple[str, float]:
+    """同步正文抓取（供线程内五步稿复用同一能力路由）。"""
+    started = time.time()
+    data = _call_sync("web_search", "unified_fetch", url=url, max_chars=6000)
+    return str(data.get("raw") or ""), round(time.time() - started, 2)
+
+
+async def _web_fetch(collector: Collector, ctx: dict[str, Any]) -> None:
+    """DAG 公网正文穿透：调用共用实现，抓取结果仍回写 collector 台账。"""
+    async def _fetch(url: str) -> tuple[str, float]:
+        data, elapsed = await _call("web_search", "unified_fetch", url=url, max_chars=6000)
+        return str(data.get("raw") or ""), elapsed
+
+    stats = await fetch_web_bodies(
+        [item for item in collector.evidence
+         if item["layer"] == "web" and item["source_type"] == "web_search"],
+        _fetch,
+        on_ok=lambda item, elapsed: collector.call("web", "web_fetch", elapsed),
+        on_empty=lambda item: collector.miss("web", "web_fetch", item["locator"], "empty"),
+        on_error=lambda item, exc: (
+            collector.call("web", "web_fetch", 0),
+            collector.miss("web", "web_fetch", item["locator"], str(exc)[:160]),
+        ),
+    )
     ctx["web_fetch_stats"] = stats
 
 
@@ -1714,6 +1769,7 @@ def _skeleton_runner():
                 items = []
                 for row in _parse_search_text(str(data.get("raw") or "")):
                     items.append({"title": row["title"], "snippet": row["snippet"],
+                                  "locator": row.get("url") or "",
                                   "receipt": _rid("RCPT-SK-W", row["url"]),
                                   "as_of": row.get("published_at") or "", "tier": "P1"})
                 return {"items": items}
@@ -1742,6 +1798,7 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
                     run_five_step, ctx.get("question") or "", constraints, _skeleton_runner(),
                     lambda lo, hi: enumerate_universe(lo, hi, out_dir=out_dir),
                     sales_12m,
+                    artifact_dir=out_dir,
                 ),
                 timeout=240,
             )
@@ -1757,7 +1814,8 @@ async def _run_section_skeleton(collector: Collector, ctx: dict[str, Any]) -> No
         return
     ctx["skeleton"] = {key: result.get(key) for key in (
         "validation", "conflict_cards", "corrections", "data_boundary", "resolved_entity",
-        "steps", "fail_loud", "hypotheses", "report_markdown", "sample_pool")}
+        "steps", "fail_loud", "hypotheses", "report_markdown", "sample_pool",
+        "deck_plan", "pptx", "web_fetch", "density", "source_audit")}
     pool = list(result.get("sample_pool") or [])
     ctx["universe"] = {
         "status": "ok" if pool else "empty",
