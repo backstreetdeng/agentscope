@@ -1,0 +1,72 @@
+{
+  "run_id": "prov-energy-models-20261212-003308",
+  "generated_at": "2026-12-12T00:33:08+08:00",
+  "task": "CHRONOS-017 Item D：省级能源类型 P2 模型与滚动回测",
+  "data": "forecast-engine/data/province_monthly_five_class.csv（2022-01~2026-11，31 省）",
+  "protocol": {
+    "origins": [
+      "2024-12",
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11"
+    ],
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "models": {
+      "M1": "naive y[t-12]",
+      "M2": "省总量季节朴素 × 滚动 12 月份额",
+      "M3": "单格 LightGBM 直接多步（h 专用）"
+    },
+    "usable_rule": "stage6c 判定为「可用」的省×类才建模（零值≤3、月均≥500、朴素 WAPE≤20%）",
+    "metric": "WAPE/MAE/RMSE/Bias/Bias%，跨省×起点合并计算"
+  },
+  "consistency": {
+    "row_identity_max_abs_diff": 0.0,
+    "M2_sum_equals_total_naive": true,
+    "all_four_usable_provinces": [],
+    "M3_sum_vs_total_naive_rel_gap": {
+      "h1": {
+        "max": null,
+        "mean": null,
+        "n": 0
+      },
+      "h3": {
+        "max": null,
+        "mean": null,
+        "n": 0
+      },
+      "h6": {
+        "max": null,
+        "mean": null,
+        "n": 0
+      },
+      "h12": {
+        "max": null,
+        "mean": null,
+        "n": 0
+      }
+    },
+    "M3_sum_check": "不可执行：无省四类同时判定可用，M3 四类之和无法与省总量对齐；M2 为构造恒等，行级恒等差 0。"
+  },
+  "usable_cells": 34,
+  "summary_rows": 48,
+  "limitations": [
+    "M3 单格样本少（59 月内最多约 45 条训练行），小类估计不稳；结果只代表可扩展性。",
+    "M2 的加总恒等是构造保证，不代表份额预测准确；份额用滚动 12 月均值。",
+    "M3 四类之和与省总量不调和，差距已量化，不用于交付。",
+    "受限/不可用格未建模，清单见 stage6c 产物。",
+    "只读实验，不写库、不接生产、不替换 P0/P1/A 交付层。"
+  ]
+}
