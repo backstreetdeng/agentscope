@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "md_total": 2575,
+  "html_total": 2575,
+  "md_only": {},
+  "html_only": {},
+  "figure_numbers_stripped": 126,
+  "figure_rule": "图内每个数字必须在同图 MD 数据块中同名同值（构建期硬断言）",
+  "passed_figures_separated": true
+}

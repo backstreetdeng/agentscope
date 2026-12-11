@@ -1,0 +1,40 @@
+{
+  "version": "s0-20261212",
+  "scope": "四车横向对标（Ray7 / 银河TT / A06 / N7）单份交付",
+  "targets": {
+    "judgments": 19,
+    "sources": 48,
+    "figures": 5,
+    "nonspace_chars": 30000
+  },
+  "reference_measured": {
+    "source": "AUTOINSIGHT-TEARDOWN.md §1（页面 A 实测）",
+    "judgments": 38,
+    "sources": 89,
+    "figures": 9,
+    "nonspace_chars": 37336
+  },
+  "judgment_required_elements": [
+    "object",
+    "dimension",
+    "baseline",
+    "verdict",
+    "magnitude",
+    "receipt_id",
+    "as_of"
+  ],
+  "source_required_fields": [
+    "source_type",
+    "source_id",
+    "as_of",
+    "basis",
+    "value",
+    "receipt_or_url"
+  ],
+  "verdict_vocabulary": ["领先", "落后", "持平", "待核"],
+  "diff_threshold_pct": 5,
+  "baseline_rule": "同维度其余在库车型的中位数；|差值|<=diff_threshold_pct 判持平",
+  "pass_rule": "J >= 19 且 S >= 48 且 F >= 5，且 J 的 qualified 计数只算七要素齐全行；任一低于目标即不合格",
+  "counter": "scripts/count_delivery_lines.py",
+  "gate_mount": "待接线（T5.2）：run-<id>/stage-validation.json 增加 delivery_lines 字段，不改 utils 现有校验"
+}

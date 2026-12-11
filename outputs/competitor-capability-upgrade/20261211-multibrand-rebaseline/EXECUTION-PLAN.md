@@ -171,7 +171,18 @@ T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 
 - F 7 → 9：新增“价格三源分列对比”（同车不跨源合并，0 样本留空）与“2026-08~10 月销时序”（Ray7 仅 2026-10 有记录，按留空处理，不做插值）。
 - 补不到的部分（已在报告里写明）：埃安 Ray7 口碑两平台均 0 条（`public.dongchedi_koubei` / `public.autohome_koubei` 过滤 `carname ILIKE '%Ray7%'` 均为 0 行），与价格零样本同源——新车终端样本近零；因此口碑不出判定，只披露其余三车均分。
 
-## 5. 本计划不做
+## 5. 第二跑：复用验证（2026-12-12）
+
+第一跑冻结后，用同一条流水线换了竞品池，验证“换池不改代码”是否成立。详细清单见 [REUSE-CHECKLIST.md](REUSE-CHECKLIST.md)。
+
+- 池子来源：`scripts/select_competitor_pool.py` 按规则（2026-10、入门价 10–15 万、分级含 SUV、款型级能源类型、纯电优先取指导价中位）从 629 个销量候选里选出 39 个合格项，取前 3：海狮06、宋Ultra、小鹏MONA L03；目标车仍为 Ray7。
+- 新池竞品的矩阵格：`scripts/build_pool_matrix.py` 从 `miit.ods_pz_detail_info` 生成（16 个维度 confirmed、其余 na 并写原因），`so_what` 与 `competitor_recommendation` 按新池重算，`validate_matrix` 0 失败。
+- 改造：新增 `utils/benchmark_pool.py`，`collect_price_receipts` / `check_config_parity` / `build_judgment_table` / `build_delivery_report` / `run_benchmark_offline` 全部支持 `--pool`；`build_delivery_report.py` 去掉了竞品名与手写数字（结论行、图、缺口表都由数据派生）。
+- 第二跑结果（`run-20261212-02`）：`--assert-milestone` **exit 0**、`milestone_passed=true`、`delivery_gate.passed=true`；J=54 / S=86 / F=9 / 非空白 36,727；MD/HTML 数字差集为空（2,575 vs 2,575）。
+- 第一跑复现：不传 `--pool` 时回落默认四车池，重跑 `run-20261212-01` fixtures 同样 exit 0、门禁 PASS，证明改造没有破坏历史口径。
+- 仍需人介入的 3 处：车系名消歧映射（188/629 车系 miit 未命中）、业务洞察文字、目标车与竞品池是否同质（本轮目标车为轿车、竞品为 SUV）。
+
+## 6. 本计划不做
 
 - 不重跑整轮 DAG、不改 `validate_matrix` 阈值、不新增数据库表、不接第四价格源。
 - 不把 PPTX / HTML 之外的新交付形态纳入本轮。

@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-12",
+  "rule": {
+    "period": "2026-10",
+    "sales_table": "external_data.xl16888_model_sales_monthly",
+    "sales_caliber": "retail_inferred（第三方推定零售，非上险）",
+    "class_table": "miit.autohome_newcar_specs.vehicle_class",
+    "class_filter": "vehicle_class 含「SUV」",
+    "price_filter": "销量表 price_min_wan ∈ [10, 15] 万元（入门价口径）",
+    "energy_filter": "销量表 energy_type 多为「未标注」，改按款型级 miit.ods_pz_detail_info.能源类型 判定，计入 增程式/插电式混合动力/纯电动",
+    "trim_rule": "同车系有纯电款型时只在纯电款型内取；按厂商指导价升序取中位（偶数个取上中位，同价按 car_id 升序）",
+    "rank": "通过全部筛选后按月销量降序取前 3，销量相同按车名升序",
+    "target": "Ray7"
+  },
+  "target": {
+    "name": "Ray7",
+    "display": "埃安 Ray7",
+    "car_id": "79413",
+    "series_id": "8757",
+    "trim": "2027款 702 后驱EMB激光宁德版",
+    "vehicle_class": "中大型车",
+    "sales_2026_10": 2,
+    "price_min_wan": 12.38,
+    "price_max_wan": 15.38,
+    "why": "目标车（本专题固定），不参与选池"
+  },
+  "competitors": [
+    {
+      "name": "海狮06",
+      "display": "海狮06",
+      "car_id": "76682",
+      "series_id": "8087",
+      "trim": "海狮06 2026款 EV 710远航版",
+      "vehicle_class": "中型SUV",
+      "sales_2026_10": 16902,
+      "price_min_wan": 12.99,
+      "price_max_wan": 19.98,
+      "energy_type": "纯电动",
+      "guide_wan": 16.89,
+      "why": "2026-10 月销 16902 辆，带内排名第 1；款型 海狮06 2026款 EV 710远航版（16.89 万元，纯电动）"
+    },
+    {
+      "name": "宋Ultra",
+      "display": "宋Ultra",
+      "car_id": "76234",
+      "series_id": "8511",
+      "trim": "宋Ultra 2026款 EV 710KM 超越型",
+      "vehicle_class": "中型SUV",
+      "sales_2026_10": 16844,
+      "price_min_wan": 12.99,
+      "price_max_wan": 17.99,
+      "energy_type": "纯电动",
+      "guide_wan": 16.99,
+      "why": "2026-10 月销 16844 辆，带内排名第 2；款型 宋Ultra 2026款 EV 710KM 超越型（16.99 万元，纯电动）"
+    },
+    {
+      "name": "小鹏MONA L03",
+      "display": "小鹏MONA L03",
+      "car_id": "78406",
+      "series_id": "8305",
+      "trim": "小鹏MONA L03 2026款 纯电 625 Max",
+      "vehicle_class": "紧凑型SUV",
+      "sales_2026_10": 16563,
+      "price_min_wan": 12.38,
+      "price_max_wan": 15.68,
+      "energy_type": "纯电动",
+      "guide_wan": 14.48,
+      "why": "2026-10 月销 16563 辆，带内排名第 3；款型 小鹏MONA L03 2026款 纯电 625 Max（14.48 万元，纯电动）"
+    }
+  ]
+}

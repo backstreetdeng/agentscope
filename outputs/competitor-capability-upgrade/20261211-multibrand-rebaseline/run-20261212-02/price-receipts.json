@@ -1,0 +1,884 @@
+{
+  "generated_at": "2026-12-12",
+  "rule": "分位数只在同列同源内计算；跨源不合并；回执号由源表名+series_id+时点+原始记录指纹前12位构成",
+  "models": {
+    "Ray7": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8757",
+        "series_name": "Ray7",
+        "how": "series"
+      },
+      "columns": {
+        "dongchedi_owner_price": {
+          "source_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "query_date": "2026-12-12"
+        },
+        "user_submitted_price": {
+          "source_table": "public.autohome_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "query_date": "2026-12-12"
+        },
+        "editor_market_price": {
+          "source_table": "public.terminal_price_4d_landing",
+          "filter": "series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "query_date": "2026-12-12"
+        },
+        "editor_market_policy": {
+          "source_table": "policy_monitor.*_vehicle_discount_events",
+          "filter": "model_name ILIKE '%Ray7%'",
+          "n": 9,
+          "as_of": "2026-09-22",
+          "receipt_id": "R-PRICE-POL-Ray7-20260922-2f4d5cfb45fd",
+          "record_fingerprint_sha256": "2f4d5cfb45fd1f7590bb8ebecdc5bb035b6fb64654b3dcdc23d3fd60c08d0624",
+          "events": [
+            {
+              "source": "policy_monitor.website",
+              "table": "policy_monitor.website_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": 0.17,
+              "date": "2026-09-21",
+              "collected_at": "2026-09-21",
+              "url": "https://www.autohome.com.cn/news/202609/1317321.html"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-22",
+              "url": "https://mp.weixin.qq.com/s/SL9RN14xgFjkaMvsVqU4NA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": 0.2,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-22",
+              "url": "https://mp.weixin.qq.com/s/tX6m3BLGdZhAhHdSGfr7YA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-21",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/zPD2iBhvA_0tbjzZJGRGZg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-21",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/zPD2iBhvA_0tbjzZJGRGZg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-21",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/zPD2iBhvA_0tbjzZJGRGZg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/4HT9Ft8aa942U93w12qCJw"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/SL9RN14xgFjkaMvsVqU4NA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-22",
+              "collected_at": "2026-09-23",
+              "url": "https://mp.weixin.qq.com/s/tX6m3BLGdZhAhHdSGfr7YA"
+            }
+          ]
+        }
+      },
+      "facts": [
+        {
+          "column": "dongchedi_owner_price",
+          "column_label": "懂车帝自报",
+          "kind": "market_signal",
+          "query_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在懂车帝自报列按 public.dongchedi_koubei 过滤条件【series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：懂车帝自报列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
+        },
+        {
+          "column": "user_submitted_price",
+          "column_label": "汽车之家自报",
+          "kind": "market_signal",
+          "query_table": "public.autohome_koubei",
+          "filter": "series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-AH-8757-20261212-0rows-77561342",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在汽车之家自报列按 public.autohome_koubei 过滤条件【series_id_input=8757 OR carname ILIKE '%Ray7%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-AH-8757-20261212-0rows-77561342。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：汽车之家自报列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
+        },
+        {
+          "column": "editor_market_price",
+          "column_label": "编辑行情价",
+          "kind": "market_signal",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+          "signal": "市场信号：终端成交样本近乎为零（2026-10 月销量 2 辆），成交价侧无统计意义",
+          "fact": "Ray7 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='Ray7' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8。同车 2026-10 月销量 2 辆（回执 R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10），三列价格样本同时为 0。这不是数据缺口，而是市场信号：该车终端可采集成交样本本身接近零，样本量不足以支撑成交价中位。影响：编辑行情价列不参与跨车判定，价格优势不能由成交价成立，只能用指导价与配置密度说明。"
+        }
+      ]
+    },
+    "海狮06": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8087",
+        "series_name": "海狮06",
+        "how": "series"
+      },
+      "columns": {
+        "dongchedi_owner_price": {
+          "source_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8087 OR carname ILIKE '%海狮06%'；buyprice 可解析",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-DCD-8087-20261212-0rows-2d16eb1a",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-DCD-8087-20261212-0rows-2d16eb1a",
+          "query_date": "2026-12-12"
+        },
+        "user_submitted_price": {
+          "source_table": "public.autohome_koubei",
+          "filter": "series_id_input=8087 OR carname ILIKE '%海狮06%'；buyprice 可解析",
+          "n": 200,
+          "median_wan": 15.0,
+          "p25_wan": 13.98,
+          "p75_wan": 15.99,
+          "window": "2025-07~2026-10",
+          "as_of": "2026-11-04",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-AH-8087-20261104-c5473ab13de3",
+          "record_fingerprint_sha256": "c5473ab13de38fdc2b48ea491ce6cf3cca88485e809d54ca8e828e655c19047c"
+        },
+        "editor_market_price": {
+          "source_table": "public.terminal_price_4d_landing",
+          "filter": "series='海狮06' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-XL-海狮06-20261212-0rows-0060d389",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-海狮06-20261212-0rows-0060d389",
+          "query_date": "2026-12-12"
+        },
+        "editor_market_policy": {
+          "source_table": "policy_monitor.*_vehicle_discount_events",
+          "filter": "model_name ILIKE '%海狮06%'",
+          "n": 15,
+          "as_of": "2026-10-01",
+          "receipt_id": "R-PRICE-POL-海狮06-20261001-421453372b32",
+          "record_fingerprint_sha256": "421453372b32d78d95b27b3c53c8e78ea0eea8675e40cf1c332b747313d65972",
+          "events": [
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-10-01",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/n8CZTxR5ey1vVa2yc5iOTA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.79,
+              "list_wan": 13.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 14.79,
+              "list_wan": 14.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.79,
+              "list_wan": 15.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.69,
+              "list_wan": 15.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 16.59,
+              "list_wan": 16.89,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 16.59,
+              "list_wan": 16.89,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 17.69,
+              "list_wan": 17.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 19.88,
+              "list_wan": 19.98,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 12.38,
+              "list_wan": 13.98,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.28,
+              "list_wan": 14.68,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.88,
+              "list_wan": 15.68,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.28,
+              "list_wan": 14.38,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 14.28,
+              "list_wan": 15.38,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.18,
+              "list_wan": 16.38,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            }
+          ]
+        }
+      },
+      "facts": [
+        {
+          "column": "dongchedi_owner_price",
+          "column_label": "懂车帝自报",
+          "kind": "coverage_gap",
+          "query_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8087 OR carname ILIKE '%海狮06%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-DCD-8087-20261212-0rows-2d16eb1a",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "海狮06 在懂车帝自报列按 public.dongchedi_koubei 过滤条件【series_id_input=8087 OR carname ILIKE '%海狮06%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-DCD-8087-20261212-0rows-2d16eb1a。同车在其它价格列样本量为 {'user_submitted_price': 200, 'editor_market_price': 0}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        },
+        {
+          "column": "editor_market_price",
+          "column_label": "编辑行情价",
+          "kind": "coverage_gap",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='海狮06' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-海狮06-20261212-0rows-0060d389",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "海狮06 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='海狮06' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-海狮06-20261212-0rows-0060d389。同车在其它价格列样本量为 {'dongchedi_owner_price': 0, 'user_submitted_price': 200}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        }
+      ]
+    },
+    "宋Ultra": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8511",
+        "series_name": "宋Ultra",
+        "how": "series"
+      },
+      "columns": {
+        "dongchedi_owner_price": {
+          "source_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8511 OR carname ILIKE '%宋Ultra%'；buyprice 可解析",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-DCD-8511-20261212-0rows-424870fb",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-DCD-8511-20261212-0rows-424870fb",
+          "query_date": "2026-12-12"
+        },
+        "user_submitted_price": {
+          "source_table": "public.autohome_koubei",
+          "filter": "series_id_input=8511 OR carname ILIKE '%宋Ultra%'；buyprice 可解析",
+          "n": 200,
+          "median_wan": 16.99,
+          "p25_wan": 15.99,
+          "p75_wan": 17.98,
+          "window": "2026-03~2026-11",
+          "as_of": "2026-11-04",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-AH-8511-20261104-00b2ed130070",
+          "record_fingerprint_sha256": "00b2ed1300701e6e469a3f3b2d2e6a07a587eab84960380750c95c2e77ff4038"
+        },
+        "editor_market_price": {
+          "source_table": "public.terminal_price_4d_landing",
+          "filter": "series='宋Ultra' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-XL-宋Ultra-20261212-0rows-9ed3310b",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-宋Ultra-20261212-0rows-9ed3310b",
+          "query_date": "2026-12-12"
+        },
+        "editor_market_policy": {
+          "source_table": "policy_monitor.*_vehicle_discount_events",
+          "filter": "model_name ILIKE '%宋Ultra%'",
+          "n": 13,
+          "as_of": "2026-09-25",
+          "receipt_id": "R-PRICE-POL-宋Ultra-20260925-e25eeb3d5b8c",
+          "record_fingerprint_sha256": "e25eeb3d5b8ce3d61f2acc38e95e52d5e4a105c23a90214863242cc4406666b3",
+          "events": [
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-25",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/n8CZTxR5ey1vVa2yc5iOTA"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.69,
+              "list_wan": 13.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 13.69,
+              "list_wan": 13.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.69,
+              "list_wan": 15.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 14.89,
+              "list_wan": 15.19,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.69,
+              "list_wan": 15.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 16.69,
+              "list_wan": 16.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 17.69,
+              "list_wan": 17.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 14.89,
+              "list_wan": 15.19,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 15.69,
+              "list_wan": 15.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 16.69,
+              "list_wan": 16.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": 17.69,
+              "list_wan": 17.99,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            },
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-19",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+            }
+          ]
+        }
+      },
+      "facts": [
+        {
+          "column": "dongchedi_owner_price",
+          "column_label": "懂车帝自报",
+          "kind": "coverage_gap",
+          "query_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8511 OR carname ILIKE '%宋Ultra%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-DCD-8511-20261212-0rows-424870fb",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "宋Ultra 在懂车帝自报列按 public.dongchedi_koubei 过滤条件【series_id_input=8511 OR carname ILIKE '%宋Ultra%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-DCD-8511-20261212-0rows-424870fb。同车在其它价格列样本量为 {'user_submitted_price': 200, 'editor_market_price': 0}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        },
+        {
+          "column": "editor_market_price",
+          "column_label": "编辑行情价",
+          "kind": "coverage_gap",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='宋Ultra' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-宋Ultra-20261212-0rows-9ed3310b",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "宋Ultra 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='宋Ultra' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-宋Ultra-20261212-0rows-9ed3310b。同车在其它价格列样本量为 {'dongchedi_owner_price': 0, 'user_submitted_price': 200}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        }
+      ]
+    },
+    "小鹏MONA L03": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8305",
+        "series_name": "小鹏MONA L03",
+        "how": "series"
+      },
+      "columns": {
+        "dongchedi_owner_price": {
+          "source_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8305 OR carname ILIKE '%小鹏MONA L03%'；buyprice 可解析",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-DCD-8305-20261212-0rows-99023b4d",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-DCD-8305-20261212-0rows-99023b4d",
+          "query_date": "2026-12-12"
+        },
+        "user_submitted_price": {
+          "source_table": "public.autohome_koubei",
+          "filter": "series_id_input=8305 OR carname ILIKE '%小鹏MONA L03%'；buyprice 可解析",
+          "n": 71,
+          "median_wan": 14.4,
+          "p25_wan": 13.5,
+          "p75_wan": 14.68,
+          "window": "2026-07~2026-11",
+          "as_of": "2026-12-11",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-AH-8305-20261211-60adc4f28db5",
+          "record_fingerprint_sha256": "60adc4f28db59fcb179fadcde70007655dd52696bf33d234b61bc5ccd2b7df6b"
+        },
+        "editor_market_price": {
+          "source_table": "public.terminal_price_4d_landing",
+          "filter": "series='小鹏MONA L03' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "n": 0,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "as_of": "",
+          "skipped_no_price": 0,
+          "receipt_id": "R-PRICE-XL-小鹏MONA L03-20261212-0rows-7d2537a2",
+          "record_fingerprint_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "query_receipt_id": "R-PRICE-XL-小鹏MONA L03-20261212-0rows-7d2537a2",
+          "query_date": "2026-12-12"
+        },
+        "editor_market_policy": {
+          "source_table": "policy_monitor.*_vehicle_discount_events",
+          "filter": "model_name ILIKE '%小鹏MONA L03%'",
+          "n": 1,
+          "as_of": "2026-09-16",
+          "receipt_id": "R-PRICE-POL-小鹏MONA L03-20260916-0e4c8054a111",
+          "record_fingerprint_sha256": "0e4c8054a11185db6e1b5b9980accecfb33ff37df97d1aa9e9a5d831655bb302",
+          "events": [
+            {
+              "source": "policy_monitor.wechat",
+              "table": "policy_monitor.wechat_vehicle_discount_events",
+              "offer_wan": null,
+              "list_wan": null,
+              "discount_wan": null,
+              "date": "2026-09-16",
+              "collected_at": "2026-09-29",
+              "url": "https://mp.weixin.qq.com/s/hNBb36fHyLCkmvQoLX3jPQ"
+            }
+          ]
+        }
+      },
+      "facts": [
+        {
+          "column": "dongchedi_owner_price",
+          "column_label": "懂车帝自报",
+          "kind": "coverage_gap",
+          "query_table": "public.dongchedi_koubei",
+          "filter": "series_id_input=8305 OR carname ILIKE '%小鹏MONA L03%'；buyprice 可解析",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-DCD-8305-20261212-0rows-99023b4d",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "小鹏MONA L03 在懂车帝自报列按 public.dongchedi_koubei 过滤条件【series_id_input=8305 OR carname ILIKE '%小鹏MONA L03%'；buyprice 可解析】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-DCD-8305-20261212-0rows-99023b4d。同车在其它价格列样本量为 {'user_submitted_price': 71, 'editor_market_price': 0}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        },
+        {
+          "column": "editor_market_price",
+          "column_label": "编辑行情价",
+          "kind": "coverage_gap",
+          "query_table": "public.terminal_price_4d_landing",
+          "filter": "series='小鹏MONA L03' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02",
+          "as_of": "2026-12-12",
+          "query_receipt_id": "R-PRICE-XL-小鹏MONA L03-20261212-0rows-7d2537a2",
+          "signal": "覆盖缺口：源表未收录该车系成交记录，需补采而非等待市场放量",
+          "fact": "小鹏MONA L03 在编辑行情价列按 public.terminal_price_4d_landing 过滤条件【series='小鹏MONA L03' AND discount_desc<>'到店面议' AND qc_flag='ok' AND abs(guide-discount-deal)<=0.02】查询，结果 n=0，查询时点 2026-12-12，查询回执 R-PRICE-XL-小鹏MONA L03-20261212-0rows-7d2537a2。同车在其它价格列样本量为 {'dongchedi_owner_price': 0, 'user_submitted_price': 71}，说明该车有成交记录、只是这一源未覆盖，属于数据覆盖缺口（数据状态），不是市场信号。影响：该列不进入跨车中位判定，也不改变其它列已有的判定。"
+        }
+      ]
+    }
+  },
+  "sales_monthly": {
+    "Ray7": [],
+    "海狮06": [
+      {
+        "period": "2026-08",
+        "volume": 13887,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 14821,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ],
+    "宋Ultra": [
+      {
+        "period": "2026-08",
+        "volume": 15903,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 17131,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ],
+    "小鹏MONA L03": [
+      {
+        "period": "2026-08",
+        "volume": 8424,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      },
+      {
+        "period": "2026-09",
+        "volume": 12000,
+        "caliber": "retail_inferred",
+        "url": "https://xl.16888.com/style.html",
+        "source_name": "车主之家 车型销量排行榜（xl.16888.com）",
+        "collected_at": "2026-12-07",
+        "grade": "third_party_aggregator"
+      }
+    ]
+  },
+  "koubei": {
+    "Ray7": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      }
+    ],
+    "海狮06": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 200,
+        "rows": 200,
+        "average_score": 4.52,
+        "collected_at": "2026-11-04"
+      }
+    ],
+    "宋Ultra": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 200,
+        "rows": 200,
+        "average_score": 4.59,
+        "collected_at": "2026-11-04"
+      }
+    ],
+    "小鹏MONA L03": [
+      {
+        "table": "public.dongchedi_koubei",
+        "label": "懂车帝口碑",
+        "n": 0,
+        "rows": 0,
+        "average_score": null,
+        "collected_at": ""
+      },
+      {
+        "table": "public.autohome_koubei",
+        "label": "汽车之家口碑",
+        "n": 71,
+        "rows": 71,
+        "average_score": 4.5,
+        "collected_at": "2026-12-11"
+      }
+    ]
+  }
+}

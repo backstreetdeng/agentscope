@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-CARS = {"Ray7": "79413", "银河TT": "78854", "长安启源A06": "79410", "日产N7": "79283"}
+from utils.pool_spec import load_pool, pool_argument  # noqa: E402
+
 FIELDS = ["激光雷达数量", "毫米波雷达数量", "摄像头数量", "整备质量(kg)"]
 
 
@@ -45,9 +46,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(
         ROOT / "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-01"))
+    pool_argument(parser)
     args = parser.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    pool = load_pool(args.pool)
+    cars = pool.car_ids()
 
     conn = _connect()
     cur = conn.cursor()
@@ -57,11 +61,11 @@ def main() -> int:
     cur.execute("""
         SELECT car_id, model_name, type_name, file_name, create_time
         FROM miit.ods_pz_base_info WHERE car_id = ANY(%s)
-    """, (list(CARS.values()),))
+    """, (list(cars.values()),))
     base = {row[0]: {"model_name": row[1], "type_name": row[2],
                      "file_name": row[3], "create_time": str(row[4])} for row in cur.fetchall()}
 
-    for model, car_id in CARS.items():
+    for model, car_id in cars.items():
         cur.execute("""
             SELECT pz_name, pz_value, create_time FROM miit.ods_pz_detail_info
             WHERE car_id=%s AND pz_name = ANY(%s)
@@ -82,7 +86,9 @@ def main() -> int:
             "single_value_fill": len(rows) == 1,
         }
 
-    for model, car_id in (("Ray7", "79413"), ("日产N7", "79283")):
+    for model, car_id in ((item.name, item.car_id) for item in pool.members[:2]):
+        if car_id not in base:
+            continue
         file_name = base[car_id]["file_name"]
         cur.execute("SELECT car_id, model_name FROM miit.ods_pz_base_info WHERE file_name=%s",
                     (file_name,))
@@ -109,7 +115,7 @@ def main() -> int:
         "single_value_fill": filled,
         "same_file_trims_differ": differs,
         "verdict": ("真实同配置：字段在全库多值分布，且同文件内其它款型取到不同值；"
-                    "四车雷达/摄像头持平保留。")
+                    f"{len(cars)} 车雷达/摄像头持平保留。")
         if (not filled and differs) else "疑似同值填充：需降级并标注。",
     }
     path = out_dir / "parity-check.json"

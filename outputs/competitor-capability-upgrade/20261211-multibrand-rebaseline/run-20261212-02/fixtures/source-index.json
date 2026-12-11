@@ -1,0 +1,693 @@
+{
+  "count": 86,
+  "rows": [
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-AH-8757-20261212-0rows-77561342"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.website_vehicle_discount_events",
+      "as_of": "2026-09-21",
+      "basis": "政策",
+      "value": "Ray7 优惠 0.17 万元",
+      "receipt_or_url": "https://www.autohome.com.cn/news/202609/1317321.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-22",
+      "basis": "政策",
+      "value": "Ray7 优惠 0.2 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/tX6m3BLGdZhAhHdSGfr7YA"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "海狮06 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8087-20261212-0rows-2d16eb1a"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "海狮06 n=200 中位 15.0 万元",
+      "receipt_or_url": "R-PRICE-AH-8087-20261104-c5473ab13de3"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "海狮06 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-海狮06-20261212-0rows-0060d389"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-19",
+      "basis": "政策",
+      "value": "海狮06 报价 13.79 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "宋Ultra n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8511-20261212-0rows-424870fb"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "宋Ultra n=200 中位 16.99 万元",
+      "receipt_or_url": "R-PRICE-AH-8511-20261104-00b2ed130070"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "宋Ultra n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-宋Ultra-20261212-0rows-9ed3310b"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-19",
+      "basis": "政策",
+      "value": "宋Ultra 报价 13.69 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/ZPyUs8oTJDUdL7NhM3zqtg"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "小鹏MONA L03 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8305-20261212-0rows-99023b4d"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "小鹏MONA L03 n=71 中位 14.4 万元",
+      "receipt_or_url": "R-PRICE-AH-8305-20261211-60adc4f28db5"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "小鹏MONA L03 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-小鹏MONA L03-20261212-0rows-7d2537a2"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "海狮06 2026-08 月销量 13887 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-7aaf1f-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "海狮06 2026-09 月销量 14821 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-7aaf1f-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "宋Ultra 2026-08 月销量 15903 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e1328e-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "宋Ultra 2026-09 月销量 17131 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e1328e-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "小鹏MONA L03 2026-08 月销量 8424 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-2eb5e7-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "小鹏MONA L03 2026-09 月销量 12000 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-2eb5e7-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "海狮06 汽车之家口碑 n=200 均分 4.52",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-7aaf1f-n200-4.52"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "宋Ultra 汽车之家口碑 n=200 均分 4.59",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-e1328e-n200-4.59"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "小鹏MONA L03 汽车之家口碑 n=71 均分 4.5",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-2eb5e7-n71-4.5"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车长=4960mm",
+      "receipt_or_url": "MIIT-PZ-79413-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车宽=1900mm",
+      "receipt_or_url": "MIIT-PZ-79413-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车高=1455mm",
+      "receipt_or_url": "MIIT-PZ-79413-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）轴距=2920mm",
+      "receipt_or_url": "MIIT-PZ-79413-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）整备质量=1855kg",
+      "receipt_or_url": "MIIT-PZ-79413-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）电池能量=62.98kWh",
+      "receipt_or_url": "MIIT-PZ-79413-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）CLTC续航=702km",
+      "receipt_or_url": "MIIT-PZ-79413-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）百公里电耗=9.8kWh/100km",
+      "receipt_or_url": "MIIT-PZ-79413-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）仪表屏=●8.8英寸",
+      "receipt_or_url": "MIIT-PZ-79413-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）语音区域=●双区域",
+      "receipt_or_url": "MIIT-PZ-79413-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）激光雷达=●1个",
+      "receipt_or_url": "MIIT-PZ-79413-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-79413-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-79413-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-79413-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）厂商指导价=15.38万元",
+      "receipt_or_url": "MIIT-PZ-79413-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）车长=4810mm",
+      "receipt_or_url": "MIIT-PZ-76682-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）车宽=1920mm",
+      "receipt_or_url": "MIIT-PZ-76682-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）车高=1675mm",
+      "receipt_or_url": "MIIT-PZ-76682-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）轴距=2820mm",
+      "receipt_or_url": "MIIT-PZ-76682-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）整备质量=2080kg",
+      "receipt_or_url": "MIIT-PZ-76682-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）电池能量=82.73kWh",
+      "receipt_or_url": "MIIT-PZ-76682-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）CLTC续航=710km",
+      "receipt_or_url": "MIIT-PZ-76682-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）百公里电耗=13.3kWh/100km",
+      "receipt_or_url": "MIIT-PZ-76682-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）仪表屏=●10.25英寸",
+      "receipt_or_url": "MIIT-PZ-76682-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-76682-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-76682-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-76682-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-76682-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "海狮06（car_id=76682）厂商指导价=16.89万元",
+      "receipt_or_url": "MIIT-PZ-76682-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）车长=4850mm",
+      "receipt_or_url": "MIIT-PZ-76234-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）车宽=1910mm",
+      "receipt_or_url": "MIIT-PZ-76234-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）车高=1670mm",
+      "receipt_or_url": "MIIT-PZ-76234-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）轴距=2840mm",
+      "receipt_or_url": "MIIT-PZ-76234-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）整备质量=2050kg",
+      "receipt_or_url": "MIIT-PZ-76234-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）电池能量=82.7kWh",
+      "receipt_or_url": "MIIT-PZ-76234-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）CLTC续航=710km",
+      "receipt_or_url": "MIIT-PZ-76234-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）百公里电耗=13.3kWh/100km",
+      "receipt_or_url": "MIIT-PZ-76234-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）仪表屏=●10.25英寸",
+      "receipt_or_url": "MIIT-PZ-76234-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-76234-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）激光雷达=○1个",
+      "receipt_or_url": "MIIT-PZ-76234-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-76234-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-76234-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-76234-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "宋Ultra（car_id=76234）厂商指导价=16.99万元",
+      "receipt_or_url": "MIIT-PZ-76234-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）车长=4650mm",
+      "receipt_or_url": "MIIT-PZ-78406-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）车宽=1920mm",
+      "receipt_or_url": "MIIT-PZ-78406-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）车高=1600mm",
+      "receipt_or_url": "MIIT-PZ-78406-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）轴距=2850mm",
+      "receipt_or_url": "MIIT-PZ-78406-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）整备质量=1920kg",
+      "receipt_or_url": "MIIT-PZ-78406-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）电池能量=69kWh",
+      "receipt_or_url": "MIIT-PZ-78406-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）CLTC续航=625km",
+      "receipt_or_url": "MIIT-PZ-78406-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）百公里电耗=12.4kWh/100km",
+      "receipt_or_url": "MIIT-PZ-78406-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-78406-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-78406-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-78406-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-78406-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "小鹏MONA L03（car_id=78406）厂商指导价=14.48万元",
+      "receipt_or_url": "MIIT-PZ-78406-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-10-01",
+      "basis": "零售",
+      "value": "Ray7 2026-10 月销量 2 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-12-07",
+      "basis": "零售",
+      "value": "海狮06 2026-10 月销量 16902 辆（retail_inferred）",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-7aaf1f-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-12-07",
+      "basis": "零售",
+      "value": "宋Ultra 2026-10 月销量 16844 辆（retail_inferred）",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e1328e-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-12-07",
+      "basis": "零售",
+      "value": "小鹏MONA L03 2026-10 月销量 16563 辆（retail_inferred）",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-2eb5e7-2026-10"
+    }
+  ]
+}

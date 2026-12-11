@@ -164,10 +164,13 @@ def main() -> int:
     parser.add_argument("--fixtures", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--assert-milestone", action="store_true")
+    parser.add_argument("--pool", default="", help="对比池 JSON；缺省读 --out 下的 pool.json，再缺省回落四车默认池")
     args = parser.parse_args()
 
     fixtures = Path(args.fixtures)
     out = Path(args.out)
+    pool_path = args.pool or (str(out / "pool.json") if (out / "pool.json").is_file() else "")
+    pool_args = ["--pool", pool_path] if pool_path else []
     missing = [name for name in FIXTURES_REQUIRED if not (fixtures / name).is_file()]
     if missing:
         print(f"fixtures 缺文件：{missing}（路径 {fixtures}）")
@@ -186,7 +189,7 @@ def main() -> int:
 
     matrix_path = out / "benchmark-matrix.json"
     build = [sys.executable, "-B", "scripts/build_delivery_report.py",
-             "--run", str(out), "--matrix", str(matrix_path)]
+             "--run", str(out), "--matrix", str(matrix_path), *pool_args]
     count = [sys.executable, "-B", "scripts/count_delivery_lines.py",
              "--report", str(out / "REPORT.md"), "--html", str(out / "REPORT.html"),
              "--json", str(out / "REPORT-LINES.json")]
@@ -195,7 +198,7 @@ def main() -> int:
          "--matrix", str(matrix_path),
          "--thresholds", str(out / "thresholds.json"),
          "--price-receipts", str(out / "price-receipts.json"),
-         "--out", str(out)],
+         "--out", str(out), *pool_args],
         build,
         count,
     ]

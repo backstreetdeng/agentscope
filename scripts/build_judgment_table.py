@@ -19,8 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from utils.benchmark_contract import evidence_tier  # noqa: E402
-
-MODELS = ["Ray7", "银河TT", "长安启源A06", "日产N7"]
+from utils.pool_spec import load_pool, pool_argument  # noqa: E402
 
 # dimension -> (单位, 方向, 取值函数或 None 按首个数字)
 DIMS = {
@@ -87,9 +86,11 @@ def main() -> int:
     ap.add_argument("--price-receipts", default="",
                     help="回源价格回执 JSON；提供后把三列价格判断并入判定表")
     ap.add_argument("--out", required=True)
+    pool_argument(ap)
     args = ap.parse_args()
+    models = load_pool(args.pool).models
 
-    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8"))
+    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8-sig"))
     tol = float(json.loads(Path(args.thresholds).read_text(encoding="utf-8"))["diff_threshold_pct"])
 
     cells: dict[str, dict[str, dict]] = {}
@@ -105,8 +106,8 @@ def main() -> int:
     lacking = []
     for dim, (unit, better) in DIMS.items():
         table = cells.get("语音" if dim == "语音区域数" else dim, {})
-        values = {m: num(table[m]) for m in MODELS if m in table}
-        for model in MODELS:
+        values = {m: num(table[m]) for m in models if m in table}
+        for model in models:
             cell = table.get(model)
             if cell is None or values.get(model) is None:
                 lacking.append({
@@ -161,7 +162,7 @@ def main() -> int:
         ):
             values = {}
             receipts = {}
-            for model in MODELS:
+            for model in models:
                 payload = ((price.get("models", {}).get(model, {}).get("columns", {})
                             .get(column)) or {})
                 price_display.append([
@@ -172,7 +173,7 @@ def main() -> int:
                 if payload.get("n"):
                     values[model] = float(payload["median_wan"])
                     receipts[model] = payload
-            for model in MODELS:
+            for model in models:
                 payload = receipts.get(model)
                 if payload is None:
                     info = fact_lookup.get((model, column)) or {}
@@ -227,7 +228,7 @@ def main() -> int:
     # 追加“无论怎么比都出不了数值判定”的维度：逐车型按矩阵状态取证
     for dim, field, table_hint in EXTRA_GAPS:
         table = cells.get(dim, {})
-        for model in MODELS:
+        for model in models:
             cell = table.get(model)
             value = str((cell or {}).get("value", "")).strip()
             numeric = num(cell) if cell else None

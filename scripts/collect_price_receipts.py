@@ -28,11 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from utils.pool_spec import load_pool, pool_argument  # noqa: E402
 from utils.price_normalization import parse_price_wan  # noqa: E402
 from utils.vehicle_model_mapping import map_name  # noqa: E402
-
-MODELS = ["Ray7", "银河TT", "长安启源A06", "日产N7"]
-CAR_IDS = {"Ray7": "79413", "银河TT": "78854", "长安启源A06": "79410", "日产N7": "79283"}
 DEFAULT_MATRIX = ROOT / "runtime/skill-runs/skill-20261210-090629-a78db1ae/outputs/benchmark-matrix.json"
 
 DETAIL_FIELDS = [
@@ -310,9 +308,13 @@ def main() -> int:
     parser.add_argument("--out", default=str(
         ROOT / "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-01"))
     parser.add_argument("--matrix", default=str(DEFAULT_MATRIX))
+    pool_argument(parser)
     args = parser.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    pool = load_pool(args.pool)
+    models = pool.models
+    car_ids = pool.car_ids()
 
     conn = _connect()
     cur = conn.cursor()
@@ -321,7 +323,7 @@ def main() -> int:
 
     series_rows = _series_rows(cur)
     mapped = {}
-    for model in MODELS:
+    for model in models:
         result = map_name(model, series_rows)
         mapped[model] = {
             "matched": bool(result.get("matched")),
@@ -337,10 +339,10 @@ def main() -> int:
     }
     source_rows: list[dict[str, Any]] = []
     query_date = date.today().isoformat()
-    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8"))
+    matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8-sig"))
     sales = _sales_from_matrix(matrix)
 
-    for model in MODELS:
+    for model in models:
         info = mapped[model]
         block: dict[str, Any] = {"mapping": info, "columns": {}, "facts": []}
         if info["matched"]:
@@ -524,7 +526,7 @@ def main() -> int:
     # 月销时序：图中用到的月份窗口（2026-10 已由矩阵回执覆盖，这里补 08/09 两月）
     monthly_periods = ("2026-08", "2026-09")
     receipts["sales_monthly"] = {}
-    for model in MODELS:
+    for model in models:
         monthly = _sales_monthly(cur, model, monthly_periods)
         receipts["sales_monthly"][model] = monthly
         for row in monthly:
@@ -544,7 +546,7 @@ def main() -> int:
 
     # 口碑均分：按平台聚合，样本量 >0 才出回执；全 0 的车型在报告里显式记为“无口碑样本”
     receipts["koubei"] = {}
-    for model in MODELS:
+    for model in models:
         rows = _koubei(cur, model)
         receipts["koubei"][model] = rows
         for row in rows:
@@ -564,8 +566,8 @@ def main() -> int:
             })
 
     # 证据索引候选：四车款型明细（P0 申报）
-    for model in MODELS:
-        car_id = CAR_IDS[model]
+    for model in models:
+        car_id = car_ids[model]
         detail = _detail(cur, car_id)
         for label, raw_name, unit in DETAIL_FIELDS:
             item = detail.get(raw_name)
@@ -611,7 +613,7 @@ def main() -> int:
         "mapping": mapped,
         "n": {model: {column: payload.get("n")
                       for column, payload in receipts["models"][model]["columns"].items()}
-              for model in MODELS},
+              for model in models},
         "source_rows": len(source_rows),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))

@@ -1,0 +1,30 @@
+{
+  "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\REPORT.md",
+  "judgments": {
+    "verdict_rows": 74,
+    "qualified": 54,
+    "misses": {
+      "无基准": 20,
+      "无幅度": 0,
+      "无回执": 5
+    }
+  },
+  "sources": {
+    "index_rows": 86,
+    "qualified": 86,
+    "misses": {
+      "无标识": 0,
+      "无时点": 0,
+      "无口径": 0
+    }
+  },
+  "figures": {
+    "md_images": 0,
+    "html_images": 0,
+    "html_figures": 9
+  },
+  "chars": {
+    "cjk": 11379,
+    "nonspace": 36727
+  }
+}

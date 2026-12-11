@@ -1,0 +1,57 @@
+{
+  "run": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02",
+  "fixtures": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\fixtures",
+  "checks": [
+    {
+      "id": "C1 stage-validation 三项全绿",
+      "passed": true,
+      "actual": {
+        "report_passed": true,
+        "report_problems": [],
+        "matrix_issues": [],
+        "judgment_gates(补充信息，不参与 M1 判定)": []
+      }
+    },
+    {
+      "id": "C2 MD/HTML 数字差集为空",
+      "passed": true,
+      "actual": {
+        "passed": true,
+        "md_total": 2575,
+        "html_total": 2575,
+        "md_only": {},
+        "html_only": {}
+      }
+    },
+    {
+      "id": "C3 至少一条领先/落后可追到回执",
+      "passed": true,
+      "actual": {
+        "traceable_lead_or_lag": 24,
+        "rows": 54
+      }
+    },
+    {
+      "id": "C4 J≥19 / S≥48 / F≥5",
+      "passed": true,
+      "actual": {
+        "J": 54,
+        "S": 86,
+        "F": 9
+      }
+    },
+    {
+      "id": "C5 非空白 ≥30,000",
+      "passed": true,
+      "actual": {
+        "nonspace": 36727
+      }
+    }
+  ],
+  "milestone_passed": true,
+  "delivery_gate": {
+    "exit_code": 0,
+    "passed": true
+  },
+  "stage_validation": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-02\\stage-validation.json"
+}

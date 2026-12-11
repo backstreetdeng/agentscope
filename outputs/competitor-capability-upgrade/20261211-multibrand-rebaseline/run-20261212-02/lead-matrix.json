@@ -1,0 +1,547 @@
+{
+  "rule": "判定只来自生产判定表；回执必须能在证据台账/来源索引/回执文件三者之一定位",
+  "count": 54,
+  "traceable_lead_or_lag": 24,
+  "rows": [
+    {
+      "model": "Ray7",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 16.89万元（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-1.51万元（-8.9%）",
+      "receipt": "DAG-EV-180",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-180"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 15.38万元（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+1.51万元（+9.8%）",
+      "receipt": "MIIT-PZ-76682-厂商指导价",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-厂商指导价"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 15.38万元（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+1.61万元（+10.5%）",
+      "receipt": "MIIT-PZ-76234-厂商指导价",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-厂商指导价"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 16.89万元（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-2.41万元（-14.3%）",
+      "receipt": "MIIT-PZ-78406-厂商指导价",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-厂商指导价"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 710km（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-8km（-1.1%）",
+      "receipt": "DAG-EV-018",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-018"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 702km（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+8km（+1.1%）",
+      "receipt": "MIIT-PZ-76682-CLTC纯电续航",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-CLTC纯电续航"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 702km（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+8km（+1.1%）",
+      "receipt": "MIIT-PZ-76234-CLTC纯电续航",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-CLTC纯电续航"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 710km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-85km（-12.0%）",
+      "receipt": "MIIT-PZ-78406-CLTC纯电续航",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-CLTC纯电续航"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 82.7kWh（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-19.72kWh（-23.8%）",
+      "receipt": "DAG-EV-021",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-021"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 69kWh（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+13.73kWh（+19.9%）",
+      "receipt": "MIIT-PZ-76682-电池能量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-电池能量"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 69kWh（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+13.7kWh（+19.9%）",
+      "receipt": "MIIT-PZ-76234-电池能量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-电池能量"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 82.7kWh（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-13.7kWh（-16.6%）",
+      "receipt": "MIIT-PZ-78406-电池能量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-电池能量"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 13.3kWh/100km（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-3.5kWh/100km（-26.3%）",
+      "receipt": "DAG-EV-020",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-020"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 12.4kWh/100km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+0.9kWh/100km（+7.3%）",
+      "receipt": "MIIT-PZ-76682-百公里电耗",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-百公里电耗"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 12.4kWh/100km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+0.9kWh/100km（+7.3%）",
+      "receipt": "MIIT-PZ-76234-百公里电耗",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-百公里电耗"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 13.3kWh/100km（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-0.9kWh/100km（-6.8%）",
+      "receipt": "MIIT-PZ-78406-百公里电耗",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-百公里电耗"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 2050kg（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-195kg（-9.5%）",
+      "receipt": "DAG-EV-019",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-019"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1920kg（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+160kg（+8.3%）",
+      "receipt": "MIIT-PZ-76682-整备质量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-整备质量"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1920kg（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+130kg（+6.8%）",
+      "receipt": "MIIT-PZ-76234-整备质量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-整备质量"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 2050kg（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-130kg（-6.3%）",
+      "receipt": "MIIT-PZ-78406-整备质量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-整备质量"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4810mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+150mm（+3.1%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4850mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-40mm（-0.8%）",
+      "receipt": "MIIT-PZ-76682-车长",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-车长"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4810mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+40mm（+0.8%）",
+      "receipt": "MIIT-PZ-76234-车长",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-车长"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4850mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-200mm（-4.1%）",
+      "receipt": "MIIT-PZ-78406-车长",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-车长"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-20mm（-1.0%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1910mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+10mm（+0.5%）",
+      "receipt": "MIIT-PZ-76682-车宽",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-车宽"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-10mm（-0.5%）",
+      "receipt": "MIIT-PZ-76234-车宽",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-车宽"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1910mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+10mm（+0.5%）",
+      "receipt": "MIIT-PZ-78406-车宽",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-车宽"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1670mm（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-215mm（-12.9%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1600mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+75mm（+4.7%）",
+      "receipt": "MIIT-PZ-76682-车高",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-车高"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1600mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+70mm（+4.4%）",
+      "receipt": "MIIT-PZ-76234-车高",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-车高"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1670mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-70mm（-4.2%）",
+      "receipt": "MIIT-PZ-78406-车高",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-车高"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2840mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+80mm（+2.8%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2850mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-30mm（-1.1%）",
+      "receipt": "MIIT-PZ-76682-轴距",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-轴距"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2850mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-10mm（-0.4%）",
+      "receipt": "MIIT-PZ-76234-轴距",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-轴距"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2840mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+10mm（+0.4%）",
+      "receipt": "MIIT-PZ-78406-轴距",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-轴距"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 10.25英寸（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-1.45英寸（-14.1%）",
+      "receipt": "MIIT-PZ-79413-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79413-仪表屏"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 9.53英寸（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+0.72英寸（+7.6%）",
+      "receipt": "MIIT-PZ-76682-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-仪表屏"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 9.53英寸（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+0.72英寸（+7.6%）",
+      "receipt": "MIIT-PZ-76234-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-仪表屏"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-2个区域（-50.0%）",
+      "receipt": "MIIT-PZ-79413-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79413-语音"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-76682-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-语音"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-76234-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-语音"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-78406-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-语音"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-031",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-031"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-76682-毫米波雷达",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-毫米波雷达"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-76234-毫米波雷达",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-毫米波雷达"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-78406-毫米波雷达",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-毫米波雷达"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-032",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-032"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-76682-摄像头数量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76682-摄像头数量"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-76234-摄像头数量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-76234-摄像头数量"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "MIIT-PZ-78406-摄像头数量",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78406-摄像头数量"
+    },
+    {
+      "model": "海狮06",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 15.7万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.7万元（-4.4%）",
+      "receipt": "R-PRICE-AH-8087-20261104-c5473ab13de3",
+      "as_of": "2026-11-04",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-8087-20261104-c5473ab13de3"
+    },
+    {
+      "model": "宋Ultra",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 14.7万元（同源同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+2.29万元（+15.6%）",
+      "receipt": "R-PRICE-AH-8511-20261104-00b2ed130070",
+      "as_of": "2026-11-04",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-8511-20261104-00b2ed130070"
+    },
+    {
+      "model": "小鹏MONA L03",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 15.99万元（同源同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-1.59万元（-10.0%）",
+      "receipt": "R-PRICE-AH-8305-20261211-60adc4f28db5",
+      "as_of": "2026-12-11",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-8305-20261211-60adc4f28db5"
+    }
+  ]
+}
