@@ -31,6 +31,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
+from utils.benchmark_board_plan import infer_board_applicability
+
 ToolRunner = Callable[[str, str], dict[str, Any]]
 
 BASES = ("params", "sales", "kb", "web")
@@ -68,13 +70,91 @@ SECTION_TOOLS = ("params", "sales", "kb", "web")
 MIN_HITS_PER_SECTION = 2
 MAX_ROUNDS = 3
 
+# 章节 → 竞品对标板块（utils.benchmark_board_plan.BOARD_KEYS）。口碑与销量
+# 在竞品侧没有对应板块，按题面关键词单独判定。
+SECTION_BOARD_KEYS = {
+    "size": "size",
+    "powertrain": "powertrain",
+    "adas": "adas",
+    "chassis": "chassis",
+    "cabin": "cockpit",
+}
+_QUICK_INTENTS = {"quick_fact", "single_metric", "causal", "causal_analysis"}
+
+
+def section_applicability(question: str, constraints: dict[str, Any] | None = None) -> dict[str, Any]:
+    """复用竞品对标 infer_board_applicability 判定六个章节的适用性。
+
+    规则：
+    - 尺寸/动力/智驾/底盘/座舱直接取竞品侧判定（cockpit→cabin）；
+    - 口碑与销量没有竞品板块，题面命中其关键词时为 required，宽题默认保留；
+    - 窄题（未命中任何竞品板块词，且只命中一个章节关键词 / 显式快问题型）
+      只保留命中的章节，其余标 not_applicable，避免快问、单指标、因果题
+      无条件跑满 6 板块；题面完全无章节词时仍回退六板块全量，不静默清空。
+    """
+    text = str(question or "")
+    board = infer_board_applicability(text)
+    board_app = board.get("board_applicability") or {}
+    board_basis = board.get("board_applicability_basis") or {}
+    hits = {
+        sid: [word for word in keywords if word in text]
+        for sid, _name, keywords in SECTION_RULES
+    }
+    matched_ids = [sid for sid, words in hits.items() if words]
+    no_board_hit = not any(bool((board_basis.get(key) or {}).get("matched"))
+                           for key in board_basis)
+    intent = str((constraints or {}).get("intent") or "")
+    narrow = no_board_hit and bool(matched_ids) and (
+        len(matched_ids) == 1 or (bool(intent) and intent in _QUICK_INTENTS))
+
+    sections: dict[str, dict[str, Any]] = {}
+    for sid, name, _keywords in SECTION_RULES:
+        words = hits[sid]
+        board_key = SECTION_BOARD_KEYS.get(sid)
+        raw_status = str(board_app.get(board_key) or "required") if board_key else "required"
+        basis = board_basis.get(board_key) or {}
+        if words:
+            status = "optional" if raw_status == "optional" else "required"
+            reason = ("题面把该章节标为可选/补充" if status == "optional"
+                      else "题面明确命中该章节关键词")
+        elif narrow:
+            status = "not_applicable"
+            reason = (f"窄题（仅命中「{matched_ids[0]}」）未提及该章节，"
+                      "按不适用跳过取证")
+        else:
+            status = raw_status
+            reason = str(basis.get("reason") or
+                         ("题面未提及该板块，按不适用跳过取证" if status == "not_applicable"
+                          else "宽题默认保留该章节"))
+        sections[sid] = {"status": status, "name": name,
+                         "matched": words, "reason": reason}
+
+    warning = str(board.get("applicability_warning") or "")
+    if narrow:
+        warning = (warning + "；" if warning else "") + \
+            f"窄题裁剪：仅保留「{matched_ids[0]}」章节，其余标 not_applicable"
+    return {
+        "sections": sections,
+        "board_applicability": board_app,
+        "board_applicability_basis": board_basis,
+        "warning": warning,
+    }
+
 
 def pick_sections(question: str, constraints: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        {"id": sid, "name": name, "keywords": list(keywords),
-         "tools": list(SECTION_TOOLS), "min_hits": MIN_HITS_PER_SECTION}
-        for sid, name, keywords in SECTION_RULES
-    ]
+    """只返回适用章节；not_applicable 章节不排工具调用（台账另记 not_applicable）。"""
+    applicability = section_applicability(question, constraints)["sections"]
+    sections: list[dict[str, Any]] = []
+    for sid, name, keywords in SECTION_RULES:
+        row = applicability.get(sid) or {}
+        if row.get("status") == "not_applicable":
+            continue
+        sections.append({
+            "id": sid, "name": name, "keywords": list(keywords),
+            "tools": list(SECTION_TOOLS), "min_hits": MIN_HITS_PER_SECTION,
+            "applicability": row.get("status") or "required",
+        })
+    return sections
 
 
 def build_plan_spec(question: str, constraints: dict[str, Any]) -> dict[str, Any]:
@@ -112,8 +192,14 @@ def _required_fields(step_id: str) -> list[str]:
 
 
 def build_phases(question: str, constraints: dict[str, Any],
-                 sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """阶段 = 6 步计划 + N 个板块深挖 + N 个分章撰写（≥8）。"""
+                 sections: list[dict[str, Any]],
+                 skipped_sections: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """阶段 = 6 步计划 + N 个板块深挖 + N 个分章撰写（≥8）。
+
+    ``skipped_sections`` 为 not_applicable 板块：各记一个 ``section_skipped``
+    阶段明确标注不适用，不生成深挖/撰写阶段，也不计入「每板块≥3次调用」；
+    这样裁剪后阶段数不小于 8，N/A 板块不会被判成缺失。
+    """
     phases: list[dict[str, Any]] = []
     for step in build_plan_spec(question, constraints)["steps"]:
         phases.append({"id": step["id"], "kind": "plan", "name": step["name"], "step": step})
@@ -123,6 +209,9 @@ def build_phases(question: str, constraints: dict[str, Any],
     for index, section in enumerate(sections, start=1):
         phases.append({"id": f"w{index}_{section['id']}", "kind": "write",
                        "name": f"分章撰写：{section['name']}", "section": section})
+    for section in skipped_sections or []:
+        phases.append({"id": f"na_{section['id']}", "kind": "section_skipped",
+                       "name": f"板块不适用（跳过）：{section['name']}", "section": section})
     return phases
 
 
@@ -257,8 +346,14 @@ def run_skeleton(
     STEP2 仅在 STEP1 有名单后逐车型取 12 月销量；任一步为空则 fail-loud 停住。
     """
     sections = pick_sections(question, constraints)
+    applicability = section_applicability(question, constraints)
+    skipped_sections = [
+        {"id": sid, "name": row["name"], "reason": row["reason"]}
+        for sid, row in applicability["sections"].items()
+        if row["status"] == "not_applicable"
+    ]
     plan_spec = build_plan_spec(question, constraints)
-    phases = build_phases(question, constraints, sections)
+    phases = build_phases(question, constraints, sections, skipped_sections=skipped_sections)
     band = str(constraints.get("price_band_label") or "")
     category = str(constraints.get("category") or "")
     base = " ".join(part for part in (band, category) if part).strip() or question[:40]
@@ -267,6 +362,12 @@ def run_skeleton(
     evidence: list[dict[str, Any]] = []
     gaps: list[dict[str, Any]] = []
     seen_evidence: set[str] = set()
+    # N/A 板块在台账里显式留痕：不排工具调用，但状态必须可核对。
+    for section in skipped_sections:
+        ledger.append({"phase": f"na_{section['id']}", "section": section["id"],
+                       "tool": "", "round": 0, "query": "",
+                       "status": "not_applicable", "count": 0,
+                       "reason": section["reason"]})
 
     steps: list[dict[str, Any]] = []
     resolved_entity: dict[str, Any] = {
@@ -412,6 +513,8 @@ def run_skeleton(
         "resolved_entity": resolved_entity,
         "steps": steps,
         "sections": list(section_results.values()),
+        "section_applicability": applicability["sections"],
+        "applicability_warning": applicability["warning"],
         "evidence": evidence,
         "chapters": chapters,
         "matrix": matrix_rows,
@@ -435,10 +538,20 @@ def validate_skeleton(result: dict[str, Any]) -> dict[str, Any]:
                    "value": len(plan_steps)})
     per_section: dict[str, int] = {}
     for row in result.get("ledger") or []:
+        if str(row.get("status") or "") == "not_applicable":
+            continue
         if str(row.get("phase", "")).startswith("p"):
             per_section[row.get("section")] = per_section.get(row.get("section"), 0) + 1
     min_calls = min(per_section.values()) if per_section else 0
     checks.append({"name": "每板块≥3次工具调用", "ok": min_calls >= 3, "value": per_section})
+    na_expected = {
+        sid for sid, row in (result.get("section_applicability") or {}).items()
+        if row.get("status") == "not_applicable"
+    }
+    na_ledger = {row.get("section") for row in result.get("ledger") or []
+                 if row.get("status") == "not_applicable"}
+    checks.append({"name": "不适用板块台账标注", "ok": na_expected <= na_ledger,
+                   "value": {"expected": sorted(na_expected), "ledger": sorted(na_ledger)}})
     checks.append({"name": "正文内联来源率≥80%",
                    "ok": float(result.get("inline_source_rate") or 0) >= 0.8,
                    "value": result.get("inline_source_rate")})

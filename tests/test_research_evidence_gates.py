@@ -26,7 +26,12 @@ from utils.research_pipeline import (  # noqa: E402
 )
 from utils.research_report_validation import enforce_confidence_cap  # noqa: E402
 from utils.research_router import build_route  # noqa: E402
-from utils.research_sections import build_plan_spec, run_skeleton  # noqa: E402
+from utils.research_sections import (  # noqa: E402
+    build_plan_spec,
+    pick_sections,
+    run_skeleton,
+    section_applicability,
+)
 from utils.research_semantic import derive_slot_queries, extract_constraints, infer_slots  # noqa: E402
 from utils.research_task_spec import parse_task_spec, plan_from_task_spec  # noqa: E402
 
@@ -131,6 +136,35 @@ class EvidenceGateTests(unittest.TestCase):
         self.assertTrue(result["resolved_entity"]["resolved_id"])
         self.assertTrue(result["conflict_cards"])
         self.assertTrue(result["corrections"])
+
+    def test_narrow_question_keeps_single_section(self) -> None:
+        """单指标快问只跑命中的章节，其余 N/A 进台账，不再无条件跑满 6 板块。"""
+        question = "元UP 最新月销量 数据"
+        sections = pick_sections(question, {"intent": "quick_fact"})
+        self.assertEqual([item["id"] for item in sections], ["reputation"])
+        result = run_skeleton(question, {"intent": "quick_fact"}, fake_runner)
+        na = {sid for sid, row in result["section_applicability"].items()
+              if row["status"] == "not_applicable"}
+        self.assertEqual(len(na), 5)
+        self.assertIn("不适用板块台账标注", [c["name"] for c in result["validation"]["checks"]])
+        na_rows = [row for row in result["ledger"] if row["status"] == "not_applicable"]
+        self.assertEqual({row["section"] for row in na_rows}, na)
+
+    def test_multi_board_question_skips_unmentioned_board(self) -> None:
+        """多板块题仍按竞品侧适用性裁剪：未提及底盘 → chassis 不适用。"""
+        question = "方盒子SUV 动力和智驾哪个更强"
+        result = section_applicability(question, {})["sections"]
+        ids = [sid for sid, row in result.items() if row["status"] != "not_applicable"]
+        self.assertIn("powertrain", ids)
+        self.assertIn("adas", ids)
+        self.assertEqual(result["chassis"]["status"], "not_applicable")
+
+    def test_no_keyword_question_falls_back_to_all_sections(self) -> None:
+        """题面完全无章节词时保持六板块全量，不静默清空。"""
+        sections = pick_sections("2026 年市场怎么样", {})
+        self.assertEqual(len(sections), 6)
+        quick = pick_sections("元UP 是什么车", {"intent": "quick_fact"})
+        self.assertEqual(len(quick), 6)
 
 
 if __name__ == "__main__":
