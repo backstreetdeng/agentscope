@@ -550,8 +550,18 @@ class StageRun:
                token_source: str = "", guard_reserved_tokens: int = 0,
                actual_tokens: int = 0) -> dict[str, Any]:
         entries = [str(item.relative_to(self.run_dir)) for item in artifacts if item.exists()]
+        stage_id = contract_version = ""
+        try:
+            from utils.benchmark_stage_contract import CONTRACT_VERSION, contract_for
+
+            stage_id = contract_for(stage).stage_id
+            contract_version = CONTRACT_VERSION
+        except (ValueError, TypeError):
+            pass
         entry = {
             "status": status,
+            "stage_id": stage_id,
+            "contract_version": contract_version,
             "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "elapsed_ms": int((time.monotonic() - started) * 1000),
             "model_calls": (model_calls if model_calls is not None
@@ -928,25 +938,13 @@ def execute(run: StageRun, stage: str, config: dict[str, Any]) -> list[Path]:
 
 
 def _stage_id(stage: str) -> str:
-    if stage in ("parse",):
-        return "s1"
-    if stage == "plan":
-        return "s2"
-    if stage == "freeze":
-        return "s3"
-    if stage.startswith("board:"):
-        return "s4"
-    if stage == "evidence":
-        return "s5"
-    if stage == "matrix":
-        return "s6"
-    if stage.startswith("report:"):
-        return "s7"
-    if stage == "assemble":
-        return "s8"
-    if stage == "validate":
-        return "s9"
-    return "s0"
+    """阶段标签 → 阶段编号；未知标签沿用旧的 s0 兜底。"""
+    try:
+        from utils.benchmark_stage_contract import contract_for
+
+        return contract_for(stage).stage_id
+    except (ValueError, TypeError):
+        return "s0"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -960,7 +958,27 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--from", dest="from_stage", default="")
     run_p.add_argument("--then", default="")
     run_p.add_argument("--token-budget", type=int, default=0)
+    contract_p = sub.add_parser("contract", help="打印阶段契约注册表（离线，不执行阶段）")
+    contract_p.add_argument("--json", action="store_true", help="输出 JSON")
     args = parser.parse_args(argv)
+
+    if args.command == "contract":
+        from utils.benchmark_stage_contract import contracts_document
+
+        document = contracts_document()
+        if args.json:
+            print(json.dumps(document, ensure_ascii=False, indent=2))
+            return 0
+        print(f"{document['version']}  阶段顺序：{' → '.join(document['stage_order'])}")
+        for item in document["contracts"]:
+            budget = item["token_budget"] or "无独立硬预算"
+            print(
+                f"{item['stage_id']} {item['name']}（{item['label']}）"
+                f"失败={item['failure_policy']} 重试≤{item['retry_limit']} "
+                f"预算={budget} 超时={item['timeout_seconds']}s "
+                f"人工介入={'是' if item['human_intervention'] else '否'}"
+            )
+        return 0
 
     run = StageRun(RUNS_DIR / args.run)
     if not run.run_dir.is_dir():
@@ -1005,6 +1023,14 @@ def main(argv: list[str] | None = None) -> int:
                        token_source=str(failed_tokens.get("token_source") or ""),
                        error=str(exc) or "缺上游或校验失败")
             raise
+        from utils.benchmark_stage_contract import check_outputs
+
+        missing_outputs = check_outputs(stage, run.run_dir)
+        if missing_outputs:
+            message = f"契约产物缺失：{'、'.join(missing_outputs)}"
+            run.record(stage, status="failed", started=started, artifacts=artifacts,
+                       error=message)
+            raise SystemExit(message)
         tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
         entry = run.record(
             stage, status="completed", started=started, artifacts=artifacts,
