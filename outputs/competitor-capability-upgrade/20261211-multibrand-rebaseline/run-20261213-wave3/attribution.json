@@ -1,73 +1,37 @@
 {
-  "rule": "每条领先/落后差距至少归因到 1 个矩阵字段；关联字段按相对差排序取前 3；不写空泛描述",
-  "covered": 16,
-  "gaps": 16,
-  "rows": [
-    {
-      "model": "Ray7",
-      "dimension": "CLTC纯电续航",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 702.0,
-        "peer_median": 640.0,
-        "delta": 62.0,
-        "unit": "km"
-      },
-      "factors": [
-        {
-          "field": "CLTC纯电续航",
-          "role": "差距字段",
-          "model_value": 702.0,
-          "peer_median": 640.0,
-          "delta": 62.0,
-          "unit": "km",
-          "receipt_ids": [
-            "DAG-EV-018"
-          ]
-        },
-        {
-          "field": "百公里电耗",
-          "role": "关联字段",
-          "model_value": 9.8,
-          "peer_median": 11.4,
-          "delta": -1.6,
-          "unit": "kWh/100km",
-          "receipt_ids": [
-            "DAG-EV-020"
-          ]
-        },
-        {
-          "field": "电池能量",
-          "role": "关联字段",
-          "model_value": 62.98,
-          "peer_median": 71.0,
-          "delta": -8.02,
-          "unit": "kWh",
-          "receipt_ids": [
-            "DAG-EV-021"
-          ]
-        },
-        {
-          "field": "整备质量",
-          "role": "关联字段",
-          "model_value": 1855.0,
-          "peer_median": 1908.0,
-          "delta": -53.0,
-          "unit": "kg",
-          "receipt_ids": [
-            "DAG-EV-019"
-          ]
-        }
-      ],
-      "explanation": "CLTC纯电续航 702.0km vs 其余中位 640.0km（差 +62km）；百公里电耗 9.8kWh/100km vs 其余中位 11.4kWh/100km（差 -1.6kWh/100km）；电池能量 62.98kWh vs 其余中位 71.0kWh（差 -8.02kWh）；整备质量 1855.0kg vs 其余中位 1908.0kg（差 -53kg）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "DAG-EV-018"
-      ]
+  "rule": "每条「落后」判定给一个归因标签（产品差距/价格差距/双差/无差/待核）；产品差距=产品落后且价格差不显著或不可判；价格差距=产品不落后且目标车更贵≥阈值；关键价格输入缺失只能归「待核」（REQUIREMENTS §3.4）",
+  "source": "REQUIREMENTS.md §3.4",
+  "vocabulary": [
+    "产品差距",
+    "价格差距",
+    "双差",
+    "无差",
+    "待核"
+  ],
+  "price_tolerance_pct": 5.0,
+  "summary": {
+    "gaps": 9,
+    "covered": 9,
+    "by_label": {
+      "产品差距": 7,
+      "价格差距": 0,
+      "双差": 0,
+      "无差": 0,
+      "待核": 2
     },
+    "zero_label_reasons": {
+      "价格差距": "目标车 Ray7 三列价格 n=0，价格差不可判，按 §3.4 禁止归为价格差距",
+      "双差": "价格侧不成立（同上），无同时成立的行",
+      "无差": "归因对象只有「落后」行；领先/持平行不进入本表"
+    }
+  },
+  "rows": [
     {
       "model": "银河TT",
       "dimension": "CLTC纯电续航",
+      "display_dimension": "CLTC纯电续航",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 640.0,
         "peer_median": 702.0,
@@ -122,74 +86,18 @@
       ],
       "explanation": "CLTC纯电续航 640.0km vs 其余中位 702.0km（差 -62km）；电池能量 63.8kWh vs 其余中位 71.0kWh（差 -7.2kWh）；百公里电耗 11.0kWh/100km vs 其余中位 11.4kWh/100km（差 -0.4kWh/100km）；整备质量 1895.0kg vs 其余中位 1908.0kg（差 -13kg）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
-        "DAG-EV-005"
-      ]
-    },
-    {
-      "model": "长安启源A06",
-      "dimension": "CLTC纯电续航",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 800.0,
-        "peer_median": 640.0,
-        "delta": 160.0,
-        "unit": "km"
-      },
-      "factors": [
-        {
-          "field": "CLTC纯电续航",
-          "role": "差距字段",
-          "model_value": 800.0,
-          "peer_median": 640.0,
-          "delta": 160.0,
-          "unit": "km",
-          "receipt_ids": [
-            "DAG-EV-317"
-          ]
-        },
-        {
-          "field": "电池能量",
-          "role": "关联字段",
-          "model_value": 80.02,
-          "peer_median": 63.8,
-          "delta": 16.22,
-          "unit": "kWh",
-          "receipt_ids": [
-            "DAG-EV-320"
-          ]
-        },
-        {
-          "field": "百公里电耗",
-          "role": "关联字段",
-          "model_value": 11.4,
-          "peer_median": 11.0,
-          "delta": 0.4,
-          "unit": "kWh/100km",
-          "receipt_ids": [
-            "DAG-EV-319"
-          ]
-        },
-        {
-          "field": "整备质量",
-          "role": "关联字段",
-          "model_value": 1908.0,
-          "peer_median": 1895.0,
-          "delta": 13.0,
-          "unit": "kg",
-          "receipt_ids": [
-            "DAG-EV-318"
-          ]
-        }
-      ],
-      "explanation": "CLTC纯电续航 800.0km vs 其余中位 640.0km（差 +160km）；电池能量 80.02kWh vs 其余中位 63.8kWh（差 +16.22kWh）；百公里电耗 11.4kWh/100km vs 其余中位 11.0kWh/100km（差 +0.4kWh/100km）；整备质量 1908.0kg vs 其余中位 1895.0kg（差 +13kg）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "DAG-EV-317"
+        "DAG-EV-005",
+        "DAG-EV-006",
+        "DAG-EV-007",
+        "DAG-EV-008"
       ]
     },
     {
       "model": "日产N7",
       "dimension": "CLTC纯电续航",
+      "display_dimension": "CLTC纯电续航",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 615.0,
         "peer_median": 702.0,
@@ -244,13 +152,18 @@
       ],
       "explanation": "CLTC纯电续航 615.0km vs 其余中位 702.0km（差 -87km）；百公里电耗 13.2kWh/100km vs 其余中位 11.0kWh/100km（差 +2.2kWh/100km）；电池能量 71.0kWh vs 其余中位 63.8kWh（差 +7.2kWh）；整备质量 1977.0kg vs 其余中位 1895.0kg（差 +82kg）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
-        "DAG-EV-1037"
+        "DAG-EV-1037",
+        "DAG-EV-654",
+        "DAG-EV-655",
+        "DAG-EV-656"
       ]
     },
     {
       "model": "Ray7",
       "dimension": "电池能量",
+      "display_dimension": "电池能量",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 62.98,
         "peer_median": 71.0,
@@ -294,13 +207,17 @@
       ],
       "explanation": "电池能量 62.98kWh vs 其余中位 71.0kWh（差 -8.02kWh）；CLTC纯电续航 702.0km vs 其余中位 640.0km（差 +62km）；整备质量 1855.0kg vs 其余中位 1908.0kg（差 -53kg）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
+        "DAG-EV-018",
+        "DAG-EV-019",
         "DAG-EV-021"
       ]
     },
     {
       "model": "银河TT",
       "dimension": "电池能量",
+      "display_dimension": "电池能量",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 63.8,
         "peer_median": 71.0,
@@ -344,174 +261,17 @@
       ],
       "explanation": "电池能量 63.8kWh vs 其余中位 71.0kWh（差 -7.2kWh）；CLTC纯电续航 640.0km vs 其余中位 702.0km（差 -62km）；整备质量 1895.0kg vs 其余中位 1908.0kg（差 -13kg）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
+        "DAG-EV-005",
+        "DAG-EV-006",
         "DAG-EV-008"
       ]
     },
     {
-      "model": "长安启源A06",
-      "dimension": "电池能量",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 80.02,
-        "peer_median": 63.8,
-        "delta": 16.22,
-        "unit": "kWh"
-      },
-      "factors": [
-        {
-          "field": "电池能量",
-          "role": "差距字段",
-          "model_value": 80.02,
-          "peer_median": 63.8,
-          "delta": 16.22,
-          "unit": "kWh",
-          "receipt_ids": [
-            "DAG-EV-320"
-          ]
-        },
-        {
-          "field": "CLTC纯电续航",
-          "role": "关联字段",
-          "model_value": 800.0,
-          "peer_median": 640.0,
-          "delta": 160.0,
-          "unit": "km",
-          "receipt_ids": [
-            "DAG-EV-317"
-          ]
-        },
-        {
-          "field": "整备质量",
-          "role": "关联字段",
-          "model_value": 1908.0,
-          "peer_median": 1895.0,
-          "delta": 13.0,
-          "unit": "kg",
-          "receipt_ids": [
-            "DAG-EV-318"
-          ]
-        }
-      ],
-      "explanation": "电池能量 80.02kWh vs 其余中位 63.8kWh（差 +16.22kWh）；CLTC纯电续航 800.0km vs 其余中位 640.0km（差 +160km）；整备质量 1908.0kg vs 其余中位 1895.0kg（差 +13kg）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "DAG-EV-320"
-      ]
-    },
-    {
-      "model": "日产N7",
-      "dimension": "电池能量",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 71.0,
-        "peer_median": 63.8,
-        "delta": 7.2,
-        "unit": "kWh"
-      },
-      "factors": [
-        {
-          "field": "电池能量",
-          "role": "差距字段",
-          "model_value": 71.0,
-          "peer_median": 63.8,
-          "delta": 7.2,
-          "unit": "kWh",
-          "receipt_ids": [
-            "DAG-EV-656"
-          ]
-        },
-        {
-          "field": "CLTC纯电续航",
-          "role": "关联字段",
-          "model_value": 615.0,
-          "peer_median": 702.0,
-          "delta": -87.0,
-          "unit": "km",
-          "receipt_ids": [
-            "DAG-EV-1037"
-          ]
-        },
-        {
-          "field": "整备质量",
-          "role": "关联字段",
-          "model_value": 1977.0,
-          "peer_median": 1895.0,
-          "delta": 82.0,
-          "unit": "kg",
-          "receipt_ids": [
-            "DAG-EV-654"
-          ]
-        }
-      ],
-      "explanation": "电池能量 71.0kWh vs 其余中位 63.8kWh（差 +7.2kWh）；CLTC纯电续航 615.0km vs 其余中位 702.0km（差 -87km）；整备质量 1977.0kg vs 其余中位 1895.0kg（差 +82kg）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "DAG-EV-656"
-      ]
-    },
-    {
-      "model": "Ray7",
-      "dimension": "百公里电耗",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 9.8,
-        "peer_median": 11.4,
-        "delta": -1.6,
-        "unit": "kWh/100km"
-      },
-      "factors": [
-        {
-          "field": "百公里电耗",
-          "role": "差距字段",
-          "model_value": 9.8,
-          "peer_median": 11.4,
-          "delta": -1.6,
-          "unit": "kWh/100km",
-          "receipt_ids": [
-            "DAG-EV-020"
-          ]
-        },
-        {
-          "field": "电池能量",
-          "role": "关联字段",
-          "model_value": 62.98,
-          "peer_median": 71.0,
-          "delta": -8.02,
-          "unit": "kWh",
-          "receipt_ids": [
-            "DAG-EV-021"
-          ]
-        },
-        {
-          "field": "CLTC纯电续航",
-          "role": "关联字段",
-          "model_value": 702.0,
-          "peer_median": 640.0,
-          "delta": 62.0,
-          "unit": "km",
-          "receipt_ids": [
-            "DAG-EV-018"
-          ]
-        },
-        {
-          "field": "整备质量",
-          "role": "关联字段",
-          "model_value": 1855.0,
-          "peer_median": 1908.0,
-          "delta": -53.0,
-          "unit": "kg",
-          "receipt_ids": [
-            "DAG-EV-019"
-          ]
-        }
-      ],
-      "explanation": "百公里电耗 9.8kWh/100km vs 其余中位 11.4kWh/100km（差 -1.6kWh/100km）；电池能量 62.98kWh vs 其余中位 71.0kWh（差 -8.02kWh）；CLTC纯电续航 702.0km vs 其余中位 640.0km（差 +62km）；整备质量 1855.0kg vs 其余中位 1908.0kg（差 -53kg）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "DAG-EV-020"
-      ]
-    },
-    {
       "model": "日产N7",
       "dimension": "百公里电耗",
+      "display_dimension": "百公里电耗",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 13.2,
         "peer_median": 11.0,
@@ -566,13 +326,18 @@
       ],
       "explanation": "百公里电耗 13.2kWh/100km vs 其余中位 11.0kWh/100km（差 +2.2kWh/100km）；CLTC纯电续航 615.0km vs 其余中位 702.0km（差 -87km）；电池能量 71.0kWh vs 其余中位 63.8kWh（差 +7.2kWh）；整备质量 1977.0kg vs 其余中位 1895.0kg（差 +82kg）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
-        "DAG-EV-655"
+        "DAG-EV-1037",
+        "DAG-EV-654",
+        "DAG-EV-655",
+        "DAG-EV-656"
       ]
     },
     {
       "model": "Ray7",
       "dimension": "仪表屏",
+      "display_dimension": "仪表屏",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 8.8,
         "peer_median": 10.2,
@@ -599,8 +364,10 @@
     },
     {
       "model": "Ray7",
-      "dimension": "语音区域数",
+      "dimension": "语音",
+      "display_dimension": "语音区域数",
       "verdict": "落后",
+      "attribution_label": "产品差距",
       "gap": {
         "model_value": 2.0,
         "peer_median": 4.0,
@@ -609,7 +376,7 @@
       },
       "factors": [
         {
-          "field": "语音区域数",
+          "field": "语音",
           "role": "差距字段",
           "model_value": 2.0,
           "peer_median": 4.0,
@@ -620,7 +387,7 @@
           ]
         }
       ],
-      "explanation": "语音区域数 2.0个区域 vs 其余中位 4.0个区域（差 -2个区域）。归因只引用矩阵字段，不做外部假设。",
+      "explanation": "语音 2.0个区域 vs 其余中位 4.0个区域（差 -2个区域）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
         "MIIT-PZ-79413-语音"
       ]
@@ -628,7 +395,9 @@
     {
       "model": "Ray7",
       "dimension": "月销量",
+      "display_dimension": "月销量",
       "verdict": "落后",
+      "attribution_label": "待核",
       "gap": {
         "model_value": 2.0,
         "peer_median": 4194.0,
@@ -661,91 +430,16 @@
       ],
       "explanation": "月销量 2.0辆 vs 其余中位 4194.0辆（差 -4192辆）；指导价 15.38万元 vs 其余中位 14.99万元（差 +0.39万元）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
+        "DAG-EV-180",
         "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10"
-      ]
-    },
-    {
-      "model": "银河TT",
-      "dimension": "月销量",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 10483.0,
-        "peer_median": 1322.0,
-        "delta": 9161.0,
-        "unit": "辆"
-      },
-      "factors": [
-        {
-          "field": "月销量",
-          "role": "差距字段",
-          "model_value": 10483.0,
-          "peer_median": 1322.0,
-          "delta": 9161.0,
-          "unit": "辆",
-          "receipt_ids": [
-            "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-12e17a-2026-10"
-          ]
-        },
-        {
-          "field": "指导价",
-          "role": "关联字段",
-          "model_value": 14.99,
-          "peer_median": 15.38,
-          "delta": -0.39,
-          "unit": "万元",
-          "receipt_ids": [
-            "DAG-EV-426"
-          ]
-        }
-      ],
-      "explanation": "月销量 10483.0辆 vs 其余中位 1322.0辆（差 +9161辆）；指导价 14.99万元 vs 其余中位 15.38万元（差 -0.39万元）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-12e17a-2026-10"
-      ]
-    },
-    {
-      "model": "长安启源A06",
-      "dimension": "月销量",
-      "verdict": "领先",
-      "gap": {
-        "model_value": 4194.0,
-        "peer_median": 1322.0,
-        "delta": 2872.0,
-        "unit": "辆"
-      },
-      "factors": [
-        {
-          "field": "月销量",
-          "role": "差距字段",
-          "model_value": 4194.0,
-          "peer_median": 1322.0,
-          "delta": 2872.0,
-          "unit": "辆",
-          "receipt_ids": [
-            "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-6ce70d-2026-10"
-          ]
-        },
-        {
-          "field": "指导价",
-          "role": "关联字段",
-          "model_value": 14.99,
-          "peer_median": 15.38,
-          "delta": -0.39,
-          "unit": "万元",
-          "receipt_ids": [
-            "DAG-EV-553"
-          ]
-        }
-      ],
-      "explanation": "月销量 4194.0辆 vs 其余中位 1322.0辆（差 +2872辆）；指导价 14.99万元 vs 其余中位 15.38万元（差 -0.39万元）。归因只引用矩阵字段，不做外部假设。",
-      "receipt_ids": [
-        "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-6ce70d-2026-10"
       ]
     },
     {
       "model": "日产N7",
       "dimension": "月销量",
+      "display_dimension": "月销量",
       "verdict": "落后",
+      "attribution_label": "待核",
       "gap": {
         "model_value": 1322.0,
         "peer_median": 4194.0,
@@ -778,6 +472,7 @@
       ],
       "explanation": "月销量 1322.0辆 vs 其余中位 4194.0辆（差 -2872辆）；指导价 15.69万元 vs 其余中位 14.99万元（差 +0.7万元）。归因只引用矩阵字段，不做外部假设。",
       "receipt_ids": [
+        "MIIT-PZ-79283-厂商指导价",
         "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-5ca092-2026-10"
       ]
     }

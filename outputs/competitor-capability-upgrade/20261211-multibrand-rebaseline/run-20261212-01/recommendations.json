@@ -1,0 +1,163 @@
+{
+  "rule": "3–5 条；动作只允许 补配置/调价格权益/维持并强化传播/补样本；每条带依据维度、回执、置信度、生效前提；产品不落后且价格不可判时禁止调价建议（§3.5）",
+  "source": "REQUIREMENTS.md §3.5",
+  "target": "Ray7",
+  "summary": {
+    "items": 5,
+    "actions": {
+      "补配置": 3,
+      "调价格/权益": 0,
+      "维持并强化传播": 1,
+      "补样本": 1
+    }
+  },
+  "items": [
+    {
+      "action": "补配置",
+      "dimension_ids": [
+        "电池能量"
+      ],
+      "verdict": "落后",
+      "conclusion": "Ray7 在 电池能量 落后 8.02kWh（对手中位 71kWh，差 -11.3%）",
+      "basis": {
+        "model_value": 62.98,
+        "peer_median": 71.0,
+        "delta": -8.02,
+        "unit": "kWh",
+        "rule": "产品落后且差异超过 diff_threshold_pct"
+      },
+      "receipts": [
+        "DAG-EV-021"
+      ],
+      "confidence": "高",
+      "evidence_strength": "有效证据",
+      "preconditions": [
+        "该配置可在改款/选装内解决（工程可行性未核，成本未核）",
+        "同层级款型对比：{'dedup': True, 'coverage_ge_3': True, 'same_layer': True, 'basis_consistent': True, 'evidence_p0_p1': True}"
+      ]
+    },
+    {
+      "action": "补配置",
+      "dimension_ids": [
+        "仪表屏"
+      ],
+      "verdict": "落后",
+      "conclusion": "Ray7 在 仪表屏 落后 1.4英寸（对手中位 10.2英寸，差 -13.7%）",
+      "basis": {
+        "model_value": 8.8,
+        "peer_median": 10.2,
+        "delta": -1.4,
+        "unit": "英寸",
+        "rule": "产品落后且差异超过 diff_threshold_pct"
+      },
+      "receipts": [
+        "MIIT-PZ-79413-仪表屏"
+      ],
+      "confidence": "高",
+      "evidence_strength": "有效证据",
+      "preconditions": [
+        "该配置可在改款/选装内解决（工程可行性未核，成本未核）",
+        "同层级款型对比：{'dedup': True, 'coverage_ge_3': True, 'same_layer': True, 'basis_consistent': True, 'evidence_p0_p1': True}"
+      ]
+    },
+    {
+      "action": "补配置",
+      "dimension_ids": [
+        "语音"
+      ],
+      "verdict": "落后",
+      "conclusion": "Ray7 在 语音区域数 落后 2个区域（对手中位 4个区域，差 -50.0%）",
+      "basis": {
+        "model_value": 2.0,
+        "peer_median": 4.0,
+        "delta": -2.0,
+        "unit": "个区域",
+        "rule": "产品落后且差异超过 diff_threshold_pct"
+      },
+      "receipts": [
+        "MIIT-PZ-79413-语音"
+      ],
+      "confidence": "高",
+      "evidence_strength": "有效证据",
+      "preconditions": [
+        "该配置可在改款/选装内解决（工程可行性未核，成本未核）",
+        "同层级款型对比：{'dedup': True, 'coverage_ge_3': True, 'same_layer': True, 'basis_consistent': True, 'evidence_p0_p1': True}"
+      ]
+    },
+    {
+      "action": "维持并强化传播",
+      "dimension_ids": [
+        "CLTC纯电续航",
+        "百公里电耗"
+      ],
+      "verdict": "领先",
+      "conclusion": "Ray7 在 CLTC纯电续航、百公里电耗 领先，可用作传播点",
+      "basis": {
+        "CLTC纯电续航": {
+          "magnitude": "+62km（+9.7%）",
+          "baseline": "其余三车中位 640km（同维同口径对比）",
+          "rule": "产品领先且回执可定位（§3.5 允许触发）"
+        },
+        "百公里电耗": {
+          "magnitude": "-1.6kWh/100km（-14.0%）",
+          "baseline": "其余三车中位 11.4kWh/100km（同维同口径对比）",
+          "rule": "产品领先且回执可定位（§3.5 允许触发）"
+        }
+      },
+      "receipts": [
+        "DAG-EV-018",
+        "DAG-EV-020"
+      ],
+      "confidence": "高",
+      "evidence_strength": "有效证据",
+      "preconditions": [
+        "对外引用必须同价位带、同 CLTC 口径",
+        "不得引用不可比维度（价格三列待核）作为传播点"
+      ]
+    },
+    {
+      "action": "补样本",
+      "dimension_ids": [
+        "dongchedi_owner_price",
+        "user_submitted_price",
+        "editor_market_price"
+      ],
+      "verdict": "待核",
+      "conclusion": "Ray7 在 懂车帝自报、汽车之家自报、编辑行情价 三列无成交样本，价格侧只标待核，不出调价结论",
+      "basis": {
+        "dongchedi_owner_price": {
+          "reason": "Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-09~2026-11；长安启源A06 2025-11~2026-06；日产N7 2025-05~2026-07）",
+          "rule": "REQUIREMENTS §3.4 关键价格输入缺失只能待核"
+        },
+        "user_submitted_price": {
+          "reason": "Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-07~2026-12；长安启源A06 2025-11~2026-10；日产N7 2025-05~2026-10）",
+          "rule": "REQUIREMENTS §3.4 关键价格输入缺失只能待核"
+        },
+        "editor_market_price": {
+          "reason": "Ray7、银河TT 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 未标；长安启源A06 2026-12~2026-12；日产N7 2026-09~2026-12）",
+          "rule": "REQUIREMENTS §3.4 关键价格输入缺失只能待核"
+        }
+      },
+      "receipts": [
+        "R-PRICE-AH-7935-20261104-6304703a21a3",
+        "R-PRICE-AH-8140-20261104-ba59af951414",
+        "R-PRICE-AH-8658-20261211-5c4de9afe09d",
+        "R-PRICE-AH-8757-20261212-0rows-77561342",
+        "R-PRICE-DCD-7935-20260714-4a727868af96",
+        "R-PRICE-DCD-8140-20260714-3a3763d15748",
+        "R-PRICE-DCD-8658-20261211-2d4937622228",
+        "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+        "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+        "R-PRICE-XL-日产N7-20261211-8fea040c024f",
+        "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1",
+        "R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1"
+      ],
+      "confidence": "待核",
+      "evidence_strength": "待验证线索",
+      "preconditions": [
+        "补到同月、同口径、同列样本（不得跨源合并）",
+        "每列最小样本 n≥10（thresholds.sales_min_n=30；价格列按 §3.2 的 n≥10 门槛）"
+      ]
+    }
+  ]
+}

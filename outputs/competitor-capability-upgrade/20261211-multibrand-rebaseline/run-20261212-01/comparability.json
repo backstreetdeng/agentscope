@@ -1,0 +1,1037 @@
+{
+  "rule": "可比 = 去重完成 + ≥3 车有值且同层级同基准 + 每格 status∈{confirmed,single_source} 且 P0/P1；待核 = 满足覆盖但口径/证据有一项不过；不可比 = <2 车有值或口径冲突（REQUIREMENTS §3.2）",
+  "source": "REQUIREMENTS.md §3.2/§3.4/§5.3/§5.4",
+  "thresholds_version": "s0-20261212",
+  "sales_min_n": 30,
+  "models": [
+    "Ray7",
+    "银河TT",
+    "长安启源A06",
+    "日产N7"
+  ],
+  "summary": {
+    "dimensions": 33,
+    "comparable": 18,
+    "pending_review": 7,
+    "incomparable": 8,
+    "not_admitted_rows": 3
+  },
+  "not_admitted_rows": [
+    {
+      "model": "长安启源A06",
+      "dimension": "dongchedi_owner_price",
+      "verdict": "领先",
+      "why": "待核：Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-09~2026-11；长安启源A06 2025-11~2026-06；日产N7 2025-05~2026-07）"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "user_submitted_price",
+      "verdict": "落后",
+      "why": "待核：Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-07~2026-12；长安启源A06 2025-11~2026-10；日产N7 2025-05~2026-10）"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "user_submitted_price",
+      "verdict": "领先",
+      "why": "待核：Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-07~2026-12；长安启源A06 2025-11~2026-10；日产N7 2025-05~2026-10）"
+    }
+  ],
+  "rows": [
+    {
+      "dimension": "CLTC纯电续航",
+      "source_dimension": "CLTC纯电续航",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-018",
+        "银河TT": "DAG-EV-005",
+        "长安启源A06": "DAG-EV-317",
+        "日产N7": "DAG-EV-1037"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "HUD",
+      "source_dimension": "HUD",
+      "label": "待核",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false
+      },
+      "reason": "证据等级不足（source_tier=P0、P2；P2 单源最多进待核）",
+      "cars_with_value": [
+        "Ray7",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "银河TT"
+      ],
+      "receipts": {
+        "Ray7": "RCPT-COCKPIT-RAY7-HUD-20261210",
+        "长安启源A06": "MIIT-PZ-79410-HUD",
+        "日产N7": "RCPT-COCKPIT-N7-HUD-20261210"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "仪表屏",
+      "source_dimension": "仪表屏",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-PZ-79413-仪表屏",
+        "银河TT": "MIIT-PZ-78854-仪表屏",
+        "长安启源A06": "MIIT-PZ-79410-仪表屏",
+        "日产N7": "MIIT-PZ-79283-仪表屏"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "价格权益",
+      "source_dimension": "价格权益",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false,
+        "explicit_rule": true
+      },
+      "reason": "活动文本、C 置信度，不进数值分位数（REQUIREMENTS §5.4）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "PRICE-20261129",
+        "银河TT": "PRICE-20261204",
+        "长安启源A06": "PRICE-20261206",
+        "日产N7": "PRICE-20261108"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "前悬架",
+      "source_dimension": "前悬架",
+      "label": "可比",
+      "scope": "same_diff",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "口碑",
+      "source_dimension": "口碑",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false
+      },
+      "reason": "覆盖 0/4 车（<2 车有值，不得横向排序）",
+      "cars_with_value": [],
+      "missing_cars": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "receipts": {},
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "座舱芯片",
+      "source_dimension": "座舱芯片",
+      "label": "可比",
+      "scope": "same_diff",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "悬架形式",
+      "source_dimension": "悬架形式",
+      "label": "可比",
+      "scope": "same_diff",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "指导价",
+      "source_dimension": "指导价",
+      "label": "待核",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true,
+        "explicit_rule": true
+      },
+      "reason": "矩阵 trim_selection 自述日产N7 款型级指导价未落盘，与 15.69 格冲突；款型对齐未复核，款型级价差只标待核（REQUIREMENTS §5.3）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-180",
+        "银河TT": "DAG-EV-426",
+        "长安启源A06": "DAG-EV-553",
+        "日产N7": "MIIT-PZ-79283-厂商指导价"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "摄像头数量",
+      "source_dimension": "摄像头数量",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-032",
+        "银河TT": "DAG-EV-016",
+        "长安启源A06": "DAG-EV-330",
+        "日产N7": "DAG-EV-669"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "政策事件",
+      "source_dimension": "政策事件",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false
+      },
+      "reason": "覆盖 0/4 车（<2 车有值，不得横向排序）",
+      "cars_with_value": [],
+      "missing_cars": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "receipts": {},
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "整备质量",
+      "source_dimension": "整备质量",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-019",
+        "银河TT": "DAG-EV-006",
+        "长安启源A06": "DAG-EV-318",
+        "日产N7": "DAG-EV-654"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "月销量",
+      "source_dimension": "月销量",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true,
+        "explicit_rule": true
+      },
+      "reason": "单月切片且 Ray7 首月 2 辆小于 sales_min_n=30，2026-06 起口径断点；只作背景，不得算排名/环比（REQUIREMENTS §5.4）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10",
+        "银河TT": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-12e17a-2026-10",
+        "长安启源A06": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-6ce70d-2026-10",
+        "日产N7": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-5ca092-2026-10"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "毫米波雷达",
+      "source_dimension": "毫米波雷达",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-031",
+        "银河TT": "DAG-EV-015",
+        "长安启源A06": "DAG-EV-329",
+        "日产N7": "DAG-EV-668"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "激光雷达",
+      "source_dimension": "激光雷达",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-030",
+        "银河TT": "DAG-EV-014",
+        "长安启源A06": "DAG-EV-327",
+        "日产N7": "DAG-EV-667"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "电机功率",
+      "source_dimension": "电机功率",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true,
+        "explicit_rule": true
+      },
+      "reason": "仅 Ray7 有值（1/4），不得横向排序（REQUIREMENTS §5.4）",
+      "cars_with_value": [
+        "Ray7"
+      ],
+      "missing_cars": [
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "receipts": {
+        "Ray7": "DAG-EV-999"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "电池能量",
+      "source_dimension": "电池能量",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-021",
+        "银河TT": "DAG-EV-008",
+        "长安启源A06": "DAG-EV-320",
+        "日产N7": "DAG-EV-656"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "百公里电耗",
+      "source_dimension": "百公里电耗",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-020",
+        "银河TT": "DAG-EV-007",
+        "长安启源A06": "DAG-EV-319",
+        "日产N7": "DAG-EV-655"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "芯片总算力",
+      "source_dimension": "芯片总算力",
+      "label": "待核",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "覆盖 2/4 车（<3 车，只给数值不判领先落后）",
+      "cars_with_value": [
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "Ray7",
+        "银河TT"
+      ],
+      "receipts": {
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "语音",
+      "source_dimension": "语音",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-PZ-79413-语音",
+        "银河TT": "MIIT-PZ-78854-语音",
+        "长安启源A06": "MIIT-PZ-79410-语音",
+        "日产N7": "MIIT-PZ-79283-语音"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "车宽",
+      "source_dimension": "车宽",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "车机系统",
+      "source_dimension": "车机系统",
+      "label": "待核",
+      "scope": "same_diff",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false
+      },
+      "reason": "证据等级不足（source_tier=P0、P2；P2 单源最多进待核）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "RCPT-COCKPIT-RAY7-OS-20261210",
+        "银河TT": "RCPT-COCKPIT-YHTT-OS-20261210",
+        "长安启源A06": "RCPT-COCKPIT-A06-OS-20261210",
+        "日产N7": "MIIT-PZ-79283-车机系统"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "车长",
+      "source_dimension": "车长",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "车高",
+      "source_dimension": "车高",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "轴距",
+      "source_dimension": "轴距",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-79413",
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "辅助驾驶系统",
+      "source_dimension": "辅助驾驶系统",
+      "label": "可比",
+      "scope": "same_diff",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "DAG-EV-029",
+        "银河TT": "DAG-EV-012",
+        "长安启源A06": "DAG-EV-324",
+        "日产N7": "DAG-EV-664"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "辅助驾驶芯片",
+      "source_dimension": "辅助驾驶芯片",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true,
+        "explicit_rule": true
+      },
+      "reason": "2/4 车有值且口径不统一，跨品牌不可判（REQUIREMENTS §5.3）",
+      "cars_with_value": [
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "Ray7"
+      ],
+      "receipts": {
+        "银河TT": "MIIT-78854",
+        "长安启源A06": "MIIT-79410",
+        "日产N7": "MIIT-79283"
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "驱动形式",
+      "source_dimension": "驱动形式",
+      "label": "不可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": false
+      },
+      "reason": "覆盖 0/4 车（<2 车有值，不得横向排序）",
+      "cars_with_value": [],
+      "missing_cars": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "receipts": {},
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "语音区域数",
+      "source_dimension": "语音",
+      "label": "可比",
+      "scope": "numeric",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_layer": true,
+        "basis_consistent": true,
+        "evidence_p0_p1": true
+      },
+      "reason": "由「语音」文本解析的唤醒区域数（双区域=2、四区域=4）；四项检查通过（去重/覆盖≥3车/同层级同基准/P0-P1）",
+      "cars_with_value": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [],
+      "receipts": {
+        "Ray7": "MIIT-PZ-79413-语音",
+        "银河TT": "MIIT-PZ-78854-语音",
+        "长安启源A06": "MIIT-PZ-79410-语音",
+        "日产N7": "MIIT-PZ-79283-语音"
+      },
+      "admitted_for_verdict": true
+    },
+    {
+      "dimension": "dongchedi_owner_price",
+      "source_dimension": "懂车帝自报",
+      "label": "待核",
+      "scope": "price_column",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_month": false,
+        "sample_ok": false
+      },
+      "reason": "Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-09~2026-11；长安启源A06 2025-11~2026-06；日产N7 2025-05~2026-07）",
+      "cars_with_value": [
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "Ray7"
+      ],
+      "receipts": {
+        "Ray7": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a",
+        "银河TT": "R-PRICE-DCD-8658-20261211-2d4937622228",
+        "长安启源A06": "R-PRICE-DCD-8140-20260714-3a3763d15748",
+        "日产N7": "R-PRICE-DCD-7935-20260714-4a727868af96"
+      },
+      "stats": {
+        "Ray7": {
+          "n": 0,
+          "median": null,
+          "window": "",
+          "as_of": "",
+          "receipt": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a"
+        },
+        "银河TT": {
+          "n": 132,
+          "median": 14.0,
+          "window": "2026-09~2026-11",
+          "as_of": "2026-12-11",
+          "receipt": "R-PRICE-DCD-8658-20261211-2d4937622228"
+        },
+        "长安启源A06": {
+          "n": 156,
+          "median": 12.99,
+          "window": "2025-11~2026-06",
+          "as_of": "2026-07-14",
+          "receipt": "R-PRICE-DCD-8140-20260714-3a3763d15748"
+        },
+        "日产N7": {
+          "n": 37,
+          "median": 14.0,
+          "window": "2025-05~2026-07",
+          "as_of": "2026-07-14",
+          "receipt": "R-PRICE-DCD-7935-20260714-4a727868af96"
+        }
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "user_submitted_price",
+      "source_dimension": "汽车之家自报",
+      "label": "待核",
+      "scope": "price_column",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": true,
+        "same_month": false,
+        "sample_ok": false
+      },
+      "reason": "Ray7 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 2026-07~2026-12；长安启源A06 2025-11~2026-10；日产N7 2025-05~2026-10）",
+      "cars_with_value": [
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "Ray7"
+      ],
+      "receipts": {
+        "Ray7": "R-PRICE-AH-8757-20261212-0rows-77561342",
+        "银河TT": "R-PRICE-AH-8658-20261211-5c4de9afe09d",
+        "长安启源A06": "R-PRICE-AH-8140-20261104-ba59af951414",
+        "日产N7": "R-PRICE-AH-7935-20261104-6304703a21a3"
+      },
+      "stats": {
+        "Ray7": {
+          "n": 0,
+          "median": null,
+          "window": "",
+          "as_of": "",
+          "receipt": "R-PRICE-AH-8757-20261212-0rows-77561342"
+        },
+        "银河TT": {
+          "n": 171,
+          "median": 14.99,
+          "window": "2026-07~2026-12",
+          "as_of": "2026-12-11",
+          "receipt": "R-PRICE-AH-8658-20261211-5c4de9afe09d"
+        },
+        "长安启源A06": {
+          "n": 200,
+          "median": 13.19,
+          "window": "2025-11~2026-10",
+          "as_of": "2026-11-04",
+          "receipt": "R-PRICE-AH-8140-20261104-ba59af951414"
+        },
+        "日产N7": {
+          "n": 200,
+          "median": 13.99,
+          "window": "2025-05~2026-10",
+          "as_of": "2026-11-04",
+          "receipt": "R-PRICE-AH-7935-20261104-6304703a21a3"
+        }
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "editor_market_price",
+      "source_dimension": "编辑行情价",
+      "label": "待核",
+      "scope": "price_column",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_month": false,
+        "sample_ok": false
+      },
+      "reason": "Ray7、银河TT 该列 n=0（无成交样本，跨车价格不可判）；取样窗口不一致（Ray7 未标；银河TT 未标；长安启源A06 2026-12~2026-12；日产N7 2026-09~2026-12）",
+      "cars_with_value": [
+        "长安启源A06",
+        "日产N7"
+      ],
+      "missing_cars": [
+        "Ray7",
+        "银河TT"
+      ],
+      "receipts": {
+        "Ray7": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8",
+        "银河TT": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1",
+        "长安启源A06": "R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1",
+        "日产N7": "R-PRICE-XL-日产N7-20261211-8fea040c024f"
+      },
+      "stats": {
+        "Ray7": {
+          "n": 0,
+          "median": null,
+          "window": "",
+          "as_of": "",
+          "receipt": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8"
+        },
+        "银河TT": {
+          "n": 0,
+          "median": null,
+          "window": "",
+          "as_of": "",
+          "receipt": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1"
+        },
+        "长安启源A06": {
+          "n": 150,
+          "median": 14.04,
+          "window": "2026-12~2026-12",
+          "as_of": "2026-12-11",
+          "receipt": "R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1"
+        },
+        "日产N7": {
+          "n": 183,
+          "median": 13.49,
+          "window": "2026-09~2026-12",
+          "as_of": "2026-12-11",
+          "receipt": "R-PRICE-XL-日产N7-20261211-8fea040c024f"
+        }
+      },
+      "admitted_for_verdict": false
+    },
+    {
+      "dimension": "落地价",
+      "source_dimension": "落地价",
+      "label": "不可比",
+      "scope": "estimate_only",
+      "checks": {
+        "dedup": true,
+        "coverage_ge_3": false,
+        "same_month": false,
+        "basis_consistent": false,
+        "evidence_p0_p1": false
+      },
+      "reason": "源内无真实落地价字段（懂车帝仅 price、汽车之家无落地价）；只作独立 estimate 三档，不得并入成交价、不得称真实落地价（REQUIREMENTS §5.4）",
+      "cars_with_value": [],
+      "missing_cars": [
+        "Ray7",
+        "银河TT",
+        "长安启源A06",
+        "日产N7"
+      ],
+      "receipts": {},
+      "admitted_for_verdict": false
+    }
+  ]
+}
