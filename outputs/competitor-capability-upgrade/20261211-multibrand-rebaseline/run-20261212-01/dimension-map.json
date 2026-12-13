@@ -38,7 +38,7 @@
   },
   "dimension_count": 32,
   "canonical_count": 28,
-  "max_canonical": 28,
+  "max_canonical": 32,
   "groups": [
     {
       "canonical": "CLTC纯电续航",

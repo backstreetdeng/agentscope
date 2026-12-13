@@ -1,0 +1,76 @@
+{
+  "run": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave3",
+  "fixtures": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures",
+  "checks": [
+    {
+      "id": "C1 stage-validation 三项全绿",
+      "passed": true,
+      "actual": {
+        "report_passed": true,
+        "report_problems": [],
+        "matrix_issues": [],
+        "judgment_gates(补充信息，不参与 M1 判定)": [
+          "结论[2] 数字 10 未落到具体回执（粒度到数字）：CLTC纯电续航：埃安 Ray7 702km（回执 DAG-EV-018），其余三车为 吉利银河TT 640km、长安启",
+          "结论[3] 数字 6 未落到具体回执（粒度到数字）：电池能量：埃安 Ray7 62.98kWh（回执 DAG-EV-021），其余三车为 吉利银河TT 63.8kWh、长安"
+        ]
+      }
+    },
+    {
+      "id": "C2 MD/HTML 数字差集为空",
+      "passed": true,
+      "actual": {
+        "passed": true,
+        "md_total": 2592,
+        "html_total": 2592,
+        "md_only": {},
+        "html_only": {}
+      }
+    },
+    {
+      "id": "C3 至少一条领先/落后可追到回执",
+      "passed": true,
+      "actual": {
+        "traceable_lead_or_lag": 12,
+        "rows": 64
+      }
+    },
+    {
+      "id": "C4 J≥19 / S≥48 / F≥5",
+      "passed": true,
+      "actual": {
+        "J": 56,
+        "S": 95,
+        "F": 9
+      }
+    },
+    {
+      "id": "C5 非空白 ≥30,000",
+      "passed": true,
+      "actual": {
+        "nonspace": 33815
+      }
+    },
+    {
+      "id": "C6 S1 契约：维度去重 32→≤28、known-good 零漂移",
+      "passed": true,
+      "actual": {
+        "passed": true,
+        "issues": [],
+        "anchors_checked": 60,
+        "known_good": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\known-good.json",
+        "note": "",
+        "dimension_count": 36,
+        "canonical_count": 32,
+        "groups": 4,
+        "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave3\\dimension-map.json"
+      }
+    }
+  ],
+  "milestone_passed": true,
+  "delivery_gate": {
+    "exit_code": 0,
+    "passed": true
+  },
+  "stage_validation": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave3\\stage-validation.json",
+  "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave3\\dimension-map.json"
+}

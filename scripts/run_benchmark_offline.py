@@ -134,7 +134,7 @@ def _norm_value(value: Any) -> str:
 
 
 def _contract_check(out: Path, fixtures: Path, matrix: dict) -> dict[str, Any]:
-    """S1 契约门禁：维度去重表 32→≤28，P0 锚点对矩阵零漂移。"""
+    """S1 契约门禁：维度去重表 36→≤32（波3 起 +4 价格维度），P0 锚点对矩阵零漂移。"""
 
     from utils.benchmark_dimension_map import build_payload, canonical_dimension, merge_cells, validate
 
@@ -229,6 +229,8 @@ def main() -> int:
                         help="矩阵来源：fixtures=快照（默认，离线验收链路）；live=146 库真源矩阵")
     parser.add_argument("--live-matrix", default="",
                         help="--source live 时必填：scripts/build_live_matrix.py 产出的矩阵路径")
+    parser.add_argument("--live-price-receipts", default="",
+                        help="--source live 可选：波3 月内价格明细，覆盖 out/price-receipts.json（默认仍用 fixtures）")
     parser.add_argument("--pool", default="", help="对比池 JSON；缺省读 --out 下的 pool.json，再缺省回落四车默认池")
     args = parser.parse_args()
 
@@ -275,6 +277,13 @@ def main() -> int:
                 shutil.copyfile(live_index, index_target)
             snapshots["source-index.json"] = _sha256(index_target)
             log.append("live_source_index=" + str(live_index))
+        override = getattr(args, "live_price_receipts", "")
+        if override and Path(override).is_file():
+            target = out / "price-receipts.json"
+            if Path(override).resolve() != target.resolve():
+                shutil.copyfile(override, target)
+            snapshots["price-receipts.json"] = _sha256(target)
+            log.append("live_price_receipts=" + str(override))
     log.append("fixtures_sha256=" + json.dumps(snapshots, ensure_ascii=False))
     log.append("")
 

@@ -56,8 +56,10 @@ DEDUP_GROUPS: tuple[dict[str, Any], ...] = (
     },
 )
 
-# 唯一 id 上限：32 个维度名至少合并 4 组。
-MAX_CANONICAL = 28
+# 唯一 id 上限：36 个维度名至少合并 4 组 → 最多 32 个唯一 id。
+# 2026-12-13 波3 起由 28 扩到 32：新增 4 个真实价格维度（懂车帝自报 / 汽车之家自报 /
+# 编辑行情 / 落地价估算），三者必须分列不得合并；合并组数下限 4 与其他断言不变。
+MAX_CANONICAL = 32
 
 _DUPLICATE_OF: dict[str, str] = {
     member: group["canonical"]

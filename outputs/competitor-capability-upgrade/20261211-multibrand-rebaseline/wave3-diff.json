@@ -1,0 +1,465 @@
+{
+  "generated_at": "2026-12-13",
+  "target_month": "2026-10",
+  "baseline": "fixtures/price-receipts.json（全窗口，2026-12-12 生成）",
+  "live": "146 库只读：dongchedi/autohome 口碑表 + terminal_price_4d_landing（月内取值，必要时回退）",
+  "coverage": {
+    "dongchedi_owner_price": {
+      "cars": 3,
+      "of": 4,
+      "samples": 70,
+      "denominator": 70,
+      "rate": 0.75
+    },
+    "user_submitted_price": {
+      "cars": 3,
+      "of": 4,
+      "samples": 44,
+      "denominator": 44,
+      "rate": 0.75
+    },
+    "editor_market_price": {
+      "cars": 2,
+      "of": 4,
+      "samples": 165,
+      "denominator": 457,
+      "rate": 0.5
+    },
+    "landing_price": {
+      "cars": 2,
+      "of": 4,
+      "samples": 165,
+      "denominator": 457,
+      "rate": 0.5
+    }
+  },
+  "summary": {
+    "added": 2,
+    "value_changed": 7,
+    "na_to_value": 0,
+    "value_to_na": 0,
+    "still_missing": 6,
+    "unchanged": 1
+  },
+  "missing_reasons": {
+    "样本量为 0": [
+      "Ray7/dongchedi_owner_price",
+      "Ray7/user_submitted_price"
+    ],
+    "表无此车型": [
+      "Ray7/editor_market_price",
+      "Ray7/landing_price",
+      "银河TT/editor_market_price",
+      "银河TT/landing_price"
+    ]
+  },
+  "cells": [
+    {
+      "model": "Ray7",
+      "column": "dongchedi_owner_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": 0,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "基线与真源均无样本"
+    },
+    {
+      "model": "银河TT",
+      "column": "dongchedi_owner_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 132,
+        "median": 14.0,
+        "window": "2026-09~2026-11"
+      },
+      "live": {
+        "n": 45,
+        "median": 13.99,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 45,
+        "alltime_n": 132,
+        "alltime_median": 14.0,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2026-09~2026-11→2026-10 月内，中位数变化"
+    },
+    {
+      "model": "长安启源A06",
+      "column": "dongchedi_owner_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 156,
+        "median": 12.99,
+        "window": "2025-11~2026-06"
+      },
+      "live": {
+        "n": 23,
+        "median": 11.99,
+        "month_used": "2026-06",
+        "fallback": true,
+        "denominator": 23,
+        "alltime_n": 156,
+        "alltime_median": 12.99,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2025-11~2026-06→2026-06 月内，中位数变化"
+    },
+    {
+      "model": "日产N7",
+      "column": "dongchedi_owner_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 37,
+        "median": 14.0,
+        "window": "2025-05~2026-07"
+      },
+      "live": {
+        "n": 2,
+        "median": 14.5,
+        "month_used": "2026-07",
+        "fallback": true,
+        "denominator": 2,
+        "alltime_n": 37,
+        "alltime_median": 14.0,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2025-05~2026-07→2026-07 月内，中位数变化"
+    },
+    {
+      "model": "Ray7",
+      "column": "user_submitted_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": 0,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "基线与真源均无样本"
+    },
+    {
+      "model": "银河TT",
+      "column": "user_submitted_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 171,
+        "median": 14.99,
+        "window": "2026-07~2026-12"
+      },
+      "live": {
+        "n": 39,
+        "median": 14.35,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 39,
+        "alltime_n": 171,
+        "alltime_median": 14.99,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2026-07~2026-12→2026-10 月内，中位数变化"
+    },
+    {
+      "model": "长安启源A06",
+      "column": "user_submitted_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 200,
+        "median": 13.19,
+        "window": "2025-11~2026-10"
+      },
+      "live": {
+        "n": 1,
+        "median": 13.0,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 1,
+        "alltime_n": 200,
+        "alltime_median": 13.19,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2025-11~2026-10→2026-10 月内，中位数变化"
+    },
+    {
+      "model": "日产N7",
+      "column": "user_submitted_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 200,
+        "median": 13.99,
+        "window": "2025-05~2026-10"
+      },
+      "live": {
+        "n": 4,
+        "median": 13.25,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 4,
+        "alltime_n": 200,
+        "alltime_median": 13.99,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2025-05~2026-10→2026-10 月内，中位数变化"
+    },
+    {
+      "model": "Ray7",
+      "column": "editor_market_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": 0,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "基线与真源均无样本"
+    },
+    {
+      "model": "银河TT",
+      "column": "editor_market_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": 0,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "基线与真源均无样本"
+    },
+    {
+      "model": "长安启源A06",
+      "column": "editor_market_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 150,
+        "median": 14.04,
+        "window": "2026-12~2026-12"
+      },
+      "live": {
+        "n": 150,
+        "median": 14.04,
+        "month_used": "2026-12",
+        "fallback": true,
+        "denominator": 442,
+        "alltime_n": 150,
+        "alltime_median": 14.04,
+        "low": null,
+        "high": null
+      },
+      "change": "值相同",
+      "reason": "中位数一致；口径 2026-12~2026-12→2026-12"
+    },
+    {
+      "model": "日产N7",
+      "column": "editor_market_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 183,
+        "median": 13.49,
+        "window": "2026-09~2026-12"
+      },
+      "live": {
+        "n": 15,
+        "median": 12.99,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 15,
+        "alltime_n": 183,
+        "alltime_median": 13.49,
+        "low": null,
+        "high": null
+      },
+      "change": "值变化",
+      "reason": "口径 2026-09~2026-12→2026-10 月内，中位数变化"
+    },
+    {
+      "model": "Ray7",
+      "column": "landing_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": null,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "fixtures 无落地价维度，波3 首次产出（estimate）"
+    },
+    {
+      "model": "银河TT",
+      "column": "landing_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 0,
+        "median": null,
+        "month_used": "",
+        "fallback": false,
+        "denominator": 0,
+        "alltime_n": null,
+        "alltime_median": null,
+        "low": null,
+        "high": null
+      },
+      "change": "仍缺",
+      "reason": "fixtures 无落地价维度，波3 首次产出（estimate）"
+    },
+    {
+      "model": "长安启源A06",
+      "column": "landing_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 150,
+        "median": 15.09,
+        "month_used": "2026-12",
+        "fallback": false,
+        "denominator": 442,
+        "alltime_n": null,
+        "alltime_median": null,
+        "low": 13.66,
+        "high": 15.78
+      },
+      "change": "新增格",
+      "reason": "fixtures 无落地价维度，波3 首次产出（estimate）"
+    },
+    {
+      "model": "日产N7",
+      "column": "landing_price",
+      "level": "中大型车",
+      "baseline": {
+        "n": 0,
+        "median": null,
+        "window": ""
+      },
+      "live": {
+        "n": 15,
+        "median": 13.97,
+        "month_used": "2026-10",
+        "fallback": false,
+        "denominator": 15,
+        "alltime_n": null,
+        "alltime_median": null,
+        "low": 13.45,
+        "high": 15.04
+      },
+      "change": "新增格",
+      "reason": "fixtures 无落地价维度，波3 首次产出（estimate）"
+    }
+  ],
+  "quality_issues": [
+    {
+      "kind": "series_absent",
+      "model": "Ray7",
+      "detail": "terminal_price_4d_landing.series 无此车系，编辑行情与落地价无法产出"
+    },
+    {
+      "kind": "series_absent",
+      "model": "银河TT",
+      "detail": "terminal_price_4d_landing.series 无此车系，编辑行情与落地价无法产出"
+    },
+    {
+      "kind": "month_fallback",
+      "model": "长安启源A06",
+      "detail": "2026-10 无行情样本，回退 2026-12（可能是当月未完结）"
+    },
+    {
+      "kind": "dirty_series_values",
+      "model": "长安启源A06",
+      "detail": "series 字段混入「城市+车系」脏值 16 行，已按精确匹配剔除"
+    },
+    {
+      "kind": "thin_month",
+      "model": "长安启源A06",
+      "column": "dongchedi_owner_price",
+      "detail": "2026-10 无样本，回退 2026-06；全窗口 n=156"
+    },
+    {
+      "kind": "dirty_series_values",
+      "model": "日产N7",
+      "detail": "series 字段混入「城市+车系」脏值 315 行，已按精确匹配剔除"
+    },
+    {
+      "kind": "thin_month",
+      "model": "日产N7",
+      "column": "dongchedi_owner_price",
+      "detail": "2026-10 无样本，回退 2026-07；全窗口 n=37"
+    }
+  ]
+}

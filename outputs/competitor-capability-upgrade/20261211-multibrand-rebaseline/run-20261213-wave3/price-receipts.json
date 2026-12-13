@@ -1,0 +1,637 @@
+{
+  "generated_at": "2026-12-13",
+  "target_month": "2026-10",
+  "rule": "三源分列不合并；中位数只在同列内计算；月内无样本回退最近有样本月并标记；落地价为 estimate，不是票面成交价",
+  "tables": {
+    "dongchedi": "public.dongchedi_koubei",
+    "autohome": "public.autohome_koubei",
+    "editor": "public.terminal_price_4d_landing"
+  },
+  "models": {
+    "Ray7": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8757",
+        "series_name": "Ray7",
+        "vehicle_class": "中大型车",
+        "how": "series_id"
+      },
+      "target_month": "2026-10",
+      "columns": {
+        "dongchedi_owner_price": {
+          "n": 0,
+          "denominator": 0,
+          "median": null,
+          "p25": null,
+          "p75": null,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "month_used": "",
+          "fallback": false,
+          "available_months": [],
+          "as_of": "",
+          "missing_reason": "样本量为 0",
+          "source_table": "public.dongchedi_koubei",
+          "receipt_id": "",
+          "alltime": {
+            "n": 0,
+            "median": null
+          },
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-06",
+              "2026-07",
+              "2026-10"
+            ],
+            "min_n": 2,
+            "reason": "月份不一致（2026-06/2026-07/2026-10）"
+          }
+        },
+        "user_submitted_price": {
+          "n": 0,
+          "denominator": 0,
+          "median": null,
+          "p25": null,
+          "p75": null,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "month_used": "",
+          "fallback": false,
+          "available_months": [],
+          "as_of": "",
+          "missing_reason": "样本量为 0",
+          "source_table": "public.autohome_koubei",
+          "receipt_id": "",
+          "alltime": {
+            "n": 0,
+            "median": null
+          },
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10"
+            ],
+            "min_n": 1,
+            "reason": "样本量不足（最小 n=1）"
+          }
+        },
+        "editor_market_price": {
+          "n": 0,
+          "denominator": 0,
+          "median": null,
+          "p25": null,
+          "p75": null,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "month_used": "",
+          "fallback": false,
+          "available_months": [],
+          "as_of": "",
+          "missing_reason": "表无此车型",
+          "source_table": "public.terminal_price_4d_landing",
+          "receipt_id": "",
+          "alltime": {
+            "n": 0,
+            "median": null
+          },
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10",
+              "2026-12"
+            ],
+            "min_n": 15,
+            "reason": "月份不一致（2026-10/2026-12）"
+          }
+        }
+      },
+      "landing": {
+        "n": 0,
+        "denominator": 0,
+        "month_used": "",
+        "low": null,
+        "mid": null,
+        "high": null,
+        "missing_reason": "表无此车型",
+        "params": {},
+        "receipt_id": "",
+        "as_of": ""
+      },
+      "quality": {
+        "city_prefixed_series_rows": 0,
+        "total_by_month": {},
+        "total_rows": 0
+      }
+    },
+    "银河TT": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8658",
+        "series_name": "银河TT",
+        "vehicle_class": "中大型车",
+        "how": "series_name"
+      },
+      "target_month": "2026-10",
+      "columns": {
+        "dongchedi_owner_price": {
+          "n": 45,
+          "denominator": 45,
+          "median": 13.99,
+          "p25": 13.99,
+          "p75": 14.99,
+          "median_wan": 13.99,
+          "p25_wan": 13.99,
+          "p75_wan": 14.99,
+          "window": "2026-10",
+          "month_used": "2026-10",
+          "fallback": false,
+          "available_months": [
+            "2026-09",
+            "2026-10",
+            "2026-11"
+          ],
+          "as_of": "2026-12-11",
+          "source_table": "public.dongchedi_koubei",
+          "alltime": {
+            "n": 132,
+            "median": 14.0
+          },
+          "receipt_id": "R-PRICE3-DCD-银河TT-202610-45-86366b53",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-06",
+              "2026-07",
+              "2026-10"
+            ],
+            "min_n": 2,
+            "reason": "月份不一致（2026-06/2026-07/2026-10）"
+          }
+        },
+        "user_submitted_price": {
+          "n": 39,
+          "denominator": 39,
+          "median": 14.35,
+          "p25": 13.99,
+          "p75": 14.99,
+          "median_wan": 14.35,
+          "p25_wan": 13.99,
+          "p75_wan": 14.99,
+          "window": "2026-10",
+          "month_used": "2026-10",
+          "fallback": false,
+          "available_months": [
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10",
+            "2026-11",
+            "2026-12"
+          ],
+          "as_of": "2026-12-11",
+          "source_table": "public.autohome_koubei",
+          "alltime": {
+            "n": 171,
+            "median": 14.99
+          },
+          "receipt_id": "R-PRICE3-AH-银河TT-202610-39-8121368f",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10"
+            ],
+            "min_n": 1,
+            "reason": "样本量不足（最小 n=1）"
+          }
+        },
+        "editor_market_price": {
+          "n": 0,
+          "denominator": 0,
+          "median": null,
+          "p25": null,
+          "p75": null,
+          "median_wan": null,
+          "p25_wan": null,
+          "p75_wan": null,
+          "window": "",
+          "month_used": "",
+          "fallback": false,
+          "available_months": [],
+          "as_of": "",
+          "missing_reason": "表无此车型",
+          "source_table": "public.terminal_price_4d_landing",
+          "receipt_id": "",
+          "alltime": {
+            "n": 0,
+            "median": null
+          },
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10",
+              "2026-12"
+            ],
+            "min_n": 15,
+            "reason": "月份不一致（2026-10/2026-12）"
+          }
+        }
+      },
+      "landing": {
+        "n": 0,
+        "denominator": 0,
+        "month_used": "",
+        "low": null,
+        "mid": null,
+        "high": null,
+        "missing_reason": "表无此车型",
+        "params": {},
+        "receipt_id": "",
+        "as_of": ""
+      },
+      "quality": {
+        "city_prefixed_series_rows": 0,
+        "total_by_month": {},
+        "total_rows": 0
+      }
+    },
+    "长安启源A06": {
+      "mapping": {
+        "matched": true,
+        "series_id": "8140",
+        "series_name": "长安启源A06",
+        "vehicle_class": "中大型车",
+        "how": "series_name"
+      },
+      "target_month": "2026-10",
+      "columns": {
+        "dongchedi_owner_price": {
+          "n": 23,
+          "denominator": 23,
+          "median": 11.99,
+          "p25": 11.79,
+          "p75": 12.99,
+          "median_wan": 11.99,
+          "p25_wan": 11.79,
+          "p75_wan": 12.99,
+          "window": "2026-06",
+          "month_used": "2026-06",
+          "fallback": true,
+          "available_months": [
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06"
+          ],
+          "as_of": "2026-07-14",
+          "source_table": "public.dongchedi_koubei",
+          "alltime": {
+            "n": 156,
+            "median": 12.99
+          },
+          "receipt_id": "R-PRICE3-DCD-长安启源A06-202606-23-130ad2be",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-06",
+              "2026-07",
+              "2026-10"
+            ],
+            "min_n": 2,
+            "reason": "月份不一致（2026-06/2026-07/2026-10）"
+          }
+        },
+        "user_submitted_price": {
+          "n": 1,
+          "denominator": 1,
+          "median": 13.0,
+          "p25": 13.0,
+          "p75": 13.0,
+          "median_wan": 13.0,
+          "p25_wan": 13.0,
+          "p75_wan": 13.0,
+          "window": "2026-10",
+          "month_used": "2026-10",
+          "fallback": false,
+          "available_months": [
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10"
+          ],
+          "as_of": "2026-11-04",
+          "source_table": "public.autohome_koubei",
+          "alltime": {
+            "n": 200,
+            "median": 13.19
+          },
+          "receipt_id": "R-PRICE3-AH-长安启源A06-202610-1-261bcb51",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10"
+            ],
+            "min_n": 1,
+            "reason": "样本量不足（最小 n=1）"
+          }
+        },
+        "editor_market_price": {
+          "n": 150,
+          "denominator": 442,
+          "median": 14.04,
+          "p25": 12.69,
+          "p75": 14.69,
+          "median_wan": 14.04,
+          "p25_wan": 12.69,
+          "p75_wan": 14.69,
+          "window": "2026-12",
+          "month_used": "2026-12",
+          "fallback": true,
+          "available_months": [
+            "2026-12"
+          ],
+          "as_of": "2026-12-11",
+          "source_table": "public.terminal_price_4d_landing",
+          "alltime": {
+            "n": 150,
+            "median": 14.04
+          },
+          "receipt_id": "R-PRICE3-XL-长安启源A06-202612-150-f29f9af1",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10",
+              "2026-12"
+            ],
+            "min_n": 15,
+            "reason": "月份不一致（2026-10/2026-12）"
+          }
+        }
+      },
+      "landing": {
+        "n": 150,
+        "denominator": 442,
+        "month_used": "2026-12",
+        "low": 13.66,
+        "mid": 15.09,
+        "high": 15.78,
+        "params": {
+          "estimate": true,
+          "method": "p25/p50/p75 of public.terminal_price_4d_landing.landing_price_wan",
+          "month": "2026-12",
+          "n": 150,
+          "denominator": 442,
+          "included_fees": [
+            "购置税(估算)",
+            "保险(估算)",
+            "上牌费(估算)"
+          ],
+          "is_invoice_price": false,
+          "qualifier": "discount_desc<>'到店面议' and qc_flag='ok' and abs(guide_price_wan-coalesce(discount_wan,0)-deal_price_wan)<=0.02",
+          "caveats": "库内 landing_price_wan 为 16888 行情推算，仅供估算，不是票面成交价"
+        },
+        "as_of": "2026-12-11",
+        "receipt_id": "R-PRICE3-LAND-长安启源A06-202612-150-ce2ef632",
+        "missing_reason": ""
+      },
+      "quality": {
+        "city_prefixed_series_rows": 16,
+        "total_by_month": {
+          "2026-12": 442
+        },
+        "total_rows": 442
+      }
+    },
+    "日产N7": {
+      "mapping": {
+        "matched": true,
+        "series_id": "7935",
+        "series_name": "日产N7",
+        "vehicle_class": "中大型车",
+        "how": "series_name"
+      },
+      "target_month": "2026-10",
+      "columns": {
+        "dongchedi_owner_price": {
+          "n": 2,
+          "denominator": 2,
+          "median": 14.5,
+          "p25": 14.25,
+          "p75": 14.74,
+          "median_wan": 14.5,
+          "p25_wan": 14.25,
+          "p75_wan": 14.74,
+          "window": "2026-07",
+          "month_used": "2026-07",
+          "fallback": true,
+          "available_months": [
+            "2025-05",
+            "2025-06",
+            "2025-07",
+            "2025-08",
+            "2025-09",
+            "2025-10",
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07"
+          ],
+          "as_of": "2026-07-14",
+          "source_table": "public.dongchedi_koubei",
+          "alltime": {
+            "n": 37,
+            "median": 14.0
+          },
+          "receipt_id": "R-PRICE3-DCD-日产N7-202607-2-60ea821b",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-06",
+              "2026-07",
+              "2026-10"
+            ],
+            "min_n": 2,
+            "reason": "月份不一致（2026-06/2026-07/2026-10）"
+          }
+        },
+        "user_submitted_price": {
+          "n": 4,
+          "denominator": 4,
+          "median": 13.25,
+          "p25": 13.0,
+          "p75": 13.88,
+          "median_wan": 13.25,
+          "p25_wan": 13.0,
+          "p75_wan": 13.88,
+          "window": "2026-10",
+          "month_used": "2026-10",
+          "fallback": false,
+          "available_months": [
+            "2025-05",
+            "2025-06",
+            "2025-07",
+            "2025-08",
+            "2025-09",
+            "2025-10",
+            "2025-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10"
+          ],
+          "as_of": "2026-11-04",
+          "source_table": "public.autohome_koubei",
+          "alltime": {
+            "n": 200,
+            "median": 13.99
+          },
+          "receipt_id": "R-PRICE3-AH-日产N7-202610-4-168122dd",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10"
+            ],
+            "min_n": 1,
+            "reason": "样本量不足（最小 n=1）"
+          }
+        },
+        "editor_market_price": {
+          "n": 15,
+          "denominator": 15,
+          "median": 12.99,
+          "p25": 12.49,
+          "p75": 13.99,
+          "median_wan": 12.99,
+          "p25_wan": 12.49,
+          "p75_wan": 13.99,
+          "window": "2026-10",
+          "month_used": "2026-10",
+          "fallback": false,
+          "available_months": [
+            "2026-09",
+            "2026-10",
+            "2026-12"
+          ],
+          "as_of": "2026-12-11",
+          "source_table": "public.terminal_price_4d_landing",
+          "alltime": {
+            "n": 183,
+            "median": 13.49
+          },
+          "receipt_id": "R-PRICE3-XL-日产N7-202610-15-f63e946f",
+          "missing_reason": "",
+          "comparability": {
+            "comparable": false,
+            "months": [
+              "2026-10",
+              "2026-12"
+            ],
+            "min_n": 15,
+            "reason": "月份不一致（2026-10/2026-12）"
+          }
+        }
+      },
+      "landing": {
+        "n": 15,
+        "denominator": 15,
+        "month_used": "2026-10",
+        "low": 13.45,
+        "mid": 13.97,
+        "high": 15.04,
+        "params": {
+          "estimate": true,
+          "method": "p25/p50/p75 of public.terminal_price_4d_landing.landing_price_wan",
+          "month": "2026-10",
+          "n": 15,
+          "denominator": 15,
+          "included_fees": [
+            "购置税(估算)",
+            "保险(估算)",
+            "上牌费(估算)"
+          ],
+          "is_invoice_price": false,
+          "qualifier": "discount_desc<>'到店面议' and qc_flag='ok' and abs(guide_price_wan-coalesce(discount_wan,0)-deal_price_wan)<=0.02",
+          "caveats": "库内 landing_price_wan 为 16888 行情推算，仅供估算，不是票面成交价"
+        },
+        "as_of": "2026-12-11",
+        "receipt_id": "R-PRICE3-LAND-日产N7-202610-15-de4cb115",
+        "missing_reason": ""
+      },
+      "quality": {
+        "city_prefixed_series_rows": 315,
+        "total_by_month": {
+          "2026-09": 117,
+          "2026-10": 15,
+          "2026-12": 84
+        },
+        "total_rows": 216
+      }
+    }
+  },
+  "comparability": {
+    "dongchedi_owner_price": {
+      "comparable": false,
+      "months": [
+        "2026-06",
+        "2026-07",
+        "2026-10"
+      ],
+      "min_n": 2,
+      "reason": "月份不一致（2026-06/2026-07/2026-10）"
+    },
+    "user_submitted_price": {
+      "comparable": false,
+      "months": [
+        "2026-10"
+      ],
+      "min_n": 1,
+      "reason": "样本量不足（最小 n=1）"
+    },
+    "editor_market_price": {
+      "comparable": false,
+      "months": [
+        "2026-10",
+        "2026-12"
+      ],
+      "min_n": 15,
+      "reason": "月份不一致（2026-10/2026-12）"
+    }
+  }
+}

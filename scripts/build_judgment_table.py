@@ -161,9 +161,12 @@ def main() -> int:
         ):
             values = {}
             receipts = {}
+            comparability: dict = {}
             for model in models:
                 payload = ((price.get("models", {}).get(model, {}).get("columns", {})
                             .get(column)) or {})
+                if not comparability and payload.get("comparability"):
+                    comparability = payload["comparability"]
                 price_display.append([
                     model, label, payload.get("n") or 0, payload.get("median_wan") or "—",
                     payload.get("window") or "—", payload.get("as_of") or "—",
@@ -196,6 +199,21 @@ def main() -> int:
                     continue
                 others = [v for m, v in values.items() if m != model]
                 if not others:
+                    continue
+                if comparability and comparability.get("comparable") is False:
+                    # 月内切片跨车不同月或样本过少：只留数值，不出领先/落后。
+                    rows.append({
+                        "对象": model, "维度": label,
+                        "基准": f"不可比：{comparability.get('reason') or ''}",
+                        "判定词": "待核", "幅度": "—",
+                        "回执": payload.get("receipt_id") or "",
+                        "时点": payload.get("as_of") or "",
+                        "_unit": "万元", "_delta_pct": 0.0, "_status": "insufficient",
+                        "_source_tier": evidence_tier({
+                            "source": payload.get("source_table") or label,
+                            "source_kind": "structured",
+                        }),
+                    })
                     continue
                 base = statistics.median(others)
                 mine = values[model]

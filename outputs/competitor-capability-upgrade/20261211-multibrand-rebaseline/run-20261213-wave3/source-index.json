@@ -1,0 +1,765 @@
+{
+  "count": 95,
+  "rows": [
+    {
+      "source_type": "查询回执",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-DCD-8757-20261212-0rows-a8aa2f5a"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-12",
+      "basis": "自报",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-AH-8757-20261212-0rows-77561342"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "Ray7 n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-Ray7-20261212-0rows-6a6f5cb8"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.website_vehicle_discount_events",
+      "as_of": "2026-09-21",
+      "basis": "政策",
+      "value": "Ray7 优惠 0.17 万元",
+      "receipt_or_url": "https://www.autohome.com.cn/news/202609/1317321.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-22",
+      "basis": "政策",
+      "value": "Ray7 优惠 0.2 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/tX6m3BLGdZhAhHdSGfr7YA"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT n=132 中位 14.0 万元",
+      "receipt_or_url": "R-PRICE-DCD-8658-20261211-2d4937622228"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT n=171 中位 14.99 万元",
+      "receipt_or_url": "R-PRICE-AH-8658-20261211-5c4de9afe09d"
+    },
+    {
+      "source_type": "查询回执",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-12",
+      "basis": "编辑行情",
+      "value": "银河TT n=0（过滤后 0 条可解析记录）",
+      "receipt_or_url": "R-PRICE-XL-银河TT-20261212-0rows-3c4a60e1"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.website_vehicle_discount_events",
+      "as_of": "2026-07-24",
+      "basis": "政策",
+      "value": "银河TT 优惠 0.3 万元",
+      "receipt_or_url": "https://www.autohome.com.cn/news/202607/1315975.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.website_vehicle_discount_events",
+      "as_of": "2026-07-21",
+      "basis": "政策",
+      "value": "银河TT 优惠 0.3 万元",
+      "receipt_or_url": "https://www.autohome.com.cn/news/202607/1315912.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-21",
+      "basis": "政策",
+      "value": "银河TT 报价 12.99 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/yweWsCMQD8HHTKtKbahCog"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.wechat_vehicle_discount_events",
+      "as_of": "2026-09-22",
+      "basis": "政策",
+      "value": "银河TT 报价 12.99 万元",
+      "receipt_or_url": "https://mp.weixin.qq.com/s/8PguLxVmzc_qxjTdRvJkHA"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "长安启源A06 n=156 中位 12.99 万元",
+      "receipt_or_url": "R-PRICE-DCD-8140-20260714-3a3763d15748"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "长安启源A06 n=200 中位 13.19 万元",
+      "receipt_or_url": "R-PRICE-AH-8140-20261104-ba59af951414"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-11",
+      "basis": "编辑行情",
+      "value": "长安启源A06 n=150 中位 14.04 万元",
+      "receipt_or_url": "R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "日产N7 n=37 中位 14.0 万元",
+      "receipt_or_url": "R-PRICE-DCD-7935-20260714-4a727868af96"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "日产N7 n=200 中位 13.99 万元",
+      "receipt_or_url": "R-PRICE-AH-7935-20261104-6304703a21a3"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.terminal_price_4d_landing",
+      "as_of": "2026-12-11",
+      "basis": "编辑行情",
+      "value": "日产N7 n=183 中位 13.49 万元",
+      "receipt_or_url": "R-PRICE-XL-日产N7-20261211-8fea040c024f"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "policy_monitor.website_vehicle_discount_events",
+      "as_of": "2026-09-22",
+      "basis": "政策",
+      "value": "日产N7 报价 10.99 万元优惠 1.0 万元",
+      "receipt_or_url": "https://www.autohome.com.cn/news/202609/1317359.html"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "银河TT 2026-08 月销量 414 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-669355-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "银河TT 2026-09 月销量 6894 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-669355-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "长安启源A06 2026-08 月销量 5351 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e75eda-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "长安启源A06 2026-09 月销量 3958 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-e75eda-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-08-01",
+      "basis": "零售",
+      "value": "日产N7 2026-08 月销量 928 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-d8da03-2026-08"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-09-01",
+      "basis": "零售",
+      "value": "日产N7 2026-09 月销量 1386 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-d8da03-2026-09"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT 懂车帝口碑 n=165 均分 4.18",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-669355-n165-4.18"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-12-11",
+      "basis": "自报",
+      "value": "银河TT 汽车之家口碑 n=171 均分 4.68",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-669355-n171-4.68"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "长安启源A06 懂车帝口碑 n=200 均分 4.15",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-e75eda-n200-4.15"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "长安启源A06 汽车之家口碑 n=200 均分 4.53",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-e75eda-n200-4.53"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.dongchedi_koubei",
+      "as_of": "2026-07-14",
+      "basis": "自报",
+      "value": "日产N7 懂车帝口碑 n=52 均分 4.29",
+      "receipt_or_url": "R-KOUBEI-DONGCHEDI-d8da03-n52-4.29"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "public.autohome_koubei",
+      "as_of": "2026-11-04",
+      "basis": "自报",
+      "value": "日产N7 汽车之家口碑 n=200 均分 4.6",
+      "receipt_or_url": "R-KOUBEI-AUTOHOME-d8da03-n200-4.6"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车长=4960mm",
+      "receipt_or_url": "MIIT-PZ-79413-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车宽=1900mm",
+      "receipt_or_url": "MIIT-PZ-79413-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）车高=1455mm",
+      "receipt_or_url": "MIIT-PZ-79413-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）轴距=2920mm",
+      "receipt_or_url": "MIIT-PZ-79413-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）整备质量=1855kg",
+      "receipt_or_url": "MIIT-PZ-79413-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）电池能量=62.98kWh",
+      "receipt_or_url": "MIIT-PZ-79413-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）CLTC续航=702km",
+      "receipt_or_url": "MIIT-PZ-79413-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）百公里电耗=9.8kWh/100km",
+      "receipt_or_url": "MIIT-PZ-79413-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）仪表屏=●8.8英寸",
+      "receipt_or_url": "MIIT-PZ-79413-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）语音区域=●双区域",
+      "receipt_or_url": "MIIT-PZ-79413-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）激光雷达=●1个",
+      "receipt_or_url": "MIIT-PZ-79413-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-79413-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-79413-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-79413-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "Ray7（car_id=79413）厂商指导价=15.38万元",
+      "receipt_or_url": "MIIT-PZ-79413-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）车长=4999mm",
+      "receipt_or_url": "MIIT-PZ-78854-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）车宽=1919mm",
+      "receipt_or_url": "MIIT-PZ-78854-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）车高=1479mm",
+      "receipt_or_url": "MIIT-PZ-78854-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）轴距=2920mm",
+      "receipt_or_url": "MIIT-PZ-78854-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）整备质量=1895kg",
+      "receipt_or_url": "MIIT-PZ-78854-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）电池能量=63.8kWh",
+      "receipt_or_url": "MIIT-PZ-78854-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）CLTC续航=640km",
+      "receipt_or_url": "MIIT-PZ-78854-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）百公里电耗=11kWh/100km",
+      "receipt_or_url": "MIIT-PZ-78854-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）仪表屏=●10.2英寸",
+      "receipt_or_url": "MIIT-PZ-78854-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-78854-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）激光雷达=●1个",
+      "receipt_or_url": "MIIT-PZ-78854-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-78854-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-78854-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-78854-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "银河TT（car_id=78854）厂商指导价=14.99万元",
+      "receipt_or_url": "MIIT-PZ-78854-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）车长=4885mm",
+      "receipt_or_url": "MIIT-PZ-79410-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）车宽=1916mm",
+      "receipt_or_url": "MIIT-PZ-79410-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）车高=1496mm",
+      "receipt_or_url": "MIIT-PZ-79410-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）轴距=2922mm",
+      "receipt_or_url": "MIIT-PZ-79410-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）整备质量=1908kg",
+      "receipt_or_url": "MIIT-PZ-79410-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）电池能量=80.02kWh",
+      "receipt_or_url": "MIIT-PZ-79410-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）CLTC续航=800km",
+      "receipt_or_url": "MIIT-PZ-79410-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）百公里电耗=11.4kWh/100km",
+      "receipt_or_url": "MIIT-PZ-79410-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）仪表屏=●10.17英寸",
+      "receipt_or_url": "MIIT-PZ-79410-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-79410-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）激光雷达=●1个",
+      "receipt_or_url": "MIIT-PZ-79410-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-79410-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-79410-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）驱动方式=●后置后驱",
+      "receipt_or_url": "MIIT-PZ-79410-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "长安启源A06（car_id=79410）厂商指导价=14.99万元",
+      "receipt_or_url": "MIIT-PZ-79410-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）车长=4967mm",
+      "receipt_or_url": "MIIT-PZ-79283-车长"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）车宽=1895mm",
+      "receipt_or_url": "MIIT-PZ-79283-车宽"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）车高=1492mm",
+      "receipt_or_url": "MIIT-PZ-79283-车高"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）轴距=2915mm",
+      "receipt_or_url": "MIIT-PZ-79283-轴距"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）整备质量=1977kg",
+      "receipt_or_url": "MIIT-PZ-79283-整备质量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）电池能量=71kWh",
+      "receipt_or_url": "MIIT-PZ-79283-电池能量"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）CLTC续航=615km",
+      "receipt_or_url": "MIIT-PZ-79283-CLTC续航"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）百公里电耗=13.2kWh/100km",
+      "receipt_or_url": "MIIT-PZ-79283-百公里电耗"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）仪表屏=●10.25英寸",
+      "receipt_or_url": "MIIT-PZ-79283-仪表屏"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）语音区域=●四区域",
+      "receipt_or_url": "MIIT-PZ-79283-语音区域"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）激光雷达=●1个",
+      "receipt_or_url": "MIIT-PZ-79283-激光雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）毫米波雷达=●3个",
+      "receipt_or_url": "MIIT-PZ-79283-毫米波雷达"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）摄像头=●11个",
+      "receipt_or_url": "MIIT-PZ-79283-摄像头"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）驱动方式=●前置前驱",
+      "receipt_or_url": "MIIT-PZ-79283-驱动方式"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "miit.ods_pz_detail_info",
+      "as_of": "2026-12-06",
+      "basis": "申报",
+      "value": "日产N7（car_id=79283）厂商指导价=15.69万元",
+      "receipt_or_url": "MIIT-PZ-79283-厂商指导价"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-10-01",
+      "basis": "零售",
+      "value": "Ray7 2026-10 月销量 2 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-10-01",
+      "basis": "零售",
+      "value": "银河TT 2026-10 月销量 10483 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-12e17a-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-10-01",
+      "basis": "零售",
+      "value": "长安启源A06 2026-10 月销量 4194 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-6ce70d-2026-10"
+    },
+    {
+      "source_type": "库表",
+      "source_id": "external_data.xl16888_model_sales_monthly",
+      "as_of": "2026-10-01",
+      "basis": "零售",
+      "value": "日产N7 2026-10 月销量 1322 辆",
+      "receipt_or_url": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-5ca092-2026-10"
+    }
+  ]
+}
