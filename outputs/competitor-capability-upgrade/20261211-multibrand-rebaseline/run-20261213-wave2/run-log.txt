@@ -3,7 +3,7 @@ source=live db_calls=0 net_calls=0
 
 live_matrix=outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2\benchmark-matrix.json
 live_source_index=outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2\source-index.json
-fixtures_sha256={"thresholds.json": "93c8025cf9c408c7461eead85b45824fde119e9cb128c2d5ec3a7f4327facd29", "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb", "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c", "benchmark-matrix.json": "6575c7cb2b1843d66511653d9eafdc897ad6302de1b55b2691ae9952f9410d13", "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493"}
+fixtures_sha256={"thresholds.json": "93c8025cf9c408c7461eead85b45824fde119e9cb128c2d5ec3a7f4327facd29", "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb", "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c", "benchmark-matrix.json": "0235e747954b2664b51ddd1a17ab9ccbec7bb18fe0650e563ef0411e71869a3c", "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493"}
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_judgment_table.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave2
 exit=0

@@ -58,6 +58,14 @@ P1_ATTEMPT = {
     "result": "not_configured",
 }
 
+# 知识库命中必须能对上车型，否则只是「口碑/车主」关键词伪相关（如 问界M8 报告）。
+MODEL_ALIASES: dict[str, tuple[str, ...]] = {
+    "Ray7": ("ray7", "埃安ray7"),
+    "银河TT": ("银河tt", "吉利银河tt", "ttultra", "tt ultra"),
+    "长安启源A06": ("a06", "启源a06", "长安启源a06"),
+    "日产N7": ("n7", "日产n7", "nissan n7"),
+}
+
 
 # ---------------------------------------------------------------------------
 # 工具函数
@@ -108,6 +116,19 @@ def _receipt(rid: str, kind: str, source: str, source_name: str,
     }
 
 
+def _mentions_model(model: str, text: str) -> bool:
+    """标题/摘要是否真的提到该车系；纯关键词『口碑』不算。"""
+
+    haystack = str(text or "").lower()
+    for alias in MODEL_ALIASES.get(model, (model.lower(),)):
+        if alias.isascii():
+            if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", haystack):
+                return True
+        elif alias in haystack:
+            return True
+    return False
+
+
 # ---------------------------------------------------------------------------
 # 第 1 段：知识库
 # ---------------------------------------------------------------------------
@@ -140,10 +161,28 @@ def kb_probe(
     status = "empty"
     try:
         payload = gateway_search(query)
-        count = int(payload.get("count") or len(payload.get("items") or []))
-        status = "ok" if count else "empty"
-        attempts.append({"backend": "portal_gateway", "ok": True,
-                         "status": status, "count": count})
+        items = [row for row in payload.get("items") or [] if isinstance(row, dict)]
+        total = int(payload.get("count") or len(items))
+        strong_items = [row for row in items if row.get("relevance") == "strong"]
+        strong = int(payload.get("strong_count") if payload.get("strong_count") is not None
+                     else len(strong_items))
+        weak = int(payload.get("weak_count") or max(total - strong, 0))
+        mentioned = [row for row in strong_items
+                     if _mentions_model(model, f"{row.get('title') or ''} {row.get('snippet') or ''}")]
+        mentioned_ids = {id(row) for row in mentioned}
+        rejected = [str(row.get("title") or "")[:80] for row in strong_items
+                    if id(row) not in mentioned_ids]
+        # 只有 strong 且真提到该车系，才算知识命中；weak / 关键词伪相关不算证据。
+        count = len(mentioned)
+        status = "ok" if count else ("strong_irrelevant" if strong else
+                                     ("weak_only" if total else "empty"))
+        attempts.append({
+            "backend": "portal_gateway", "ok": True, "status": status,
+            "count": total, "strong_count": strong, "weak_count": weak,
+            "model_matched": count,
+            "titles": [str(row.get("title") or "")[:80] for row in mentioned][:5],
+            "strong_rejected_titles": rejected[:5],
+        })
     except Exception as exc:  # noqa: BLE001 - 单段失败如实记录，不当 0 命中
         status = "error"
         attempts.append({"backend": "portal_gateway", "ok": False,
@@ -159,19 +198,23 @@ def kb_probe(
                              "status": wk_status, "strong_count": strong,
                              "weak_count": weak,
                              "knowledge_bases": payload.get("knowledge_bases")})
+            gw_strong = sum(int(item.get("strong_count") or 0) for item in attempts
+                            if item.get("backend") == "portal_gateway")
             if strong:
                 count = strong
                 status = "ok"
             elif wk_status in ("error", "timeout"):
-                status = "error"
+                status = "strong_irrelevant" if gw_strong else "error"
             else:
-                status = "empty"
+                status = "strong_irrelevant" if gw_strong else "empty"
                 count = 0
         except Exception as exc:  # noqa: BLE001
             attempts.append({"backend": "weknora", "ok": False,
                              "status": "error",
                              "error": f"{type(exc).__name__}: {exc}"[:200]})
-            status = "error"
+            gw_strong = sum(int(item.get("strong_count") or 0) for item in attempts
+                            if item.get("backend") == "portal_gateway")
+            status = "strong_irrelevant" if gw_strong else "error"
     receipt = _receipt(
         f"RCPT-W2-KB-{model_key(model)}", "reputation_review", "knowledge_gate",
         "知识库检索（门户网关 → WeKnora）",
@@ -517,6 +560,13 @@ def build_wave2_diff(baseline: dict[str, Any], result: dict[str, Any],
                 "cars_queried": len(probes),
                 "cars_with_strong_hits": kb_cars,
                 "strong_hits": sum(probe["kb"]["count"] for probe in probes.values()),
+                "strong_rejected": sum(
+                    len(attempt.get("strong_rejected_titles") or [])
+                    for probe in probes.values() for attempt in probe["kb"].get("attempts") or []),
+                "gateway_ok": all(
+                    any(attempt.get("backend") == "portal_gateway" and attempt.get("ok")
+                        for attempt in probe["kb"].get("attempts") or [])
+                    for probe in probes.values()) if probes else False,
                 "detail": {m: probe["kb"] for m, probe in probes.items()},
             },
             "bci": {

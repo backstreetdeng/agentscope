@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T22:20:46",
+  "generated_at": "2026-12-13T22:36:22",
   "wave": "S3-WAVE2",
   "dimension": "口碑",
   "scope": "免费三段：知识库 + bci 社媒 + 146 认证车主口碑；不联网、不调大模型、不启用社媒插件",
@@ -9,18 +9,27 @@
       "cars_queried": 4,
       "cars_with_strong_hits": 0,
       "strong_hits": 0,
+      "strong_rejected": 4,
+      "gateway_ok": true,
       "detail": {
         "Ray7": {
           "level": "kb",
           "query": "Ray7 口碑 车主评价",
-          "status": "empty",
+          "status": "strong_irrelevant",
           "count": 0,
           "attempts": [
             {
               "backend": "portal_gateway",
-              "ok": false,
-              "status": "error",
-              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+              "ok": true,
+              "status": "strong_irrelevant",
+              "count": 10,
+              "strong_count": 1,
+              "weak_count": 9,
+              "model_matched": 0,
+              "titles": [],
+              "strong_rejected_titles": [
+                "问界M8用户画像及购车旅程调研报告-2026-05-用户研究(1).pdf"
+              ]
             },
             {
               "backend": "weknora",
@@ -48,10 +57,10 @@
             "source_type": "online",
             "tier": "P2",
             "entities": [],
-            "summary": "知识库检索「Ray7 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "summary": "知识库检索「Ray7 口碑 车主评价」强命中 0 条；段落状态 strong_irrelevant",
             "quote": "Ray7 口碑 车主评价",
             "published_at": "2026-12-13",
-            "retrieved_at": "2026-12-13T22:20:29",
+            "retrieved_at": "2026-12-13T22:36:04",
             "verdict": "empty",
             "provenance_verified": true,
             "relevance": "无命中",
@@ -61,14 +70,22 @@
         "银河TT": {
           "level": "kb",
           "query": "银河TT 口碑 车主评价",
-          "status": "empty",
+          "status": "strong_irrelevant",
           "count": 0,
           "attempts": [
             {
               "backend": "portal_gateway",
-              "ok": false,
-              "status": "error",
-              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+              "ok": true,
+              "status": "strong_irrelevant",
+              "count": 10,
+              "strong_count": 2,
+              "weak_count": 8,
+              "model_matched": 0,
+              "titles": [],
+              "strong_rejected_titles": [
+                "2024NCBS总报告.pdf",
+                "2025紧凑型新能源SUV市场洞察报告.pdf"
+              ]
             },
             {
               "backend": "weknora",
@@ -96,10 +113,10 @@
             "source_type": "online",
             "tier": "P2",
             "entities": [],
-            "summary": "知识库检索「银河TT 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "summary": "知识库检索「银河TT 口碑 车主评价」强命中 0 条；段落状态 strong_irrelevant",
             "quote": "银河TT 口碑 车主评价",
             "published_at": "2026-12-13",
-            "retrieved_at": "2026-12-13T22:20:36",
+            "retrieved_at": "2026-12-13T22:36:11",
             "verdict": "empty",
             "provenance_verified": true,
             "relevance": "无命中",
@@ -109,14 +126,21 @@
         "长安启源A06": {
           "level": "kb",
           "query": "长安启源A06 口碑 车主评价",
-          "status": "empty",
+          "status": "strong_irrelevant",
           "count": 0,
           "attempts": [
             {
               "backend": "portal_gateway",
-              "ok": false,
-              "status": "error",
-              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+              "ok": true,
+              "status": "strong_irrelevant",
+              "count": 10,
+              "strong_count": 1,
+              "weak_count": 9,
+              "model_matched": 0,
+              "titles": [],
+              "strong_rejected_titles": [
+                "问界M8用户画像及购车旅程调研报告-2026-05-用户研究(1).pdf"
+              ]
             },
             {
               "backend": "weknora",
@@ -144,10 +168,10 @@
             "source_type": "online",
             "tier": "P2",
             "entities": [],
-            "summary": "知识库检索「长安启源A06 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "summary": "知识库检索「长安启源A06 口碑 车主评价」强命中 0 条；段落状态 strong_irrelevant",
             "quote": "长安启源A06 口碑 车主评价",
             "published_at": "2026-12-13",
-            "retrieved_at": "2026-12-13T22:20:40",
+            "retrieved_at": "2026-12-13T22:36:16",
             "verdict": "empty",
             "provenance_verified": true,
             "relevance": "无命中",
@@ -162,9 +186,14 @@
           "attempts": [
             {
               "backend": "portal_gateway",
-              "ok": false,
-              "status": "error",
-              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+              "ok": true,
+              "status": "weak_only",
+              "count": 10,
+              "strong_count": 0,
+              "weak_count": 10,
+              "model_matched": 0,
+              "titles": [],
+              "strong_rejected_titles": []
             },
             {
               "backend": "weknora",
@@ -195,7 +224,7 @@
             "summary": "知识库检索「日产N7 口碑 车主评价」强命中 0 条；段落状态 empty",
             "quote": "日产N7 口碑 车主评价",
             "published_at": "2026-12-13",
-            "retrieved_at": "2026-12-13T22:20:44",
+            "retrieved_at": "2026-12-13T22:36:20",
             "verdict": "empty",
             "provenance_verified": true,
             "relevance": "无命中",
@@ -315,7 +344,7 @@
       "live": {
         "value": "na",
         "status": "na",
-        "missing_reason": "tier_exhausted_free_only：认证车主口碑 0（汽车之家 0/懂车帝 0）；知识库强命中 0（portal_gateway=error；weknora=empty(strong 0)）；社媒 2,313 条为非车主样本不并入；免费三段已穷尽，联网检索与社媒插件本轮未启用，不得判为『无口碑』"
+        "missing_reason": "tier_exhausted_free_only：认证车主口碑 0（汽车之家 0/懂车帝 0）；知识库强命中 0（portal_gateway=strong_irrelevant(strong 1)；weknora=empty(strong 0)）；社媒 2,313 条为非车主样本不并入；免费三段已穷尽，联网检索与社媒插件本轮未启用，不得判为『无口碑』"
       },
       "change": "仍缺"
     },

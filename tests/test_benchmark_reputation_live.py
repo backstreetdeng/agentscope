@@ -50,6 +50,26 @@ class KbProbeTests(unittest.TestCase):
         self.assertEqual(result["count"], 2)
         self.assertEqual(result["status"], "ok")
 
+    def test_strong_hit_without_model_mention_is_rejected(self):
+        payload = {"count": 10, "strong_count": 1, "weak_count": 9, "items": [
+            {"title": "问界M8用户画像及购车旅程调研报告.pdf", "snippet": "车主口碑 38.3%",
+             "relevance": "strong"},
+        ]}
+        result = kb_probe("Ray7", gateway_search=lambda _q: payload,
+                          weknora_search=lambda _q: {"status": "empty", "strong_count": 0})
+        self.assertEqual(result["count"], 0)
+        self.assertEqual(result["status"], "strong_irrelevant")
+        self.assertIn("问界M8", result["attempts"][0]["strong_rejected_titles"][0])
+
+    def test_strong_hit_with_model_mention_counts(self):
+        payload = {"count": 10, "strong_count": 1, "weak_count": 9, "items": [
+            {"title": "埃安Ray7用户口碑报告.pdf", "snippet": "车主评价",
+             "relevance": "strong"},
+        ]}
+        result = kb_probe("Ray7", gateway_search=lambda _q: payload,
+                          weknora_search=lambda _q: {"status": "empty"})
+        self.assertEqual(result["count"], 1)
+
 
 class AliasTests(unittest.TestCase):
     def test_yinhe_tt_alias_covers_bci_series_name(self):
