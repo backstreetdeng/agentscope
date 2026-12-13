@@ -1,0 +1,979 @@
+{
+  "rule": "同月 + 同级别 + 同动力形式 + 样本量达阈值（价格 n≥10）才可比；否则 pending_review，不给领先/落后",
+  "checks": [
+    "same_month",
+    "same_class",
+    "same_powertrain",
+    "sample_ok"
+  ],
+  "classes": {
+    "Ray7": "中大型车",
+    "银河TT": "中大型车",
+    "长安启源A06": "中大型车",
+    "日产N7": "中大型车"
+  },
+  "summary": {
+    "rows": 68,
+    "comparable": 60,
+    "pending_review": 8,
+    "reasons": {
+      "月份不一致（2026-06/2026-07/2026-10）": 3,
+      "月份不一致（2026-10/2026-12）": 2,
+      "样本量不足（最小 n=1）": 3
+    }
+  },
+  "rows": [
+    {
+      "model": "Ray7",
+      "dimension": "指导价",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-180"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "指导价",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-426"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "指导价",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-553"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "指导价",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79283-厂商指导价"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "CLTC纯电续航",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-018"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "CLTC纯电续航",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-005"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "CLTC纯电续航",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-317"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "CLTC纯电续航",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-1037"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电池能量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-021"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电池能量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-008"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电池能量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-320"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电池能量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-656"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "百公里电耗",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-020"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "百公里电耗",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-007"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "百公里电耗",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-319"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "百公里电耗",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-655"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "整备质量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-019"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "整备质量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-006"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "整备质量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-318"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "整备质量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-654"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车长",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车长",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车长",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车长",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车宽",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车宽",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车宽",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车宽",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车高",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车高",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车高",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车高",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "轴距",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "轴距",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "轴距",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "轴距",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "仪表屏",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79413-仪表屏"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "仪表屏",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-78854-仪表屏"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "仪表屏",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79410-仪表屏"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "仪表屏",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79283-仪表屏"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "语音区域数",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79413-语音"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "语音区域数",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-78854-语音"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "语音区域数",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79410-语音"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "语音区域数",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "MIIT-PZ-79283-语音"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "激光雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-030"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "激光雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-014"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "激光雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-327"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "激光雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-667"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "毫米波雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-031"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "毫米波雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-015"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "毫米波雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-329"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "毫米波雷达",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-668"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "摄像头数量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-032"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "摄像头数量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-016"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "摄像头数量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-330"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "摄像头数量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "DAG-EV-669"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "dongchedi_owner_price",
+      "comparable": false,
+      "checks": {
+        "same_month": false,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "月份不一致（2026-06/2026-07/2026-10）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-DCD-银河TT-202610-45-86366b53"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "dongchedi_owner_price",
+      "comparable": false,
+      "checks": {
+        "same_month": false,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "月份不一致（2026-06/2026-07/2026-10）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-DCD-长安启源A06-202606-23-130ad2be"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "dongchedi_owner_price",
+      "comparable": false,
+      "checks": {
+        "same_month": false,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "月份不一致（2026-06/2026-07/2026-10）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-DCD-日产N7-202607-2-60ea821b"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "user_submitted_price",
+      "comparable": false,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "样本量不足（最小 n=1）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-AH-银河TT-202610-39-8121368f"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "user_submitted_price",
+      "comparable": false,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "样本量不足（最小 n=1）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-AH-长安启源A06-202610-1-261bcb51"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "user_submitted_price",
+      "comparable": false,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": false
+      },
+      "reason": "样本量不足（最小 n=1）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-AH-日产N7-202610-4-168122dd"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "editor_market_price",
+      "comparable": false,
+      "checks": {
+        "same_month": false,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "月份不一致（2026-10/2026-12）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-XL-长安启源A06-202612-150-f29f9af1"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "editor_market_price",
+      "comparable": false,
+      "checks": {
+        "same_month": false,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "月份不一致（2026-10/2026-12）",
+      "status": "pending_review",
+      "receipt": "R-PRICE3-XL-日产N7-202610-15-f63e946f"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "月销量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-e9ae5e-2026-10"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "月销量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-12e17a-2026-10"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "月销量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-6ce70d-2026-10"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "月销量",
+      "comparable": true,
+      "checks": {
+        "same_month": true,
+        "same_class": true,
+        "same_powertrain": true,
+        "sample_ok": true
+      },
+      "reason": "四项检查通过",
+      "status": "comparable",
+      "receipt": "R-DBSALES-XL-xl16888-20261207-9febaea7f5d2-5ca092-2026-10"
+    }
+  ]
+}

@@ -104,6 +104,8 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 > **波2 实测**：口碑 4 格中 3 格由缺转有（988 条），Ray7 标 `tier_exhausted_free_only`；三级命中 0/4、2/4、3/4 车；网关起来后第①级仍 0/4（4 条 strong 为「口碑」关键词伪相关，已按车系名过滤）；M1 exit 0。详见 [S3-WAVE2.md](S3-WAVE2.md) 与 `wave2-diff.json`。
 >
 > **波3 实测**：价格三源分列，2026-10 月内切片 + 最近月回退；覆盖 3/4、3/4、2/4 车（落地价 2/4），16 格 diff（新增 2、值变化 7、值相同 1、仍缺 6、由有转缺 0）；落地价全标 `estimate=true`，跨月/小样本价格判定降为待核。新增 4 维度后契约 `MAX_CANONICAL` 28→32（36→32，合并组 4、锚点 60 不变）。M1 exit 0。详见 [S3-WAVE3.md](S3-WAVE3.md) 与 `wave3-diff.json`。
+>
+> **S4 实测**：领先矩阵 68 行、可判定 60、待核 8（全部价格行，跨月/小样本）；16 条差距归因 16/16，落矩阵字段；建议 6 条均「有效证据」，待核 8 条列待验证线索；判定词白名单校验通过，M1 exit 0。详见 [S4-SUMMARY.md](S4-SUMMARY.md)。
 
 ### S4 领先矩阵与归因（1.5 天，¥0.2–0.6）
 
