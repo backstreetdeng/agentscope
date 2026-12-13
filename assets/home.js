@@ -18,8 +18,9 @@
     TOAST_TTL_MS: 3000,
     MOBILE_BREAKPOINT: 960,
     VIEW_TRANSITION_MS: 150,
-    MAIN_NAV_KEYS: ['intel', 'projects', 'analysis', 'forecast', 'forecast-engine', 'benchmark', 'bci', 'insight', 'skills', 'plugins'],
+    MAIN_NAV_KEYS: ['intel', 'projects', 'analysis', 'forecast-engine', 'benchmark', 'bci', 'insight', 'skills', 'plugins'],
     DETAIL_VIEW_KEYS: ['policy-detail', 'rights-detail'],
+    LEGACY_VIEW_REDIRECTS: { forecast: 'forecast-engine' },
     LEGACY_WORKBENCH: '/legacy/workbench.html',
   });
 
@@ -929,6 +930,7 @@
     }
 
     function setActive(view) {
+      if (CONFIG.LEGACY_VIEW_REDIRECTS[view]) view = CONFIG.LEGACY_VIEW_REDIRECTS[view];
       state.currentView = view;
       const navView = CONFIG.DETAIL_VIEW_KEYS.includes(view) ? 'intel' : view;
       utils.qsa('.nav-item[data-view]').forEach((item) => {
@@ -960,6 +962,7 @@
 
     function switchTo(view) {
       if (!view) return;
+      if (CONFIG.LEGACY_VIEW_REDIRECTS[view]) view = CONFIG.LEGACY_VIEW_REDIRECTS[view];
       if (state.currentView === view) return;
       setActive(view);
       if (CONFIG.DETAIL_VIEW_KEYS.includes(view) || CONFIG.MAIN_NAV_KEYS.includes(view)) {
@@ -1021,7 +1024,11 @@
     }
 
     function init() {
-      const requestedView = window.location.hash ? window.location.hash.slice(1) : '';
+      let requestedView = window.location.hash ? window.location.hash.slice(1) : '';
+      if (CONFIG.LEGACY_VIEW_REDIRECTS[requestedView]) {
+        requestedView = CONFIG.LEGACY_VIEW_REDIRECTS[requestedView];
+        history.replaceState(null, '', '#' + requestedView);
+      }
       if (CONFIG.DETAIL_VIEW_KEYS.includes(requestedView) && utils.qs('.view[data-view="' + requestedView + '"]')) {
         setActive(requestedView);
         bindClicks(document);
