@@ -1335,10 +1335,27 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
     # 口径：正文硬数字先由代码逐条对回证据笔记/引用来源；模型只在这一步调用一次，
     # 修订后仍不一致的数字写入报告「数值复核缺口」，不允许静默通过。
     async def n_verify(c: dict[str, Any]) -> tuple[str, str]:
-        # 缺口报告不含结论型数字，跳过数值复核，避免把"缺失率 100%"等缺口描述误判为未核实数字。
+        # 缺口报告不含结论型数字，跳过模型修订；但带 [cite:N] 的数字仍跑确定性预检，
+        # 不一致项写进「数值复核缺口」并记 trace，不阻断交付，也不静默放过。
         if c.get("gap_report"):
-            c["verify_info"] = {"status": "skipped_gap_report", "issues": 0, "numeric": None}
-            return "completed", "verify=skipped_gap_report"
+            body = c.get("body") or ""
+            gap_audit = audit_numeric_claims(
+                body, c.get("notes_text", ""), c["sources"], cited_only=True)
+            verify_info = {
+                "status": "gap_report_numeric_checked" if not gap_audit["count"]
+                else "gap_report_numeric_gap",
+                "issues": gap_audit["count"],
+                "numeric": {"checked": gap_audit["checked"],
+                            "consistent": gap_audit["consistent"]},
+            }
+            if gap_audit["count"]:
+                c["report"] = annotate_numeric_gaps(c["report"], gap_audit)
+            c["numeric_audit"] = verify_info["numeric"]
+            c["verify_info"] = verify_info
+            return "completed", (
+                f"verify=gap_report; issues={gap_audit['count']}; "
+                f"numeric={gap_audit['checked']}->{gap_audit['consistent']}"
+            )
         body: str = c.get("body") or ""
         if not body:
             # 显式报错（并发限流事故修复）：上游 n_report 未产出正文时给出可读原因，不再抛 KeyError('body')。
@@ -1494,6 +1511,8 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         context.register_artifact(report_path, "research_report")
         # ---- HTML 汇报 deck（新管线）：证据包之上生成自包含 deck；失败只记状态，不阻断报告 ----
         deck_info: dict[str, Any] = {"status": "skipped"}
+        deck_attempts = 0
+        deck_parse_errors: list[str] = []
         if retrieval_pipeline == "dag":
             try:
                 from agents.deep_research_agent import build_research_deck_agent
@@ -1505,14 +1524,35 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
 
                 deck_agent = build_research_deck_agent(config)
                 catalog = compact_evidence_catalog(c.get("sources") or [])
-                deck_reply = await asyncio.wait_for(
-                    deck_agent.reply(UserMsg(name="业务用户", content=(
-                        f"调研问题：{question}\n\n证据目录：\n{catalog}\n\n"
-                        f"报告正文（节选）：\n{report[:9000]}\n\n请按系统提示输出严格 JSON 大纲。"
-                    ))),
-                    timeout=420,
+                deck_request = (
+                    f"调研问题：{question}\n\n证据目录：\n{catalog}\n\n"
+                    f"报告正文（节选）：\n{report[:9000]}\n\n请按系统提示输出严格 JSON 大纲。"
                 )
-                outline = parse_outline_text(strip_thinking(deck_reply.get_text_content()))
+                outline: dict[str, Any] | None = None
+                for attempt in (1, 2):
+                    deck_attempts = attempt
+                    content = deck_request
+                    if attempt == 2:
+                        # 重试：把上一轮失败原因回传，并收紧输出约束（解析失败/传输中断同一处置）。
+                        content += (
+                            "\n\n【重试硬要求】上一次提纲生成失败"
+                            f"（{deck_parse_errors[-1][:120]}）。只输出一个 JSON 对象："
+                            "第一个字符是 {，最后一个是 }；不要 Markdown 围栏、不要解释文字；"
+                            "字符串内不得出现未转义换行，引号需转义，字段间不得有多余逗号。"
+                        )
+                    try:
+                        deck_reply = await asyncio.wait_for(
+                            deck_agent.reply(UserMsg(name="业务用户", content=content)),
+                            timeout=420,
+                        )
+                        outline = parse_outline_text(strip_thinking(deck_reply.get_text_content()))
+                        break
+                    except asyncio.TimeoutError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - 解析失败/传输中断都进重试
+                        deck_parse_errors.append(f"attempt{attempt}: {type(exc).__name__}: {exc}"[:200])
+                if outline is None:
+                    raise ValueError("; ".join(deck_parse_errors)[:200])
                 deck_path = context.workspace_path("deck/index.html")
                 deck_result = build_research_deck(
                     outline, c.get("sources") or [], output_path=deck_path,
@@ -1525,9 +1565,14 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                     "status": "ok", "path": str(deck_path),
                     "slide_count": deck_result["slide_count"],
                     "dropped_count": deck_result["dropped_count"],
+                    "attempts": deck_attempts,
                 }
             except Exception as exc:  # noqa: BLE001 - deck 失败不阻断 md 报告
-                deck_info = {"status": "error", "detail": f"{type(exc).__name__}: {exc}"[:160]}
+                deck_info = {
+                    "status": "degraded", "detail": f"{type(exc).__name__}: {exc}"[:200],
+                    "attempts": deck_attempts,
+                    "parse_errors": deck_parse_errors[:2],
+                }
         c["deck_info"] = deck_info
         record_deep_research_validation(context, quality=c["quality"],
                                     question=str(c.get("question") or ""),
@@ -1675,6 +1720,15 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         "skeleton_ledger": (ctx.get("layer_result") or {}).get("skeleton_ledger") or [],
         "skip_ledger": (ctx.get("layer_result") or {}).get("skip_ledger") or [],
     }
+    deck_state = ctx.get("deck_info") or {"status": "skipped"}
+    if deck_state.get("status") == "ok":
+        deck_note = f"\n\n汇报 deck：{deck_state.get('slide_count')} 页（{deck_state.get('path')}）"
+    elif deck_state.get("status") == "degraded":
+        # 降级不静默：deck 未产出必须在交付文本里写明原因，不能只留在 trace 里。
+        deck_note = (f"\n\n汇报 deck 未生成（已重试 {deck_state.get('attempts', 0)} 次）："
+                     f"{str(deck_state.get('detail') or '大纲解析失败')[:160]}")
+    else:
+        deck_note = ""
     answer = (
         f"深度调研完成（意图={plan['intent']}，深度={plan['depth']}，来源 {len(sources)} 条），"
         + (
@@ -1683,6 +1737,7 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             else f"报告未通过独立验收（run_id={context.run_id}，失败项见 skill_run.state.validation）。"
         )
         + f"\n\n{summary_head}\n\n完整报告：{delivery_url or '见 skill_run.workspace'}"
+        + deck_note
     )
     return {
         "answer": answer,

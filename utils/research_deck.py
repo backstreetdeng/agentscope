@@ -608,18 +608,60 @@ def load_outline(path: str | Path) -> dict[str, Any]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _balanced_object(raw: str, start: int) -> str:
+    """从 start 处的 '{' 取到配对的 '}'；字符串内的花括号不计入层级。"""
+    depth = 0
+    in_string = False
+    escaped = False
+    for index in range(start, len(raw)):
+        char = raw[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return raw[start:index + 1]
+    # 未闭合（模型输出被截断）：返回剩余部分，交给 json 解析报明确错误。
+    return raw[start:]
+
+
 def parse_outline_text(text: str) -> dict[str, Any]:
-    """从模型回复中提取 JSON 大纲；失败抛出 ValueError，由调用方降级。"""
+    """从模型回复中提取 JSON 大纲；失败抛出 ValueError，由调用方重试/降级。
+
+    兜底顺序：去围栏标记 → 逐个 '{' 起配对对象尝试解析（跳过前言里的非 JSON 花括号）→
+    去尾逗号 → 标准 json → strict=False（容忍字符串内未转义换行/制表符）。
+    """
     raw = str(text or "").strip()
-    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.MULTILINE).strip()
-    start, end = raw.find("{"), raw.rfind("}")
-    if start < 0 or end <= start:
-        raise ValueError("deck 大纲不是 JSON 对象")
-    payload = re.sub(r",\s*([}\]])", r"\1", raw[start:end + 1])
-    data = json.loads(payload)
-    if not isinstance(data, dict):
-        raise ValueError("deck 大纲必须是 JSON 对象")
-    return data
+    raw = re.sub(r"```(?:json)?", "", raw, flags=re.IGNORECASE).strip()
+    start = raw.find("{")
+    if start < 0:
+        raise ValueError("deck 大纲不是 JSON 对象（未找到 '{'）")
+    last_error: json.JSONDecodeError | None = None
+    while start >= 0:
+        payload = re.sub(r",\s*([}\]])", r"\1", _balanced_object(raw, start))
+        try:
+            data = json.loads(payload)
+        except json.JSONDecodeError as exc:
+            last_error = exc
+            try:
+                data = json.loads(payload, strict=False)
+            except json.JSONDecodeError as exc2:
+                last_error = exc2
+                data = None
+        if isinstance(data, dict):
+            return data
+        start = raw.find("{", start + 1)
+    raise ValueError(f"deck 大纲 JSON 解析失败：{last_error}")
 
 
 def compact_evidence_catalog(evidence: list[dict[str, Any]], limit: int = 32) -> str:

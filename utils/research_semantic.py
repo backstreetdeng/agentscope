@@ -37,6 +37,15 @@ _MODEL_RE = re.compile(
     r")"
 )
 _BRAND_RE = re.compile(_BRAND_ALT, re.IGNORECASE)
+# 裸车型名兜底（无品牌前缀，如「元UP」「钛3」）：仅在 _MODEL_RE 未识别出任何车型时启用。
+# 2026-12-13 线上实测：题面「元UP 最近销量怎么样」无品牌前缀，_MODEL_RE 要求品牌锚定，
+# 实体为空 → 派生检索词退化成「上险 销量 2026」→ 库里明明有 元UP 也报「库内无该车型」。
+# 量词/类别后缀（款/辆/台/个/次/代/级/万）不算车型名，用负向前瞻排除。
+_BARE_MODEL_RE = re.compile(
+    r"([\u4e00-\u9fa5]{1,3}[A-Za-z]{1,6}\d{0,4}[A-Za-z]?"
+    r"|[\u4e00-\u9fa5]{1,3}\d{1,4}[A-Za-z]{0,4})"
+    r"(?![款辆台个次代级万])"
+)
 # 车型名里不允许出现的通用词：避免把「比亚迪 SUV」「比亚迪 EV」拆成车型。
 _GENERIC_MODEL_TOKENS = {
     "SUV", "MPV", "EV", "PHEV", "HEV", "EREV", "ICE", "NEV", "DM", "DMI", "DMP",
@@ -169,6 +178,15 @@ def extract_entities(question: str) -> dict[str, list[str]]:
             continue
         if canonical not in models:
             models.append(canonical)
+    if not models:
+        # 无品牌前缀时兜底识别裸车型名；带后缀通用词（SUV/EV/DM…）的命中跳过。
+        for match in _BARE_MODEL_RE.finditer(text):
+            canonical = _norm(match.group(1))
+            latin = re.sub(r"[\u4e00-\u9fa5\d]", "", canonical).upper()
+            if not canonical or latin in _GENERIC_MODEL_TOKENS:
+                continue
+            if canonical not in models:
+                models.append(canonical)
     brands: list[str] = []
     for match in _BRAND_RE.finditer(text):
         brand = match.group(0)

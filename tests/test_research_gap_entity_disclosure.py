@@ -24,6 +24,18 @@ class EntityExtractionTest(unittest.TestCase):
         self.assertEqual(entities["models"], ["比亚迪元UP"])
         self.assertIn("比亚迪", entities["brands"])
 
+    def test_bare_model_without_brand_is_extracted(self):
+        # 2026-12-13 线上实测：题面无品牌前缀时实体为空，派生检索词退化成「上险 销量 2026」，
+        # 库里有的车型被误报「库内无该车型」。
+        self.assertEqual(extract_entities("元UP 最近销量怎么样")["models"], ["元UP"])
+        self.assertEqual(extract_entities("元UP 最新月销量 数据")["models"], ["元UP"])
+        self.assertEqual(extract_entities("钛3 口碑")["models"], ["钛3"])
+
+    def test_bare_model_does_not_match_generic_tokens(self):
+        self.assertEqual(extract_entities("20-25万方盒子SUV还有几个位置？")["models"], [])
+        self.assertEqual(extract_entities("纯电SUV推荐")["models"], [])
+        self.assertEqual(extract_entities("在售3款方盒子SUV")["models"], [])
+
     def test_resolve_returns_model_entity_and_sales_slot(self):
         understood = {
             "intent": "quick_fact",

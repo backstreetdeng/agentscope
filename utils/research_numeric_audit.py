@@ -220,8 +220,14 @@ def audit_numeric_claims(
     body: str,
     notes_text: str = "",
     sources: list[dict[str, Any]] | None = None,
+    *,
+    cited_only: bool = False,
 ) -> dict[str, Any]:
-    """逐条比对正文硬数字；返回 checked/consistent/inconsistent 与计数。"""
+    """逐条比对正文硬数字；返回 checked/consistent/inconsistent 与计数。
+
+    cited_only=True 时只核对带 ``[cite:N]`` 的数字（缺口报告用：正文没有结论型数字，
+    系统派生的缺失率/覆盖率不该被当成未核实事实，但挂了引用的数字仍须对得上来源）。
+    """
     body_main = strip_appendix_sections(body)
     notes = notes_text or ""
     source_text = "\n".join(
@@ -234,6 +240,8 @@ def audit_numeric_claims(
     inconsistent: list[dict[str, Any]] = []
     checked = 0
     for claim in extract_numeric_claims(body_main):
+        if cited_only and not claim.get("cited"):
+            continue
         checked += 1
         token, kind = claim["token"], claim["kind"]
         cited_numbers = list(claim.get("cited") or [])
