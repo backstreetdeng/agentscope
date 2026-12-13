@@ -63,9 +63,9 @@
 | 字段 | T2.1 离线运行器（唯一新增代码） | T2.2 矩阵快照 | T2.3 价格样例 | T2.4 六条跑通 |
 |---|---|---|---|---|
 | 前置 | S1 | S1 | S1 | T2.1–T2.3 |
-| 输入 | `RUN/fixtures/*`；`utils/report_parts.py::assemble_parts`、`utils/benchmark_validation.py::validate_matrix`（2723）、`utils/benchmark_report_harness.py::evaluate_report_draft`（139） | 上述矩阵 JSON（cells=158/evidence=1163） | `../20261210-multibrand/sample-data.json` + `PRICE-RECLASSIFICATION.md` §二 | `RUN/stage-validation.json`、报告 md/html |
-| 输出 | `scripts/run_benchmark_offline.py`（只读文件，0 DB / 0 联网；产出 `stage-validation.json`、`benchmark-matrix.json`、`benchmark-report.md/html`；必须支持 `--assert-milestone`；2026-12-12 已交付并实跑） | `RUN/fixtures/matrix-20261210.json` + `SHA256SUMS` | `RUN/fixtures/price-20261211.json`（三列分列、estimate 单列） | `RUN/run-log.txt`、`RUN/md-html-number-diff.json` |
-| 验收 | `..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures RUN\fixtures --out RUN` 退出码 0 | `Get-FileHash` 与源一致；`SHA256SUMS` 命中 | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\price-20261211.json',encoding='utf-8'));assert not d['merged'] and 'estimate' in str(d)"` | 见下“六条判据” |
+| 输入 | `RUN/fixtures/*`；`utils/report_parts.py::assemble_parts`、`utils/benchmark_validation.py::validate_matrix`（2723）、`utils/benchmark_report_harness.py::evaluate_report_draft`（139） | 上述矩阵 JSON（cells=158/evidence=1175） | `../20261210-multibrand/sample-data.json` + `PRICE-RECLASSIFICATION.md` §二 | `RUN/stage-validation.json`、报告 md/html |
+| 输出 | `scripts/run_benchmark_offline.py`（只读文件，0 DB / 0 联网；产出 `stage-validation.json`、`benchmark-matrix.json`、`benchmark-report.md/html`；必须支持 `--assert-milestone`；2026-12-12 已交付并实跑） | `RUN/fixtures/benchmark-matrix.json` + `SHA256SUMS` | `RUN/fixtures/price-receipts.json`（每车按源分列，跨源不合并） | `RUN/run-log.txt`、`RUN/md-html-number-diff.json` |
+| 验收 | `..\Scripts\python.exe -B scripts\run_benchmark_offline.py --fixtures RUN\fixtures --out RUN` 退出码 0 | `Get-FileHash` 与源一致；`SHA256SUMS` 命中 | `..\Scripts\python.exe -B -c "import json;d=json.load(open(r'RUN\fixtures\price-receipts.json',encoding='utf-8'));assert '不合并' in d['rule'] and len(d['models']['Ray7']['columns'])>=3"` | 见下“六条判据” |
 | 成本 | ¥0 | ¥0 | ¥0 | ¥0–0.3（仅渲染重试） |
 | 降级 | 装配硬依赖 DB → `miit_dsn=None` 并记录被跳过的规则名；**不删规则、不降阈值** | 快照被改动 → 重取并记录 run_id | 库值与样例冲突 → 留到 Wave 2 处理，不在样例阶段调和 | 任一条不过 → 只修 fixture/契约，不上线 |
 
@@ -154,24 +154,26 @@ T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 
 
 链路（均为生产脚本，0 DB / 0 联网）：fixtures 快照 → `build_judgment_table.py` → `build_delivery_report.py`（迭代回填计数至不动点）→ `count_delivery_lines.py` → `check_delivery_lines.py` → `stage-validation.json` / `lead-matrix.json` / `md-html-number-diff.json`。
 
-| 条件 | 实际值（`milestone-m1.json`） | 结果 |
+| 条件 | 实际值（`milestone-m1.json`，run-01 四车默认池） | 结果 |
 |---|---|---|
-| C1 `stage-validation.json` 三项全绿 | `report_passed=true`；`report_problems=[]`；`matrix_issues=[]`；`judgment_gates=[]`（断言对象：`REPORT.md`） | 过 |
-| C2 MD/HTML 数字差集为空 | `md_total=2418`、`html_total=2418`、`md_only={}`、`html_only={}` | 过 |
-| C3 至少一条领先/落后可追到回执 | 15 条（判定 64 行；回执可在证据台账/来源索引/回执文件定位） | 过 |
-| C4 J≥19 / S≥48 / F≥5 | J=81、S=81、F=7 | 过 |
+| C1 `stage-validation.json` 三项全绿 | `report_passed=true`；`report_problems=[]`；`matrix_issues=[]`；`judgment_gates=2 条`（补充信息，不参与 C1/M1 判定，见下方 warning 记录；断言对象：`REPORT.md`） | 过 |
+| C2 MD/HTML 数字差集为空 | `md_total=2791`、`html_total=2791`、`md_only={}`、`html_only={}` | 过 |
+| C3 至少一条领先/落后可追到回执 | 15 条（判定行 85，合格 64；回执可在证据台账/来源索引/回执文件定位） | 过 |
+| C4 J≥19 / S≥48 / F≥5 | J=64（合格 / 85 判定行）、S=95、F=9 | 过 |
 | C5 非空白 ≥30,000 | 35,689 | 过 |
 | C6 S1 契约（2026-12-12 新增） | `dimension_count=32`、`canonical_count=28`、`groups=4`、`anchors_checked=60`、`issues=[]` | 过 |
 
-> `judgment_gates` 现已清零（比较句差值、数字→回执时点、数据缺口表三件套），不再以“属 skill 阶段契约”为由保留：报告正文补齐了 4 条七要素结论、数据缺口表（字段/状态/影响结论）与比较句的基准与差值。
+> **样本分母（2026-12-13 按落盘产物复核，不用文档自述）**：run-01（四车默认池）矩阵 158 格 / 1,175 证据，J=64 合格 / 85 判定行，S=95 索引行，F=9，非空白 35,689；run-02（新池：海狮06 / 宋Ultra / 小鹏MONA L03 + 目标车 Ray7）矩阵 131 格 / 420 证据，J=54 合格 / 74 判定行，S=86，F=9，非空白 36,727，`judgment_gates=[]`。分母取自各自 `REPORT-LINES.json`、`stage-validation.json`、`milestone-m1.json`。
+>
+> **`judgment_gates` 2 条：warning，不计入通过**（2026-12-13 记录；不改写成“已清零”）：run-01 的 `stage-validation.json` 仍有 2 条「结论[2]/结论[3] 数字 10、6 未落到具体回执（粒度到数字）」。按执行方设定，这两条**不作为 M1 通过条件**（C1 只断言 `report_passed` / `report_problems` / `matrix_issues`），但原样保留为 warning 落盘，不把判定改成通过、不删字段；run-02 已为 `[]`。后续修法是给比较句里每个数字补回执粒度，属报告生成侧改动，另起任务。
 >
 > 图内数字规则（显式，不是过滤）：图中可以画数字，但**图里出现的每个数字都必须能在该图的 MD 数据块（数据表 + 纵轴刻度行 + 图例）里找到同名同值**，构建期硬断言，违反直接抛错；MD/HTML 的逐数字对齐则只统计图外文本（`compare_rendered_with_figures`），避免同一份数字被计两次。
 >
-> 首跑→复跑的量化变化：C1 由 `report_passed=false`（缺 6 段 + 7 条结论不合规）转为三项全绿；C2 由 `html_only` 85 个 token 转为空集；J 81 → 77 → 81（板块一 4 条结论一度改为摘要式、计数掉到 77，现恢复为七要素判断并复跑确认回到 81）。
+> 首跑→复跑的量化变化：C1 由 `report_passed=false`（缺 6 段 + 7 条结论不合规）转为三项全绿；C2 由 `html_only` 85 个 token 转为空集；J 81 → 77 → 64（板块一 4 条结论一度改为摘要式、计数掉到 77；最终落盘按“七要素齐全才计 J”得 qualified 64，见 `REPORT-LINES.json`。旧文写的 81 把 17 条分板块判断一并计入，已按实测改）。
 
 ### 满载对齐进度（2026-12-12，M1 之后）
 
-满载目标是 J 38 / S 89 / F 9。当前 J 81（已超）、S 95（已超）、F 9（达成）。
+满载目标是 J 38 / S 89 / F 9。当前 J 64（已超，合格 / 85 判定行）、S 95（已超）、F 9（达成）。
 
 - S 81 → 95：政策台账按“一篇文章一条来源”去重后由 5 条增至 7 条；月销补 2026-08/09 两月（TT / A06 / N7 各 2 条）；口碑按平台补 6 条均分回执。没有把一条来源拆成两条。
 - F 7 → 9：新增“价格三源分列对比”（同车不跨源合并，0 样本留空）与“2026-08~10 月销时序”（Ray7 仅 2026-10 有记录，按留空处理，不做插值）。
@@ -184,7 +186,7 @@ T2.1 的离线运行器此前不存在（做 J 时跳过 S2），本轮按 T2.1 
 - 池子来源：`scripts/select_competitor_pool.py` 按规则（2026-10、入门价 10–15 万、分级含 SUV、款型级能源类型、纯电优先取指导价中位）从 629 个销量候选里选出 39 个合格项，取前 3：海狮06、宋Ultra、小鹏MONA L03；目标车仍为 Ray7。
 - 新池竞品的矩阵格：`scripts/build_pool_matrix.py` 从 `miit.ods_pz_detail_info` 生成（16 个维度 confirmed、其余 na 并写原因），`so_what` 与 `competitor_recommendation` 按新池重算，`validate_matrix` 0 失败。
 - 改造：新增 `utils/benchmark_pool.py`，`collect_price_receipts` / `check_config_parity` / `build_judgment_table` / `build_delivery_report` / `run_benchmark_offline` 全部支持 `--pool`；`build_delivery_report.py` 去掉了竞品名与手写数字（结论行、图、缺口表都由数据派生）。
-- 第二跑结果（`run-20261212-02`）：`--assert-milestone` **exit 0**、`milestone_passed=true`、`delivery_gate.passed=true`；J=54 / S=86 / F=9 / 非空白 36,727；MD/HTML 数字差集为空（2,575 vs 2,575）。
+- 第二跑结果（`run-20261212-02`）：`--assert-milestone` **exit 0**、`milestone_passed=true`、`delivery_gate.passed=true`；J=54（合格 / 74 判定行，矩阵 131 格 / 420 证据）、S=86、F=9、非空白 36,727；MD/HTML 数字差集为空（2,575 vs 2,575）。
 - 第一跑复现：不传 `--pool` 时回落默认四车池，重跑 `run-20261212-01` fixtures 同样 exit 0、门禁 PASS，证明改造没有破坏历史口径。
 - 仍需人介入的 3 处：车系名消歧映射（188/629 车系 miit 未命中）、业务洞察文字、目标车与竞品池是否同质（本轮目标车为轿车、竞品为 SUV）。
 
