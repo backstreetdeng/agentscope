@@ -983,7 +983,34 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--token-budget", type=int, default=0)
     contract_p = sub.add_parser("contract", help="打印阶段契约注册表（离线，不执行阶段）")
     contract_p.add_argument("--json", action="store_true", help="输出 JSON")
+    baseline_p = sub.add_parser("baseline", help="采集并落盘运行基线（离线）")
+    baseline_p.add_argument("--run", required=True)
+    baseline_p.add_argument("--compare", default="", help="叠加另一个 run 的版本差异")
     args = parser.parse_args(argv)
+
+    if args.command == "baseline":
+        from utils.benchmark_baseline import (
+            collect_baseline,
+            diff_baseline,
+            write_baseline,
+        )
+
+        run_dir = RUNS_DIR / args.run
+        if not run_dir.is_dir():
+            raise SystemExit(f"run 不存在：{run_dir}")
+        baseline = collect_baseline(ROOT, run_dir)
+        write_baseline(run_dir, baseline)
+        if args.compare:
+            other_dir = RUNS_DIR / args.compare
+            if not other_dir.is_dir():
+                raise SystemExit(f"对比 run 不存在：{other_dir}")
+            other = collect_baseline(ROOT, other_dir)
+            print(json.dumps(
+                {"baseline": baseline, "compare": other, "diff": diff_baseline(other, baseline)},
+                ensure_ascii=False, indent=2))
+            return 0
+        print(json.dumps(baseline, ensure_ascii=False, indent=2))
+        return 0
 
     if args.command == "contract":
         from utils.benchmark_stage_contract import contracts_document

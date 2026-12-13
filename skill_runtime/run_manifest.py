@@ -183,6 +183,20 @@ def write_initial_manifest(context: Any) -> dict[str, Any]:
     return manifest
 
 
+def _baseline_versions(context: Any) -> dict[str, Any]:
+    """运行基线字段（仓库提交、数据快照、规则版本）；失败时返回空 dict 不阻断落盘。"""
+    try:
+        from utils.benchmark_baseline import baseline_versions
+
+        root = Path(context.root)
+        project_root = root.parents[2] if len(root.parents) > 2 else root
+        data = baseline_versions(project_root)
+        data.pop("baseline_version", None)
+        return data
+    except (ImportError, OSError, ValueError, IndexError):
+        return {}
+
+
 def write_benchmark_manifest(
     context: Any,
     *,
@@ -210,6 +224,7 @@ def write_benchmark_manifest(
         "gate_version": "benchmark-report-gate@1",
         "state_machine_version": STATE_MACHINE_VERSION,
     })
+    manifest["versions"].update(_baseline_versions(context))
     manifest["skill"] = {
         "id": str(state.get("skill_id") or ""),
         "name": str(state.get("skill_name") or ""),
