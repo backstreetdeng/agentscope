@@ -11104,6 +11104,154 @@ def _preflight_benchmark_model_key(
         )
 
 
+BENCHMARK_JOB_CONTRACT_STAGES = ("s6", "s8", "s9")
+BENCHMARK_JOB_CONTRACT_SWITCH = "BENCHMARK_JOB_STAGE_CONTRACT"
+
+
+class BenchmarkContractViolation(RuntimeError):
+    """生产 job 交付契约不满足；按注册表 failure_policy 收口，不降级为 warning。"""
+
+
+def _benchmark_job_contract_enabled() -> bool:
+    """默认生效；``BENCHMARK_JOB_STAGE_CONTRACT=off`` 可整体退回旧整跑行为。"""
+
+    value = os.getenv(BENCHMARK_JOB_CONTRACT_SWITCH, "").strip().lower()
+    return value not in {"off", "0", "false", "no"}
+
+
+def _benchmark_job_contract_checks(run_dir: Path) -> list[dict[str, Any]]:
+    """按注册表核对生产 job 应交付的产物：矩阵（s6）→ 报告（s8）→ 验收前置（s9）。
+
+    s9 的产物（stage-validation.json）由阶段入口执行；生产 job 只核它的前置，
+    避免用阶段 CLI 的产物去判生产 job 的对错。
+    """
+
+    from utils.benchmark_stage_contract import check_inputs, check_outputs, contract_for
+
+    checks: list[dict[str, Any]] = []
+    for stage in BENCHMARK_JOB_CONTRACT_STAGES:
+        contract = contract_for(stage)
+        if stage == "s9":
+            expected = list(contract.requires)
+            missing = check_inputs(stage, run_dir)
+        else:
+            expected = list(contract.produces)
+            missing = check_outputs(stage, run_dir)
+        checks.append({
+            "stage": stage,
+            "stage_id": contract.stage_id,
+            "name": contract.name,
+            "expected": expected,
+            "missing": missing,
+            "failure_policy": contract.failure_policy,
+        })
+    return checks
+
+
+def _write_benchmark_contract_audit(run_dir: Path, payload: dict[str, Any]) -> None:
+    target = run_dir / "outputs" / "contract-audit.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _enforce_benchmark_job_contract(observed: dict[str, Any], emit: Any) -> None:
+    """成功交付前按阶段契约核对；违规按契约 failure_policy 收口，不吞异常。"""
+
+    if not _benchmark_job_contract_enabled():
+        return
+    workspace = str(observed.get("workspace") or "")
+    run_id = str(observed.get("run_id") or "")
+    if not workspace or not Path(workspace).is_dir():
+        raise BenchmarkContractViolation("阶段契约无法核对：未取得运行目录。")
+    run_dir = Path(workspace)
+
+    from utils.benchmark_stage_contract import CONTRACT_VERSION, contract_for
+    from utils.benchmark_recovery import classify_failure, plan_recovery, record_recovery
+
+    checks = _benchmark_job_contract_checks(run_dir)
+    audit: dict[str, Any] = {
+        "schema_version": "benchmark-job-contract-audit@1",
+        "contract_version": CONTRACT_VERSION,
+        "run_id": run_id,
+        "stage_ids": list(BENCHMARK_JOB_CONTRACT_STAGES),
+        "checks": checks,
+        "violations": [],
+        "action": "none",
+        "fatal": False,
+        "skipped": "",
+    }
+    if observed.get("blocked"):
+        # 已判定 blocked 的交付按产品语义收口，不在 job 层再改判成 failed。
+        audit["skipped"] = "blocked"
+        _write_benchmark_contract_audit(run_dir, audit)
+        return
+
+    violations = [item for item in checks if item["missing"]]
+    if violations:
+        actions: list[str] = []
+        for item in violations:
+            contract = contract_for(item["stage"])
+            reason = f"契约产物缺失：{'、'.join(item['missing'])}"
+            failure_class = classify_failure(error=reason)
+            plan = plan_recovery(failure_class, contract=contract)
+            record_recovery(
+                run_dir / "recovery.jsonl", run_id=run_id, stage=item["stage"],
+                failure_class=failure_class, reason=reason, contract=contract,
+                outcome="violated", checks=list(item["missing"]),
+            )
+            item["failure_class"] = failure_class
+            item["action"] = plan["action"]
+            actions.append(plan["action"])
+        audit["violations"] = violations
+        audit["action"] = "abort" if "abort" in actions else actions[0]
+        audit["fatal"] = audit["action"] == "abort"
+
+    _write_benchmark_contract_audit(run_dir, audit)
+    if not violations:
+        return
+    emit({
+        "type": "contract_violation",
+        "run_id": run_id,
+        "action": audit["action"],
+        "fatal": audit["fatal"],
+        "stages": [item["stage"] for item in violations],
+        "missing": {item["stage"]: list(item["missing"]) for item in violations},
+        "audit": "outputs/contract-audit.json",
+    })
+    if audit["fatal"]:
+        detail = "；".join(
+            f"{item['stage']}: {'、'.join(item['missing'])}" for item in violations
+        )
+        raise BenchmarkContractViolation(f"交付契约未满足（{audit['action']}）：{detail}")
+
+
+def _record_benchmark_job_failure(observed: dict[str, Any], error: BaseException) -> None:
+    """失败路径追加 recovery.jsonl；记录失败不能盖掉原始异常。"""
+
+    if not _benchmark_job_contract_enabled():
+        return
+    workspace = str(observed.get("workspace") or "")
+    if not workspace:
+        return
+    run_dir = Path(workspace)
+    if not run_dir.is_dir():
+        return
+    from utils.benchmark_recovery import classify_failure, record_recovery
+
+    message = f"{type(error).__name__}: {error}"
+    try:
+        record_recovery(
+            run_dir / "recovery.jsonl",
+            run_id=str(observed.get("run_id") or ""),
+            stage="job",
+            failure_class=classify_failure(error=message),
+            reason=message,
+            outcome="failed",
+        )
+    except (OSError, ValueError):
+        pass
+
+
 def _execute_benchmark_job(
     jobs: BenchmarkJobManager,
     run_id: str,
@@ -11158,9 +11306,24 @@ def _execute_benchmark_job(
     limits = benchmark_timeouts(config)
     # 单轮硬预算 21 分钟，另留 2 分钟给收尾/落盘；到点由各阶段转部分交付。
     guard = int(limits["total_seconds"]) + 120
+    # 契约核对要运行目录：从 start/final 事件里取，不额外改执行链签名。
+    observed: dict[str, Any] = {"job_id": run_id}
+
+    def _observe(event: Any) -> None:
+        if isinstance(event, dict):
+            kind = str(event.get("type") or "")
+            if kind in {"start", "final"}:
+                observed["run_id"] = str(event.get("run_id") or observed.get("run_id") or "")
+                observed["workspace"] = str(
+                    event.get("workspace") or observed.get("workspace") or ""
+                )
+                if kind == "final":
+                    observed["blocked"] = bool(event.get("blocked"))
+        emit(event)
+
     coroutine = asyncio.wait_for(
         stream_benchmark_query(
-            question, emit, sources=sources, resume_run_id=resume_run_id,
+            question, _observe, sources=sources, resume_run_id=resume_run_id,
             model_provider=model_provider,
         ),
         timeout=guard,
@@ -11171,8 +11334,12 @@ def _execute_benchmark_job(
         future.result()
     except (concurrent.futures.CancelledError, asyncio.CancelledError) as exc:
         raise BenchmarkJobCancelled("竞品对标任务已取消。") from exc
+    except BaseException as exc:
+        _record_benchmark_job_failure(observed, exc)
+        raise
     finally:
         jobs.attach_future(run_id, None)
+    _enforce_benchmark_job_contract(observed, emit)
 
 
 def _benchmark_report_cache():
