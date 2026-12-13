@@ -1,0 +1,226 @@
+{
+  "task": "CHRONOS-017",
+  "stage": "省级分层 + 提准确率 + 能源层协同（只读实验）",
+  "generated_at": "2026-12-13T13:00:57+08:00",
+  "git_commit": "ada78685a767ac6782f661fa1677c782910ad676",
+  "git_commit_note": "运行时的 HEAD；本产物随后与任务线文件同批提交，提交哈希见 Git 记录",
+  "status": "read_only_completed",
+  "boundaries": [
+    "未写数据库",
+    "未改生产路由",
+    "未改 Chronos-2 参数",
+    "未重启 7860/8808",
+    "未推送 Git"
+  ],
+  "run_ids": {
+    "stage7a_baseline": "bt-prov-tier-20261213-124342",
+    "stage7b_models": "bt-prov-tier-models-20261213-124710",
+    "stage7c_energy": "bt-prov-energy-hier-20261213-125345"
+  },
+  "data": {
+    "province_file": "forecast-engine/data/province_monthly_five_class.csv",
+    "province_sha256": "622ce80f5d70f4fe9b690b6014417fbe1db8ac5fb9d431112e66e09e349b69a2",
+    "national_file": "forecast-engine/data/retail_monthly.csv",
+    "national_sha256": "8b36d6960add133cb4da55f72347b6faa14b3d4afc4a19596127284c05c3d351",
+    "first_month": "2022-01",
+    "last_month": "2026-11",
+    "provinces": 31,
+    "identity_gap": 0.0
+  },
+  "protocol": {
+    "origins": 24,
+    "origin_months": [
+      "2023-12",
+      "2024-01",
+      "2024-02",
+      "2024-03",
+      "2024-04",
+      "2024-05",
+      "2024-06",
+      "2024-07",
+      "2024-08",
+      "2024-09",
+      "2024-10",
+      "2024-11",
+      "2024-12",
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11"
+    ],
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "tier_rules": {
+      "规模档": "按全期月均销量降序：前 10 大、次 10 中、其余 11 小",
+      "波动档": "CV<=0.23 低、0.23~0.28 中、>0.28 高",
+      "份额档": "四类份额去趋势残差 std 按省均值：<=0.035 稳、0.035~0.042 中、>0.042 不稳",
+      "份额残差": "每类份额对月份线性回归取残差 std，四类取均值"
+    },
+    "models": [
+      "A_lin6",
+      "A_oracle",
+      "A_share",
+      "A_tv3",
+      "A_tv6",
+      "C2_cross_all",
+      "C2_cross_tier",
+      "C2_cross_usable",
+      "C2_indep_all",
+      "G_pool_tier",
+      "P0",
+      "P1"
+    ],
+    "energy_models": [
+      "BU_naive",
+      "BU_pool",
+      "BU_recon",
+      "TD_A",
+      "TD_P0"
+    ]
+  },
+  "checks": {
+    "tier_rows": 31,
+    "tier_counts": {
+      "可用": 27,
+      "受限": 4
+    },
+    "size_counts_all31": {
+      "小": 11,
+      "大": 10,
+      "中": 10
+    },
+    "baseline_detail_rows": 20832,
+    "accuracy_detail_rows": 34944,
+    "energy_detail_rows": 59520,
+    "td_a_sum_gap_max": 2.9103830456733704e-11,
+    "bu_recon_sum_gap_max": 5.820766091346741e-11,
+    "sample_province": {
+      "province": "广东",
+      "origin": "2023-12",
+      "horizon": 1,
+      "a_total": 201586.3181566283,
+      "td_a_sum": 201586.3181566283,
+      "bu_recon_sum": 201586.31815662826
+    }
+  },
+  "verification": {
+    "harness_gates": "7/7 PASS（GATE PASS）",
+    "api_contract": "23/23 OK（tests/test_forecast_results_api.py）",
+    "py_compile": "stage7a/7b/7c 全部通过",
+    "workspace_hygiene": "退出码 1；仅 6 项既有根目录基线杂物（.obsidian/.pytest_cache/DATA-STATUS.md/debug.log/model-spec-detail.html/start_agent.cmd.bak_20261118_113451），非本轮新增"
+  },
+  "outputs": [
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_20261213.csv",
+      "bytes": 3514,
+      "rows": 31,
+      "sha256": "c76db745a266669290e0bc0b2fee222551dccc0031ac4db2b54f72afe4aa21bb"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_baseline_20261213.json",
+      "bytes": 40115,
+      "rows": null,
+      "sha256": "284d8aa281f2b7c6c5ad251c076b9f2843c9e7ca02fbd784445ec9be9c6e2865"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_baseline_20261213.md",
+      "bytes": 5876,
+      "rows": null,
+      "sha256": "2ac1b79cdffa3a4dd4da29d0941e49c44fc84a33a91ca637167f1617efb6dd21"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_baseline_20261213_detail.csv",
+      "bytes": 3280486,
+      "rows": 20832,
+      "sha256": "c83fa893c9943f5875fae7da62d33700a0af93d7c0487020ebd99e0e51799597"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213.json",
+      "bytes": 76276,
+      "rows": null,
+      "sha256": "36de3daef81d75c1ae1cf2514c121a47ccd1608642c743b72ab19ccc76e99063"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213.md",
+      "bytes": 11190,
+      "rows": null,
+      "sha256": "bfb352dbef66bbb5c3aa5edc24fb249d36e36227e29daa18ec1a08f3f6c1dc02"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213_detail.csv",
+      "bytes": 5612106,
+      "rows": 34944,
+      "sha256": "737a05081dbcc93002bbd49693aebe5615bf7521441cb58a396fd25e49ebcf2a"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213_metrics.csv",
+      "bytes": 11884,
+      "rows": 220,
+      "sha256": "53dc7c8703e7260cda867a13fabc93ed145c715079a1495e0668c8766adc4925"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_hierarchy_20261213.json",
+      "bytes": 40282,
+      "rows": null,
+      "sha256": "951da41af606273e5a863f7976a39e9bedaaff361485ca02b26096ee176d648e"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_hierarchy_20261213.md",
+      "bytes": 4313,
+      "rows": null,
+      "sha256": "4dea1220f1e5cf4c6765a190740d24e3b118683f8d13b80db664dc341a32f6ff"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_hierarchy_20261213.csv",
+      "bytes": 4654,
+      "rows": 80,
+      "sha256": "6cc13f25755c725ba0f2108064b272f2b8f17441779c0416e1bf22c859ac9d6f"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_hierarchy_20261213_detail.csv",
+      "bytes": 11075059,
+      "rows": 59520,
+      "sha256": "ee25f55bd5528030e53068314395e4af136ba15fba4b630504c1cb8a7cb99ec7"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_hierarchy_20261213_province.csv",
+      "bytes": 1780,
+      "rows": 31,
+      "sha256": "4b69ad1e6bb322681f2e21ad0483fbd3d76906ba1918458ce693dbde8a3a673e"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_plan_20261213.md",
+      "bytes": 10081,
+      "rows": null,
+      "sha256": "2f9857ae9318ffefbbc283942f5d976249b54c031f17cb11a5c1a1c400e67a4a"
+    }
+  ],
+  "scripts": [
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\experiments\\2026-12-national-multifactor\\backtests\\stage7a_province_tier_baseline.py",
+      "bytes": 17392,
+      "sha256": "9c23f3058f682062ef25548519a4a1d8820454e01a2a7a3d837a2e0a2945e285"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\experiments\\2026-12-national-multifactor\\backtests\\stage7b_province_tier_models.py",
+      "bytes": 22103,
+      "sha256": "26b2354a5dbefd6f07e9d72e4339a013bc15524b842c97bfde768a7f2726e79e"
+    },
+    {
+      "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\experiments\\2026-12-national-multifactor\\backtests\\stage7c_province_energy_hierarchy.py",
+      "bytes": 24100,
+      "sha256": "420487d223910a6f5c6be6a241820302b47aa49bb9e68422d829f28fe94ad42f"
+    }
+  ]
+}
