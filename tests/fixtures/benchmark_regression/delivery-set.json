@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-regression-set@1",
-  "description": "竞品对标离线回归集（P2-T1 冻结）：4 例判定/装配链重放。期望值来自 2026-12-14 HEAD 实跑；输出目录名须等于 case id，否则报告首行回显的目录名会造成非空白字数假回归。",
+  "description": "竞品对标离线回归集（P2-T1 冻结，P2-T4 补入 12-02）：5 例判定/装配链重放。期望值来自 2026-12-14 HEAD 实跑；输出目录名须等于 case id，否则报告首行回显的目录名会造成非空白字数假回归。",
   "frozen_at": "2026-12-14T00:18:10+08:00",
   "cases": [
     {
@@ -109,6 +109,35 @@
         "blocked": {
           "matrix_issues": 0,
           "judgment_gates": 2,
+          "report_problems": 0,
+          "missing_sections": 0
+        },
+        "quality": {
+          "report_passed": true,
+          "md_html_identical": true,
+          "delivery_gate_passed": true
+        }
+      }
+    },
+    {
+      "id": "run-20261212-02",
+      "task": "多品牌重定基线第二轮换池（新四车 + 价格三源）",
+      "fixtures": "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-02/fixtures",
+      "expected": {
+        "exit_code": 0,
+        "milestone_passed": true,
+        "coverage": {
+          "judgments": 54,
+          "sources": 86,
+          "figures": 9,
+          "nonspace": 36727,
+          "verdict_rows": 74,
+          "traceable_judgments": 24,
+          "dimensions": 32
+        },
+        "blocked": {
+          "matrix_issues": 0,
+          "judgment_gates": 0,
           "report_problems": 0,
           "missing_sections": 0
         },

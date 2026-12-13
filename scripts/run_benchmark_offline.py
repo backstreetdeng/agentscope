@@ -236,8 +236,6 @@ def main() -> int:
 
     fixtures = Path(args.fixtures)
     out = Path(args.out)
-    pool_path = args.pool or (str(out / "pool.json") if (out / "pool.json").is_file() else "")
-    pool_args = ["--pool", pool_path] if pool_path else []
     required = [name for name in FIXTURES_REQUIRED
                 if not (args.source == "live" and name == "benchmark-matrix.json")]
     missing = [name for name in required if not (fixtures / name).is_file()]
@@ -263,6 +261,16 @@ def main() -> int:
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
         snapshots[name] = _sha256(target)
+    # 池子必须与价格回执同源：fixtures 带 pool.json 时一并带入 out。
+    # 否则生成器会回落 DEFAULT_POOL（老四车），与换池后的回执不匹配而抛 KeyError。
+    if (fixtures / "pool.json").is_file():
+        source, target = fixtures / "pool.json", out / "pool.json"
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
+        snapshots["pool.json"] = _sha256(target)
+        log.append("pool=" + str(target))
+    pool_path = args.pool or (str(out / "pool.json") if (out / "pool.json").is_file() else "")
+    pool_args = ["--pool", pool_path] if pool_path else []
     if args.source == "live":
         source = Path(args.live_matrix)
         target = out / "benchmark-matrix.json"
