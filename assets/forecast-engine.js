@@ -706,16 +706,18 @@
       try {
         const energy = await request('/forecast/v1/province/energy', {}, 60000);
         const tiers = energy.tier_summary || {};
-        const usable = (energy.items || []).filter((item) => item.tier === '可用');
+        const methods = energy.method_summary || {};
+        const items = energy.items || [];
         const groups = { ice: [], bev: [], phev_incl_erev: [], hev: [] };
-        usable.forEach((item) => { (groups[item.energy] = groups[item.energy] || []).push(item); });
-        let html = `<p class="nf-hint">非生产最小基线（季节朴素）：仅「可用」格给 2026-12 点值（${usable.length}/124），受限/不可用格不出点值；不影响省总量与默认页。可用 ${number(tiers['可用'] || 0)}、受限 ${number(tiers['受限'] || 0)}、不可用 ${number(tiers['不可用'] || 0)}。</p>`;
+        items.forEach((item) => { (groups[item.energy] = groups[item.energy] || []).push(item); });
+        const methodLabel = { bu_recon: 'BU_recon', share_fallback: '份额回退' };
+        let html = `<p class="nf-hint">混合口径：可用格为 <strong>BU_recon</strong>（四类池化 LightGBM 缩放至该省 A_share 总量），无样本/不可用格回退滚动 12 月份额（<strong>share_fallback</strong>）；四类加总精确等于省级总量锚，总量层 A_share 未改，TD_A 仅作对照。非生产、不作业务承诺。本次 ${number(items.length)} 格：BU_recon ${number(methods.bu_recon || 0)}、份额回退 ${number(methods.share_fallback || 0)}；可用 ${number(tiers['可用'] || 0)}、受限 ${number(tiers['受限'] || 0)}、不可用 ${number(tiers['不可用'] || 0)}。</p>`;
         Object.keys(groups).forEach((key) => {
           const rows = groups[key];
           if (!rows.length) return;
           html += `<h4 class="nf-capability-pt">${esc(rows[0].energy_class)}（${rows.length} 省）</h4>`
-            + '<table class="nf-capability-table"><thead><tr><th>省</th><th>2026-12 基线 · 万辆</th><th>h1 回测 WAPE</th><th>判定</th></tr></thead><tbody>'
-            + rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${wan(row.forecast_value)}</td><td>${mhPct(row.backtest && row.backtest.wape_pct)}</td><td>${esc(row.tier)}</td></tr>`).join('')
+            + '<table class="nf-capability-table"><thead><tr><th>省</th><th>2026-12 预测 · 万辆</th><th>方法</th><th>h1 回测 WAPE（BU / TD_A）</th><th>判定</th></tr></thead><tbody>'
+            + rows.map((row) => `<tr><td>${esc(row.province)}</td><td>${wan(row.forecast_value)}</td><td>${esc(methodLabel[row.method] || row.method || '')}</td><td>${mhPct(row.backtest && row.backtest.bu_recon_wape_pct)} / ${mhPct(row.backtest && row.backtest.td_a_wape_pct)}</td><td>${esc(row.tier)}</td></tr>`).join('')
             + '</tbody></table>';
         });
         energyHost.innerHTML = html;

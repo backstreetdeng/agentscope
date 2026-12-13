@@ -1,0 +1,596 @@
+{
+  "run_id": "prov-energy-delivery-20261213-214341",
+  "generated_at": "2026-12-13T21:43:43+08:00",
+  "git_commit": "9fac878e70ab6d5ae42298c061786bcac3988bc0",
+  "task": "CHRONOS-017",
+  "stage": "省级四类交付切换 TD_A → BU_recon（混合回退，只读）",
+  "attribution": "2026-12-13 交接记录（HANDOFF/上一会话）记载的用户 Agent Inbox 指令；原话未随本产物保存，引用以交接记录为准",
+  "method": {
+    "name": "BU_recon_hybrid",
+    "description": "四类分别跨省池化 LightGBM（省编码+12 月类份额），起点 2026-11，递归 h1/3/6/12，再逐省缩放到 A_share 总量；无样本格回退份额法",
+    "total_anchor": "delivery_province_multihorizon_20261211.csv allocation_A_value",
+    "fallback_rule": "该省该类全历史无正样本（class_history_sum<=0）或 P2 质量闸判「不可用」→ A_share 总量 × 滚动 12 月类份额；其余格 bu_recon",
+    "rounding": "逐省逐视界最大余数取整，四类加总精确等于 A_share 总量锚",
+    "class_params": {
+      "objective": "regression",
+      "n_estimators": 200,
+      "learning_rate": 0.05,
+      "num_leaves": 15,
+      "min_child_samples": 8,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "random_state": 42,
+      "verbose": -1
+    }
+  },
+  "data": {
+    "file": "forecast-engine/data/province_monthly_five_class.csv",
+    "sha256": "622ce80f5d70f4fe9b690b6014417fbe1db8ac5fb9d431112e66e09e349b69a2",
+    "provinces": 31,
+    "first_month": "2022-01",
+    "last_month": "2026-11",
+    "origin": "2026-11",
+    "train_rows": 1426
+  },
+  "protocol": {
+    "origin": "2026-11",
+    "horizons": [
+      1,
+      3,
+      6,
+      12
+    ],
+    "target_months": {
+      "1": "2026-12",
+      "3": "2027-02",
+      "6": "2027-05",
+      "12": "2027-11"
+    },
+    "total_layer_unchanged": "A_share（h1=B0 份额分配，h3/6/12=N0 份额分配）",
+    "backtest_reference": "stage7c 24 起点 2023-12~2025-11（只读复用）"
+  },
+  "consistency": {
+    "four_class_sum_max_abs_gap": 0.0,
+    "per_province_exact": true,
+    "horizon_anchor_gap": {
+      "1": {
+        "province_sum": 2248364,
+        "national_anchor": 2248364.0,
+        "gap": 0
+      },
+      "3": {
+        "province_sum": 1149327,
+        "national_anchor": 1149328.0,
+        "gap": -1
+      },
+      "6": {
+        "province_sum": 1511152,
+        "national_anchor": 1511151.0,
+        "gap": 1
+      },
+      "12": {
+        "province_sum": 1686499,
+        "national_anchor": 1686499.0,
+        "gap": 0
+      }
+    }
+  },
+  "counts": {
+    "cells": 496,
+    "bu_recon": 464,
+    "share_fallback": 32,
+    "fallback_cells": [
+      {
+        "province": "内蒙古",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "内蒙古",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "内蒙古",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "内蒙古",
+        "energy_class": "纯电",
+        "horizon": 12
+      },
+      {
+        "province": "北京",
+        "energy_class": "油电混动",
+        "horizon": 1
+      },
+      {
+        "province": "北京",
+        "energy_class": "油电混动",
+        "horizon": 3
+      },
+      {
+        "province": "北京",
+        "energy_class": "油电混动",
+        "horizon": 6
+      },
+      {
+        "province": "北京",
+        "energy_class": "油电混动",
+        "horizon": 12
+      },
+      {
+        "province": "吉林",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "吉林",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "吉林",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "吉林",
+        "energy_class": "纯电",
+        "horizon": 12
+      },
+      {
+        "province": "山西",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "山西",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "山西",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "山西",
+        "energy_class": "纯电",
+        "horizon": 12
+      },
+      {
+        "province": "西藏",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "西藏",
+        "energy_class": "油电混动",
+        "horizon": 1
+      },
+      {
+        "province": "西藏",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "西藏",
+        "energy_class": "油电混动",
+        "horizon": 3
+      },
+      {
+        "province": "西藏",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "西藏",
+        "energy_class": "油电混动",
+        "horizon": 6
+      },
+      {
+        "province": "西藏",
+        "energy_class": "纯电",
+        "horizon": 12
+      },
+      {
+        "province": "西藏",
+        "energy_class": "油电混动",
+        "horizon": 12
+      },
+      {
+        "province": "贵州",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "贵州",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "贵州",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "贵州",
+        "energy_class": "纯电",
+        "horizon": 12
+      },
+      {
+        "province": "黑龙江",
+        "energy_class": "纯电",
+        "horizon": 1
+      },
+      {
+        "province": "黑龙江",
+        "energy_class": "纯电",
+        "horizon": 3
+      },
+      {
+        "province": "黑龙江",
+        "energy_class": "纯电",
+        "horizon": 6
+      },
+      {
+        "province": "黑龙江",
+        "energy_class": "纯电",
+        "horizon": 12
+      }
+    ]
+  },
+  "tier_horizon": [
+    {
+      "group": "大",
+      "horizon": 1,
+      "td_a": 17.54,
+      "bu_recon": 13.41,
+      "diff_pp": -4.13
+    },
+    {
+      "group": "大",
+      "horizon": 3,
+      "td_a": 21.4,
+      "bu_recon": 18.56,
+      "diff_pp": -2.84
+    },
+    {
+      "group": "大",
+      "horizon": 6,
+      "td_a": 24.73,
+      "bu_recon": 22.4,
+      "diff_pp": -2.33
+    },
+    {
+      "group": "大",
+      "horizon": 12,
+      "td_a": 32.2,
+      "bu_recon": 25.88,
+      "diff_pp": -6.32
+    },
+    {
+      "group": "中",
+      "horizon": 1,
+      "td_a": 20.58,
+      "bu_recon": 15.62,
+      "diff_pp": -4.96
+    },
+    {
+      "group": "中",
+      "horizon": 3,
+      "td_a": 24.0,
+      "bu_recon": 20.11,
+      "diff_pp": -3.89
+    },
+    {
+      "group": "中",
+      "horizon": 6,
+      "td_a": 28.0,
+      "bu_recon": 24.32,
+      "diff_pp": -3.68
+    },
+    {
+      "group": "中",
+      "horizon": 12,
+      "td_a": 36.79,
+      "bu_recon": 30.92,
+      "diff_pp": -5.87
+    },
+    {
+      "group": "小",
+      "horizon": 1,
+      "td_a": 23.54,
+      "bu_recon": 18.87,
+      "diff_pp": -4.67
+    },
+    {
+      "group": "小",
+      "horizon": 3,
+      "td_a": 27.67,
+      "bu_recon": 24.51,
+      "diff_pp": -3.16
+    },
+    {
+      "group": "小",
+      "horizon": 6,
+      "td_a": 29.77,
+      "bu_recon": 27.09,
+      "diff_pp": -2.68
+    },
+    {
+      "group": "小",
+      "horizon": 12,
+      "td_a": 36.38,
+      "bu_recon": 35.51,
+      "diff_pp": -0.87
+    },
+    {
+      "group": "受限",
+      "horizon": 1,
+      "td_a": 23.25,
+      "bu_recon": 19.56,
+      "diff_pp": -3.69
+    },
+    {
+      "group": "受限",
+      "horizon": 3,
+      "td_a": 23.94,
+      "bu_recon": 20.57,
+      "diff_pp": -3.37
+    },
+    {
+      "group": "受限",
+      "horizon": 6,
+      "td_a": 26.89,
+      "bu_recon": 24.48,
+      "diff_pp": -2.41
+    },
+    {
+      "group": "受限",
+      "horizon": 12,
+      "td_a": 32.74,
+      "bu_recon": 27.4,
+      "diff_pp": -5.34
+    }
+  ],
+  "class_wape": {
+    "TD_A": {
+      "1": 19.16,
+      "3": 22.84,
+      "6": 26.16,
+      "12": 33.76
+    },
+    "BU_recon": {
+      "1": 14.8,
+      "3": 19.71,
+      "6": 23.48,
+      "12": 28.25
+    }
+  },
+  "class_by_type": {
+    "燃油": {
+      "TD_A": {
+        "1": 19.13,
+        "3": 20.62,
+        "6": 24.49,
+        "12": 42.84
+      },
+      "BU_recon": {
+        "1": 14.56,
+        "3": 17.51,
+        "6": 20.01,
+        "12": 27.57
+      }
+    },
+    "纯电": {
+      "TD_A": {
+        "1": 18.62,
+        "3": 24.16,
+        "6": 26.51,
+        "12": 25.7
+      },
+      "BU_recon": {
+        "1": 15.28,
+        "3": 20.64,
+        "6": 23.32,
+        "12": 22.57
+      }
+    },
+    "插混含增程": {
+      "TD_A": {
+        "1": 20.76,
+        "3": 26.93,
+        "6": 31.19,
+        "12": 32.91
+      },
+      "BU_recon": {
+        "1": 14.77,
+        "3": 23.65,
+        "6": 32.25,
+        "12": 41.47
+      }
+    },
+    "油电混动": {
+      "TD_A": {
+        "1": 15.93,
+        "3": 18.56,
+        "6": 17.94,
+        "12": 19.12
+      },
+      "BU_recon": {
+        "1": 14.1,
+        "3": 18.67,
+        "6": 20.62,
+        "12": 23.55
+      }
+    }
+  },
+  "switch_vs_td_a": {
+    "1": {
+      "improved": 30,
+      "worse": 1,
+      "improved_provinces": [
+        "上海",
+        "云南",
+        "内蒙古",
+        "北京",
+        "吉林",
+        "四川",
+        "天津",
+        "宁夏",
+        "安徽",
+        "山东",
+        "山西",
+        "广东",
+        "广西",
+        "新疆",
+        "江苏",
+        "江西",
+        "河北",
+        "河南",
+        "浙江",
+        "海南",
+        "湖北",
+        "湖南",
+        "甘肃",
+        "福建",
+        "贵州",
+        "辽宁",
+        "重庆",
+        "陕西",
+        "青海",
+        "黑龙江"
+      ],
+      "worse_provinces": [
+        "西藏"
+      ]
+    },
+    "3": {
+      "improved": 29,
+      "worse": 2,
+      "improved_provinces": [
+        "上海",
+        "云南",
+        "内蒙古",
+        "北京",
+        "吉林",
+        "四川",
+        "天津",
+        "宁夏",
+        "安徽",
+        "山东",
+        "山西",
+        "广东",
+        "广西",
+        "新疆",
+        "江苏",
+        "江西",
+        "河北",
+        "河南",
+        "浙江",
+        "湖北",
+        "湖南",
+        "甘肃",
+        "福建",
+        "贵州",
+        "辽宁",
+        "重庆",
+        "陕西",
+        "青海",
+        "黑龙江"
+      ],
+      "worse_provinces": [
+        "海南",
+        "西藏"
+      ]
+    },
+    "6": {
+      "improved": 21,
+      "worse": 10,
+      "improved_provinces": [
+        "上海",
+        "云南",
+        "内蒙古",
+        "北京",
+        "四川",
+        "宁夏",
+        "安徽",
+        "广东",
+        "广西",
+        "新疆",
+        "江西",
+        "河南",
+        "浙江",
+        "湖北",
+        "湖南",
+        "甘肃",
+        "福建",
+        "贵州",
+        "重庆",
+        "陕西",
+        "黑龙江"
+      ],
+      "worse_provinces": [
+        "吉林",
+        "天津",
+        "山东",
+        "山西",
+        "江苏",
+        "河北",
+        "海南",
+        "西藏",
+        "辽宁",
+        "青海"
+      ]
+    },
+    "12": {
+      "improved": 24,
+      "worse": 7,
+      "improved_provinces": [
+        "上海",
+        "云南",
+        "内蒙古",
+        "北京",
+        "四川",
+        "宁夏",
+        "安徽",
+        "山东",
+        "广东",
+        "新疆",
+        "江苏",
+        "江西",
+        "河北",
+        "河南",
+        "浙江",
+        "湖北",
+        "湖南",
+        "甘肃",
+        "福建",
+        "贵州",
+        "辽宁",
+        "重庆",
+        "陕西",
+        "黑龙江"
+      ],
+      "worse_provinces": [
+        "吉林",
+        "天津",
+        "山西",
+        "广西",
+        "海南",
+        "西藏",
+        "青海"
+      ]
+    }
+  },
+  "files": {
+    "delivery_csv": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_delivery_20261213.csv",
+    "json": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_delivery_20261213.json",
+    "md": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_delivery_20261213.md",
+    "switch_csv": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_switch_20261213.csv",
+    "switch_md": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_energy_switch_20261213.md"
+  }
+}
