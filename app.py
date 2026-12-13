@@ -484,6 +484,11 @@ def activate_skill_runtime(
             raise RuntimeError(
                 f"run_id {context.run_id} 当前状态为 {state.get('status')}，只有 needs_repair/running/partial 可续跑。"
             )
+        # 续跑不再复用父目录：新建 relation=repair 的子运行做内部追溯，
+        # 子运行不可再派生（护栏 1）；前端历史与 jobs 的 run_id 仍是父 run（护栏 2）。
+        from utils.benchmark_repair import resolve_resume
+
+        context, repair_plan = resolve_resume(context, reason=f"续跑自 {run_id}")
     instruction = package.runtime_prompt(context.run_id)
     if skill_id == "macro-monthly-report":
         instruction += """
