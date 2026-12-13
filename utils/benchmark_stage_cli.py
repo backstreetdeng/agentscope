@@ -548,7 +548,8 @@ class StageRun:
                tokens_in: int = 0, tokens_out: int = 0, tool_calls: int = 0,
                model_calls: int | None = None, key: str = "", error: str = "",
                token_source: str = "", guard_reserved_tokens: int = 0,
-               actual_tokens: int = 0) -> dict[str, Any]:
+               actual_tokens: int = 0, failure_class: str = "",
+               recovery_action: str = "") -> dict[str, Any]:
         entries = [str(item.relative_to(self.run_dir)) for item in artifacts if item.exists()]
         stage_id = contract_version = ""
         try:
@@ -562,6 +563,8 @@ class StageRun:
             "status": status,
             "stage_id": stage_id,
             "contract_version": contract_version,
+            "failure_class": failure_class,
+            "recovery_action": recovery_action,
             "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "elapsed_ms": int((time.monotonic() - started) * 1000),
             "model_calls": (model_calls if model_calls is not None
@@ -947,6 +950,26 @@ def _stage_id(stage: str) -> str:
         return "s0"
 
 
+def _record_stage_failure(run: StageRun, stage: str, exc: BaseException) -> dict[str, Any]:
+    """阶段失败收口：分类 + 恢复动作 + 追加 recovery.jsonl，返回恢复计划。"""
+    from utils.benchmark_recovery import classify_failure, plan_recovery, record_recovery
+    from utils.benchmark_stage_contract import contract_for
+
+    error = str(exc) or exc.__class__.__name__
+    contract = None
+    try:
+        contract = contract_for(stage)
+    except (ValueError, TypeError):
+        pass
+    failure_class = classify_failure(error=error)
+    plan = plan_recovery(failure_class, contract=contract)
+    record_recovery(
+        run.run_dir / "recovery.jsonl", run_id=run.run_dir.name, stage=stage,
+        failure_class=failure_class, reason=error, contract=contract, outcome="failed",
+    )
+    return plan
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="竞品对标阶段入口")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1019,17 +1042,22 @@ def main(argv: list[str] | None = None) -> int:
             artifacts = execute(run, stage, config)
         except SystemExit as exc:
             failed_tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
+            plan = _record_stage_failure(run, stage, exc)
             run.record(stage, status="failed", started=started, artifacts=[],
                        token_source=str(failed_tokens.get("token_source") or ""),
-                       error=str(exc) or "缺上游或校验失败")
+                       error=str(exc) or "缺上游或校验失败",
+                       failure_class=plan["failure_class"],
+                       recovery_action=plan["action"])
             raise
         from utils.benchmark_stage_contract import check_outputs
 
         missing_outputs = check_outputs(stage, run.run_dir)
         if missing_outputs:
             message = f"契约产物缺失：{'、'.join(missing_outputs)}"
+            plan = _record_stage_failure(run, stage, SystemExit(message))
             run.record(stage, status="failed", started=started, artifacts=artifacts,
-                       error=message)
+                       error=message, failure_class=plan["failure_class"],
+                       recovery_action=plan["action"])
             raise SystemExit(message)
         tokens = (run.state.get("_tokens") or {}).get(stage.split(":", 1)[-1], {})
         entry = run.record(
