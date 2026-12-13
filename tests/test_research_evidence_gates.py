@@ -29,6 +29,7 @@ from utils.research_router import build_route  # noqa: E402
 from utils.research_sections import (  # noqa: E402
     build_plan_spec,
     pick_sections,
+    plan_completeness,
     run_skeleton,
     section_applicability,
 )
@@ -165,6 +166,73 @@ class EvidenceGateTests(unittest.TestCase):
         self.assertEqual(len(sections), 6)
         quick = pick_sections("元UP 是什么车", {"intent": "quick_fact"})
         self.assertEqual(len(quick), 6)
+
+
+def _frozen_plan(question: str, constraints: dict) -> dict:
+    """按 app.py 的实际合并方式构造冻结计划（spec 步骤/交付项写回计划）。"""
+    spec = build_plan_spec(question, constraints)
+    plan = plan_from_task_spec(
+        parse_task_spec(question, constraints, {"entities": []}), constraints)
+    plan["steps"] = spec["steps"]
+    plan["deliverables"] = spec["deliverables"]
+    plan["evidence_target"] = spec["evidence_target"]
+    plan["min_evidence"] = plan.get("min_evidence") or spec["min_evidence"]
+    return plan
+
+
+class PlanCompletenessTests(unittest.TestCase):
+    """计划冻结门禁：板块/关键问题/ER/交付项完整；N/A 板块不算缺失。"""
+
+    def test_complete_plan_passes(self) -> None:
+        constraints = extract_constraints(QUESTION)
+        plan = _frozen_plan(QUESTION, constraints)
+        gate = plan_completeness(QUESTION, constraints, plan)
+        self.assertTrue(gate["complete"], gate["missing"])
+        self.assertGreaterEqual(len(gate["sections"]["applicable"]), 1)
+        self.assertTrue(all(check["ok"] for check in gate["checks"]))
+
+    def test_empty_plan_is_blocked(self) -> None:
+        constraints = extract_constraints(QUESTION)
+        gate = plan_completeness(QUESTION, constraints, {})
+        self.assertFalse(gate["complete"])
+        joined = "；".join(gate["missing"])
+        self.assertIn("关键问题", joined)
+        self.assertIn("证据需求", joined)
+        self.assertIn("交付项", joined)
+
+    def test_not_applicable_sections_are_not_missing(self) -> None:
+        """窄题 5 个 N/A 板块：适用板块完整时门禁通过，N/A 不列入缺失。"""
+        question = "元UP 最新月销量 数据"
+        constraints = {"intent": "quick_fact"}
+        plan = _frozen_plan(question, constraints)
+        gate = plan_completeness(question, constraints, plan)
+        self.assertTrue(gate["complete"], gate["missing"])
+        self.assertEqual(gate["sections"]["applicable"], ["reputation"])
+        self.assertEqual(len(gate["sections"]["not_applicable"]), 5)
+        self.assertFalse(any("板块" in item for item in gate["missing"]))
+
+    def test_missing_deliverables_blocks(self) -> None:
+        constraints = extract_constraints(QUESTION)
+        plan = _frozen_plan(QUESTION, constraints)
+        plan.pop("deliverables")
+        gate = plan_completeness(QUESTION, constraints, plan)
+        self.assertFalse(gate["complete"])
+        self.assertTrue(any("交付项" in item for item in gate["missing"]))
+
+    def test_missing_evidence_requirements_blocks(self) -> None:
+        constraints = extract_constraints(QUESTION)
+        plan = _frozen_plan(QUESTION, constraints)
+        plan["steps"] = [dict(step) for step in plan["steps"]]
+        plan["steps"][0]["required_fields"] = []
+        gate = plan_completeness(QUESTION, constraints, plan)
+        self.assertFalse(gate["complete"])
+        self.assertTrue(any("证据需求" in item for item in gate["missing"]))
+
+    def test_app_wires_gate_after_plan_spec(self) -> None:
+        source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn("plan_completeness(question, constraints, plan)", source)
+        self.assertLess(source.index("plan_spec = build_plan_spec(question, constraints)"),
+                        source.index("plan_completeness(question, constraints, plan)"))
 
 
 if __name__ == "__main__":

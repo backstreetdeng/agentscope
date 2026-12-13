@@ -1205,3 +1205,18 @@ def classify_delivery(
     if unverified or plan_degraded or not_answerable or list(disclosures or []):
         return "pass_with_disclosure"
     return "pass"
+
+
+def delivery_tier(delivery_class: str) -> str:
+    """交付四档 → run-state 三档：delivered / partial / blocked。
+
+    - pass：验收通过且无缺口无披露 → delivered；
+    - pass_with_disclosure / gap_deliverable：可交付但带缺口/披露 → partial；
+    - needs_repair（含未知分类）：验收未过 → blocked，绝不写 delivered。
+    """
+    return {
+        "pass": "delivered",
+        "pass_with_disclosure": "partial",
+        "gap_deliverable": "partial",
+        "needs_repair": "blocked",
+    }.get(str(delivery_class or "").strip(), "blocked")

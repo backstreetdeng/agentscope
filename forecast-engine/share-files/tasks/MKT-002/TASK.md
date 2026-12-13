@@ -204,3 +204,14 @@
 - 7860 已重启（重启前确认无运行中任务）；并发两题与 KB-only 题均走真实服务。
 - 未复跑项：KB run 之后仅把 KB `as_of` 收紧为「只认标题完整日期」（避免把预测年当发布时点）；该元数据不进入报告参考来源、不影响验收，故未再消耗一轮模型复跑；功能验证以最后一轮 KB run 为准。
 - 仍未解决：KB-only 题若模型写成 `[cite:12,15]` 这类多编号虚构引用，已由 `strip_invalid_cites` 兼容清理；其他类型虚构引用仍依赖独立验收拦截。
+
+## 2026-12-13（TRAE）深度研报 Harness P0 三件事
+
+- **① 交付门禁回写**：`skill_runtime/core.py` 新增 `SkillRunContext.record_delivery`（只认 delivered/partial/blocked；validation 非 passed 时拒绝 delivered）；`utils/deep_research_engine.py` 新增 `delivery_tier`（pass→delivered，pass_with_disclosure/gap_deliverable→partial，needs_repair/未知→blocked）；`app.py` t4 在 `context.validate` 后按同一份 validation + 缺口披露回写 run-state.delivery 与 manifest（外层复用同一 delivery_class，不二次判定）。新建 run 的 run-state 初始即含 `delivery: ""`。
+- **② 证据包与 trace 落盘**：新增 `utils/research_trace.py`（`trace.jsonl` 逐节点追加：节点/耗时/输入摘要/工具与参数/条数与回执/错误重试/门禁/降级/证据边界；`trace_summary.json`：调用/空结果/重试/降级/缺口 + cite→event_id 索引）。t4 同落 `outputs/research-sources.json`、`deck/outline.json`，并写 `source_final` 事件修正撰写期来源重编号。`scripts/replay_research_run.py` 改为先读 trace/summary（新增 `--stage trace`），sources 缺失时用 trace 还原，报告反解析降为最后兜底。
+- **③ 计划门禁**：`utils/research_sections.py` 新增 `plan_completeness`（板块/关键问题/ER 6 步与 required_fields/交付项四项校验；not_applicable 板块显式跳过不算缺失），`build_plan_spec` 增 `deliverables`；`app.py` t1 在 build_plan_spec 之后调用，缺失即 `FatalError` 阻断进入取证，并把 plan_completeness 门禁结果写入 trace。
+- **实跑（不重启 7860、未推送）**：元UP `skill-20261213-234255-harness-p0-yuanup-165fc0b2` validation=passed / delivery=**delivered**（class=pass，4 来源，cite 4/4 反查，deck 9 页）；方盒子 `skill-20261213-234943-harness-p0-boxy-89c52cc4` validation=passed / delivery=**partial**（class=pass_with_disclosure，14 来源，cite 14/14，deck 9 页，trace 记录 guide_price 缺失率 51% 与笔记降级原因）。
+- **重放**：两 run `missing` 中 sources/research_trace/deck outline 告警清零（方盒子仅剩 notes 未落盘，因其笔记生成本身降级）；validate 重放与原始 stored_status 一致（均 passed）；trace 阶段能按节点列出 `missing_steps`（如方盒子 t2 no_region_or_offtopic、guide_price 缺失率 51%、t3 缺口报告）。
+- **计划门禁案例**：`temp/20261213-harness-p0/plan-gate-cases.json`——完整计划通过（适用 4 板块、N/A 2 板块不计缺失）；空计划被 7 条缺失阻断（关键问题/6 步计划/底座/ER/交付项）。
+- **测试**：py_compile 通过；research 相关 210 项全绿（196 基线 + 14 新增，含 `tests/test_research_trace.py` 6 项、计划门禁 6 项、交付回写 3 项）；benchmark 定向 25 项（delivery_gate / partial_delivery / plan_gate）通过。
+- 证据：`temp/20261213-harness-p0/`（README、两题 summary/report/result、plan-gate-cases.json）；两 run 的 `trace.jsonl`、`trace_summary.json`、`outputs/research-sources.json`、`deck/outline.json` 均在各自 runtime 目录。

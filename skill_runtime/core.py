@@ -392,6 +392,7 @@ class SkillRunContext:
                 "artifacts": [],
                 "artifact_validations": [],
                 "validation": {"status": "pending", "checks": []},
+                "delivery": "",
             }
             self.save_state(state)
         try:
@@ -656,6 +657,46 @@ class SkillRunContext:
                 {"tasks": changed, "failed_stage": failed_stage, "reason": reason},
             )
         return changed
+
+    def record_delivery(
+        self,
+        delivery: str,
+        *,
+        reason: str = "",
+        delivery_class: str = "",
+        evidence: list[Any] | None = None,
+    ) -> dict[str, Any]:
+        """交付档位回写：三档 delivered / partial / blocked，落 run-state.delivery。
+
+        与状态机分工：状态机负责生命周期（completed/needs_repair 等），本方法负责
+        「本次交付成色」。delivered 只允许在 validation=passed 时写入；validation
+        未通过时只能 blocked，避免出现 validation=failed 却 delivered 的假交付。
+        """
+        level = str(delivery or "").strip().lower()
+        if level not in {"delivered", "partial", "blocked"}:
+            raise SkillRuntimeError(f"不支持的交付档位：{delivery!r}（只允许 delivered/partial/blocked）")
+        state = self.load_state()
+        validation = state.get("validation") if isinstance(state.get("validation"), dict) else {}
+        validation_status = str(validation.get("status") or "pending")
+        if level == "delivered" and validation_status != "passed":
+            raise SkillRuntimeError(
+                f"交付门禁拒绝：validation={validation_status} 时不得写 delivered"
+            )
+        state["delivery"] = level
+        state["delivery_detail"] = {
+            "class": str(delivery_class or ""),
+            "validation": validation_status,
+            "reason": str(reason or "")[:500],
+            "evidence": [str(item) for item in (evidence or [])][:20],
+            "recorded_at": _now_iso(),
+        }
+        self.save_state(state)
+        self.checkpoint(
+            f"交付档位回写：{level}",
+            {"class": delivery_class, "validation": validation_status, "reason": reason},
+        )
+        _sync_run_manifest(self)
+        return state
 
     def checkpoint(self, message: str, data: dict[str, Any] | None = None) -> None:
         payload = {

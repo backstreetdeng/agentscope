@@ -100,5 +100,49 @@ class ParentLinkTests(unittest.TestCase):
             self.assertIsNone(context.load_state()["parent_run_id"])
 
 
+class DeliveryWriteBackTests(unittest.TestCase):
+    """交付档位回写：三档合法、delivered 只允许 validation=passed。"""
+
+    def setUp(self):
+        self.registry = SkillRegistry([PROJECT / "skills"])
+        self.package = self.registry.get("competitor-benchmarking")
+
+    def test_failed_validation_cannot_be_delivered(self):
+        with TemporaryDirectory() as tmp:
+            context = SkillRunContext(self.package, Path(tmp))
+            state = context.load_state()
+            state["validation"] = {"status": "failed", "checks": []}
+            context.save_state(state)
+            with self.assertRaises(Exception):
+                context.record_delivery("delivered")
+            self.assertEqual(context.load_state()["delivery"], "")
+
+    def test_three_levels_written_to_state_and_manifest(self):
+        with TemporaryDirectory() as tmp:
+            context = SkillRunContext(self.package, Path(tmp))
+            state = context.load_state()
+            state["validation"] = {"status": "passed", "checks": []}
+            context.save_state(state)
+            context.record_delivery(
+                "delivered", reason="验收通过且无缺口", delivery_class="pass")
+            state = context.load_state()
+            self.assertEqual(state["delivery"], "delivered")
+            self.assertEqual(state["delivery_detail"]["class"], "pass")
+            manifest = json.loads((context.root / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["delivery"], "delivered")
+
+            context.record_delivery(
+                "partial", reason="带缺口交付", delivery_class="gap_deliverable")
+            self.assertEqual(context.load_state()["delivery"], "partial")
+            context.record_delivery("blocked", reason="验收未通过")
+            self.assertEqual(context.load_state()["delivery"], "blocked")
+
+    def test_unknown_level_rejected(self):
+        with TemporaryDirectory() as tmp:
+            context = SkillRunContext(self.package, Path(tmp))
+            with self.assertRaises(Exception):
+                context.record_delivery("passed")
+
+
 if __name__ == "__main__":
     unittest.main()

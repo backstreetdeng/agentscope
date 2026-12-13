@@ -177,6 +177,88 @@ def build_plan_spec(question: str, constraints: dict[str, Any]) -> dict[str, Any
         "evidence_target": dict(EVIDENCE_TARGET),
         "min_evidence": {"pool_min_models": 3, "key_field_missing_rate_max": 0.5},
         "counter_queries": [f"{base} 不达预期 风险"],
+        "deliverables": [
+            {"id": "report", "path": "outputs/research-report.md",
+             "kind": "research_report", "required": True},
+            {"id": "sources", "path": "outputs/research-sources.json",
+             "kind": "research_sources", "required": True},
+            {"id": "trace", "path": "trace.jsonl",
+             "kind": "research_trace", "required": True},
+            {"id": "deck", "path": "deck/index.html",
+             "kind": "research_deck", "required": False},
+        ],
+    }
+
+
+def plan_completeness(question: str, constraints: dict[str, Any],
+                      plan: dict[str, Any] | None = None) -> dict[str, Any]:
+    """计划冻结门禁：板块、关键问题、证据需求（ER）、交付项四项完整才能往下跑。
+
+    - 板块按 ``section_applicability`` 判定；``not_applicable`` 板块是显式跳过，
+      不计入缺失，只有适用板块为空才判失败；
+    - 关键问题要求 sub_questions 非空；
+    - 证据需求要求 6 步计划齐全、每步有 required_fields，且声明 evidence_target /
+      min_evidence；
+    - 交付项要求 deliverables 非空且交付步骤（s6_deliver）声明交付字段。
+    """
+    spec = build_plan_spec(question, constraints)
+    plan = dict(plan or {})
+    applicability = section_applicability(question, constraints)
+    sections = applicability["sections"]
+    applicable = sorted(sid for sid, row in sections.items()
+                        if row.get("status") != "not_applicable")
+    skipped = sorted(sid for sid, row in sections.items()
+                     if row.get("status") == "not_applicable")
+    checks: list[dict[str, Any]] = []
+    missing: list[str] = []
+
+    def check(name: str, ok: bool, detail: str = "") -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+        if not ok:
+            missing.append(detail or name)
+
+    check("板块可深挖", bool(applicable),
+          "板块：全部章节标 not_applicable，无适用板块可深挖")
+    unnamed = [sid for sid in applicable if not str(sections[sid].get("name") or "").strip()]
+    check("适用板块有名称", not unnamed, f"板块：适用章节缺名称 {unnamed}")
+
+    sub_questions = [str(item).strip() for item in plan.get("sub_questions") or []
+                     if str(item).strip()]
+    check("关键问题非空", bool(sub_questions), "关键问题：sub_questions 为空")
+
+    steps = [item for item in plan.get("steps") or [] if isinstance(item, dict)]
+    expected_ids = {str(item["id"]) for item in spec["steps"]}
+    actual_ids = {str(item.get("id") or "") for item in steps}
+    absent = sorted(expected_ids - actual_ids)
+    check("6步计划齐全", not absent and len(steps) >= 6,
+          f"证据需求：缺少计划步骤 {absent or '（步骤数不足）'}")
+    check("每步标来源底座",
+          bool(steps) and all(item.get("bases") for item in steps),
+          "证据需求：存在未标来源底座的步骤")
+    fieldless = [str(item.get("id") or "") for item in steps
+                 if not item.get("required_fields")]
+    check("每步声明所需字段", not fieldless,
+          f"证据需求：步骤缺 required_fields：{fieldless}")
+    check("证据目标已声明", bool(plan.get("evidence_target")),
+          "证据需求：evidence_target 为空")
+    check("最小证据门槛已声明", bool(plan.get("min_evidence")),
+          "证据需求：min_evidence 为空")
+
+    deliverables = [item for item in plan.get("deliverables") or [] if isinstance(item, dict)]
+    check("交付项已声明", bool(deliverables), "交付项：deliverables 为空")
+    deliver_step = next((item for item in steps if item.get("id") == "s6_deliver"), None)
+    check("交付步骤声明交付字段",
+          bool(deliver_step and deliver_step.get("required_fields")),
+          "交付项：缺少 s6_deliver 或未声明交付字段")
+    return {
+        "complete": not missing,
+        "missing": missing,
+        "checks": checks,
+        "sections": {
+            "applicable": applicable,
+            "not_applicable": skipped,
+            "note": "not_applicable 板块按不适用跳过，不计入缺失",
+        },
     }
 
 

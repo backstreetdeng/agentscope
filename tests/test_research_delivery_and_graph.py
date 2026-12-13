@@ -21,6 +21,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from utils.deep_research_engine import (  # noqa: E402
     build_verify_error_disclosure,
     classify_delivery,
+    delivery_tier,
 )
 
 CONTRACT_DIR = PROJECT_ROOT / "tests" / "fixtures" / "deep_research_contract"
@@ -79,6 +80,24 @@ class TestClassifyDelivery(unittest.TestCase):
             }
             self.assertEqual(classify_delivery(**inputs), expected,
                              f"{scenario} 交付分类与契约不一致")
+
+
+class TestDeliveryTier(unittest.TestCase):
+    """四档分类 → run-state 三档 delivery 的映射；unknown 必须降为 blocked。"""
+
+    def test_mapping(self):
+        self.assertEqual(delivery_tier("pass"), "delivered")
+        self.assertEqual(delivery_tier("pass_with_disclosure"), "partial")
+        self.assertEqual(delivery_tier("gap_deliverable"), "partial")
+        self.assertEqual(delivery_tier("needs_repair"), "blocked")
+        self.assertEqual(delivery_tier(""), "blocked")
+
+    def test_app_writes_delivery_at_t4(self):
+        source = (PROJECT_ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn("context.record_delivery(", source)
+        # 回写必须在 validate 之后、使用同一份 validation 结果。
+        self.assertLess(source.index("validation = context.validate("),
+                        source.index("context.record_delivery("))
 
 
 class TestGraphConsistency(unittest.TestCase):

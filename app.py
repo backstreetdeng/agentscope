@@ -321,6 +321,7 @@ from utils.deep_research_engine import (
     build_report_markdown,
     build_verify_error_disclosure,
     classify_delivery,
+    delivery_tier,
     detect_metric_conflicts,
     derive_followup_queries,
     ensure_appendices,
@@ -342,6 +343,7 @@ from utils.research_numeric_audit import (
 )
 from utils.harness import set_active_harness, set_active_trace
 from utils.research_dag import FatalError, ResearchDAG
+from utils.research_trace import ResearchTrace
 from utils.audio_tagging_engine import DEFAULT_TAG_TAXONOMY, run_audio_tagging_workflow
 from utils.html_ppt_builder import build_consulting_html_ppt
 from utils.monthly_report_pptx import build_monthly_report_pptx
@@ -677,6 +679,10 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
     dag = ResearchDAG()
     ctx: dict[str, Any] = {"question": question, "gap_meta": {}, "gapfill": [],
                            "_node_titles": {}}
+    # 证据包落盘：trace.jsonl 逐节点追加写，trace_summary.json 收口写；
+    # 报告 [cite:N] 通过 source_hit 事件反查，重放不再依赖反解析报告。
+    trace = ResearchTrace(context.root, run_id=run_id, question=question)
+    ctx["_trace"] = trace
 
     def _emit(payload: dict[str, Any]) -> None:
         if emit is None:
@@ -707,12 +713,14 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         _register_task(node_id, title)
         context.update_task(node_id, "running", "")
         ctx["_node_titles"][node_id] = title
+        trace.node_start(node_id, title, input_summary=f"{question[:200]}")
         _emit({"type": "node", "node_id": node_id, "title": title, "status": "running",
                "run_id": run_id,
                "at": datetime.now().astimezone().isoformat(timespec="seconds")})
 
     def _on_end(node_id: str, status: str, summary: str) -> None:
         context.update_task(node_id, status, summary)
+        trace.node_end(node_id, status, summary)
         _emit({"type": "node", "node_id": node_id,
                "title": ctx["_node_titles"].get(node_id, node_id), "status": status,
                "summary": summary, "run_id": run_id,
@@ -764,8 +772,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         plan["caliber"] = plan.get("caliber") or rules_plan["caliber"]
         plan["sub_question_specs"] = plan.get("sub_question_specs") or rules_plan["sub_question_specs"]
         plan["min_evidence"] = plan.get("min_evidence") or rules_plan["min_evidence"]
-        from utils.research_sections import build_plan_spec
-        plan["steps"] = build_plan_spec(question, constraints)["steps"]
+        from utils.research_sections import build_plan_spec, plan_completeness
+        plan_spec = build_plan_spec(question, constraints)
+        plan["steps"] = plan_spec["steps"]
+        plan["deliverables"] = plan_spec.get("deliverables") or []
+        plan["evidence_target"] = plan_spec.get("evidence_target") or {}
+        plan["min_evidence"] = plan.get("min_evidence") or plan_spec.get("min_evidence") or {}
         plan["bases"] = ["params", "sales", "kb", "web"]
 
         # 最小完备性门禁：不完整直接失败，禁止静默进入取证。
@@ -784,6 +796,25 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             raise FatalError(
                 "计划不完整，禁止进入取证：" + "；".join(missing)
                 + "。请补充品类/价格带/车型等明确约束后重试。"
+            )
+        # 计划冻结门禁：板块、关键问题、证据需求（ER）、交付项必须完整；
+        # not_applicable 板块按不适用跳过，不计入缺失。
+        completeness = plan_completeness(question, constraints, plan)
+        c["plan_completeness"] = completeness
+        trace.log(
+            "t1", "gate", gate="plan_completeness",
+            passed=completeness["complete"],
+            status="passed" if completeness["complete"] else "blocked",
+            reason="；".join(completeness["missing"]),
+            details={
+                "applicable_sections": completeness["sections"]["applicable"],
+                "not_applicable_sections": completeness["sections"]["not_applicable"],
+            },
+        )
+        if not completeness["complete"]:
+            raise FatalError(
+                "计划不完整，禁止进入取证：" + "；".join(completeness["missing"])
+                + "。请补齐板块/关键问题/证据需求/交付项后重试。"
             )
 
         c["plan"] = plan
@@ -806,6 +837,18 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 "plan", "success",
                 f"source=model; elapsed_ms={elapsed_ms}; queries={len(plan['queries'])}",
             )
+        trace.log(
+            "t1", "call", tool="plan_model",
+            status="degraded" if c["plan_degraded"] else "ok",
+            count=len(plan.get("queries") or []),
+            details={
+                "source": plan_source, "intent": plan["intent"], "depth": plan["depth"],
+                "sub_questions": len(plan.get("sub_questions") or []),
+                "counter_queries": plan.get("counter_queries") or [],
+                "elapsed_ms": elapsed_ms,
+            },
+            reason=plan_error,
+        )
         return "completed", (
             f"intent={plan['intent']}; depth={plan['depth']}; "
             f"queries={plan['queries']}; counter={plan.get('counter_queries', [])}; "
@@ -998,6 +1041,48 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 "missing_dims": [gap.get("slot") for gap in result.get("gaps") or []],
                 "conflicts": len(result.get("conflicts") or []),
             }
+            # trace：逐层调用/命中、逐来源回执、空召回与失败原因、缺口与降级、证据边界。
+            for layer_name, stats in (result.get("layer_stats") or {}).items():
+                hits = int(stats.get("hits") or 0)
+                trace.log(
+                    "t2", "call" if int(stats.get("calls") or 0) else "empty",
+                    tool=f"layer:{layer_name}", status="ok" if hits else "empty",
+                    count=hits,
+                    arguments={"calls": stats.get("calls"), "misses": stats.get("misses")},
+                    details={"elapsed_ms": stats.get("elapsed_ms")},
+                    reason="" if hits else "该层本 run 无命中",
+                )
+            for source in sources:
+                trace.log(
+                    "t2", "source_hit",
+                    tool=str(source.get("origin") or source.get("tier") or ""),
+                    status="ok", count=1,
+                    source_n=int(source.get("n") or 0) or None,
+                    receipts=[str(source["receipt"])] if source.get("receipt") else None,
+                    arguments={"query": source.get("matched_query") or ""},
+                    details={
+                        "title": source.get("title") or "",
+                        "tier": source.get("tier") or "",
+                        "as_of": source.get("as_of") or "",
+                        "locator": source.get("url") or "",
+                    },
+                )
+            for miss in result.get("misses") or []:
+                trace.log(
+                    "t2", "error" if miss.get("source_type") == "web_fetch" else "empty",
+                    tool=str(miss.get("source_type") or ""),
+                    arguments={"query": miss.get("query") or ""},
+                    error=str(miss.get("reason") or ""),
+                    reason=str(miss.get("reason") or "空结果"),
+                )
+            for gap in result.get("gaps") or []:
+                trace.log("t2", "gap",
+                          reason=f"{gap.get('name') or gap.get('slot')}（{gap.get('slot') or ''}）")
+            if c.get("harness_degraded"):
+                trace.log("t2", "degraded",
+                          reason="；".join(c.get("harness_reasons") or []) or "harness 降级")
+            if c.get("data_boundary"):
+                trace.log("t2", "boundary", reason=str(c["data_boundary"])[:800])
             record_tool_call(
                 "db_search", "success" if db_hits else "warning",
                 f"pipeline=dag; hits={db_hits}; tables={tables}; "
@@ -1095,6 +1180,18 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         tier_counts = {t: sum(1 for s in sources if s["tier"] == t)
                        for t in ("DB", "KB", "P0", "P1", "P2", "P3")}
         tiers = json.dumps({k: v for k, v in tier_counts.items() if v}, ensure_ascii=False)
+        # 旧管线也落逐来源事件，保证 [cite:N] 在任何管线下都能反查 trace。
+        for source in sources:
+            trace.log(
+                "t2", "source_hit",
+                tool=str(source.get("origin") or source.get("tier") or ""),
+                status="ok", count=1, source_n=int(source.get("n") or 0) or None,
+                receipts=[str(source["receipt"])] if source.get("receipt") else None,
+                details={"title": source.get("title") or "",
+                         "tier": source.get("tier") or "",
+                         "as_of": source.get("as_of") or "",
+                         "locator": source.get("url") or ""},
+            )
         return "completed", (f"sources={len(sources)}; db={len(db_hits)}; kb={len(kb_hits)}"
                              + ("（内部层充足，未联网）" if internal_sufficient else "") +
                              f"; calls={len(retrieval_log)}; tiers={tiers}")
@@ -1130,27 +1227,45 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             choice = parse_tool_choice(strip_thinking(reply.get_text_content()), allowed_urls=allowed_urls)
             if choice["tool"] == "none":
                 gapfill_log.append({"round": round_no, "action": "none", "reason": choice["reason"]})
+                trace.log("t2x", "call", tool="none", status="skipped", retry=round_no,
+                          reason=choice["reason"] or "模型判定证据已足够")
                 break
+            round_count = 0
+            round_args: dict[str, Any] = {}
             if choice["tool"] == "web_search":
                 added = await asyncio.to_thread(
                     extend_retrieval, [choice["args"]["query"]], sources, retrieval_log)
                 gapfill_log.append({"round": round_no, "action": "web_search",
                                     "query": choice["args"]["query"], "added": added})
+                round_count = int(added or 0)
+                round_args = {"query": choice["args"]["query"]}
             elif choice["tool"] == "kb_search":
                 added = await asyncio.to_thread(
                     extend_kb_retrieval, choice["args"]["query"], sources, retrieval_log)
                 gapfill_log.append({"round": round_no, "action": "kb_search",
                                     "query": choice["args"]["query"], "added": added})
+                round_count = int(added or 0)
+                round_args = {"query": choice["args"]["query"]}
             elif choice["tool"] == "db_search":
                 added = await asyncio.to_thread(
                     extend_db_retrieval, choice["args"]["query"], sources, retrieval_log)
                 gapfill_log.append({"round": round_no, "action": "db_search",
                                     "query": choice["args"]["query"], "added": added})
+                round_count = int(added or 0)
+                round_args = {"query": choice["args"]["query"]}
             else:
                 updated = await asyncio.to_thread(
                     extend_fetch, choice["args"]["url"], sources, retrieval_log)
                 gapfill_log.append({"round": round_no, "action": "web_fetch",
                                     "url": choice["args"]["url"], "updated": updated})
+                round_count = int(updated or 0)
+                round_args = {"url": choice["args"]["url"]}
+            trace.log(
+                "t2x", "call", tool=str(choice["tool"]),
+                status="ok" if round_count else "empty", count=round_count,
+                retry=round_no, arguments=round_args,
+                reason="" if round_count else "补证未新增证据",
+            )
         if not gapfill_log:
             # plan_completed 校验只认 completed（skill_runtime/core.py L669），不用 skipped 状态
             return "completed", "无补证动作（模型判定证据已足够）"
@@ -1179,8 +1294,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             notes_path.write_text(notes_text, encoding="utf-8")
             context.register_artifact(notes_path, "evidence_notes")
             c["notes_text"] = notes_text
+            trace.log("t2b", "call", tool="notes_model", status="ok",
+                      count=len(notes_text.strip()))
             return "completed", f"notes_chars={len(notes_text.strip())}"
         c["notes_text"] = ""
+        trace.log("t2b", "degraded",
+                  reason="证据笔记生成失败或过短，直接使用来源块撰写")
         return "completed", "notes=fallback（笔记生成失败，直接使用来源块）"
 
     # ---- t3 撰写节点：无工具单轮、只基于证据笔记；质量门未过限次重写一次 ----
@@ -1251,6 +1370,10 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             # 缺口路径不跑结论型质量门；仍写入空 gate_failures，避免后续组装 KeyError。
             c["gate_failures"] = []
             c["quality"] = quality_profile(plan["depth"], plan.get("intent"))
+            trace.log("t3", "gate", gate="report_quality", status="skipped",
+                      reason="缺口报告不跑结论型质量门")
+            trace.log("t3", "degraded",
+                      reason="缺口报告：Harness/样本池/关键字段不足，禁止输出结论型建议")
             return "completed", "gap_report（Harness/样本池/关键字段不足，禁止输出结论型建议）"
         report_max_tokens = 12288 if plan["depth"] == "L3" else 8192
         report_max_tokens = int(
@@ -1333,6 +1456,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         c["body"] = body
         c["report"] = harness_notice + report
         c["gate_failures"] = gate_failures
+        trace.log("t3", "call", tool="report_model",
+                  status="ok" if not gate_failures else "failed",
+                  count=len(body.strip()), retry=attempt,
+                  details={"gate_failures": gate_failures[:5]})
+        trace.log("t3", "gate", gate="report_quality",
+                  passed=not gate_failures, reason="；".join(gate_failures[:5]))
         return "completed", (f"body_chars={len(body.strip())}; "
                              f"quality_gates={'pass' if not gate_failures else 'fail:' + ';'.join(gate_failures[:3])}")
 
@@ -1357,6 +1486,8 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                 c["report"] = annotate_numeric_gaps(c["report"], gap_audit)
             c["numeric_audit"] = verify_info["numeric"]
             c["verify_info"] = verify_info
+            trace.log("t3v", "gate", gate="numeric_audit", passed=not gap_audit["count"],
+                      reason=f"不一致 {gap_audit['count']} 条（只核带 [cite:N] 的数字）")
             return "completed", (
                 f"verify=gap_report; issues={gap_audit['count']}; "
                 f"numeric={gap_audit['checked']}->{gap_audit['consistent']}"
@@ -1497,6 +1628,13 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
             )
         c["numeric_audit"] = verify_info["numeric"]
         c["verify_info"] = verify_info
+        trace.log("t3v", "call", tool="verify_model", status=str(verify_info.get("status") or ""),
+                  count=int(verify_info.get("issues") or 0),
+                  details=verify_info.get("numeric"))
+        trace.log("t3v", "gate", gate="numeric_audit", passed=not post_audit["count"],
+                  reason=f"不一致 {post_audit['count']} 条")
+        if verify_info.get("unverified"):
+            trace.log("t3v", "degraded", reason="复核模型异常，报告标「未核」交付")
         return "completed", (
             f"verify={verify_info['status']}; issues={verify_info['issues']}; "
             f"numeric={pre_audit['count']}->{post_audit['count']}; "
@@ -1514,6 +1652,32 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         report_path = context.workspace_path("outputs/research-report.md")
         report_path.write_text(report, encoding="utf-8")
         context.register_artifact(report_path, "research_report")
+        # 证据包随 run 落盘：来源清单可被重放脚本直接读取，不再只能从报告反解析。
+        sources_payload = {
+            "run_id": context.run_id,
+            "question": question,
+            "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "count": len(c.get("sources") or []),
+            "sources": list(c.get("sources") or []),
+        }
+        sources_path = context.workspace_path("outputs/research-sources.json")
+        sources_path.parent.mkdir(parents=True, exist_ok=True)
+        sources_path.write_text(
+            json.dumps(sources_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        context.register_artifact(sources_path, "research_sources")
+        # 交付期来源索引：报告里的 [cite:N] 指向最终来源表，可能与 t2 取证时编号不同。
+        for source in c.get("sources") or []:
+            trace.log(
+                "t4", "source_final",
+                tool=str(source.get("origin") or source.get("tier") or ""),
+                status="ok", count=1,
+                source_n=int(source.get("n") or 0) or None,
+                receipts=[str(source["receipt"])] if source.get("receipt") else None,
+                details={"title": source.get("title") or "",
+                         "tier": source.get("tier") or "",
+                         "as_of": source.get("as_of") or "",
+                         "locator": source.get("url") or ""},
+            )
         # ---- HTML 汇报 deck（新管线）：证据包之上生成自包含 deck；失败只记状态，不阻断报告 ----
         deck_info: dict[str, Any] = {"status": "skipped"}
         deck_attempts = 0
@@ -1558,6 +1722,12 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                         deck_parse_errors.append(f"attempt{attempt}: {type(exc).__name__}: {exc}"[:200])
                 if outline is None:
                     raise ValueError("; ".join(deck_parse_errors)[:200])
+                # deck 大纲随 run 落盘：重放无需模型即可重建 deck。
+                outline_path = context.workspace_path("deck/outline.json")
+                outline_path.parent.mkdir(parents=True, exist_ok=True)
+                outline_path.write_text(
+                    json.dumps(outline, ensure_ascii=False, indent=2), encoding="utf-8")
+                context.register_artifact(outline_path, "research_deck_outline")
                 deck_path = context.workspace_path("deck/index.html")
                 deck_result = build_research_deck(
                     outline, c.get("sources") or [], output_path=deck_path,
@@ -1579,6 +1749,18 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
                     "parse_errors": deck_parse_errors[:2],
                 }
         c["deck_info"] = deck_info
+        if deck_info.get("status") == "ok":
+            trace.log("t4", "call", tool="deck_model", status="ok",
+                      count=int(deck_info.get("slide_count") or 0),
+                      retry=int(deck_info.get("attempts") or 0),
+                      details={"path": deck_info.get("path"),
+                               "dropped": deck_info.get("dropped_count")})
+        elif deck_info.get("status") == "degraded":
+            trace.log("t4", "degraded",
+                      reason=f"deck 未生成：{deck_info.get('detail') or '大纲解析失败'}")
+        else:
+            trace.log("t4", "call", tool="deck_model", status="skipped",
+                      reason="非 dag 管线，未生成 deck")
         record_deep_research_validation(context, quality=c["quality"],
                                     question=str(c.get("question") or ""),
                                     plan_queries=[str(q) for q in (c.get("retrieval_queries") or [])])
@@ -1588,6 +1770,57 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
         context.update_task("t4", "completed", f"assembled_chars={len(report)}")
         validation = context.validate(["outputs/research-report.md"])
         c["validation"] = validation
+        # 交付门禁回写：delivery 三档由 validate 结果 + 缺口披露共同判定，
+        # validation=failed 只允许 blocked；delivered 仅在无缺口无披露时写入。
+        delivery_class = classify_delivery(
+            validation_status=validation.get("status"),
+            gaps=(c.get("layer_result") or {}).get("gaps") or [],
+            verify_info=c.get("verify_info") or {},
+            answerability=(c.get("layer_result") or {}).get("answerability")
+            or c.get("answerability"),
+            plan_degraded=bool(c.get("plan_degraded")),
+            disclosures=(c.get("harness_reasons") or []),
+        )
+        delivery = delivery_tier(delivery_class)
+        c["delivery_class"] = delivery_class
+        c["delivery"] = delivery
+        delivery_reason = (
+            f"validation={validation.get('status')}；delivery_class={delivery_class}；"
+            f"gaps={len((c.get('layer_result') or {}).get('gaps') or [])}；"
+            f"disclosures={len(c.get('harness_reasons') or [])}"
+        )
+        context.record_delivery(
+            delivery, reason=delivery_reason, delivery_class=delivery_class,
+            evidence=[{"validation": validation.get("status"),
+                       "gaps": len((c.get('layer_result') or {}).get('gaps') or [])}],
+        )
+        failed_checks = [
+            str(item.get("id") or "")
+            for item in validation.get("checks") or []
+            if isinstance(item, dict) and not item.get("passed")
+        ]
+        trace.log("t4", "gate", gate="validate",
+                  passed=validation.get("status") == "passed",
+                  reason="；".join(failed_checks))
+        trace.log("t4", "delivery", status=delivery, reason=delivery_reason,
+                  details={"delivery_class": delivery_class,
+                           "validation": validation.get("status")})
+        trace.write_summary(
+            extra={
+                "delivery": delivery,
+                "delivery_class": delivery_class,
+                "validation": validation.get("status"),
+                "gaps": (c.get("layer_result") or {}).get("gaps") or [],
+                "data_boundary": c.get("data_boundary") or "",
+            },
+            report=report,
+        )
+        for trace_path, kind in ((trace.path, "research_trace"),
+                                 (trace.summary_path, "research_trace_summary")):
+            try:
+                context.register_artifact(trace_path, kind)
+            except Exception:  # noqa: BLE001 - trace 登记失败不阻断交付
+                pass
         context.checkpoint("深度调研 DAG 编排结束", {"validation": validation.get("status"), "sources": len(c["sources"])})
         if validation.get("status") != "passed":
             return "failed", f"validation={validation.get('status')}"
@@ -1632,14 +1865,17 @@ async def _run_deep_research_dag(question: str, config: dict[str, Any], run_id: 
     validation = ctx.get("validation", {})
     layer_result = ctx.get("layer_result") or {}
     # M1.5-D6：交付结果字段化四档；needs_repair 一律阻断发布。
-    delivery_class = classify_delivery(
-        validation_status=validation.get("status"),
-        gaps=layer_result.get("gaps") or [],
-        verify_info=verify_info,
-        answerability=layer_result.get("answerability"),
-        plan_degraded=bool(ctx.get("plan_degraded")),
-        disclosures=(ctx.get("harness_reasons") or []),
-    )
+    # 复用 t4 已算出的分类，保证 run-state.delivery 与返回值同源，不重复判定。
+    delivery_class = str(ctx.get("delivery_class") or "")
+    if not delivery_class:
+        delivery_class = classify_delivery(
+            validation_status=validation.get("status"),
+            gaps=layer_result.get("gaps") or [],
+            verify_info=verify_info,
+            answerability=layer_result.get("answerability"),
+            plan_degraded=bool(ctx.get("plan_degraded")),
+            disclosures=(ctx.get("harness_reasons") or []),
+        )
     ctx["delivery_class"] = delivery_class
     if validation.get("status") == "passed" and delivery_class != "needs_repair":
         RESEARCH_REPORT_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
