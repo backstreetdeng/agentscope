@@ -1,7 +1,7 @@
 {
   "task": "CHRONOS-017",
   "stage": "省级分层 + 提准确率 + 能源层协同（只读实验）",
-  "generated_at": "2026-12-13T13:00:57+08:00",
+  "generated_at": "2026-12-13T13:03:00+08:00",
   "git_commit": "ada78685a767ac6782f661fa1677c782910ad676",
   "git_commit_note": "运行时的 HEAD；本产物随后与任务线文件同批提交，提交哈希见 Git 记录",
   "status": "read_only_completed",
@@ -153,9 +153,9 @@
     },
     {
       "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213.md",
-      "bytes": 11190,
+      "bytes": 11326,
       "rows": null,
-      "sha256": "bfb352dbef66bbb5c3aa5edc24fb249d36e36227e29daa18ec1a08f3f6c1dc02"
+      "sha256": "204d10f803cd2adc05cca4816c5547cf080e0d93b15708d21eea41bf87e64b61"
     },
     {
       "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_20261213_detail.csv",
@@ -201,9 +201,9 @@
     },
     {
       "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\share-files\\tasks\\CHRONOS-017\\outputs\\province_tier_accuracy_plan_20261213.md",
-      "bytes": 10081,
+      "bytes": 10259,
       "rows": null,
-      "sha256": "2f9857ae9318ffefbbc283942f5d976249b54c031f17cb11a5c1a1c400e67a4a"
+      "sha256": "07a9d50f04c657ca42f96449f7c7a34c0d200699036ce3be85387a99aec34873"
     }
   ],
   "scripts": [
@@ -214,8 +214,8 @@
     },
     {
       "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\experiments\\2026-12-national-multifactor\\backtests\\stage7b_province_tier_models.py",
-      "bytes": 22103,
-      "sha256": "26b2354a5dbefd6f07e9d72e4339a013bc15524b842c97bfde768a7f2726e79e"
+      "bytes": 22273,
+      "sha256": "0eae370ca0da003bd15687191fbe4daf0f0a1d2ba06b2bb4ca2727b27968d9e1"
     },
     {
       "file": "E:\\AI\\data\\envs\\helloagent\\myproject\\forecast-engine\\experiments\\2026-12-national-multifactor\\backtests\\stage7c_province_energy_hierarchy.py",

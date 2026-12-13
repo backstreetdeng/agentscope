@@ -66,6 +66,9 @@
 
 ## 5. 提准确率实验与判定
 
+> 所有实验的 WAPE/MAE/RMSE/Bias/Bias% 逐项见 `province_tier_accuracy_20261213_metrics.csv`
+> （4 层 × 12 模型 × 4 视界）；正文只展开 WAPE 与显著性。
+
 ### 5.1 分档池化 LightGBM（省编码 + 能源份额）
 
 - 设计：每个规模档一个模型；14 维基线特征 + 省编码（类别）+ 四类份额/NEV 份额/6 月变化；

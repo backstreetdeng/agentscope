@@ -448,7 +448,9 @@ def main():
         lines.append("| %s | %s | %s | %s | %s |" % (g, vals[0], vals[1], vals[2], vals[3]))
     lines += ["", "- 10% 判断同时看部署最优与 A_oracle 下界：oracle 用目标月全国实际值，"
               "只剥离全国锚误差，保留份额误差；oracle 仍 >10% 的层/视界，部署模型不可能稳定进入 10%。",
-              "- DM 不显著时只写方向性，不写成已证实改进。", ""]
+              "- DM 不显著时只写方向性，不写成已证实改进。",
+              "- 全指标（WAPE/MAE/RMSE/Bias/Bias%）逐项见 `province_tier_accuracy_20261213_metrics.csv`"
+              "（4 层 × 12 模型 × 4 视界）。", ""]
 
     (OUT / (STEM + ".md")).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
