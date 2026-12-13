@@ -1,0 +1,234 @@
+"""固定回归集与离线执行器（Harness P2-T1）。
+
+一套已落盘 fixture run 目录 → 逐例重放 → 记分板，供跨版本比对（P2-T2）与合并前
+门禁（P2-T3）消费。纯离线：不调模型、不联网、不写库。
+
+约束：
+- 回归集是冻结文件，结构非法直接抛 ``RegressionSetError``，不返回兜底集合；
+- 记分板只读 run 目录里已落盘的产物，不重算判定、不改门禁阈值；
+- 每例输出目录名必须与 case id 相同：离线报告首行与「非空白」自引用行会回显
+  运行目录名，换名会造成 6–7 字的假回归（2026-12-14 实测）。
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SET_VERSION = "benchmark-regression-set@1"
+SET_RELATIVE = Path("tests/fixtures/benchmark_regression/delivery-set.json")
+RESULT_FILENAME = "regression-result.json"
+OFFLINE_RUNNER = Path("scripts/run_benchmark_offline.py")
+ARTIFACTS = (
+    "REPORT-LINES.json",
+    "stage-validation.json",
+    "md-html-number-diff.json",
+    "milestone-m1.json",
+    "lead-matrix.json",
+    "dimension-map.json",
+)
+
+
+class RegressionSetError(ValueError):
+    """回归集文件缺失、结构非法或 case 定义不完整。"""
+
+
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def load_set(path: Path | str | None = None) -> dict[str, Any]:
+    """读取并校验回归集；默认读项目内冻结文件。"""
+    target = Path(path) if path else PROJECT_ROOT / SET_RELATIVE
+    if not target.is_file():
+        raise RegressionSetError(f"回归集文件不存在：{target}")
+    try:
+        data = json.loads(target.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise RegressionSetError(f"回归集不是合法 JSON：{target}（{exc}）") from exc
+    if not isinstance(data, dict):
+        raise RegressionSetError("回归集根节点必须是对象")
+    version = str(data.get("schema_version") or "")
+    if version != SET_VERSION:
+        raise RegressionSetError(f"未知回归集版本：{version or '(空)'}，期望 {SET_VERSION}")
+    cases = data.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise RegressionSetError("回归集必须至少包含一个 case")
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            raise RegressionSetError(f"case[{index}] 必须是对象")
+        case_id = str(case.get("id") or "").strip()
+        if not case_id:
+            raise RegressionSetError(f"case[{index}] 缺 id")
+        if case_id in seen:
+            raise RegressionSetError(f"case id 重复：{case_id}")
+        seen.add(case_id)
+        if not str(case.get("fixtures") or "").strip():
+            raise RegressionSetError(f"{case_id} 缺 fixtures")
+    data["set_path"] = str(target)
+    return data
+
+
+def _count(value: Any) -> int:
+    return len(value) if isinstance(value, list) else 0
+
+
+def collect_scorecard(run_dir: Path | str) -> dict[str, Any]:
+    """从 run 目录产物汇总记分板；缺产物按 0/False 记，并列出缺失项。"""
+    root = Path(run_dir)
+    artifacts = {name: _read_json(root / name) for name in ARTIFACTS}
+    missing = [name for name in ARTIFACTS if not (root / name).is_file()]
+    lines = artifacts["REPORT-LINES.json"]
+    stage = artifacts["stage-validation.json"]
+    diff = artifacts["md-html-number-diff.json"]
+    milestone = artifacts["milestone-m1.json"]
+    lead = artifacts["lead-matrix.json"]
+    dimension = artifacts["dimension-map.json"]
+
+    judgments = lines.get("judgments") if isinstance(lines.get("judgments"), dict) else {}
+    sources = lines.get("sources") if isinstance(lines.get("sources"), dict) else {}
+    figures = lines.get("figures") if isinstance(lines.get("figures"), dict) else {}
+    chars = lines.get("chars") if isinstance(lines.get("chars"), dict) else {}
+    gate = milestone.get("delivery_gate") if isinstance(milestone.get("delivery_gate"), dict) else {}
+    checks = milestone.get("checks") if isinstance(milestone.get("checks"), list) else []
+
+    return {
+        "milestone_passed": bool(milestone.get("milestone_passed")),
+        "milestone_check_count": len(checks),
+        "coverage": {
+            "judgments": int(judgments.get("qualified") or 0),
+            "sources": int(sources.get("qualified") or 0),
+            "figures": max(int(figures.get("html_figures") or 0), int(figures.get("md_images") or 0)),
+            "nonspace": int(chars.get("nonspace") or 0),
+            "verdict_rows": int(judgments.get("verdict_rows") or 0),
+            "traceable_judgments": int(lead.get("traceable_lead_or_lag") or 0),
+            "dimensions": int(dimension.get("dimension_count") or 0),
+        },
+        "blocked": {
+            "matrix_issues": _count(stage.get("matrix_issues")),
+            "judgment_gates": _count(stage.get("judgment_gates")),
+            "report_problems": _count(stage.get("report_problems")),
+            "missing_sections": _count(stage.get("missing_sections")),
+        },
+        "quality": {
+            "report_passed": bool(stage.get("report_passed")),
+            "md_html_identical": bool(diff.get("passed")) and not diff.get("md_only")
+            and not diff.get("html_only"),
+            "delivery_gate_passed": bool(gate.get("passed")),
+        },
+        "cost": {"tokens": 0, "cny": 0.0, "source": "offline"},
+        "missing_artifacts": missing,
+    }
+
+
+def run_case(case: dict[str, Any], out_dir: Path, *, timeout: int = 900) -> int:
+    """重放一个 case：调用离线运行器，输出目录名必须等于 case id。"""
+    fixtures = PROJECT_ROOT / str(case["fixtures"])
+    if not fixtures.is_dir():
+        raise RegressionSetError(f"fixtures 不存在：{fixtures}")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(
+        [sys.executable, "-B", str(OFFLINE_RUNNER),
+         "--fixtures", str(fixtures), "--out", str(out_dir), "--assert-milestone"],
+        cwd=str(PROJECT_ROOT), capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=timeout, check=False,
+    )
+    (out_dir / "replay-stdout.txt").write_text(
+        (proc.stdout or "") + ("\n[stderr]\n" + proc.stderr if proc.stderr else ""),
+        encoding="utf-8")
+    return proc.returncode
+
+
+def run_set(
+    data: dict[str, Any],
+    out_root: Path | str,
+    *,
+    runner: Callable[[dict[str, Any], Path], int] | None = None,
+) -> dict[str, Any]:
+    """逐例重放并落 ``regression-result.json``；任一律非 0 即整体未通过。"""
+    root = Path(out_root)
+    root.mkdir(parents=True, exist_ok=True)
+    call = runner or run_case
+    items: list[dict[str, Any]] = []
+    for case in data["cases"]:
+        out_dir = root / str(case["id"])
+        started = time.perf_counter()
+        exit_code = call(case, out_dir)
+        elapsed = round(time.perf_counter() - started, 2)
+        scorecard = collect_scorecard(out_dir)
+        items.append({
+            "id": str(case["id"]),
+            "task": str(case.get("task") or ""),
+            "fixtures": str(case["fixtures"]),
+            "out_dir": str(out_dir),
+            "exit_code": int(exit_code),
+            "elapsed_seconds": elapsed,
+            **scorecard,
+        })
+    payload = {
+        "schema_version": SET_VERSION,
+        "generated_at": _now(),
+        "set_version": str(data.get("schema_version") or ""),
+        "set_path": str(data.get("set_path") or ""),
+        "out_root": str(root),
+        "case_count": len(items),
+        "passed": all(item["exit_code"] == 0 for item in items),
+        "cases": items,
+    }
+    (root / RESULT_FILENAME).write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return payload
+
+
+def build_set_from_result(result: dict[str, Any]) -> dict[str, Any]:
+    """把一次运行结果转成冻结回归集（只保留判据字段，不含耗时/输出路径）。"""
+    cases = []
+    for item in result.get("cases") or []:
+        cases.append({
+            "id": str(item["id"]),
+            "task": str(item.get("task") or ""),
+            "fixtures": str(item["fixtures"]),
+            "expected": {
+                "exit_code": int(item["exit_code"]),
+                "milestone_passed": bool(item.get("milestone_passed")),
+                "coverage": dict(item.get("coverage") or {}),
+                "blocked": dict(item.get("blocked") or {}),
+                "quality": dict(item.get("quality") or {}),
+            },
+        })
+    return {
+        "schema_version": SET_VERSION,
+        "description": (
+            "竞品对标离线回归集（P2-T1 冻结）：4 例判定/装配链重放。"
+            "期望值来自 2026-12-14 HEAD 实跑；输出目录名须等于 case id，"
+            "否则报告首行回显的目录名会造成非空白字数假回归。"
+        ),
+        "frozen_at": _now(),
+        "cases": cases,
+    }
+
+
+def freeze_set(result: dict[str, Any], path: Path | str | None = None) -> Path:
+    """用一次运行结果重写冻结回归集文件（重冻结必须留说明）。"""
+    target = Path(path) if path else PROJECT_ROOT / SET_RELATIVE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    payload = build_set_from_result(result)
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return target

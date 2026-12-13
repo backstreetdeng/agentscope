@@ -1,0 +1,123 @@
+{
+  "schema_version": "benchmark-regression-set@1",
+  "description": "竞品对标离线回归集（P2-T1 冻结）：4 例判定/装配链重放。期望值来自 2026-12-14 HEAD 实跑；输出目录名须等于 case id，否则报告首行回显的目录名会造成非空白字数假回归。",
+  "frozen_at": "2026-12-14T00:18:10+08:00",
+  "cases": [
+    {
+      "id": "run-20261212-01",
+      "task": "多品牌重定基线首轮（14 单元契约 + 维度去重）",
+      "fixtures": "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261212-01",
+      "expected": {
+        "exit_code": 0,
+        "milestone_passed": true,
+        "coverage": {
+          "judgments": 64,
+          "sources": 95,
+          "figures": 9,
+          "nonspace": 35689,
+          "verdict_rows": 85,
+          "traceable_judgments": 15,
+          "dimensions": 32
+        },
+        "blocked": {
+          "matrix_issues": 0,
+          "judgment_gates": 2,
+          "report_problems": 0,
+          "missing_sections": 0
+        },
+        "quality": {
+          "report_passed": true,
+          "md_html_identical": true,
+          "delivery_gate_passed": true
+        }
+      }
+    },
+    {
+      "id": "run-20261213-wave1",
+      "task": "多品牌重定基线波1（S3 首轮）",
+      "fixtures": "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261213-wave1",
+      "expected": {
+        "exit_code": 0,
+        "milestone_passed": true,
+        "coverage": {
+          "judgments": 64,
+          "sources": 95,
+          "figures": 9,
+          "nonspace": 36460,
+          "verdict_rows": 85,
+          "traceable_judgments": 15,
+          "dimensions": 32
+        },
+        "blocked": {
+          "matrix_issues": 0,
+          "judgment_gates": 0,
+          "report_problems": 0,
+          "missing_sections": 0
+        },
+        "quality": {
+          "report_passed": true,
+          "md_html_identical": true,
+          "delivery_gate_passed": true
+        }
+      }
+    },
+    {
+      "id": "run-20261213-wave2",
+      "task": "多品牌重定基线波2（口碑维度）",
+      "fixtures": "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261213-wave2",
+      "expected": {
+        "exit_code": 0,
+        "milestone_passed": true,
+        "coverage": {
+          "judgments": 64,
+          "sources": 95,
+          "figures": 9,
+          "nonspace": 35443,
+          "verdict_rows": 85,
+          "traceable_judgments": 15,
+          "dimensions": 32
+        },
+        "blocked": {
+          "matrix_issues": 0,
+          "judgment_gates": 2,
+          "report_problems": 0,
+          "missing_sections": 0
+        },
+        "quality": {
+          "report_passed": true,
+          "md_html_identical": true,
+          "delivery_gate_passed": true
+        }
+      }
+    },
+    {
+      "id": "run-20261213-wave3",
+      "task": "多品牌重定基线波3（价格维度）",
+      "fixtures": "outputs/competitor-capability-upgrade/20261211-multibrand-rebaseline/run-20261213-wave3",
+      "expected": {
+        "exit_code": 0,
+        "milestone_passed": true,
+        "coverage": {
+          "judgments": 56,
+          "sources": 95,
+          "figures": 9,
+          "nonspace": 33815,
+          "verdict_rows": 85,
+          "traceable_judgments": 12,
+          "dimensions": 36
+        },
+        "blocked": {
+          "matrix_issues": 0,
+          "judgment_gates": 2,
+          "report_problems": 0,
+          "missing_sections": 0
+        },
+        "quality": {
+          "report_passed": true,
+          "md_html_identical": true,
+          "delivery_gate_passed": true
+        }
+      }
+    }
+  ]
+}
