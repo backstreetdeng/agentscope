@@ -37,5 +37,5 @@
   "baseline_rule": "同维度其余在库车型的中位数；|差值|<=diff_threshold_pct 判持平",
   "pass_rule": "J >= 19 且 S >= 48 且 F >= 5，且 J 的 qualified 计数只算七要素齐全行；任一低于目标即不合格",
   "counter": "scripts/count_delivery_lines.py",
-  "gate_mount": "待接线（T5.2）：run-<id>/stage-validation.json 增加 delivery_lines 字段，不改 utils 现有校验"
+  "gate_mount": "已接线（T5.2，2026-12-14）：scripts/check_delivery_lines.py::evaluate 的输出写入 run-<id>/stage-validation.json 的 delivery_lines 字段，并作为 M1 的 C7 断言；阈值与判据未改"
 }

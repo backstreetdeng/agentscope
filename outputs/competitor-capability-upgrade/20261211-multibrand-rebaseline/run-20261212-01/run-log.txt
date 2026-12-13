@@ -1,7 +1,7 @@
 # run_benchmark_offline 运行日志
 source=fixtures db_calls=0 net_calls=0
 
-fixtures_sha256={"benchmark-matrix.json": "384d7c66acbec8e29c2c0b3946d738b3273b2c4220e15f12f6391bac8edd2ace", "thresholds.json": "93c8025cf9c408c7461eead85b45824fde119e9cb128c2d5ec3a7f4327facd29", "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb", "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c", "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493"}
+fixtures_sha256={"benchmark-matrix.json": "384d7c66acbec8e29c2c0b3946d738b3273b2c4220e15f12f6391bac8edd2ace", "thresholds.json": "36c19d61dfcd514b87d053c408280c688e842acd364eafd55239a7e56164b679", "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb", "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c", "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493"}
 
 $ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_judgment_table.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01
 exit=0
@@ -151,5 +151,6 @@ exit=0
   }
 }
 
+s4={"comparability": {"dimensions": 33, "comparable": 18, "pending_review": 7, "incomparable": 8, "not_admitted_rows": 3}, "attribution": {"gaps": 8, "covered": 8, "by_label": {"产品差距": 7, "价格差距": 0, "双差": 0, "无差": 0, "待核": 1}, "zero_label_reasons": {"价格差距": "目标车 Ray7 三列价格 n=0，价格差不可判，按 §3.4 禁止归为价格差距", "双差": "价格侧不成立（同上），无同时成立的行", "无差": "归因对象只有「落后」行；领先/持平行不进入本表"}}, "recommendations": {"items": 5, "actions": {"补配置": 3, "调价格/权益": 0, "维持并强化传播": 1, "补样本": 1}}, "not_admitted_rows": 3}
 contract={"passed": true, "issues": [], "anchors_checked": 60, "known_good": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\known-good.json", "note": "", "dimension_count": 32, "canonical_count": 28, "groups": 4, "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\dimension-map.json"}
-gate={"exit_code": 0, "passed": true}
+gate={"source": "scripts/check_delivery_lines.py", "passed": true, "actual": {"J": 64, "S": 95, "F": 9}, "targets": {"J": 19, "S": 48, "F": 5}, "failed_lines": [], "failures": [], "backfill_degraded": [], "backfill_recorded": true, "thresholds_version": "s0-20261212", "rule": "J/S/F 任一低于 targets 或矩阵 backfill_degraded 非空/缺记录即失败（fail closed）", "exit_code": 0}

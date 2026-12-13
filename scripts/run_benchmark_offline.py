@@ -183,7 +183,8 @@ def _contract_check(out: Path, fixtures: Path, matrix: dict) -> dict[str, Any]:
     }
 
 
-def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list) -> dict[str, Any]:
+def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list,
+                      delivery_lines: dict) -> dict[str, Any]:
     from utils.benchmark_report_harness import evaluate_report_draft
     from utils.benchmark_validation import check_report_judgment_gates, validate_matrix
 
@@ -200,6 +201,7 @@ def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list) -> d
         "matrix_issues": matrix_issues[:20],
         "judgment_gates": judgment_gates[:20],
         "backfill_degraded": degraded,
+        "delivery_lines": delivery_lines,
         "lines": {
             "judgments": lines["judgments"]["qualified"],
             "sources": lines["sources"]["qualified"],
@@ -212,12 +214,20 @@ def _stage_validation(out: Path, matrix: dict, lines: dict, degraded: list) -> d
 
 
 def _gate(out: Path, fixtures: Path) -> dict[str, Any]:
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from check_delivery_lines import evaluate
+
     counts = out / "REPORT-LINES.json"
+    thresholds = out / "thresholds.json"
     code = _run([sys.executable, "-B", "scripts/check_delivery_lines.py",
                  "--counts", str(counts),
                  "--thresholds", str(fixtures / "thresholds.json"),
                  "--matrix", str(out / "benchmark-matrix.json")], [])
-    return {"exit_code": code, "passed": code == 0}
+    payload = evaluate(str(counts), str(thresholds), str(out / "benchmark-matrix.json"))
+    payload["exit_code"] = code
+    payload["passed"] = code == 0 and bool(payload.get("passed"))
+    return payload
 
 
 def main() -> int:
@@ -351,10 +361,17 @@ def main() -> int:
     lead = _lead_matrix(out, matrix)
     _write_json(out / "lead-matrix.json", lead)
 
+    from utils.benchmark_s4 import write_s4
+
+    thresholds = _load(out / "thresholds.json")
+    price = _load(out / "price-receipts.json")
+    s4 = write_s4(out, matrix=matrix, thresholds=thresholds, price=price, lead=lead)
+    log.append("s4=" + json.dumps(s4, ensure_ascii=False))
+
     degraded = matrix.get("backfill_degraded") or []
-    stage = _stage_validation(out, matrix, lines, degraded)
-    contract = _contract_check(out, fixtures, matrix)
     gate = _gate(out, fixtures)
+    stage = _stage_validation(out, matrix, lines, degraded, gate)
+    contract = _contract_check(out, fixtures, matrix)
     log.append("contract=" + json.dumps({k: v for k, v in contract.items() if k != "dedup"},
                                         ensure_ascii=False))
     log.append("gate=" + json.dumps(gate, ensure_ascii=False))
@@ -412,6 +429,12 @@ def main() -> int:
             "id": "C6 S1 契约：维度去重 32→≤28、known-good 零漂移",
             "passed": bool(contract.get("passed")),
             "actual": {key: value for key, value in contract.items() if key != "dedup"},
+        },
+        {
+            "id": "C7 交付线门禁（T5.2 接线，J/S/F + 回填降级 fail closed）",
+            "passed": bool(gate.get("passed")) and bool((gate or {}).get("actual")),
+            "actual": {key: gate.get(key) for key in
+                       ("passed", "exit_code", "actual", "targets", "failures", "backfill_recorded")},
         },
     ]
     payload = {

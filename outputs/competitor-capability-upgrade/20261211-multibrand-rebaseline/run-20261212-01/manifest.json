@@ -1,0 +1,130 @@
+{
+  "schema_version": "delivery-manifest@1",
+  "generated_at": "2026-12-14T02:14:35+08:00",
+  "run": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01",
+  "fixtures": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures",
+  "artifact_hashes": {
+    "benchmark-matrix.json": "384d7c66acbec8e29c2c0b3946d738b3273b2c4220e15f12f6391bac8edd2ace",
+    "REPORT.md": "eb9a4cc8b5002c40a7e7fae2f5d0d5d69ec06b0516f1548587236c46970ea3b9",
+    "REPORT.html": "8b7411b282e18f196151a987cb04784edece7caf8928ea2f2fad779810aa3ab7"
+  },
+  "companion_hashes": {
+    "lead-matrix.json": "1ecdd619a474941f93237fa913db2f3ba7e47de187ed49bfff1b21afa6ce18da",
+    "comparability.json": "58ab59a9bb792d94f8db69a5c4f7c9d3382b76ba800798d5441269d9888e90e4",
+    "attribution.json": "72dab9db1dd5d3c436feb4d13f1bd2dbe833b9507664ca93150abe52df632148",
+    "recommendations.json": "0564aa8d704a5fc090b7f907eda11014af5f6603716661509894355cb369ae87",
+    "stage-validation.json": "5d8cf90764b4af7908849421206f48d916c6e26fb92d7a3e95ded211d462f99c",
+    "milestone-m1.json": "a35c49d8792b4c3dad5b037e23ec64fda1bc33f7a6207bc6c4e33d8b59ac92d4",
+    "md-html-number-diff.json": "10a1bdb88a963322114ee571b137b35d5866b14ce868ac1588a4a4a7e28b67ca",
+    "REPORT-LINES.json": "7b64a8edf54961f41b6255fcdb75c522714ae4db7686206e68c14d7f580fe18b",
+    "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb",
+    "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493",
+    "dimension-map.json": "95e1284a04c6ea4a1123e878c16462f78f57ec884535c908604ffdfbd568cd30"
+  },
+  "fixture_versions": {
+    "thresholds_version": "s0-20261212",
+    "thresholds_sha256": "36c19d61dfcd514b87d053c408280c688e842acd364eafd55239a7e56164b679",
+    "fixture_hashes": {
+      "thresholds.json": "36c19d61dfcd514b87d053c408280c688e842acd364eafd55239a7e56164b679",
+      "known-good.json": "f37b3eafe90bd22becaa32ea940913bc5f25432a95e6246cfac8b42d89fe8f02",
+      "benchmark-matrix.json": "384d7c66acbec8e29c2c0b3946d738b3273b2c4220e15f12f6391bac8edd2ace",
+      "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb",
+      "source-index.json": "7609cdf717e97969f85f107bc2fbb1b26dc1bc15dd44851d16c8a34b11b20493",
+      "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c"
+    }
+  },
+  "cost": {
+    "tokens": 0,
+    "cny": 0.0,
+    "model_calls": 0,
+    "db_calls": 0,
+    "net_calls": 0,
+    "source": "offline fixtures（run-log.txt 声明 db_calls=0 net_calls=0）"
+  },
+  "delivery_lines": {
+    "source": "scripts/check_delivery_lines.py",
+    "passed": true,
+    "actual": {
+      "J": 64,
+      "S": 95,
+      "F": 9
+    },
+    "targets": {
+      "J": 19,
+      "S": 48,
+      "F": 5
+    },
+    "failed_lines": [],
+    "failures": [],
+    "backfill_degraded": [],
+    "backfill_recorded": true,
+    "thresholds_version": "s0-20261212",
+    "rule": "J/S/F 任一低于 targets 或矩阵 backfill_degraded 非空/缺记录即失败（fail closed）",
+    "exit_code": 0
+  },
+  "same_source": {
+    "passed": true,
+    "md_total": 2791,
+    "html_total": 2791,
+    "md_only": {},
+    "html_only": {}
+  },
+  "s4": {
+    "comparability": {
+      "dimensions": 33,
+      "comparable": 18,
+      "pending_review": 7,
+      "incomparable": 8,
+      "not_admitted_rows": 3
+    },
+    "attribution": {
+      "gaps": 8,
+      "covered": 8,
+      "by_label": {
+        "产品差距": 7,
+        "价格差距": 0,
+        "双差": 0,
+        "无差": 0,
+        "待核": 1
+      },
+      "zero_label_reasons": {
+        "价格差距": "目标车 Ray7 三列价格 n=0，价格差不可判，按 §3.4 禁止归为价格差距",
+        "双差": "价格侧不成立（同上），无同时成立的行",
+        "无差": "归因对象只有「落后」行；领先/持平行不进入本表"
+      }
+    },
+    "recommendations": {
+      "items": 5,
+      "actions": {
+        "补配置": 3,
+        "调价格/权益": 0,
+        "维持并强化传播": 1,
+        "补样本": 1
+      }
+    }
+  },
+  "milestone": {
+    "passed": true,
+    "checks": [
+      "C1 stage-validation 三项全绿",
+      "C2 MD/HTML 数字差集为空",
+      "C3 至少一条领先/落后可追到回执",
+      "C4 J≥19 / S≥48 / F≥5",
+      "C5 非空白 ≥30,000",
+      "C6 S1 契约：维度去重 32→≤28、known-good 零漂移",
+      "C7 交付线门禁（T5.2 接线，J/S/F + 回填降级 fail closed）"
+    ]
+  },
+  "rebuild": [
+    "..\\Scripts\\python.exe -B scripts\\run_benchmark_offline.py --fixtures outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures --out outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01 --assert-milestone",
+    "..\\Scripts\\python.exe -B scripts\\build_s4_lead.py --run outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01 --verify",
+    "..\\Scripts\\python.exe -B scripts\\finalize_delivery.py --run outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01"
+  ],
+  "verify": [
+    "..\\Scripts\\python.exe -B scripts\\build_s4_lead.py --run outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01 --verify",
+    "..\\Scripts\\python.exe -B scripts\\finalize_delivery.py --run outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01 --verify",
+    "..\\Scripts\\python.exe -B -m unittest discover -s tests -p \"test_same_source_report.py\"",
+    "..\\Scripts\\python.exe -B scripts\\run_benchmark_regression.py --out runtime\\benchmark-regression\\<ts> --assert-baseline"
+  ],
+  "hash_rule": "三哈希取文件字节 SHA256；重新生成任一产物后必须重跑本脚本，不得手填"
+}

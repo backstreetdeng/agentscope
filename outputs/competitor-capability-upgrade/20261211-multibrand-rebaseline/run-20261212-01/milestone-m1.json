@@ -64,12 +64,49 @@
         "groups": 4,
         "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\dimension-map.json"
       }
+    },
+    {
+      "id": "C7 交付线门禁（T5.2 接线，J/S/F + 回填降级 fail closed）",
+      "passed": true,
+      "actual": {
+        "passed": true,
+        "exit_code": 0,
+        "actual": {
+          "J": 64,
+          "S": 95,
+          "F": 9
+        },
+        "targets": {
+          "J": 19,
+          "S": 48,
+          "F": 5
+        },
+        "failures": [],
+        "backfill_recorded": true
+      }
     }
   ],
   "milestone_passed": true,
   "delivery_gate": {
-    "exit_code": 0,
-    "passed": true
+    "source": "scripts/check_delivery_lines.py",
+    "passed": true,
+    "actual": {
+      "J": 64,
+      "S": 95,
+      "F": 9
+    },
+    "targets": {
+      "J": 19,
+      "S": 48,
+      "F": 5
+    },
+    "failed_lines": [],
+    "failures": [],
+    "backfill_degraded": [],
+    "backfill_recorded": true,
+    "thresholds_version": "s0-20261212",
+    "rule": "J/S/F 任一低于 targets 或矩阵 backfill_degraded 非空/缺记录即失败（fail closed）",
+    "exit_code": 0
   },
   "stage_validation": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\stage-validation.json",
   "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\dimension-map.json"

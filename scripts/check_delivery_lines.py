@@ -41,15 +41,13 @@ def _backfill_failures(matrix_path: str) -> list[str]:
     return failures
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--counts", required=True)
-    ap.add_argument("--thresholds", required=True)
-    ap.add_argument("--matrix", required=True, help="用于回填降级判定，必须给出")
-    args = ap.parse_args()
+def evaluate(counts_path: str, thresholds_path: str, matrix_path: str) -> dict:
+    """门禁判定的机读版：供 CLI 与 ``run_benchmark_offline.py`` 共用同一套判据。"""
 
-    counts = json.loads(Path(args.counts).read_text(encoding="utf-8"))
-    limits = json.loads(Path(args.thresholds).read_text(encoding="utf-8"))["targets"]
+    counts = json.loads(Path(counts_path).read_text(encoding="utf-8"))
+    threshold_payload = json.loads(Path(thresholds_path).read_text(encoding="utf-8"))
+    matrix_payload = json.loads(Path(matrix_path).read_text(encoding="utf-8-sig"))
+    limits = threshold_payload["targets"]
 
     actual = {
         "J": counts["judgments"]["qualified"],
@@ -59,18 +57,37 @@ def main() -> int:
     targets = {"J": limits["judgments"], "S": limits["sources"], "F": limits["figures"]}
     failed = {k: (actual[k], targets[k]) for k in actual if actual[k] < targets[k]}
 
-    print(f"actual={actual} targets={targets}")
-    for k, (got, need) in failed.items():
-        print(f"FAIL {k}: {got} < {need}")
+    backfill_failures = _backfill_failures(matrix_path)
+    failures = [f"FAIL {key}: {got} < {need}" for key, (got, need) in failed.items()]
+    failures += [f"FAIL backfill_degraded: {message}" for message in backfill_failures]
+    return {
+        "source": "scripts/check_delivery_lines.py",
+        "passed": not failures,
+        "actual": actual,
+        "targets": targets,
+        "failed_lines": [key for key in failed],
+        "failures": failures,
+        "backfill_degraded": matrix_payload.get("backfill_degraded") or [],
+        "backfill_recorded": "backfill_degraded" in matrix_payload,
+        "thresholds_version": str(threshold_payload.get("version") or ""),
+        "rule": "J/S/F 任一低于 targets 或矩阵 backfill_degraded 非空/缺记录即失败（fail closed）",
+    }
 
-    backfill_failures = _backfill_failures(args.matrix)
-    if backfill_failures:
-        for message in backfill_failures:
-            print(f"FAIL backfill_degraded: {message}")
-    else:
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--counts", required=True)
+    ap.add_argument("--thresholds", required=True)
+    ap.add_argument("--matrix", required=True, help="用于回填降级判定，必须给出")
+    args = ap.parse_args()
+
+    result = evaluate(args.counts, args.thresholds, args.matrix)
+    print(f"actual={result['actual']} targets={result['targets']}")
+    for message in result["failures"]:
+        print(message)
+    if not result["backfill_degraded"]:
         print("backfill_degraded: 0 条")
-
-    if failed or backfill_failures:
+    if not result["passed"]:
         return 1
     print("PASS")
     return 0

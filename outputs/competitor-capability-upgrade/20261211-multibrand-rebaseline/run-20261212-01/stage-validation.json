@@ -10,6 +10,27 @@
     "结论[3] 数字 6 未落到具体回执（粒度到数字）：电池能量：埃安 Ray7 62.98kWh（回执 DAG-EV-021），其余三车为 吉利银河TT 63.8kWh、长安"
   ],
   "backfill_degraded": [],
+  "delivery_lines": {
+    "source": "scripts/check_delivery_lines.py",
+    "passed": true,
+    "actual": {
+      "J": 64,
+      "S": 95,
+      "F": 9
+    },
+    "targets": {
+      "J": 19,
+      "S": 48,
+      "F": 5
+    },
+    "failed_lines": [],
+    "failures": [],
+    "backfill_degraded": [],
+    "backfill_recorded": true,
+    "thresholds_version": "s0-20261212",
+    "rule": "J/S/F 任一低于 targets 或矩阵 backfill_degraded 非空/缺记录即失败（fail closed）",
+    "exit_code": 0
+  },
   "lines": {
     "judgments": 64,
     "sources": 95,

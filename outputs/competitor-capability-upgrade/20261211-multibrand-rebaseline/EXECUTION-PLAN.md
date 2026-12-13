@@ -105,7 +105,8 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 >
 > **波3 实测**：价格三源分列，2026-10 月内切片 + 最近月回退；覆盖 3/4、3/4、2/4 车（落地价 2/4），16 格 diff（新增 2、值变化 7、值相同 1、仍缺 6、由有转缺 0）；落地价全标 `estimate=true`，跨月/小样本价格判定降为待核。新增 4 维度后契约 `MAX_CANONICAL` 28→32（36→32，合并组 4、锚点 60 不变）。M1 exit 0。详见 [S3-WAVE3.md](S3-WAVE3.md) 与 `wave3-diff.json`。
 >
-> **S4 实测**：领先矩阵 68 行、可判定 60、待核 8（全部价格行，跨月/小样本）；16 条差距归因 16/16，落矩阵字段；建议 6 条均「有效证据」，待核 8 条列待验证线索；判定词白名单校验通过，M1 exit 0。详见 [S4-SUMMARY.md](S4-SUMMARY.md)。
+> **S4 实测（2026-12-13 先行版，已被 2026-12-14 结论层取代）**：领先矩阵 68 行、可判定 60、待核 8（全部价格行，跨月/小样本）；16 条差距归因 16/16，落矩阵字段；建议 6 条均「有效证据」，待核 8 条列待验证线索；判定词白名单校验通过，M1 exit 0。详见 [S4-SUMMARY.md](S4-SUMMARY.md)。
+> **S4 实测（2026-12-14，按需求 §3.2/§3.4 收紧）**：RUN `run-20261212-01` 补齐 `comparability.json`（33 个分析维度：可比 18 / 待核 7 / 不可比 8，逐维理由 + 回执）、`attribution.json`（8/8 落后行：产品差距 7 / 待核 1，五标签词表齐全）、`recommendations.json`（5 条：补配置 3 / 维持传播 1 / 补样本 1）；`not_admitted_rows=3`（价格行按 Q1 不采信）。波3 真源快照同判据重算，`not_admitted_rows=4`（含月销量，按 §5.4 标不可比）。`build_s4_lead.py --verify` 与 `--assert-milestone` 均 exit 0。
 
 ### S4 领先矩阵与归因（1.5 天，¥0.2–0.6）
 
@@ -120,7 +121,9 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 | 任务 | 前置 | 输入 | 输出 | 验收 | 降级 |
 |---|---|---|---|---|---|
 | T5.1 报告装配 | S4 | 矩阵 + 判定 + 建议 | `RUN/benchmark-report.md`、`.html`、`RUN/md-html-number-diff.json` | `..\Scripts\python.exe -B -m unittest discover -s tests -p "test_same_source_report.py"` 全过；diff `passed=true` 且差集空 | 不同源 → 阻断交付，回退上一版 |
-| T5.2 归档 | T5.1 | 全部产物 | `RUN/manifest.json`（三哈希、成本、fixture 版本）、`RUN/acceptance.md`（AC 勾选） | `..\Scripts\python.exe -B scripts\workspace_hygiene.py` 无新增根目录杂项；manifest 三哈希可复算 | 缺哈希 → 重新生成，不手填 |
+| T5.2 归档 | T5.1 | 全部产物 | `RUN/manifest.json`（三哈希、成本、fixture 版本）、`RUN/S5-ACCEPTANCE.md`（AC 勾选；计划原写 `acceptance.md`，与 S0 的 `ACCEPTANCE.md` 在 Windows 上同名冲突，故改此名） | `..\Scripts\python.exe -B scripts\workspace_hygiene.py` 无新增根目录杂项；manifest 三哈希可复算 | 缺哈希 → 重新生成，不手填 |
+
+> **S5 实测（2026-12-14）**：`stage-validation.json` 新增 `delivery_lines`（`scripts/check_delivery_lines.py::evaluate` 输出，J/S/F = 64/95/9 对 19/48/5，`backfill_degraded=[]`），并作为 `milestone-m1.json` 的 C7；`thresholds.json` 的 `gate_mount` 已改为「已接线」，阈值未改。`manifest.json` 记录 matrix/REPORT.md/REPORT.html 三哈希（SHA256）、成本 0、fixture 版本，`finalize_delivery.py --verify` exit 0。`S5-ACCEPTANCE.md` 记录 V1–V6 命令与退出码（全部 0，回归 5/5）。
 
 ### S6 单板块打穿（后续 2 天，¥1–3，本两周不做）
 
