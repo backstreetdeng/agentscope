@@ -236,6 +236,12 @@ def main() -> int:
 
     fixtures = Path(args.fixtures)
     out = Path(args.out)
+    from utils.pool_spec import missing_pool_hint
+
+    hint = missing_pool_hint(fixtures)
+    if hint:
+        print(hint)
+        return 2
     required = [name for name in FIXTURES_REQUIRED
                 if not (args.source == "live" and name == "benchmark-matrix.json")]
     missing = [name for name in required if not (fixtures / name).is_file()]

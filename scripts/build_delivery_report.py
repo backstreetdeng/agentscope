@@ -29,7 +29,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from utils.pool_spec import load_pool, pool_argument  # noqa: E402
+from utils.pool_spec import (  # noqa: E402
+    PoolReceiptMismatch,
+    assert_pool_matches_receipts,
+    load_pool,
+    pool_argument,
+)
 
 PRICE_COLUMNS = (("dongchedi_owner_price", "懂车帝自报"),
                  ("user_submitted_price", "汽车之家自报"),
@@ -284,7 +289,15 @@ def main() -> int:
     counts = (json.loads(Path(args.counts).read_text(encoding="utf-8"))
               if args.counts and Path(args.counts).exists() else None)
     judgments = json.loads((run / "judgments.json").read_text(encoding="utf-8"))
-    receipts = json.loads((run / "price-receipts.json").read_text(encoding="utf-8"))
+    receipts_path = run / "price-receipts.json"
+    receipts = json.loads(receipts_path.read_text(encoding="utf-8"))
+    # 装配闸门：池与价格回执必须同源，不许静默回落默认池（12-02 KeyError 的根因）。
+    try:
+        assert_pool_matches_receipts(
+            pool, receipts, receipts_path=str(receipts_path), run_dir=str(run))
+    except PoolReceiptMismatch as exc:
+        print(str(exc))
+        return 2
     parity = json.loads((run / "parity-check.json").read_text(encoding="utf-8"))
     sources = json.loads((run / "source-index.json").read_text(encoding="utf-8"))
     matrix = json.loads(Path(args.matrix).read_text(encoding="utf-8-sig"))

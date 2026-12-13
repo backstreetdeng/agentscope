@@ -153,3 +153,57 @@ def pool_argument(parser) -> None:
         "--pool", default="",
         help="对比池 JSON（scripts/select_competitor_pool.py 生成）；缺省回落四车默认池",
     )
+
+
+class PoolReceiptMismatch(ValueError):
+    """报告要用的车型集合与价格回执的车型集合不同源。"""
+
+
+def assert_pool_matches_receipts(
+    pool: Pool,
+    receipts: dict[str, Any],
+    *,
+    receipts_path: str = "",
+    run_dir: str = "",
+) -> None:
+    """装配闸门：池的车型集合必须等于价格回执的车型集合，否则硬失败。
+
+    允许「碰巧回落默认池」是 12-02 KeyError 的根因，这里改成显式报错：
+    旧的默认池与换池后的回执不匹配时，必须写明缺哪台、多哪台、各自来源路径。
+    """
+
+    wanted = list(pool.models)
+    got = [str(name) for name in (receipts.get("models") or {})]
+    missing = [name for name in wanted if name not in set(got)]
+    extra = [name for name in got if name not in set(wanted)]
+    if not missing and not extra:
+        return
+    pool_from = pool.source_path or "内置默认池（未传 --pool）"
+    detail = [
+        f"报告车型 {wanted}（来源：{pool_from}）",
+        f"回执车型 {got}（来源：{receipts_path or '(未提供路径)'}）",
+    ]
+    if missing:
+        detail.append(f"回执缺：{missing}")
+    if extra:
+        detail.append(f"回执多出：{extra}")
+    if run_dir:
+        detail.append(f"run 目录：{run_dir}")
+    raise PoolReceiptMismatch("池与价格回执不同源，拒绝装配报告：" + "；".join(detail))
+
+
+def missing_pool_hint(fixtures: str | Path) -> str:
+    """fixtures 未带 pool.json、但上级 run 目录有：返回可执行提示，否则空串。"""
+
+    target = Path(fixtures)
+    if (target / "pool.json").is_file():
+        return ""
+    parent = target.resolve().parent
+    candidate = parent / "pool.json"
+    if not candidate.is_file():
+        return ""
+    return (
+        f"池文件未随快照带入：{candidate} 存在，但 {target / 'pool.json'} 缺失；"
+        f"跑下去会回落默认池并与价格回执不匹配。请先复制："
+        f"Copy-Item '{candidate}' '{target / 'pool.json'}'"
+    )
