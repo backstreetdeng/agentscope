@@ -197,6 +197,74 @@ def run_set(
     return payload
 
 
+QUALITY_KEYS = ("report_passed", "md_html_identical", "delivery_gate_passed")
+# 单例离线重放耗时只作提示、不判定；实测约 10s，取 6 倍余量。
+ELAPSED_WARN_SECONDS = 60.0
+
+
+def compare_result_to_baseline(result: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    """把一次结果记分板与冻结基线逐项比对，返回回归项与改进项。
+
+    相等判据：覆盖率与阻断项逐项严格相等（阻断项减少也报——可能是门禁没跑，
+    需人工确认后重冻结）；质量三项只许不降；耗时只记录；成本离线恒 0。
+    """
+    baseline = {str(case["id"]): case for case in data.get("cases") or []}
+    results = {str(item["id"]): item for item in result.get("cases") or []}
+    regressions: list[dict[str, Any]] = []
+    improvements: list[dict[str, Any]] = []
+    cases: list[dict[str, Any]] = []
+
+    for case_id, case in baseline.items():
+        expected = case.get("expected") or {}
+        item = results.get(case_id)
+        if item is None:
+            regressions.append({"case": case_id, "field": "case.missing",
+                                "expected": "present", "actual": "missing"})
+            cases.append({"id": case_id, "missing": True, "elapsed_seconds": 0.0,
+                          "elapsed_warning": False})
+            continue
+        for field in ("exit_code", "milestone_passed"):
+            expected_value = expected.get(field)
+            actual_value = item.get(field)
+            if expected_value is not None and actual_value != expected_value:
+                regressions.append({"case": case_id, "field": field,
+                                    "expected": expected_value, "actual": actual_value})
+        for group in ("coverage", "blocked"):
+            for key, expected_value in (expected.get(group) or {}).items():
+                actual_value = (item.get(group) or {}).get(key)
+                if actual_value != expected_value:
+                    regressions.append({"case": case_id, "field": f"{group}.{key}",
+                                        "expected": expected_value, "actual": actual_value})
+        for key in QUALITY_KEYS:
+            expected_value = bool((expected.get("quality") or {}).get(key))
+            actual_value = bool((item.get("quality") or {}).get(key))
+            if expected_value and not actual_value:
+                regressions.append({"case": case_id, "field": f"quality.{key}",
+                                    "expected": expected_value, "actual": actual_value})
+            elif actual_value and not expected_value:
+                improvements.append({"case": case_id, "field": f"quality.{key}",
+                                     "expected": expected_value, "actual": actual_value})
+        expected_tokens = int((expected.get("cost") or {}).get("tokens") or 0)
+        actual_tokens = int((item.get("cost") or {}).get("tokens") or 0)
+        if actual_tokens != expected_tokens:
+            regressions.append({"case": case_id, "field": "cost.tokens",
+                                "expected": expected_tokens, "actual": actual_tokens})
+        elapsed = float(item.get("elapsed_seconds") or 0.0)
+        cases.append({"id": case_id, "missing": False, "elapsed_seconds": elapsed,
+                      "elapsed_warning": elapsed > ELAPSED_WARN_SECONDS})
+
+    return {
+        "schema_version": SET_VERSION,
+        "compared_at": _now(),
+        "passed": not regressions,
+        "case_count": len(baseline),
+        "regressions": regressions,
+        "improvements": improvements,
+        "unexpected_cases": sorted(set(results) - set(baseline)),
+        "cases": cases,
+    }
+
+
 def build_set_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """把一次运行结果转成冻结回归集（只保留判据字段，不含耗时/输出路径）。"""
     cases = []

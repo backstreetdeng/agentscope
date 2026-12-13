@@ -27,6 +27,7 @@ DEFAULT_OUT = ROOT / "runtime" / "benchmark-regression"
 
 def main() -> int:
     from utils.benchmark_regression import (
+        ELAPSED_WARN_SECONDS,
         RESULT_FILENAME,
         freeze_set,
         load_set,
@@ -38,6 +39,10 @@ def main() -> int:
     parser.add_argument("--out", required=True, help="本次回归输出根目录")
     parser.add_argument("--case", default="", help="只跑指定 case id（调试用）")
     parser.add_argument("--freeze", action="store_true", help="用本次结果重写冻结回归集")
+    parser.add_argument("--assert-baseline", action="store_true",
+                        help="与冻结基线逐项比对，有回归项则退出码 1")
+    parser.add_argument("--baseline-result", default="",
+                        help="只比对已落盘的 regression-result.json，不重跑")
     args = parser.parse_args()
 
     data = load_set(args.set_path or None)
@@ -47,7 +52,15 @@ def main() -> int:
             raise SystemExit(f"回归集无此 case：{args.case}")
         data = dict(data, cases=selected)
 
-    result = run_set(data, args.out)
+    if args.baseline_result:
+        path = Path(args.baseline_result)
+        if not path.is_file():
+            raise SystemExit(f"结果文件不存在：{path}")
+        result = json.loads(path.read_text(encoding="utf-8-sig"))
+        ran = False
+    else:
+        result = run_set(data, args.out)
+        ran = True
     failed = [item["id"] for item in result["cases"] if item["exit_code"] != 0]
     for item in result["cases"]:
         print(
@@ -57,12 +70,37 @@ def main() -> int:
             f"F={item['coverage']['figures']} 非空白={item['coverage']['nonspace']} "
             f"阻断={sum(item['blocked'].values())} milestone={item['milestone_passed']}"
         )
-    print(f"回归结果：{Path(args.out) / RESULT_FILENAME}")
+    if ran:
+        print(f"回归结果：{Path(args.out) / RESULT_FILENAME}")
+    else:
+        print(f"比对来源：{args.baseline_result}（未重跑）")
     if args.freeze:
         path = freeze_set(result)
         print(f"已重冻结回归集：{path}")
-    print(f"REGRESSION {'PASS' if not failed else 'FAIL'}  {len(result['cases'])} 例")
-    return 0 if not failed else 1
+    exit_code = 0 if not failed else 1
+    if args.assert_baseline:
+        from utils.benchmark_regression import compare_result_to_baseline
+
+        compare = compare_result_to_baseline(result, data)
+        compare_root = Path(args.baseline_result).parent if args.baseline_result else Path(args.out)
+        compare_root.mkdir(parents=True, exist_ok=True)
+        compare_path = compare_root / "regression-compare.json"
+        compare_path.write_text(
+            json.dumps(compare, ensure_ascii=False, indent=2), encoding="utf-8")
+        for item in compare["regressions"]:
+            print(f"[REGRESSION] {item['case']} {item['field']} "
+                  f"{item['expected']} → {item['actual']}")
+        for item in compare["improvements"]:
+            print(f"[IMPROVED] {item['case']} {item['field']} "
+                  f"{item['expected']} → {item['actual']}")
+        slow = [item["id"] for item in compare["cases"] if item["elapsed_warning"]]
+        if slow:
+            print(f"[WARN] 单例耗时超过 {ELAPSED_WARN_SECONDS}s：{slow}")
+        print(f"基线比对：{compare_path}（{len(compare['regressions'])} 项回归）")
+        if not compare["passed"]:
+            exit_code = 1
+    print(f"REGRESSION {'PASS' if exit_code == 0 else 'FAIL'}  {len(result['cases'])} 例")
+    return exit_code
 
 
 if __name__ == "__main__":
