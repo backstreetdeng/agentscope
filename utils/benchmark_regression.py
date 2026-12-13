@@ -201,6 +201,115 @@ QUALITY_KEYS = ("report_passed", "md_html_identical", "delivery_gate_passed")
 # 单例离线重放耗时只作提示、不判定；实测约 10s，取 6 倍余量。
 ELAPSED_WARN_SECONDS = 60.0
 
+# 改动路径 → 必跑用例。命中顺序从上到下，"default" 兜底为全量（不认识就保守跑）。
+# 规则只表达「哪些改动可能影响判定/装配链」，不替代单元测试。
+TRIGGER_RULES: tuple[dict[str, Any], ...] = (
+    {
+        "name": "forecast-engine:skip",
+        "prefixes": ("forecast-engine/",),
+        "cases": "none",
+        "why": "预测引擎独立线，不走竞品判定/装配链",
+    },
+    {
+        "name": "docs:skip",
+        "prefixes": ("docs/", "outputs/", "temp/", "backup/", "runtime/"),
+        "suffixes": (".md",),
+        "cases": "none",
+        "why": "文档与产物不改变判定结果",
+    },
+    {
+        "name": "other-taskline:skip",
+        "prefixes": ("utils/model_", "utils/research_"),
+        "files": ("utils/config.py",),
+        "cases": "none",
+        "why": "模型路由与深度研报线，不在竞品判定链上",
+    },
+    {
+        "name": "regression-fixtures:all",
+        "prefixes": ("tests/fixtures/benchmark_regression/",),
+        "cases": "all",
+        "why": "回归集与基线自身改动必须全量重跑，防止基线被改松",
+    },
+    {
+        "name": "unit-tests:skip",
+        "prefixes": ("tests/",),
+        "cases": "none",
+        "why": "单测自带执行入口，不重复跑离线重放",
+    },
+    {
+        "name": "benchmark-chain:all",
+        "prefixes": ("utils/benchmark_", "utils/same_source_report.py",
+                     "scripts/build_", "scripts/count_delivery_lines.py",
+                     "scripts/check_delivery_lines.py", "scripts/run_benchmark_offline.py"),
+        "files": ("app.py",),
+        "cases": "all",
+        "why": "判定表/报告/门禁/矩阵任一环节改动都影响交付链",
+    },
+    {
+        "name": "skills:all",
+        "prefixes": ("skills/", "skill_runtime/"),
+        "cases": "all",
+        "why": "Skill 运行时改变阶段产物",
+    },
+)
+DEFAULT_RULE = {"name": "default:unknown->all", "cases": "all", "why": "不认识就保守全量"}
+
+
+def _normalize_path(path: str) -> str:
+    return str(path or "").replace("\\", "/").strip()
+
+
+def _match_rule(path: str) -> dict[str, Any]:
+    for rule in TRIGGER_RULES:
+        if path in (rule.get("files") or ()):
+            return rule
+        if any(path.startswith(prefix) for prefix in rule.get("prefixes") or ()):
+            return rule
+        if any(path.endswith(suffix) for suffix in rule.get("suffixes") or ()):
+            return rule
+    return DEFAULT_RULE
+
+
+def select_cases(changed_files: list[str], data: dict[str, Any]) -> dict[str, Any]:
+    """按改动路径选必跑用例；空输入=全量，未知路径=全量。"""
+    all_ids = [str(case["id"]) for case in data.get("cases") or []]
+    paths = [item for item in (_normalize_path(raw) for raw in changed_files or []) if item]
+    if not paths:
+        return {"case_ids": all_ids, "matched_rules": [], "skipped_paths": [],
+                "reason": "未提供改动路径，按全量回归执行"}
+    matched_ids: set[str] = set()
+    rules_hit: list[str] = []
+    skipped: list[str] = []
+    for path in paths:
+        rule = _match_rule(path)
+        name = str(rule["name"])
+        if name not in rules_hit:
+            rules_hit.append(name)
+        if rule["cases"] == "all":
+            matched_ids.update(all_ids)
+        else:
+            skipped.append(path)
+    selected = [case_id for case_id in all_ids if case_id in matched_ids]
+    reason = "文档/其它任务线改动，本次无需回归" if not selected else (
+        f"命中 {len(rules_hit)} 条规则，运行 {len(selected)}/{len(all_ids)} 例")
+    return {"case_ids": selected, "matched_rules": rules_hit,
+            "skipped_paths": skipped, "reason": reason}
+
+
+def git_changed_files(project_root: Path | None = None, *, ref: str = "HEAD") -> list[str]:
+    """取相对 ``ref`` 的已跟踪改动路径；git 不可用返回空列表（调用方按全量处理）。"""
+    root = Path(project_root) if project_root else PROJECT_ROOT
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "diff", "--name-only", ref],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        return []
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
 
 def compare_result_to_baseline(result: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     """把一次结果记分板与冻结基线逐项比对，返回回归项与改进项。

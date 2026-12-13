@@ -43,9 +43,30 @@ def main() -> int:
                         help="与冻结基线逐项比对，有回归项则退出码 1")
     parser.add_argument("--baseline-result", default="",
                         help="只比对已落盘的 regression-result.json，不重跑")
+    parser.add_argument("--changed-files", default="",
+                        help="逗号分隔的改动路径：按映射只跑必跑用例（空=全量）")
+    parser.add_argument("--changed-staged", action="store_true",
+                        help="用 git diff --name-only HEAD 取改动路径（合并前门禁）")
     args = parser.parse_args()
 
     data = load_set(args.set_path or None)
+    triggered = args.changed_staged or bool(args.changed_files)
+    if triggered:
+        from utils.benchmark_regression import git_changed_files, select_cases
+
+        changed = ([item.strip() for item in args.changed_files.split(",") if item.strip()]
+                   if args.changed_files else git_changed_files())
+        trigger = select_cases(changed, data)
+        (Path(args.out)).mkdir(parents=True, exist_ok=True)
+        (Path(args.out) / "regression-trigger.json").write_text(
+            json.dumps({"changed_files": changed, **trigger}, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        print(f"改动 {len(changed)} 个路径 → {trigger['reason']}；规则：{trigger['matched_rules']}")
+        if not trigger["case_ids"]:
+            print("REGRESSION SKIP  本次改动不需回归")
+            return 0
+        keep = set(trigger["case_ids"])
+        data = dict(data, cases=[c for c in data["cases"] if str(c["id"]) in keep])
     if args.case:
         selected = [case for case in data["cases"] if str(case["id"]) == args.case]
         if not selected:
@@ -78,7 +99,7 @@ def main() -> int:
         path = freeze_set(result)
         print(f"已重冻结回归集：{path}")
     exit_code = 0 if not failed else 1
-    if args.assert_baseline:
+    if args.assert_baseline or triggered:
         from utils.benchmark_regression import compare_result_to_baseline
 
         compare = compare_result_to_baseline(result, data)
