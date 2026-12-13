@@ -1,0 +1,49 @@
+{
+  "dataset": "上险车型×月×能源权重（生产用 2022-01 起）",
+  "csv": "data\\insurance_model_energy_monthly_202201_202611.csv",
+  "csv_sha256": "80133a4e4321dc3a31dfd5b39a8da78e4512c5b01a23a87bd2992fa68ec3543f",
+  "built_at": "2026-12-13T22:26:00+08:00",
+  "built_by": "experiments/2026-12-national-multifactor/backtests/stage6i_materialize_insurance_weights.py",
+  "sources": [
+    {
+      "file": "月度报告用上险数据国产+进口2012-2026.5-发送版(1).xlsx",
+      "sha256": "58632245d8de737c889dbd648ebafb6b4a7cb15edb16c9d28f0818ff40df6b75",
+      "rows": 311991,
+      "months": "2012-01~2026-05"
+    },
+    {
+      "file": "月度报告用上险数据国产+进口2026.6-2026.11-月报版-全量含进口.csv",
+      "sha256": "84b75d24f575a331e621ddd949a1a7586c00e4a67eda9a40672903781800b9e4",
+      "rows": 14750,
+      "months": "2026-06~2026-11"
+    }
+  ],
+  "fields": {
+    "month": "YYYY-MM（上险月份）",
+    "model": "车型/车系名（源表原值，未归一）",
+    "energy5": "源表新能源类型五类原值：传统燃料/纯电动/插电式混合动力/常规混合动力/燃料电池",
+    "class4": "四类映射：ice / bev（含燃料电池）/ phev_erev / hev",
+    "origin": "进口国产：国产 / 进口",
+    "qty": "上险数量（同键多行求和；非去重）"
+  },
+  "rows": 65250,
+  "months": 59,
+  "first_month": "2022-01",
+  "last_month": "2026-11",
+  "models": 1668,
+  "excluded_pre_2022_rows": 204159,
+  "excluded_reason": "AGENTS.md 硬性：2022 年前数据只作参考不进生产；源文件仍保留 2012-01~2021-12 共 204159 行",
+  "validation_vs_retail_monthly": {
+    "months": 59,
+    "mape_pct": 0.0009,
+    "max_abs_diff_veh": 196,
+    "months_with_diff": 33,
+    "threshold_pct": 0.01,
+    "passed": true
+  },
+  "known_gaps": [
+    "无省/市字段，不能做省×车型权重",
+    "无款型（trim）字段，与终端价表只能对到车系级",
+    "2026-12 无数据（源截止 2026-11）"
+  ]
+}

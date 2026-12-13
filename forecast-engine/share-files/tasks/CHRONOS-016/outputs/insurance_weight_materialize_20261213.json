@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-13T22:26:00+08:00",
+  "csv_sha256": "80133a4e4321dc3a31dfd5b39a8da78e4512c5b01a23a87bd2992fa68ec3543f",
+  "rows": 65250,
+  "months": 59,
+  "models": 1668,
+  "excluded_pre_2022_rows": 204159,
+  "validation": {
+    "months": 59,
+    "mape_pct": 0.0009,
+    "max_abs_diff_veh": 196,
+    "months_with_diff": 33,
+    "threshold_pct": 0.01,
+    "passed": true
+  }
+}

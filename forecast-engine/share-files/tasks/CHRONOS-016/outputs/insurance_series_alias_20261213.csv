@@ -1,0 +1,3595 @@
+﻿series,model,match_method,energy_suffix_class,rule,series_rows_202607_11,series_non_pv_rows
+乐福,,no_match,,,2530,880
+金刚炮,,no_match,,,800,800
+锐胜王牌M7,,no_match,,,762,93
+长安星卡,,no_match,,,613,613
+长安神骐T30,,no_match,,,550,550
+风景i,,no_match,,,420,0
+跨越星光EV,,no_match,bev,,406,0
+郑州日产Z9,,no_match,,,390,242
+长安星卡PLUS,,no_match,,,367,367
+锐骐6 pro,,no_match,,,358,248
+宝典,,no_match,,,356,96
+依维柯欧胜4S店,,no_match,,,350,293
+江淮T8,,no_match,,,336,3
+问界M8,问界M8,exact,,,336,0
+锐骐7,,no_match,,,332,154
+帕萨特,帕萨特,exact,,,323,0
+锐骐,,no_match,,,304,136
+炮,,no_match,,,287,127
+问界M7,问界M7,exact,,,286,0
+五菱荣光新卡,五菱荣光,base_prefix,,prefix_strip,278,278
+福田火星,,no_match,,,276,44
+格瑞维亚,格瑞维亚,exact,,,272,0
+探险者,探险者,exact,,,261,0
+长安猎手 K50,,no_match,,,245,245
+锐胜王牌M7新能源,,no_match,,,244,4
+狮铂拓界,狮铂拓界,exact,,,240,0
+腾势D9,腾势D9,exact,,,240,0
+RE-MAX 瑞迈,,no_match,,,236,134
+乐福4S店,,no_match,,,230,80
+吉利雷达金刚,,no_match,,,226,186
+星锐,,no_match,,,225,41
+菱智PLUS,菱智PLUS,exact,,,212,9
+蓝电E5 PLUS,蓝电E5,base_prefix,,prefix_strip,207,0
+捷途山海T1,,no_match,,,204,0
+极氪9X,极氪9X,exact,,,203,0
+奥迪A8,奥迪A8,exact,,,199,0
+大道,,no_match,,,197,69
+博越L,博越L,exact,,,196,0
+秦L,,no_match,,,182,0
+雷凌,雷凌,exact,,,181,0
+卡罗拉锐放,卡罗拉锐放,exact,,,180,0
+风骏5,,no_match,,,178,40
+铂智3X,铂智3X,exact,,,176,0
+极氪8X,极氪8X,exact,,,175,0
+长安神骐T30EV,,no_match,bev,,175,139
+远程星享V,,no_match,,,174,2
+北京越野BJ40,,no_match,,,173,0
+朗逸,朗逸,exact,,,173,0
+艾瑞泽8 PRO,艾瑞泽8,base_prefix,,prefix_strip,170,0
+尚界H5,尚界H5,exact,,,168,0
+奇骏,奇骏,exact,,,168,0
+享界S9T,享界S9T,exact,,,168,0
+普拉多中东版,普拉多,base_prefix,,prefix_strip,168,0
+卡罗拉,卡罗拉,exact,,,165,0
+本田CR-V,本田CR-V,exact,,,165,0
+长安睿行EM80,,no_match,,,164,2
+iCAR 超级V23,,no_match,,,162,0
+长安神骐PLUS,,no_match,,,162,162
+奥迪A5(进口),奥迪A5,exact_clean,,,161,0
+五菱荣光小卡,五菱荣光,base_prefix,,prefix_strip,160,160
+大拿M1,,no_match,,,158,158
+雷克萨斯LX墨版,雷克萨斯LX,base_prefix,,prefix_strip,155,0
+帝豪,帝豪,exact,,,154,0
+捷途X90 PRO,捷途X90,base_prefix,,prefix_strip,154,0
+长安览拓者,,no_match,,,154,142
+长安Lumin,长安Lumin,exact,,,153,0
+菱智,菱智,exact,,,148,16
+红旗H6,红旗H6,exact,,,147,0
+海豹06,,no_match,,,147,0
+长安睿行EM60,,no_match,,,147,0
+问界M9,问界M9,exact,,,144,0
+域虎7,,no_match,,,144,40
+捷途X70,捷途X70,exact,,,144,0
+零跑B10,零跑B10,exact,,,143,0
+岚图梦想家,岚图梦想家,exact,,,142,0
+捷途山海L7 PLUS,,no_match,,,140,0
+赛那SIENNA,,no_match,,,140,0
+奥迪A3,奥迪A3,exact,,,140,0
+传祺向往S7,传祺向往S7,exact,,,139,0
+瑞虎8,瑞虎8,exact,,,138,0
+宾县依维柯欧胜,,no_match,,,137,116
+悍途,,no_match,,,137,4
+五菱EV50,,no_match,,,136,96
+马自达EZ-60,马自达EZ-60,exact,,,136,0
+新郑大将军G9,,no_match,,,133,72
+捷途旅行者C-DM,,no_match,phev_erev,,133,0
+日产N7,日产N7,exact,,,132,0
+皓极,皓极,exact,,,132,0
+星际,,no_match,,,131,108
+蒙迪欧,蒙迪欧,exact,,,130,0
+金海狮,,no_match,,,130,65
+锐界,锐界,exact,,,130,0
+荣威D6,荣威D6,exact,,,130,0
+纵横G700,纵横G700,exact,,,128,0
+帕拉索,,no_match,,,128,0
+瑞风M3,瑞风M3,exact,,,128,0
+奕炫,奕炫,exact,,,126,0
+领克10,领克10,exact,,,126,0
+北京越野BJ40增程,,no_match,phev_erev,,126,0
+捷途X70L,捷途X70L,exact,,,126,0
+银河星耀6,银河星耀6,exact,,,126,0
+宋Ultra,宋Ultra,exact,,,126,0
+星海S7,星海S7,exact,,,126,0
+依维柯得意,,no_match,,,126,66
+金杯T3,,no_match,,,125,120
+五菱电卡,,no_match,,,125,100
+悦意03,悦意03,exact,,,125,0
+风云T9,风云T9,exact,,,125,0
+钛7,钛7,exact,,,124,0
+沃尔沃XC40,沃尔沃XC40,exact,,,123,0
+星际4S店,,no_match,,,123,100
+平湖长安星卡,,no_match,,,122,122
+旅顺口长安星卡,,no_match,,,122,122
+宁都长安星卡,,no_match,,,122,122
+内乡长安星卡,,no_match,,,122,122
+奥迪Q5 e-tron,奥迪Q5 e-tron,exact,,,121,0
+金杯金卡S6,,no_match,,,120,120
+锐骐7新能源,,no_match,,,120,40
+日产NX8,日产NX8,exact,,,120,0
+菱智新能源,菱智,variant_base,,energy_suffix,120,36
+SKY EV01,风神SKY EV01,brand_suffix,,brand_prefix,120,0
+威飒,威飒,exact,,,120,0
+鑫源金卡S1,,no_match,,,120,120
+帕拉丁,帕拉丁,exact,,,119,0
+游骑侠Ranger,,no_match,,,119,0
+红旗HS5,红旗HS5,exact,,,118,0
+皓瀚,皓瀚,exact,,,118,0
+长安启源Q07,,no_match,,,117,0
+途观L,途观L,exact,,,117,0
+瑞虎5x,瑞虎5X,exact,,,117,0
+凯美瑞,凯美瑞,exact,,,116,0
+别克GL8,别克GL8,exact,,,115,0
+风行T5,风行T5,exact,,,114,0
+问界M6,问界M6,exact,,,112,0
+银河星舰7,银河星舰7,exact,,,112,0
+捷途X90 C-DM,捷途X90,variant_base,phev_erev,energy_suffix,112,0
+铂智4X,铂智4X,exact,,,112,0
+保时捷718,,no_match,,,112,0
+深蓝S09,深蓝S09,exact,,,112,0
+捷途X90 PLUS,捷途X90,base_prefix,,prefix_strip,112,0
+五菱荣光S,五菱荣光S,exact,,,110,0
+鑫源E3L,,no_match,,,110,32
+途锐,途锐,exact,,,108,0
+凌渡,凌渡,exact,,,108,0
+容城锐骐6 pro,,no_match,,,107,73
+锐胜王牌M7最高,,no_match,,,107,16
+远程超级VAN,,no_match,,,107,28
+吉利雷达地平线,,no_match,,,106,46
+北京越野BJ30,,no_match,,,106,4
+威麟R08,,no_match,,,105,84
+轩逸,轩逸,exact,,,105,0
+新乐锐胜王牌M7,,no_match,,,105,14
+东风风神E70,,no_match,,,104,0
+风骏7,,no_match,,,104,0
+荥阳长安星卡,,no_match,,,104,104
+木兰依维柯得意,,no_match,,,103,58
+极狐贝塔T1,,no_match,,,103,0
+辽中锐胜王牌M7,,no_match,,,103,12
+武鸣新途V80,,no_match,,,103,21
+捷途X70 PLUS,捷途X70,base_prefix,,prefix_strip,102,0
+金杯T5,,no_match,,,102,96
+法库江淮T8,,no_match,,,102,2
+星纪元 ET,星纪元ET,exact,,,101,0
+MG4,MG4,exact,,,101,0
+东风风神L8,,no_match,,,100,0
+零跑C11,零跑C11,exact,,,100,0
+藁城长安星卡,,no_match,,,100,100
+瑞虎7,瑞虎7,exact,,,99,0
+银河M9,银河M9,exact,,,98,0
+山海炮,,no_match,,,98,0
+零跑D19,零跑D19,exact,,,98,0
+领克900,领克900,exact,,,98,0
+埃尔法亚洲版,埃尔法,base_prefix,,prefix_strip,97,0
+马自达3 昂克赛拉,,no_match,,,97,0
+深蓝S07,深蓝S07,exact,,,97,0
+星海T5,,no_match,,,96,0
+本田UR-V,本田UR-V,exact,,,96,0
+依维柯欧霸,,no_match,,,96,76
+荣威M7 DMH,荣威M7,base_prefix,,prefix_strip,96,0
+捷途大圣,捷途大圣,exact,,,96,0
+长安猎手,,no_match,,,96,96
+五菱宏光,五菱宏光,exact,,,95,0
+秦PLUS,秦PLUS,exact,,,95,0
+AION S MAX,,no_match,,,95,0
+AION RT,,no_match,,,94,0
+鑫源新海狮X30L,,no_match,,,94,46
+五菱扬光,,no_match,,,93,72
+212 T01,212 T01,exact,,,93,0
+荣威i5,荣威i5,exact,,,92,0
+新海豚EV,,no_match,bev,,91,35
+捷途自由者,,no_match,,,90,0
+元PLUS,元PLUS,exact,,,90,0
+猛士M817,猛士M817,exact,,,90,0
+奔驰GLC,奔驰GLC,exact,,,90,0
+别克至境L7,,no_match,,,90,0
+威兰达,威兰达,exact,,,90,0
+迈腾,迈腾,exact,,,89,0
+奥迪A7L,奥迪A7L,exact,,,89,0
+奥迪Q5L,奥迪Q5L,exact,,,88,0
+海鸥,海鸥,exact,,,88,0
+阿维塔06,阿维塔06,exact,,,88,0
+极氪007GT,极氪007GT,exact,,,88,0
+保时捷911,,no_match,,,88,0
+鑫源T5L EV,,no_match,bev,,87,71
+马自达EZ-6,马自达EZ-6,exact,,,87,0
+捷达VS5,捷达VS5,exact,,,87,0
+宝马7系,宝马7系,exact,,,86,0
+唐L,唐L,exact,,,84,0
+吉利雷达金刚4S店,,no_match,,,84,68
+银河A7 EM,银河A7,base_prefix,,prefix_strip,84,0
+途昂,途昂,exact,,,84,0
+腾势N8L,腾势N8L,exact,,,84,0
+马自达CX-50行也,马自达CX-50,base_prefix,,prefix_strip,84,0
+全顺T8,,no_match,,,84,27
+汉L,汉L,exact,,,84,0
+星瑞,星瑞,exact,,,84,0
+捷途旅行者,,no_match,,,83,0
+风行T5 EVO,风行T5 EVO,exact,,,83,0
+胜达,胜达,exact,,,83,0
+汉兰达,汉兰达,exact,,,82,0
+速腾,速腾,exact,,,81,0
+长安CS75,长安CS75,exact,,,81,0
+哈弗猛龙新能源,哈弗猛龙,variant_base,,energy_suffix,80,0
+北京越野BJ60,,no_match,,,80,0
+五菱荣光新卡EV,五菱荣光,base_prefix,bev,prefix_strip,80,80
+宝骏享境,宝骏享境,exact,,,80,0
+奔驰E级,奔驰E级,exact,,,80,0
+沃尔沃XC90,沃尔沃XC90,exact,,,80,0
+红旗EH7,红旗EH7,exact,,,80,0
+二七长安神骐T30,,no_match,,,79,79
+长安神骐T30最高,,no_match,,,79,79
+东风风神L7,,no_match,,,79,0
+海盐长安神骐T30,,no_match,,,79,79
+内乡长安神骐T30,,no_match,,,79,79
+高明长安神骐T30,,no_match,,,78,78
+腾势N9,腾势N9,exact,,,78,0
+赵县长安神骐T30,,no_match,,,78,78
+深蓝S05,深蓝S05,exact,,,78,0
+瑞虎8 PRO,瑞虎8,base_prefix,,prefix_strip,78,0
+海狮05 EV,海狮05 EV,exact,,,78,0
+极狐 阿尔法S6,,no_match,,,77,0
+极氪009,极氪009,exact,,,77,0
+奇瑞舒享家,,no_match,,,77,0
+奔腾B70,奔腾B70,exact,,,76,0
+奥迪A6L,奥迪A6L,exact,,,75,0
+哈弗H9,哈弗H9,exact,,,73,0
+五菱荣光,五菱荣光,exact,,,73,0
+风云X3L,风云X3L,exact,,,73,0
+五菱荣光小卡专用车,五菱荣光,base_prefix,,prefix_strip,72,72
+享界S9,享界S9,exact,,,72,0
+奔驰CLA新能源,奔驰CLA,variant_base,,energy_suffix,72,0
+EO 羿欧,EO羿欧,exact,,,72,0
+荣威D7,荣威D7,exact,,,72,0
+哈弗H6,哈弗H6,exact,,,72,0
+别克E5,别克E5,exact,,,72,0
+悦意07,悦意07,exact,,,72,0
+宝马i7,宝马i7,exact,,,72,0
+奥迪Q6,奥迪Q6,exact,,,72,0
+逸动,逸动,exact,,,71,0
+鑫源T3L EV,,no_match,bev,,70,63
+铂智7,铂智7,exact,,,70,0
+风云T9L,风云T9L,exact,,,70,0
+纳瓦拉,,no_match,,,70,60
+腾势Z9,腾势Z9,exact,,,70,0
+星海X5,星海X5,exact,,,70,0
+鑫源小海狮X30,,no_match,,,70,34
+逍客,逍客,exact,,,70,0
+哈弗枭龙MAX,哈弗枭龙MAX,exact,,,70,0
+南康长安神骐T30,,no_match,,,70,70
+阿维塔12,阿维塔12,exact,,,70,0
+银河星耀8,银河星耀8,exact,,,70,0
+奥迪Q7,奥迪Q7,exact,,,69,0
+与众08,与众08,exact,,,69,0
+奥迪A4L,奥迪A4L,exact,,,69,0
+宝马5系(进口),宝马5系,exact_clean,,,66,0
+皇冠陆放,皇冠陆放,exact,,,66,0
+风云T11,风云T11,exact,,,65,0
+阿维塔07,阿维塔07,exact,,,65,0
+iCAR V27,奇瑞iCAR V27,brand_suffix,,brand_prefix,65,0
+奥迪E5 Sportback,奥迪E5 Sportback,exact,,,65,0
+昊铂GT,昊铂GT,exact,,,65,0
+金杯金卡S3,,no_match,,,64,64
+宝马5系,宝马5系,exact,,,64,0
+锐骐6新能源,,no_match,,,64,40
+江南RE-MAX 瑞迈,,no_match,,,64,38
+新海狮X30L,新海狮,base_prefix,,prefix_strip,64,32
+五菱佳辰,五菱佳辰,exact,,,64,0
+智己L6,智己L6,exact,,,64,0
+小海狮X30,小海狮,base_prefix,,prefix_strip,63,28
+长安启源E07,,no_match,,,63,0
+红旗HQ9 PHEV,红旗HQ9,variant_base,phev_erev,energy_suffix,63,0
+纳米06,纳米06,exact,,,63,0
+瑞虎9 C-DM,瑞虎9,variant_base,phev_erev,energy_suffix,63,0
+荣威i6 MAX新能源,荣威i6 MAX,variant_base,,energy_suffix,62,0
+淅川炮,,no_match,,,62,26
+好运,好运,exact,,,61,3
+炮4S店,,no_match,,,60,26
+豹5,豹5,exact,,,60,0
+熊猫,,no_match,,,60,0
+新海狮X30L CNG,新海狮,base_prefix,,prefix_strip,60,30
+智己LS8,智己LS8,exact,,,60,0
+赛图斯,赛图斯,exact,,,60,0
+瑞风M4,瑞风M4,exact,,,60,0
+长安UNI-K,长安UNI-K,exact,,,60,0
+天籁,天籁,exact,,,60,0
+井陉矿炮,,no_match,,,60,26
+南岗炮,,no_match,,,60,26
+奥迪RS 5,奥迪RS5,exact,,,60,0
+长安睿行M60,,no_match,,,60,30
+宝马X7,宝马X7,exact,,,60,0
+宜阳炮,,no_match,,,60,26
+邕宁炮,,no_match,,,60,26
+锐胜M8新能源,锐胜M8,variant_base,,energy_suffix,60,0
+岚图FREE,岚图FREE,exact,,,60,0
+巩义炮,,no_match,,,60,26
+和平炮,,no_match,,,60,26
+于都炮,,no_match,,,60,26
+莱西炮,,no_match,,,60,26
+缤果S,五菱缤果S,brand_suffix,,brand_prefix,60,0
+沃尔沃XC70插电式混动,沃尔沃XC70,variant_base,phev_erev,energy_suffix,60,0
+极狐 阿尔法S,,no_match,,,60,0
+本田HR-V,本田HR-V,exact,,,60,0
+江淮T6,,no_match,,,60,0
+先锋官V,,no_match,,,59,0
+宝马X3,宝马X3,exact,,,58,0
+风云A8L,风云A8L,exact,,,58,0
+英仕派,英仕派,exact,,,57,0
+卡路里,,no_match,,,57,0
+铁西铃拓,,no_match,,,57,12
+奔驰CLE,奔驰CLE,exact,,,57,0
+瑞风E3,瑞风E3,exact,,,57,0
+奥迪A6L e-tron,奥迪A6L e-tron,exact,,,56,0
+QQ冰淇淋,奇瑞QQ冰淇淋,brand_suffix,,brand_prefix,56,0
+奥迪A5L Sportback,奥迪A5L Sportback,exact,,,56,0
+零跑A10,零跑A10,exact,,,56,0
+鑫源E3,,no_match,,,56,0
+捷达VS8,捷达VS8,exact,,,56,0
+捷达VA3,捷达VA3,exact,,,56,0
+金杯金卡S2,,no_match,,,56,56
+思域,思域,exact,,,56,0
+海豹06GT,海豹06GT,exact,,,56,0
+瑞虎7L,瑞虎7L,exact,,,56,0
+柯斯达,,no_match,,,56,0
+缤越,缤越,exact,,,56,0
+探陆,探陆,exact,,,56,0
+欧诺S,欧诺S,exact,,,56,42
+仰望U7,仰望U7,exact,,,55,0
+极狐 阿尔法S5,,no_match,,,55,0
+QQ3 EV,奇瑞QQ3,brand_suffix,bev,brand_prefix,55,0
+锐际,锐际,exact,,,55,0
+库斯途,库斯途,exact,,,55,0
+猛士917,猛士917,exact,,,54,0
+豪越L,豪越L,exact,,,54,0
+风行雷霆,风行雷霆,exact,,,54,0
+上汽大通MAXUS V100房车,,no_match,,,54,0
+领克Z20,领克Z20,exact,,,54,0
+雷克萨斯LM,雷克萨斯LM,exact,,,54,0
+雷克萨斯RX,雷克萨斯RX,exact,,,54,0
+风行M7,风行M7,exact,,,54,0
+宋Pro新能源,宋Pro,variant_base,,energy_suffix,54,0
+领裕,领裕,exact,,,54,0
+五菱宏光S3,五菱宏光S3,exact,,,54,0
+宝马4系,宝马4系,exact,,,54,0
+比亚迪e7,比亚迪e7,exact,,,54,0
+迈巴赫S级,奔驰-迈巴赫S级,brand_suffix,,brand_prefix,53,0
+别克GL8新能源,别克GL8,variant_base,,energy_suffix,53,0
+传祺向往S9,传祺向往S9,exact,,,52,0
+瑞风RF8 PHEV,瑞风RF8,variant_base,phev_erev,energy_suffix,52,0
+涞水捷途X70 PLUS,,no_match,,,52,0
+传祺向往M8,传祺向往M8,exact,,,52,0
+东风风神L7X,,no_match,,,52,0
+隆安锐胜王牌M7最高,,no_match,,,52,6
+雷克萨斯LX,雷克萨斯LX,exact,,,52,0
+奥迪Q4 e-tron,奥迪Q4 e-tron,exact,,,52,0
+锐胜王牌M7新能源最高,,no_match,,,52,2
+岱岳捷途X70 PLUS,,no_match,,,52,0
+捷途X70 PLUS C-DM,捷途X70,base_prefix,phev_erev,prefix_strip,52,0
+奔驰GLE轿跑,奔驰GLE,base_prefix,,prefix_strip,52,0
+宝马i5,宝马i5,exact,,,51,0
+新途远界,,no_match,,,50,7
+沃尔沃XC60,沃尔沃XC60,exact,,,50,0
+红旗天工06,红旗天工06,exact,,,50,0
+全顺,,no_match,,,50,12
+长安星卡EV,,no_match,bev,,50,30
+银河L6,银河L6,exact,,,50,0
+别克至境E7,,no_match,,,50,0
+凡尔赛C5 X,凡尔赛C5X,exact,,,50,0
+阿维塔06T,阿维塔06T,exact,,,49,0
+唐新能源,,no_match,,,49,0
+智己LS6,智己LS6,exact,,,48,0
+MG5,MG5,exact,,,48,0
+宋L EV,宋L EV,exact,,,48,0
+宝马3系,宝马3系,exact,,,48,0
+雷克萨斯NX,雷克萨斯NX,exact,,,48,0
+长安F70蓝鲸,,no_match,,,48,36
+阿维塔11,阿维塔11,exact,,,48,0
+荣威E6,,no_match,,,48,0
+昊铂A800,昊铂A800,exact,,,48,0
+大通G50插电混动,上汽大通G50,brand_suffix,phev_erev,brand_prefix,48,0
+银河V900,银河V900,exact,,,48,0
+宝骏悦也Plus,宝骏悦也PLUS,exact,,,47,0
+长安星卡PLUS最高,,no_match,,,47,47
+嘉善长安星卡PLUS,,no_match,,,47,47
+奔驰CLA(进口),奔驰CLA,exact_clean,,,47,0
+于都长安星卡PLUS,,no_match,,,47,47
+途岳,途岳,exact,,,46,0
+五菱星辰,五菱星辰,exact,,,45,0
+大众ID.3,大众ID.3,exact,,,45,0
+奔驰S级,奔驰S级,exact,,,45,0
+小米YU7,小米YU7,exact,,,45,0
+探岳,探岳,exact,,,45,0
+SWM斯威大虎EDi,,no_match,,,45,0
+铃拓,,no_match,,,45,4
+长安启源A07,,no_match,,,45,0
+钇为3,钇为3,exact,,,45,0
+荣威RX5,荣威RX5,exact,,,45,0
+AION S Plus,,no_match,,,44,0
+起亚EV6,起亚EV6,exact,,,44,0
+揽境,揽境,exact,,,44,0
+桐乡炮,,no_match,,,44,23
+艾力绅,艾力绅,exact,,,44,0
+星际EV,,no_match,bev,,44,22
+大将军G7,,no_match,,,44,44
+奔驰GLB,奔驰GLB,exact,,,44,0
+理想i6,理想i6,exact,,,44,0
+中原大将军G7,,no_match,,,44,44
+宝马M3,宝马M3,exact,,,43,0
+瑞虎8 PLUS,瑞虎8,base_prefix,,prefix_strip,43,0
+普兰店炮,,no_match,,,43,23
+宜阳吉利雷达金刚,,no_match,,,43,34
+瑞虎5,瑞虎5,exact,,,42,0
+星海V9,星海V9,exact,,,42,12
+尚界Z7,尚界Z7,exact,,,42,0
+宝马M240i,宝马M2,base_prefix,,prefix_strip,42,0
+ID.ERA 9X,大众ID.ERA 9X,brand_suffix,,brand_prefix,42,0
+海豚,海豚,exact,,,42,0
+普拉多,普拉多,exact,,,42,0
+海宁长安睿行EM80,,no_match,,,42,1
+淅川长安睿行EM80,,no_match,,,42,1
+奥迪Q5L Sportback,奥迪Q5L Sportback,exact,,,42,0
+五菱征程,五菱征程,exact,,,42,0
+岱岳炮,,no_match,,,42,23
+极氪MIX,极氪MIX,exact,,,42,0
+海狮07 DM-i,海狮07 DM-i,exact,,,42,0
+尚界Z7T,尚界Z7T,exact,,,42,0
+南岗长安睿行EM80,,no_match,,,42,1
+三水炮,,no_match,,,42,23
+新市炮4S店,,no_match,,,42,23
+吉利牛仔,,no_match,,,42,0
+豹8,豹8,exact,,,42,0
+亚洲龙,亚洲龙,exact,,,42,0
+钛3,钛3,exact,,,41,0
+晋州长安睿行EM80,,no_match,,,41,0
+荣威iMAX8新能源,荣威iMAX8,variant_base,,energy_suffix,41,0
+隆安吉利雷达金刚,,no_match,,,41,32
+奔驰C级,奔驰C级,exact,,,41,0
+奔驰A级AMG(进口),奔驰A级AMG,exact_clean,,,41,0
+冠道,冠道,exact,,,40,0
+SWM斯威G05,,no_match,,,40,0
+极狐 阿尔法T5,,no_match,,,40,0
+银河M7,银河M7,exact,,,40,0
+长安UNI-Z新能源,长安UNI-Z,variant_base,,energy_suffix,40,0
+揽胜运动,,no_match,,,40,0
+长安睿行M80,,no_match,,,40,12
+Cayenne新能源,Cayenne,variant_base,,energy_suffix,40,0
+五菱荣光新卡最高,五菱荣光,base_prefix,,prefix_strip,40,40
+秀洲开瑞X6,,no_match,,,40,40
+平县五菱荣光新卡,,no_match,,,40,40
+即墨五菱荣光新卡,,no_match,,,40,40
+金刚炮4S店,,no_match,,,40,40
+红旗HS3,红旗HS3,exact,,,40,0
+航海家,航海家,exact,,,40,0
+昊铂HT,昊铂HT,exact,,,40,0
+巴彦五菱荣光新卡,,no_match,,,40,40
+东陵五菱荣光新卡,,no_match,,,40,40
+顺德五菱荣光新卡,,no_match,,,40,40
+奥迪A4(进口),奥迪A4,exact_clean,,,40,0
+瑞虎7 PLUS,瑞虎7,base_prefix,,prefix_strip,40,0
+深蓝SL03,深蓝SL03,exact,,,40,0
+依维柯欧胜新能源,,no_match,,,40,40
+领克03,领克03,exact,,,40,0
+宝马8系,宝马8系,exact,,,40,0
+宝马X1,宝马X1,exact,,,40,0
+奥迪A8L,奥迪A8,base_prefix,,prefix_strip,40,0
+奥德赛,奥德赛,exact,,,40,0
+奥迪A5L,奥迪A5L,exact,,,40,0
+奥迪A7,奥迪A7,exact,,,39,0
+西岗长安神骐T30最高,,no_match,,,39,39
+eπ007,东风eπ007,brand_suffix,,brand_prefix,39,0
+新途EV90,,no_match,,,39,34
+大东江淮T6,,no_match,,,39,0
+奥迪RS 4,奥迪RS4,exact,,,39,0
+领地,领地,exact,,,39,0
+极狐 阿尔法T6,,no_match,,,39,0
+星愿,星愿,exact,,,39,0
+庄河长安睿行EM80,,no_match,,,39,0
+博越REV,博越REV,exact,,,39,0
+新野长安睿行EM60,,no_match,,,38,0
+秀洲长安睿行EM60,,no_match,,,38,0
+蠡县锐骐,,no_match,,,38,17
+奔驰A级,奔驰A级,exact,,,38,0
+捷途X90,捷途X90,exact,,,38,0
+奥迪S5,奥迪S5,exact,,,38,0
+传祺M6,传祺M6,exact,,,38,0
+传祺GS4,传祺GS4,exact,,,38,0
+依兰长安睿行EM60,,no_match,,,38,0
+安国锐胜王牌M7,,no_match,,,38,6
+新乐长安睿行EM60,,no_match,,,38,0
+三水长安睿行EM60,,no_match,,,38,0
+长海长安睿行EM60,,no_match,,,38,0
+长安睿行EM60最高,,no_match,,,38,0
+长安神骐T10EV,,no_match,bev,,38,38
+宾县帕萨特,,no_match,,,37,0
+鲸卡T7,,no_match,,,37,37
+长安凯程V919,,no_match,,,37,25
+揽胜,揽胜,exact,,,37,0
+藁城依维柯欧胜,,no_match,,,37,21
+锋兰达,锋兰达,exact,,,36,0
+逸动PHEV,逸动,variant_base,phev_erev,energy_suffix,36,0
+五菱宏光V,五菱宏光V,exact,,,36,0
+沃尔沃S60,沃尔沃S60,exact,,,36,0
+起亚EV5,起亚EV5,exact,,,36,0
+捷途山海L9,,no_match,,,36,0
+ID.4 X,大众ID.4 X,brand_suffix,,brand_prefix,36,0
+风云X3 PLUS,风云X3 PLUS,exact,,,36,0
+岚图知音,岚图知音,exact,,,36,0
+奥迪Q8,奥迪Q8,exact,,,36,0
+风云X3,风云X3,exact,,,36,0
+威飒4S店,威飒,exact_clean,,,36,0
+小海狮X30 CNG,小海狮,base_prefix,,prefix_strip,36,18
+极氪X,极氪X,exact,,,36,0
+瑞虎8L,瑞虎8L,exact,,,36,0
+RAV4荣放,,no_match,,,36,0
+雷克萨斯LS,雷克萨斯LS,exact,,,36,0
+新郑福田征服者PLUS,,no_match,,,36,0
+奥迪Q3,奥迪Q3,exact,,,36,0
+凯迪拉克XT5,凯迪拉克XT5,exact,,,36,0
+风行S50EV,,no_match,bev,,35,0
+望都捷途旅行者,,no_match,,,35,0
+奔驰GLE(进口),奔驰GLE,exact_clean,,,35,0
+丰田bZ3,丰田bZ3,exact,,,35,0
+金海狮M,,no_match,,,35,14
+捷途旅行者4S店,,no_match,,,35,0
+上林捷途旅行者4S店,,no_match,,,35,0
+MG ES5,MG ES5,exact,,,35,0
+红旗HS3 PHEV,红旗HS3,variant_base,phev_erev,energy_suffix,35,0
+东平捷途旅行者,,no_match,,,35,0
+红旗H9,红旗H9,exact,,,35,0
+腾势Z9GT,腾势Z9GT,exact,,,35,0
+海狮中东版,,no_match,,,34,12
+安远郑州日产Z9,,no_match,,,34,23
+保时捷911加版,,no_match,,,34,0
+五菱宏光新能源,五菱宏光,variant_base,,energy_suffix,34,0
+起亚K3,起亚K3,exact,,,34,0
+动力郑州日产Z9,,no_match,,,34,23
+涧西郑州日产Z9,,no_match,,,34,23
+顺德郑州日产Z9,,no_match,,,34,23
+易县郑州日产Z9,,no_match,,,34,23
+旅顺口郑州日产Z9,,no_match,,,34,23
+隆安郑州日产Z9,,no_match,,,34,23
+胶州郑州日产Z9,,no_match,,,34,23
+惠济郑州日产Z9,,no_match,,,34,23
+发现,,no_match,,,34,0
+井陉矿郑州日产Z9,,no_match,,,34,23
+辽中郑州日产Z9,,no_match,,,34,23
+好运4S店,好运,exact_clean,,,33,2
+山海炮 Hi4-T,,no_match,,,33,0
+星际X新能源,,no_match,,,33,0
+乐行E路达,,no_match,,,33,30
+荥阳长安睿行EM60,,no_match,,,33,0
+坦克300,坦克300,exact,,,33,0
+昂科威Plus,昂科威Plus,exact,,,33,0
+雷凌4S店,雷凌,exact_clean,,,33,0
+问界M5,问界M5,exact,,,33,0
+吉利几何A,,no_match,,,33,0
+荣威i6,荣威i6,exact,,,33,0
+长安CS55PLUS PHEV,长安CS55 PLUS,variant_base,phev_erev,energy_suffix,33,0
+沃尔沃S90,沃尔沃S90,exact,,,32,0
+悍途新能源,,no_match,,,32,6
+瑞驰新能源EC75,,no_match,,,32,0
+皓影4S店,皓影,exact_clean,,,32,0
+启辰D60EV,启辰D60,variant_base,bev,energy_suffix,32,0
+起亚K5,起亚K5,exact,,,32,0
+牧马人,牧马人,exact,,,32,0
+奇骏4S店,奇骏,exact_clean,,,32,0
+理想MEGA,理想MEGA,exact,,,32,0
+奔驰GLS,奔驰GLS,exact,,,32,0
+奔驰GLC轿跑,奔驰GLC,base_prefix,,prefix_strip,32,0
+偃师帕萨特,,no_match,,,31,0
+西峡帕萨特,,no_match,,,31,0
+大家9,大家9,exact,,,31,0
+博越,博越,exact,,,30,0
+宁都岚图梦想家,,no_match,,,30,0
+哈弗H5,哈弗H5,exact,,,30,0
+宝来,宝来,exact,,,30,0
+传祺GS3,传祺GS3,exact,,,30,0
+五菱之光小卡,五菱之光,base_prefix,,prefix_strip,30,30
+MG Cyberster,,no_match,,,30,0
+传祺E9,传祺E9,exact,,,30,0
+雄县锐骐7,,no_match,,,30,14
+奥迪S4,奥迪S4,exact,,,30,0
+微蓝6,微蓝6,exact,,,30,0
+徐水长安猎手 K50,,no_match,,,29,29
+郑州日产Z9 GE PHEV,,no_match,phev_erev,,29,0
+泰山长安猎手 K50,,no_match,,,29,29
+平湖长安猎手 K50,,no_match,,,29,29
+宇通T7,,no_match,,,28,0
+海豹07 EV,海豹07,variant_base,bev,energy_suffix,28,0
+传祺GS8,传祺GS8,exact,,,28,0
+纳瓦拉最高,,no_match,,,28,24
+索纳塔,索纳塔,exact,,,28,0
+奔驰GLS美版,奔驰GLS,base_prefix,,prefix_strip,28,0
+新华五菱荣光新卡,,no_match,,,28,28
+与众06,与众06,exact,,,28,0
+沃尔沃XC90插电式混动,沃尔沃XC90,variant_base,phev_erev,energy_suffix,28,0
+汉,汉,exact,,,28,0
+Aion LX,,no_match,,,28,0
+仰望U8 L,仰望U8,base_prefix,,prefix_strip,28,0
+瑞风E4,瑞风E4,exact,,,28,0
+迈巴赫EQS SUV,奔驰-迈巴赫EQS SUV,brand_suffix,,brand_prefix,28,0
+威霆,威霆,exact,,,28,0
+智界R7,智界R7,exact,,,28,0
+红旗H5 PHEV,红旗H5,variant_base,phev_erev,energy_suffix,28,0
+途胜,途胜,exact,,,28,0
+领睿新能源,领睿,variant_base,,energy_suffix,28,0
+五菱星光,五菱星光,exact,,,28,0
+AION V,,no_match,,,28,0
+吉利雷达地平线4S店,,no_match,,,28,12
+君越,君越,exact,,,28,0
+奔腾NAT,奔腾NAT,exact,,,28,0
+五菱荣光S最高,五菱荣光S,exact_clean,,,28,0
+缤瑞,缤瑞,exact,,,28,0
+宝马M4,宝马M4,exact,,,28,0
+长安之星5,长安之星5,exact,,,28,28
+本田XR-V,本田XR-V,exact,,,28,0
+泰坦美版,,no_match,,,28,0
+吉利几何G6,,no_match,,,28,0
+大余长安猎手 K50,,no_match,,,28,28
+极氪7X,极氪7X,exact,,,27,0
+瑞风M3最高,瑞风M3,exact_clean,,,27,0
+卫士欧版,,no_match,,,27,0
+南海金杯金卡S6,,no_match,,,27,27
+勇士皮卡,,no_match,,,27,27
+五菱荣光小卡EV,五菱荣光,base_prefix,bev,prefix_strip,27,15
+延寿朗逸,,no_match,,,27,0
+缤智,缤智,exact,,,27,0
+甘井子长安星卡PLUS,,no_match,,,27,27
+公羊美版,,no_match,,,27,0
+莱西金杯金卡S6,,no_match,,,27,27
+瑞虎3x,瑞虎3X,exact,,,27,0
+岚图梦想家4S店,岚图梦想家,exact_clean,,,26,0
+市南金海狮,,no_match,,,26,13
+金州问界M7,,no_match,,,26,0
+良庆问界M7,,no_match,,,26,0
+荥阳捷达VS5,,no_match,,,26,0
+长安CS75PLUS,长安CS75 PLUS,exact,,,26,0
+大家7,大家7,exact,,,26,0
+传祺E8 PHEV,传祺E8,variant_base,phev_erev,energy_suffix,26,0
+宝马i7 M70L,宝马i7,base_prefix,,prefix_strip,26,0
+坦克400新能源,坦克400,variant_base,,energy_suffix,26,0
+风景G9,,no_match,,,26,26
+哈弗猛龙,哈弗猛龙,exact,,,26,0
+清苑问界M7,,no_match,,,26,0
+五菱扬光电卡,,no_match,,,26,26
+坦克500,坦克500,exact,,,26,0
+酷路泽70系列中东版,,no_match,,,26,0
+威麟R08 EV,,no_match,bev,,26,26
+威霆4S店,威霆,exact_clean,,,26,0
+尚志依维柯欧霸,,no_match,,,25,19
+瑞风RF8,瑞风RF8,exact,,,25,0
+上林锐胜王牌M7新能源,,no_match,,,25,0
+五菱缤果PLUS,五菱缤果PLUS,exact,,,25,0
+无极依维柯得意,,no_match,,,25,12
+上汽大通MAXUS V90房车,,no_match,,,25,0
+奥迪Q6L Sportback e-tron,奥迪Q6L Sportback e-tron,exact,,,25,0
+Panamera,Panamera,exact,,,25,0
+Panamera新能源,Panamera,variant_base,,energy_suffix,25,0
+领克08 EM-P,领克08,variant_base,phev_erev,energy_suffix,25,0
+mu-X牧游侠,,no_match,,,25,0
+沈北捷达VS5,,no_match,,,25,0
+荣威iMAX8,荣威iMAX8,exact,,,25,0
+红旗金葵花国悦,,no_match,,,25,0
+智跑,智跑,exact,,,25,0
+理想L9,理想L9,exact,,,24,0
+江淮X8 PLUS,江淮X8 PLUS,exact,,,24,0
+高阳问界M8,,no_match,,,24,0
+伊兰特,伊兰特,exact,,,24,0
+银河E5,银河E5,exact,,,24,0
+章贡腾势D9,,no_match,,,24,0
+五菱荣光新卡专用车,五菱荣光,base_prefix,,prefix_strip,24,24
+魏牌 蓝山,,no_match,,,24,0
+延寿问界M8,,no_match,,,24,0
+新泰问界M8,,no_match,,,24,0
+海鸥最高,海鸥,exact_clean,,,24,0
+威朗,威朗,exact,,,24,0
+奔驰EQE,奔驰EQE,exact,,,24,0
+大余菱智PLUS,,no_match,,,24,1
+SWM斯威G01FF,,no_match,,,24,0
+五菱Air ev晴空,五菱Air ev晴空,exact,,,24,0
+帕里斯帝,帕里斯帝,exact,,,24,0
+元UP,元UP,exact,,,24,0
+风云T8,风云T8,exact,,,24,0
+星途EX7,星途EX7,exact,,,24,0
+沈北问界M8,,no_match,,,24,0
+捷尼赛思G80,捷尼赛思G80,exact,,,24,0
+洛龙问界M8,,no_match,,,24,0
+英菲尼迪QX60,英菲尼迪QX60,exact,,,24,0
+中原问界M8,,no_match,,,24,0
+岚图追光,岚图追光,exact,,,24,0
+宝马X7 M60i,宝马X7,base_prefix,,prefix_strip,24,0
+长安凯程F300,,no_match,,,24,0
+宝马X6,宝马X6,exact,,,24,0
+市南问界M8,,no_match,,,24,0
+新途远界4S店,,no_match,,,24,3
+北京现代ix35,,no_match,,,24,0
+北京越野BJ60增程,,no_match,phev_erev,,24,0
+宝骏云海,宝骏云海,exact,,,24,0
+兴宁问界M8,,no_match,,,24,0
+顺德问界M8,,no_match,,,24,0
+瑞风M3 PHEV,瑞风M3,variant_base,phev_erev,energy_suffix,24,0
+辛集问界M8,,no_match,,,24,0
+新泰狮铂拓界,,no_match,,,24,0
+途岳4S店,途岳,exact_clean,,,24,0
+坦克700新能源,坦克700,variant_base,,energy_suffix,24,0
+全南问界M8,,no_match,,,24,0
+通河菱智PLUS,,no_match,,,24,1
+瑞虎9,瑞虎9,exact,,,24,0
+星际X SUV,,no_match,,,24,0
+东风思域,,no_match,,,24,0
+奔驰EQB,奔驰EQB,exact,,,24,0
+五菱星光S,五菱星光S,exact,,,24,0
+甘井子问界M8,,no_match,,,24,0
+淅川问界M8,,no_match,,,24,0
+海盐问界M8,,no_match,,,24,0
+星光560新能源,星光560,variant_base,,energy_suffix,24,0
+AION UT,,no_match,,,23,0
+延寿雷凌,,no_match,,,23,0
+三水瑞风M3,,no_match,,,23,0
+昊铂HL,昊铂HL,exact,,,23,0
+大将军EV,,no_match,bev,,23,9
+星途揽月C-DM,星途揽月,variant_base,phev_erev,energy_suffix,23,0
+南岗捷途X90 PRO,,no_match,,,22,0
+宝马XM,宝马XM,exact,,,22,0
+红旗HQ9,红旗HQ9,exact,,,22,0
+五菱凯捷,五菱凯捷,exact,,,22,0
+库斯途4S店,库斯途,exact_clean,,,22,0
+广汽本田P7,广汽本田P7,exact,,,22,0
+伊川捷途X90 PRO,,no_match,,,22,0
+捷途山海L7,,no_match,,,22,0
+岱岳大拿M1,,no_match,,,22,22
+蓝电E5 PLUS最高,蓝电E5,base_prefix,,prefix_strip,22,0
+章贡捷途X90 PRO,,no_match,,,22,0
+法库大拿M1,,no_match,,,22,22
+沈北捷途X90 PRO,,no_match,,,22,0
+旅顺口捷途X90 PRO,,no_match,,,22,0
+蓝猫,,no_match,,,22,0
+四方大拿M1,,no_match,,,22,22
+崂山菱智PLUS,,no_match,,,22,1
+顺德捷途X90 PRO,,no_match,,,22,0
+斯巴鲁BRZ,斯巴鲁BRZ,exact,,,22,0
+坦途加版,,no_match,,,22,0
+睿蓝蓝气球,,no_match,,,22,0
+邕宁捷途X90 PRO,,no_match,,,22,0
+南湖大拿M1,,no_match,,,22,22
+秀洲捷途X90 PRO,,no_match,,,22,0
+示界06,示界06,exact,,,22,0
+东平捷途X90 PRO,,no_match,,,22,0
+中牟捷途X90 PRO,,no_match,,,22,0
+内乡捷途X90 PRO,,no_match,,,22,0
+兴宁菱智PLUS,,no_match,,,22,1
+理想L8,理想L8,exact,,,22,0
+瑞金新途EV90,,no_match,,,22,17
+易县捷途X90 PRO,,no_match,,,22,0
+平湖本田CR-V,,no_match,,,22,0
+蠡县大拿M1,,no_match,,,22,22
+雷克萨斯LX加版,雷克萨斯LX,base_prefix,,prefix_strip,22,0
+比亚迪M9,比亚迪M9,exact,,,22,0
+宾阳大拿M1,,no_match,,,22,22
+正定大拿M1,,no_match,,,22,22
+捷途X95,捷途X95,exact,,,22,0
+高尔夫,高尔夫,exact,,,21,0
+极氪001 FR,极氪001,base_prefix,,prefix_strip,21,0
+欧拉闪电猫,,no_match,,,21,0
+AMG GT,奔驰AMG GT,brand_suffix,,brand_prefix,21,0
+骐达TIIDA,,no_match,,,21,0
+郑东捷途旅行者C-DM,,no_match,phev_erev,,21,0
+智己L7,智己L7,exact,,,21,0
+平山捷途旅行者C-DM,,no_match,phev_erev,,21,0
+宏光MINIEV,宏光MINIEV,exact,,,21,0
+领克09,领克09,exact,,,21,0
+南湖捷途旅行者C-DM,,no_match,phev_erev,,21,0
+MINI,,no_match,,,21,0
+奔驰E级新能源,奔驰E级,variant_base,,energy_suffix,21,0
+奔驰EQE SUV,奔驰EQE SUV,exact,,,21,0
+动力捷途旅行者C-DM,,no_match,phev_erev,,21,0
+凯翼昆仑新能源,,no_match,,,21,0
+石城长安览拓者,,no_match,,,21,18
+莱西长安览拓者4S店,,no_match,,,21,18
+青秀捷途旅行者C-DM,,no_match,phev_erev,,21,0
+康平捷途旅行者C-DM,,no_match,phev_erev,,21,0
+马山铃拓,,no_match,,,21,4
+康平启辰D60EV,,no_match,bev,,21,0
+高明金杯T3,,no_match,,,21,20
+腾势N7,腾势N7,exact,,,21,0
+开发捷途旅行者C-DM,,no_match,phev_erev,,21,0
+唐河捷途旅行者C-DM,,no_match,phev_erev,,21,0
+胶州金杯T3,,no_match,,,21,20
+世纪,世纪,exact,,,21,0
+北京X7,北京X7,exact,,,21,0
+井陉矿长安览拓者,,no_match,,,21,18
+新野长安览拓者,,no_match,,,21,18
+涞水捷途旅行者C-DM,,no_match,phev_erev,,21,0
+依维柯欧霸4S店,,no_match,,,21,15
+章贡长安神骐T30EV,,no_match,bev,,21,17
+旅顺口长安神骐T30EV,,no_match,bev,,21,17
+Taycan,Taycan,exact,,,21,0
+高明捷途旅行者C-DM,,no_match,phev_erev,,21,0
+长安X7 PLUS,长安X7 PLUS,exact,,,21,0
+一汽-大众CC,,no_match,,,21,0
+岱岳捷途旅行者C-DM,,no_match,phev_erev,,21,0
+海宁长安神骐T30EV,,no_match,bev,,21,17
+思域4S店,思域,exact_clean,,,20,0
+AION Y,,no_match,,,20,0
+欧拉好猫,,no_match,,,20,0
+极氪007,极氪007,exact,,,20,0
+雷克萨斯NX新能源,雷克萨斯NX,variant_base,,energy_suffix,20,0
+宾阳菱智,,no_match,,,20,2
+黄岛菱智,,no_match,,,20,2
+D-MAX,,no_match,,,20,0
+雷克萨斯ES,雷克萨斯ES,exact,,,20,0
+尚志赛那SIENNA,,no_match,,,20,0
+兴宁赛那SIENNA,,no_match,,,20,0
+大拿V1,,no_match,,,20,2
+平县亚洲龙,,no_match,,,20,0
+吉利几何M6,,no_match,,,20,0
+涧西赛那SIENNA,,no_match,,,20,0
+埃尔法,埃尔法,exact,,,20,0
+坦途美版,,no_match,,,20,0
+三水赛那SIENNA,,no_match,,,20,0
+奥迪Q6L e-tron,奥迪Q6L e-tron,exact,,,20,0
+型格,型格,exact,,,20,0
+新市金杯T3最高,,no_match,,,20,20
+大余菱智,,no_match,,,20,2
+福特F-150美版,,no_match,,,20,2
+猎光e:NS2,,no_match,,,20,0
+星际X,,no_match,,,20,0
+风云A8,风云A8,exact,,,20,0
+海宁亚洲龙,,no_match,,,20,0
+泰山亚洲龙,,no_match,,,20,0
+宁都亚洲龙,,no_match,,,20,0
+威尔法,,no_match,,,20,0
+新野赛那SIENNA,,no_match,,,20,0
+MG7,MG7,exact,,,20,0
+艾瑞泽5,艾瑞泽5,exact,,,20,0
+上街赛那SIENNA,,no_match,,,20,0
+长安X5 PLUS,长安X5 PLUS,exact,,,20,0
+揽胜星脉,揽胜星脉,exact,,,20,0
+沈河亚洲龙,,no_match,,,20,0
+长安睿行M90,,no_match,,,20,10
+宝马M2,宝马M2,exact,,,20,0
+Cayenne,Cayenne,exact,,,20,0
+沃尔沃V60,沃尔沃V60,exact,,,20,0
+开发长安猎手 K50,,no_match,,,20,20
+奔驰GLA AMG,奔驰GLA AMG,exact,,,19,0
+路虎揽胜,,no_match,,,19,0
+理想L6,理想L6,exact,,,19,0
+唐县卡路里,,no_match,,,19,0
+大东卡路里最高,,no_match,,,19,0
+岱岳瑞风E3,,no_match,,,19,0
+卡路里4S店,,no_match,,,19,0
+西乡塘卡路里,,no_match,,,19,0
+无极卡路里,,no_match,,,19,0
+标致408X,标致408X,exact,,,18,0
+极狐贝塔T1最高,,no_match,,,18,0
+魏牌 高山,,no_match,,,18,0
+宁阳捷达VS5,,no_match,,,18,0
+智界S7,智界S7,exact,,,18,0
+高阳捷达VS5,,no_match,,,18,0
+风行雷霆4S店,风行雷霆,exact_clean,,,18,0
+南岗长安猎手 K50,,no_match,,,18,18
+Van宝路,,no_match,,,18,0
+奔驰S级AMG新能源,奔驰S级AMG,variant_base,,energy_suffix,18,0
+海盐长安神骐PLUS,,no_match,,,18,18
+金州捷途山海L9,,no_match,,,18,0
+金州捷达VS5,,no_match,,,18,0
+金海狮最高,,no_match,,,18,10
+智己LS7,智己LS7,exact,,,18,0
+睿蓝汽车X3 PRO,,no_match,,,18,0
+江淮QX PHEV,江淮QX,variant_base,phev_erev,energy_suffix,18,0
+肥城捷途X70,,no_match,,,18,0
+宝骏悦也,宝骏悦也,exact,,,18,0
+秦新能源,,no_match,,,18,0
+孟津捷达VS5,,no_match,,,18,0
+五菱荣光小卡专用车最高,五菱荣光,base_prefix,,prefix_strip,18,18
+安远菱智新能源,,no_match,,,18,6
+锐程PLUS,,no_match,,,18,0
+星越L,星越L,exact,,,18,0
+宝马i4,宝马i4,exact,,,18,0
+长安神骐PLUS最高,,no_match,,,18,18
+探岳X,探岳X,exact,,,18,0
+泰山捷途山海L9,,no_match,,,18,0
+皇姑捷途山海L9,,no_match,,,18,0
+艾瑞泽8,艾瑞泽8,exact,,,18,0
+深蓝L07,深蓝L07,exact,,,18,0
+江南捷途山海L9,,no_match,,,18,0
+井陉Van宝路,,no_match,,,18,0
+和平锐胜王牌M7新能源,,no_match,,,18,2
+哈弗大狗,哈弗大狗,exact,,,18,0
+石城长安神骐PLUS,,no_match,,,18,18
+红旗HS7 PHEV,红旗HS7,variant_base,phev_erev,energy_suffix,18,0
+南市金海狮,,no_match,,,18,10
+上汽大通MAXUS 生活家PHEV,,no_match,phev_erev,,18,0
+金州长安神骐PLUS,,no_match,,,18,18
+上林Van宝路,,no_match,,,18,0
+迈巴赫GLS,奔驰-迈巴赫GLS,brand_suffix,,brand_prefix,18,0
+迈腾 PHEV,迈腾,variant_base,phev_erev,energy_suffix,18,0
+奔驰C级AMG,奔驰C级AMG,exact,,,18,0
+帕萨特插电混动,帕萨特,variant_base,phev_erev,energy_suffix,18,0
+eπ008,东风eπ008,brand_suffix,,brand_prefix,18,0
+平度长安猎手 K50,,no_match,,,18,18
+AION N60,,no_match,,,18,0
+小米SU7,小米SU7,exact,,,18,0
+高明长安猎手 K50,,no_match,,,18,18
+伊川长安猎手 K50,,no_match,,,18,18
+易县捷途X70,,no_match,,,18,0
+传祺向往M8最高,传祺向往M8,exact_clean,,,18,0
+惠济长安猎手 K50,,no_match,,,18,18
+捷豹E-PACE,捷豹E-PACE,exact,,,18,0
+通河捷达VS5,,no_match,,,18,0
+五菱E5,,no_match,,,18,0
+井陉矿捷达VS5,,no_match,,,18,0
+上林长安猎手 K50,,no_match,,,18,18
+凯迪拉克总统一号,,no_match,,,18,0
+奔驰E级(进口),奔驰E级,exact_clean,,,18,0
+瑞虎7 PLUS新能源,瑞虎7,base_prefix,,prefix_strip,18,0
+胶州金杯T5,,no_match,,,17,16
+龙南保时捷718,,no_match,,,17,0
+领航员,林肯领航员,brand_suffix,,brand_prefix,17,0
+市南五菱EV50,,no_match,,,17,12
+东陵长安猎手 K50,,no_match,,,17,17
+上汽大通MAXUS V80房车,,no_match,,,17,0
+涞源金杯T5,,no_match,,,17,16
+定兴帕拉丁,,no_match,,,17,0
+瑞风M4最高,瑞风M4,exact_clean,,,17,0
+平度好运,,no_match,,,17,1
+高碑店帕萨特,,no_match,,,16,0
+金杯金卡S2最高,,no_match,,,16,16
+尚志奇骏,,no_match,,,16,0
+高邑长安猎手,,no_match,,,16,16
+君威,君威,exact,,,16,0
+九龙C6,,no_match,,,16,0
+哈弗猛龙新能源4S店,哈弗猛龙,variant_base,,energy_suffix,16,0
+行唐铂智3X,,no_match,,,16,0
+五菱荣光新卡专用车最高,五菱荣光,base_prefix,,prefix_strip,16,16
+顺德瑞风M4,,no_match,,,16,0
+二七铂智3X,,no_match,,,16,0
+满城鑫源新海狮X30L,,no_match,,,16,8
+南召长安猎手4S店,,no_match,,,16,16
+李沧长安猎手,,no_match,,,16,16
+嘉华,嘉华,exact,,,16,0
+四方铂智3X,,no_match,,,16,0
+埃安LX,埃安LX,exact,,,16,0
+奥迪S8,奥迪S8,exact,,,16,0
+奥迪S6,奥迪S6,exact,,,16,0
+途乐中东版,,no_match,,,16,0
+嘉善铂智3X,,no_match,,,16,0
+朗逸4S店,朗逸,exact_clean,,,16,0
+依兰铂智3X,,no_match,,,16,0
+孟津奔驰E级,,no_match,,,16,0
+五常马自达3 昂克赛拉,,no_match,,,16,0
+涿州铂智3X,,no_match,,,16,0
+岱岳奇骏,,no_match,,,16,0
+领克06 EM-P,领克06,variant_base,phev_erev,energy_suffix,16,0
+望都长安猎手,,no_match,,,16,16
+凯迪拉克CT5,凯迪拉克CT5,exact,,,16,0
+内乡铂智3X,,no_match,,,16,0
+捷途大圣4S店,捷途大圣,exact_clean,,,16,0
+嵩县铂智3X,,no_match,,,16,0
+雄县捷途大圣4S店,,no_match,,,16,0
+顺德长安猎手,,no_match,,,16,16
+巩义金杯金卡S6,,no_match,,,16,16
+定南长安睿行EM80,,no_match,,,16,1
+江淮X8 E家,江淮X8 E家,exact,,,16,0
+上林铂智3X,,no_match,,,16,0
+西岗长安猎手,,no_match,,,16,16
+蠡县北京越野BJ40,,no_match,,,16,0
+Supra,丰田Supra,brand_suffix,,brand_prefix,16,0
+Volvo V60,,no_match,,,16,0
+惠济长安猎手,,no_match,,,16,16
+奔驰GLE加版,奔驰GLE,base_prefix,,prefix_strip,16,0
+青秀五菱荣光新卡,,no_match,,,16,16
+长安猎手4S店,,no_match,,,16,16
+即墨鑫源新海狮X30L,,no_match,,,16,8
+帕萨特4S店,帕萨特,exact_clean,,,16,0
+青秀捷途大圣,,no_match,,,16,0
+奔驰CLA AMG,奔驰CLA AMG,exact,,,16,0
+西岗铃拓,,no_match,,,16,0
+西工长安猎手,,no_match,,,16,16
+小蚂蚁,小蚂蚁,exact,,,16,0
+五菱佳辰最高,五菱佳辰,exact_clean,,,16,0
+五菱宏光PLUS,五菱宏光PLUS,exact,,,16,0
+于洪长安猎手,,no_match,,,16,16
+荣威M7 DMH最高,荣威M7,base_prefix,,prefix_strip,16,0
+肥城铂智3X,,no_match,,,16,0
+肥城捷途大圣,,no_match,,,16,0
+于洪铂智3X,,no_match,,,16,0
+桐乡红旗EH7,,no_match,,,15,0
+桐柏日产N7,,no_match,,,15,0
+孟津日产N7,,no_match,,,15,0
+捷达VS7,捷达VS7,exact,,,15,0
+木兰哈弗H9,,no_match,,,15,0
+沃尔沃S90插电式混动,沃尔沃S90,variant_base,phev_erev,energy_suffix,15,0
+马自达CX-5,马自达CX-5,exact,,,15,0
+赣县日产N7,,no_match,,,15,0
+五菱之光,五菱之光,exact,,,15,6
+帕拉索最高,,no_match,,,15,0
+新密日产N7,,no_match,,,15,0
+灵寿哈弗H9,,no_match,,,15,0
+smart精灵#1,,no_match,,,15,0
+五菱征程新能源,五菱征程,variant_base,,energy_suffix,15,6
+清苑鑫源金卡S1,,no_match,,,15,15
+Macan,Macan,exact,,,15,0
+顺德日产N7,,no_match,,,15,0
+雅阁,雅阁,exact,,,15,0
+睿蓝8,,no_match,,,15,0
+吉利牛仔最高,,no_match,,,15,0
+蠡县锐胜王牌M7新能源,,no_match,,,15,0
+长海日产N7,,no_match,,,15,0
+大通G90,上汽大通G90,brand_suffix,,brand_prefix,15,0
+奔驰GLE AMG,奔驰GLE AMG,exact,,,15,0
+T-ROC探歌,,no_match,,,15,0
+奔驰GLE美版,奔驰GLE,base_prefix,,prefix_strip,15,0
+锐界4S店,锐界,exact_clean,,,15,0
+太平菱智,,no_match,,,15,2
+吉利几何E萤火虫,,no_match,,,15,0
+顺平鑫源E3L,,no_match,,,15,7
+卡罗拉4S店,卡罗拉,exact_clean,,,15,0
+威然,威然,exact,,,15,0
+极氪001,极氪001,exact,,,15,0
+道外风行T5,,no_match,,,15,0
+奥迪RS Q8,奥迪RSQ8,exact,,,15,0
+依维柯聚星,,no_match,,,15,9
+翼真L380,翼真L380,exact,,,15,0
+章贡风行T5,,no_match,,,15,0
+李沧日产N7,,no_match,,,15,0
+宁阳日产N7,,no_match,,,15,0
+格瑞维亚4S店,格瑞维亚,exact_clean,,,15,0
+延寿日产N7,,no_match,,,15,0
+AION RT最高,,no_match,,,15,0
+郑东哈弗H9,,no_match,,,15,0
+旅顺口红旗EH7,,no_match,,,15,0
+桥西风行T5,,no_match,,,15,0
+良庆哈弗H9,,no_match,,,15,0
+裕华日产N7,,no_match,,,15,0
+道外卡罗拉,,no_match,,,15,0
+保时捷Macan,,no_match,,,15,0
+曲阳好运,,no_match,,,15,0
+南岗帝豪,,no_match,,,15,0
+长安启源A07最高,,no_match,,,15,0
+秀洲日产N7,,no_match,,,15,0
+雄县日产N7,,no_match,,,15,0
+探险者4S店,探险者,exact_clean,,,15,0
+荥阳风行T5,,no_match,,,15,0
+浑南日产N7,,no_match,,,15,0
+武鸣日产N7,,no_match,,,15,0
+邕宁风行T5,,no_match,,,15,0
+淅川风行T5,,no_match,,,15,0
+深蓝G318,深蓝G318,exact,,,15,0
+阜平帕拉索,,no_match,,,15,0
+兴宁山海炮,,no_match,,,14,0
+赵县捷达VA3,,no_match,,,14,0
+新民风行T5,,no_match,,,14,0
+雷克萨斯LX美规版,雷克萨斯LX,base_prefix,,prefix_strip,14,0
+新泰捷达VA3,,no_match,,,14,0
+高明奕炫,,no_match,,,14,0
+高明五菱荣光S,,no_match,,,14,0
+高明五菱扬光,,no_match,,,14,11
+雷克萨斯LX中东版,雷克萨斯LX,base_prefix,,prefix_strip,14,0
+欧拉好猫GT,,no_match,,,14,0
+栾城长安猎手 K50,,no_match,,,14,14
+嘉善五菱星光,,no_match,,,14,0
+中牟奔腾NAT,,no_match,,,14,0
+高明风行T5,,no_match,,,14,0
+新泰轩逸,,no_match,,,14,0
+伊川捷达VA3,,no_match,,,14,0
+鹿泉奕炫,,no_match,,,14,0
+龙南五菱星光,,no_match,,,14,0
+宾阳长安览拓者,,no_match,,,14,14
+唐县纳瓦拉,,no_match,,,14,12
+奔驰GLS加版,奔驰GLS,base_prefix,,prefix_strip,14,0
+南召五菱荣光S,,no_match,,,14,0
+长安览拓者4S店,,no_match,,,14,14
+惠济捷达VA3最高,,no_match,,,14,0
+惠济奥迪A3,,no_match,,,14,0
+洛龙长安览拓者,,no_match,,,14,14
+沈河山海炮,,no_match,,,14,0
+沈河奕炫,,no_match,,,14,0
+兴宁五菱荣光S最高,,no_match,,,14,0
+双城捷途X90 PLUS,,no_match,,,14,0
+吉利大拿M1,,no_match,,,14,14
+徐水捷达VA3,,no_match,,,14,0
+全南长安睿行EM60,,no_match,,,14,0
+莱西奔腾NAT,,no_match,,,14,0
+秀洲捷途X90 PLUS,,no_match,,,14,0
+甘井子五菱扬光,,no_match,,,14,11
+大东五菱荣光S,,no_match,,,14,0
+五菱征途,,no_match,,,14,0
+探索家星际H,,no_match,,,14,0
+奕炫4S店,奕炫,exact_clean,,,14,0
+沃尔沃V90,沃尔沃V90,exact,,,14,0
+长安五菱扬光,,no_match,,,14,11
+顺德山海炮,,no_match,,,14,0
+瓦房店五菱荣光S,,no_match,,,14,0
+大东捷途X90 PLUS,,no_match,,,14,0
+大余保时捷911,,no_match,,,14,0
+大东捷达VA3,,no_match,,,14,0
+平度捷达VA3,,no_match,,,14,0
+元氏长安CS75PLUS,,no_match,,,14,0
+长海捷达VA3,,no_match,,,14,0
+顺德捷途X90 PLUS,,no_match,,,14,0
+易县五菱荣光S,,no_match,,,14,0
+中牟捷途X90 PLUS,,no_match,,,14,0
+巴彦奥迪A3,,no_match,,,14,0
+兴宁吉利雷达地平线4S店,,no_match,,,14,6
+定兴捷途X90 PLUS,,no_match,,,14,0
+五菱星光最高,五菱星光,exact_clean,,,14,0
+洛宁五菱荣光S,,no_match,,,14,0
+奔驰GLS级加规版,奔驰GLS,base_prefix,,prefix_strip,14,0
+和平吉利雷达地平线,,no_match,,,14,6
+比亚迪e9,,no_match,,,14,0
+海宁奕炫,,no_match,,,14,0
+五菱微旅车,,no_match,,,14,0
+五菱扬光4S店,,no_match,,,14,11
+道外山海炮,,no_match,,,14,0
+涞源山海炮,,no_match,,,14,0
+岱岳山海炮,,no_match,,,14,0
+偃师吉利雷达地平线4S店,,no_match,,,14,6
+偃师山海炮,,no_match,,,14,0
+奥迪RS 6,奥迪RS6,exact,,,14,0
+新安纳米01,,no_match,,,14,0
+岱岳捷途X90 PLUS,,no_match,,,14,0
+南海菱智新能源,,no_match,,,14,2
+元氏五菱荣光S,,no_match,,,14,0
+二七山海炮,,no_match,,,14,0
+平县捷途X90 PLUS,,no_match,,,14,0
+动力五菱荣光S,,no_match,,,14,0
+东风本田S7,东风本田S7,exact,,,14,0
+桐柏菱智新能源,,no_match,,,14,2
+奥迪SQ8,奥迪SQ8,exact,,,14,0
+世纪4S店,世纪,exact_clean,,,14,0
+新野五菱扬光,,no_match,,,14,11
+方城山海炮,,no_match,,,14,0
+市南山海炮,,no_match,,,14,0
+艾瑞泽e,艾瑞泽e,exact,,,14,0
+章贡山海炮,,no_match,,,14,0
+松北五菱扬光,,no_match,,,14,11
+横县捷途X90 PLUS,,no_match,,,14,0
+郑东五菱荣光S,,no_match,,,14,0
+南海瑞风RF8 PHEV,,no_match,phev_erev,,14,0
+纳瓦拉4S店,,no_match,,,14,12
+庄河山海炮,,no_match,,,14,0
+崂山五菱扬光,,no_match,,,14,11
+延寿捷达VA3,,no_match,,,14,0
+林肯Z,林肯Z,exact,,,14,0
+延寿奕炫,,no_match,,,14,0
+平度长安启源Q07,,no_match,,,13,0
+高明菱智,,no_match,,,13,2
+GR YARIS,GR Yaris,exact,,,13,0
+桐柏红旗HS5,,no_match,,,13,0
+会昌长安启源Q07,,no_match,,,13,0
+海宁长安启源Q07,,no_match,,,13,0
+宁阳长安CS75PLUS,,no_match,,,13,0
+海盐东风风神E70,,no_match,,,13,0
+道外东风风神E70,,no_match,,,13,0
+邙山长安启源Q07,,no_match,,,13,0
+涞源新海豚EV,,no_match,bev,,13,5
+三水长安启源Q07,,no_match,,,13,0
+浑南五菱扬光,,no_match,,,13,10
+望都菱智,,no_match,,,13,2
+宝马M760Le,宝马M760Le,exact,,,13,0
+宝马M5新能源,宝马M5,variant_base,,energy_suffix,13,0
+南岗凯美瑞,,no_match,,,13,0
+江南长安启源Q07,,no_match,,,13,0
+宝马i4 M,宝马i4,base_prefix,,prefix_strip,13,0
+smart精灵#3,,no_match,,,13,0
+和平东风风神E70,,no_match,,,13,0
+无极长安启源Q07,,no_match,,,13,0
+黄岛红旗HS5,,no_match,,,13,0
+伊川红旗HS5,,no_match,,,13,0
+肥城长安启源Q07,,no_match,,,13,0
+雄县长安CS75PLUS,,no_match,,,13,0
+内乡保时捷718,,no_match,,,13,0
+惠济长安CS75PLUS,,no_match,,,13,0
+西峡长安CS75PLUS,,no_match,,,13,0
+新密东风风神E70,,no_match,,,13,0
+顺德长安CS75PLUS,,no_match,,,13,0
+兴国长安CS75PLUS,,no_match,,,13,0
+动力长安启源Q07,,no_match,,,13,0
+动力长安CS75PLUS,,no_match,,,13,0
+铁西长安CS75PLUS,,no_match,,,13,0
+洛龙长安启源Q07,,no_match,,,13,0
+长海长安启源Q07,,no_match,,,13,0
+奔驰G级新能源,奔驰G级,variant_base,,energy_suffix,13,0
+领地最高,领地,exact_clean,,,13,0
+金州长安CS75PLUS,,no_match,,,13,0
+海宁红旗HS5,,no_match,,,13,0
+海宁长安CS75PLUS,,no_match,,,13,0
+泰山保时捷718,,no_match,,,13,0
+清苑长安启源Q07,,no_match,,,13,0
+唐河长安启源Q07,,no_match,,,13,0
+胶州长安CS75PLUS,,no_match,,,13,0
+胶州新海豚EV,,no_match,bev,,13,5
+宝马X3 M50,宝马X3 M50,exact,,,13,0
+宝马X2 M35i,宝马X2,base_prefix,,prefix_strip,13,0
+海宁瑞虎8,,no_match,,,12,0
+浑南瑞虎8,,no_match,,,12,0
+添越,添越,exact,,,12,0
+安国锐骐7新能源,,no_match,,,12,4
+宁阳艾瑞泽8 PRO,,no_match,,,12,0
+二七问界M9,,no_match,,,12,0
+信丰风行T5 EVO,,no_match,,,12,0
+上林风行T5 EVO,,no_match,,,12,0
+偃师探陆,,no_match,,,12,0
+安新艾瑞泽8 PRO,,no_match,,,12,0
+安新鑫源小海狮X30,,no_match,,,12,6
+南湖思域,,no_match,,,12,0
+涧西五菱扬光,,no_match,,,12,9
+途锐4S店,途锐,exact_clean,,,12,0
+五菱宏光V最高,五菱宏光V,exact_clean,,,12,0
+南海探陆,,no_match,,,12,0
+道外五菱宏光,,no_match,,,12,0
+ID.4 CROZZ,大众ID.4 CROZZ,brand_suffix,,brand_prefix,12,0
+南海大通G10,,no_match,,,12,0
+Civic,,no_match,,,12,0
+雷克萨斯LC,雷克萨斯LC,exact,,,12,0
+伊川艾瑞泽8 PRO,,no_match,,,12,0
+零跑T03,零跑T03,exact,,,12,0
+崇义探陆4S店,,no_match,,,12,0
+平度风行T5 EVO,,no_match,,,12,0
+邓州风云T8,,no_match,,,12,0
+邕宁艾瑞泽8 PRO,,no_match,,,12,0
+逸动4S店,逸动,exact_clean,,,12,0
+逸动 长安逸动,,no_match,,,12,0
+添越4S店,添越,exact_clean,,,12,0
+沈河探陆4S店,,no_match,,,12,0
+炮新能源,,no_match,,,12,8
+奔驰GLA,奔驰GLA,exact,,,12,0
+金州零跑B10,,no_match,,,12,0
+兴宁探陆,,no_match,,,12,0
+新市菱智新能源4S店,,no_match,,,12,2
+北京U5 PLUS,北京U5,base_prefix,,prefix_strip,12,0
+本田思域,,no_match,,,12,0
+木兰菱智新能源,,no_match,,,12,4
+西峡瑞虎8,,no_match,,,12,0
+赣县艾瑞泽8 PRO,,no_match,,,12,0
+即墨鑫源E3L,,no_match,,,12,3
+迈巴赫S级新能源,奔驰-迈巴赫S级,brand_suffix,,brand_prefix,12,0
+辽中问界M9,,no_match,,,12,0
+奔驰EQE AMG,奔驰EQE AMG,exact,,,12,0
+瑞虎8 PLUS C-DM,瑞虎8,base_prefix,phev_erev,prefix_strip,12,0
+长安问界M9,,no_match,,,12,0
+泰山探陆,,no_match,,,12,0
+探陆4S店,探陆,exact_clean,,,12,0
+太平问界M9,,no_match,,,12,0
+卧龙大拿M1,,no_match,,,12,12
+定兴探陆,,no_match,,,12,0
+Model Y L,特斯拉Model Y L,brand_suffix,,brand_prefix,12,0
+GranTurismo,玛莎拉蒂GranTurismo,brand_suffix,,brand_prefix,12,0
+领睿,领睿,exact,,,12,0
+星途ES,,no_match,,,12,0
+平县探陆,,no_match,,,12,0
+顺德艾瑞泽8 PRO,,no_match,,,12,0
+全南MG4,,no_match,,,12,0
+内乡零跑B10,,no_match,,,12,0
+雄县瑞虎8,,no_match,,,12,0
+依兰轩逸,,no_match,,,12,0
+南市五菱宏光V,,no_match,,,12,0
+飞凡R7,飞凡R7,exact,,,12,0
+风行T5 EVO最高,风行T5 EVO,exact_clean,,,12,0
+依兰奔驰GLC,,no_match,,,12,0
+高明炮新能源,,no_match,,,12,8
+兴宁菱智新能源,,no_match,,,12,2
+思皓X8 PLUS,思皓X8 PLUS,exact,,,12,0
+大道新能源,,no_match,,,12,3
+瓦房店艾瑞泽8 PRO,,no_match,,,12,0
+李沧新海狮X30L CNG,,no_match,,,12,6
+丰田bZ5,丰田bZ5,exact,,,12,0
+乌尼莫克U4023,,no_match,,,12,0
+太平风行T5 EVO,,no_match,,,12,0
+隆安问界M9,,no_match,,,12,0
+瓦房店问界M9,,no_match,,,12,0
+坦克300新能源,坦克300,variant_base,,energy_suffix,12,0
+城阳艾瑞泽8 PRO,,no_match,,,12,0
+莱西五菱荣光S,,no_match,,,12,0
+北市零跑B10,,no_match,,,12,0
+宝马X6加版,宝马X6,base_prefix,,prefix_strip,12,0
+雄县奔驰GLC,,no_match,,,12,0
+宝马i5 M60,宝马i5,base_prefix,,prefix_strip,12,0
+宝马i3,宝马i3,exact,,,12,0
+中原艾瑞泽8 PRO,,no_match,,,12,0
+宜阳逸动,,no_match,,,12,0
+凌尚,凌尚,exact,,,12,0
+沃尔沃XC60插电式混动,沃尔沃XC60,variant_base,phev_erev,energy_suffix,12,0
+大余零跑B10,,no_match,,,12,0
+西乡塘新海狮X30L CNG,,no_match,,,12,6
+哈弗大狗 PLUS,哈弗大狗PLUS,exact,,,12,0
+蠡县问界M9,,no_match,,,12,0
+巴彦零跑B10,,no_match,,,12,0
+无极艾瑞泽8 PRO,,no_match,,,12,0
+巴彦逸动 长安逸动,,no_match,,,12,0
+正定探陆,,no_match,,,12,0
+巴彦宝马7系,,no_match,,,12,0
+上街探陆,,no_match,,,12,0
+中原瑞风RF8 PHEV,,no_match,phev_erev,,12,0
+宝马iX M60,宝马iX,base_prefix,,prefix_strip,12,0
+宝马iX,宝马iX,exact,,,12,0
+李沧鑫源小海狮X30,,no_match,,,12,6
+桐柏逸动,,no_match,,,12,0
+四方菱智新能源4S店,,no_match,,,12,4
+四方问界M9,,no_match,,,12,0
+埃尔法4S店,埃尔法,exact_clean,,,12,0
+方正探陆,,no_match,,,12,0
+唐河艾瑞泽8 PRO,,no_match,,,12,0
+中原零跑B10,,no_match,,,12,0
+蓝电E5,蓝电E5,exact,,,12,0
+英菲尼迪QX50,英菲尼迪QX50,exact,,,12,0
+荣威D5X DMH,荣威D5X,base_prefix,,prefix_strip,12,0
+肥城瑞虎8,,no_match,,,12,0
+肥城零跑B10,,no_match,,,12,0
+栾川零跑B10,,no_match,,,12,0
+胶州探陆,,no_match,,,12,0
+高碑店逸动,,no_match,,,12,0
+桐乡探陆,,no_match,,,12,0
+于洪艾瑞泽8 PRO,,no_match,,,12,0
+高阳新海狮X30L CNG,,no_match,,,12,6
+开发瑞虎8,,no_match,,,12,0
+延寿艾瑞泽8 PRO,,no_match,,,12,0
+龙南北京越野BJ40增程,,no_match,phev_erev,,11,0
+黄岛库斯途,,no_match,,,11,0
+中山悦意03,,no_match,,,11,0
+桐柏长安猎手 K50,,no_match,,,11,11
+于都领裕,,no_match,,,11,0
+中山北京越野BJ40增程,,no_match,phev_erev,,11,0
+横县零跑B10,,no_match,,,11,0
+桥西传祺向往S7,,no_match,,,11,0
+栾川吉利几何A,,no_match,,,11,0
+李沧传祺向往S7,,no_match,,,11,0
+洛龙传祺向往S7,,no_match,,,11,0
+海宁传祺向往S7,,no_match,,,11,0
+泰山AION S MAX,,no_match,,,11,0
+木兰悦意03,,no_match,,,11,0
+岱岳乐道L60,,no_match,,,11,0
+宝马X1 M35Li,宝马X1,base_prefix,,prefix_strip,11,0
+安远瑞虎8,,no_match,,,11,0
+洛宁悦意03,,no_match,,,11,0
+岱岳传祺向往S7,,no_match,,,11,0
+涿州传祺向往S7,,no_match,,,11,0
+孟津北京越野BJ40增程,,no_match,phev_erev,,11,0
+涧西霸道,,no_match,,,11,0
+岱岳鑫源T5L EV,,no_match,bev,,11,9
+海盐江豚4S店,,no_match,,,11,0
+宁阳捷途X90,,no_match,,,11,0
+海盐领裕,,no_match,,,11,0
+奔驰A级AMG,奔驰A级AMG,exact,,,11,0
+乌尼莫克U5023,,no_match,,,11,0
+奇瑞瑞虎8 瑞虎 瑞虎8,,no_match,,,11,0
+东陵悦意03,,no_match,,,11,0
+清苑AION S MAX,,no_match,,,11,0
+清苑普拉多,,no_match,,,11,0
+奔驰S级新能源,奔驰S级,variant_base,,energy_suffix,11,0
+奥迪RS 7,奥迪RS7,exact,,,11,0
+涞源悦意03,,no_match,,,11,0
+秀洲零跑B10,,no_match,,,11,0
+巴彦荣威D7,,no_match,,,11,0
+市北吉利几何A,,no_match,,,11,0
+城阳零跑B10,,no_match,,,11,0
+登封传祺向往S7,,no_match,,,11,0
+大东传祺向往S7,,no_match,,,11,0
+瓦房店普拉多,,no_match,,,11,0
+苏家屯库斯途,,no_match,,,11,0
+苏家屯零跑B10最高,,no_match,,,11,0
+胶南悦意03,,no_match,,,11,0
+嘉善红旗H5,,no_match,,,11,0
+市南红旗H5,,no_match,,,11,0
+市南鑫源T5L EV,,no_match,bev,,11,9
+肥城吉利几何A,,no_match,,,11,0
+嘉善海豚EV,,no_match,bev,,11,0
+旅顺口传祺向往S7,,no_match,,,11,0
+方城悦意03,,no_match,,,11,0
+市北普拉多,,no_match,,,11,0
+四方风行T5,,no_match,,,11,0
+坦途加版4S店,,no_match,,,11,0
+红旗H5,红旗H5,exact,,,11,0
+城阳北京越野BJ40增程,,no_match,phev_erev,,11,0
+埃安S,埃安S,exact,,,11,0
+南湖悦意03,,no_match,,,11,0
+南湖小象X3,,no_match,,,11,6
+三水零跑B10,,no_match,,,11,0
+邓州传祺向往S7,,no_match,,,11,0
+金水吉利几何A,,no_match,,,11,0
+新泰悦意03,,no_match,,,11,0
+藁城吉利几何A,,no_match,,,11,0
+上街eπ007,,no_match,,,11,0
+卧龙红旗H5,,no_match,,,11,0
+辛集北京越野BJ40增程,,no_match,phev_erev,,11,0
+V8 Vantage,阿斯顿·马丁V8 Vantage,brand_suffix,,brand_prefix,11,0
+平房皓极,,no_match,,,11,0
+北市奔驰E级,,no_match,,,11,0
+上林传祺向往S7,,no_match,,,11,0
+南海吉利几何A,,no_match,,,11,0
+郑东库斯途,,no_match,,,11,0
+顺德传祺向往S7,,no_match,,,11,0
+惠济悦意03,,no_match,,,11,0
+惠济北京越野BJ40增程,,no_match,phev_erev,,11,0
+思域(进口),思域,exact_clean,,,11,0
+会昌奇瑞舒享家,,no_match,,,11,0
+偃师红旗H5,,no_match,,,11,0
+信丰普拉多,,no_match,,,11,0
+马山五菱扬光,,no_match,,,11,8
+零跑B10最高,零跑B10,exact_clean,,,11,0
+Mirai,丰田Mirai,brand_suffix,,brand_prefix,11,0
+长安零跑B10最高,,no_match,,,11,0
+动力途观L,,no_match,,,11,0
+三水库斯途,,no_match,,,11,0
+南岗传祺向往S7,,no_match,,,11,0
+三水悦意03,,no_match,,,11,0
+动力北京越野BJ40增程,,no_match,phev_erev,,11,0
+辽中皓极,,no_match,,,11,0
+帕拉索新能源,,no_match,,,11,11
+乐道L90,乐道L90,exact,,,11,0
+平山悦意03,,no_match,,,11,0
+裕华普拉多,,no_match,,,11,0
+西工库斯途4S店,,no_match,,,11,0
+涞水天籁,,no_match,,,10,0
+曲阳零跑C11,,no_match,,,10,0
+宏光MINIEV最高,宏光MINIEV,exact_clean,,,10,0
+沈北荣威D6,,no_match,,,10,0
+望都SKY EV01,,no_match,,,10,0
+木兰依维柯欧胜新能源,,no_match,,,10,10
+海宁长安X5 PLUS,,no_match,,,10,0
+海狮05 DM-i,海狮05 DM-i,exact,,,10,0
+海盐eπ007,,no_match,,,10,0
+浑南依维柯欧胜新能源4S店,,no_match,,,10,10
+中原依维柯欧胜新能源,,no_match,,,10,10
+于都长安睿行M60,,no_match,,,10,5
+桥东依维柯欧胜新能源,,no_match,,,10,10
+桥东迈巴赫S级,,no_match,,,10,0
+栾川长安X5 PLUS,,no_match,,,10,0
+寻乌长安X5 PLUS,,no_match,,,10,0
+宾县皓瀚,,no_match,,,10,0
+桥西宝马7系,,no_match,,,10,0
+桐乡福特烈马,,no_match,,,10,0
+中山长安星卡EV,,no_match,bev,,10,6
+桐乡长安睿行M80,,no_match,,,10,3
+庄河长安睿行M80,,no_match,,,10,3
+黄岛赛那SIENNA,,no_match,,,10,0
+黄岛锋兰达,,no_match,,,10,0
+AION S,,no_match,,,10,0
+高邑长安睿行M80最高,,no_match,,,10,3
+市北SKY EV01,,no_match,,,10,0
+秀洲捷途X70,,no_match,,,10,0
+福特烈马,,no_match,,,10,0
+旭豹,,no_match,,,10,0
+大余荣威D6,,no_match,,,10,0
+瓦房店长安睿行M60,,no_match,,,10,5
+皇姑锋兰达,,no_match,,,10,0
+甘井子SKY EV01,,no_match,,,10,0
+东平捷途自由者,,no_match,,,10,0
+奔驰EQA,奔驰EQA,exact,,,10,0
+满城北京越野BJ40增程,,no_match,phev_erev,,10,0
+五菱缤果,五菱缤果,exact,,,10,0
+灵悉L,灵悉L,exact,,,10,0
+巴彦天籁,,no_match,,,10,0
+巩义锋兰达,,no_match,,,10,0
+东平荣威D6,,no_match,,,10,0
+奔驰GLS AMG,奔驰GLS AMG,exact,,,10,0
+灵寿赛那SIENNA,,no_match,,,10,0
+奔驰S级美版,奔驰S级,base_prefix,,prefix_strip,10,0
+奔驰GLE轿跑 AMG,奔驰GLE,base_prefix,,prefix_strip,10,0
+奕炫GS,奕炫GS,exact,,,10,0
+奔驰GLC轿跑 AMG,奔驰GLC,base_prefix,,prefix_strip,10,0
+淅川长安睿行M60,,no_match,,,10,5
+东陵捷途自由者,,no_match,,,10,0
+淅川捷途自由者,,no_match,,,10,0
+五菱宏光最高,五菱宏光,exact_clean,,,10,0
+嵩县eπ007,,no_match,,,10,0
+晋州福特烈马,,no_match,,,10,0
+星途揽月4S店,星途揽月,exact_clean,,,10,0
+清苑荣威D6,,no_match,,,10,0
+奥德赛4S店,奥德赛,exact_clean,,,10,0
+奕跑,奕跑,exact,,,10,0
+宁都长安睿行M80,,no_match,,,10,3
+岱岳长安X5 PLUS,,no_match,,,10,0
+崇义捷途自由者,,no_match,,,10,0
+海盐长安星卡EV,,no_match,bev,,10,6
+普兰店eπ007,,no_match,,,10,0
+普兰店凡尔赛C5 X,,no_match,,,10,0
+涧西荣威D7,,no_match,,,10,0
+涧西天籁,,no_match,,,10,0
+海盐捷途自由者,,no_match,,,10,0
+高邑捷途自由者,,no_match,,,10,0
+江南捷途X70,,no_match,,,10,0
+木兰蒙迪欧,,no_match,,,10,0
+李沧eπ007,,no_match,,,10,0
+宝马X5 M,宝马X5 M,exact,,,10,0
+宜阳长安CS75PLUS,,no_match,,,10,0
+武鸣福特烈马4S店,,no_match,,,10,0
+沈北长安X5 PLUS,,no_match,,,10,0
+沈河eπ007,,no_match,,,10,0
+宜阳荣威D6,,no_match,,,10,0
+法库赛那SIENNA,,no_match,,,10,0
+洛龙依维柯欧胜新能源,,no_match,,,10,10
+洛龙捷途自由者,,no_match,,,10,0
+新郑荣威D6,,no_match,,,10,0
+市南长安X5 PLUS,,no_match,,,10,0
+胶州福特烈马,,no_match,,,10,0
+航海家4S店,航海家,exact_clean,,,10,0
+新海狮EV,新海狮,variant_base,bev,energy_suffix,10,0
+市南凡尔赛C5 X,,no_match,,,10,0
+方城锋兰达,,no_match,,,10,0
+旅顺口福特烈马,,no_match,,,10,0
+索奈,索奈,exact,,,10,0
+秀洲锋兰达,,no_match,,,10,0
+新乐荣威D6,,no_match,,,10,0
+平县荣威D6,,no_match,,,10,0
+上犹凡尔赛C5 X,,no_match,,,10,0
+二七福特烈马,,no_match,,,10,0
+南湖豹5,,no_match,,,10,0
+南湖长安睿行M60,,no_match,,,10,5
+双城奥迪Q7,,no_match,,,10,0
+辛集长安睿行M60,,no_match,,,10,5
+即墨荣威D6,,no_match,,,10,0
+西峡北京越野BJ40增程,,no_match,phev_erev,,10,0
+英菲尼迪QX80,英菲尼迪QX80,exact,,,10,0
+西岗赛那SIENNA,,no_match,,,10,0
+西乡塘荣威D6,,no_match,,,10,0
+双城荣威i5,,no_match,,,10,0
+新泰天籁,,no_match,,,10,0
+新市赛那SIENNA,,no_match,,,10,0
+胶州捷途自由者,,no_match,,,10,0
+蒙迪欧4S店,蒙迪欧,exact_clean,,,10,0
+荥阳宝马7系,,no_match,,,10,0
+市北鑫源T3L EV,,no_match,bev,,10,9
+章贡Panamera,,no_match,,,10,0
+秀洲江豚E5,,no_match,,,10,0
+四方依维柯欧胜新能源,,no_match,,,10,10
+嘉善赛那SIENNA,,no_match,,,10,0
+缤果S最高,五菱缤果S,brand_suffix,,brand_prefix,10,0
+嘉善威霆,,no_match,,,10,0
+新郑极狐 阿尔法S,,no_match,,,10,0
+铁西福特烈马,,no_match,,,10,0
+揽胜极光,揽胜极光,exact,,,10,0
+金水捷途X70,,no_match,,,10,0
+南海捷途X70,,no_match,,,10,0
+三水长安星卡EV,,no_match,bev,,10,6
+南召天籁,,no_match,,,10,0
+SWM斯威大虎,,no_match,,,10,0
+Savana美版,,no_match,,,10,0
+于洪捷途X70,,no_match,,,10,0
+南召长安星卡EV,,no_match,bev,,10,6
+井陉长安星卡EV,,no_match,bev,,10,6
+三水北京越野BJ40增程,,no_match,phev_erev,,10,0
+南召长安睿行M80,,no_match,,,10,3
+锐际4S店,锐际,exact_clean,,,10,0
+南海荣威D6,,no_match,,,10,0
+途安,途安,exact,,,10,0
+邕宁锋兰达4S店,,no_match,,,10,0
+隆安北京越野BJ40增程,,no_match,phev_erev,,10,0
+长海荣威D6,,no_match,,,10,0
+动力迈腾,,no_match,,,10,0
+南召eπ007,,no_match,,,10,0
+顺德依维柯欧胜新能源,,no_match,,,10,10
+开发零跑C11,,no_match,,,10,0
+徐水锋兰达,,no_match,,,10,0
+兴宁长安CS75PLUS,,no_match,,,10,0
+别克GL8最高,别克GL8,exact_clean,,,10,0
+兴国长安星卡EV,,no_match,bev,,10,6
+兴国赛那SIENNA,,no_match,,,10,0
+兴国零跑C11,,no_match,,,10,0
+马山依维柯欧胜新能源,,no_match,,,10,10
+顺德锋兰达,,no_match,,,10,0
+依兰荣威D6,,no_match,,,10,0
+香坊锋兰达,,no_match,,,10,0
+香坊别克GL8,,no_match,,,10,0
+传祺ES9,传祺ES9,exact,,,10,0
+EMEYA,莲花EMEYA,brand_suffix,,brand_prefix,10,0
+庄河威霆,,no_match,,,10,0
+桥东五菱星辰4S店,,no_match,,,9,0
+桐柏普拉多,,no_match,,,9,0
+鹿泉零跑C10最高,,no_match,,,9,0
+桥东锋兰达,,no_match,,,9,0
+胶南元UP,,no_match,,,9,0
+高明风行M7,,no_match,,,9,0
+邕宁瑞虎7,,no_match,,,9,0
+会昌荣威D7,,no_match,,,9,0
+悍途新能源4S店,,no_match,,,9,2
+恺达EX6,,no_match,,,9,9
+依兰普拉多,,no_match,,,9,0
+荥阳五菱星辰,,no_match,,,9,0
+荥阳SWM斯威大虎EDi,,no_match,,,9,0
+动力威兰达,,no_match,,,9,0
+浑南元UP,,no_match,,,9,0
+崇义瑞虎5x,,no_match,,,9,0
+凯迪拉克XT4,凯迪拉克XT4,exact,,,9,0
+安远iCAR 超级V23,,no_match,,,9,0
+巩义普拉多,,no_match,,,9,0
+巩义威兰达,,no_match,,,9,0
+Mustang,,no_match,,,9,0
+平山猛士917,,no_match,,,9,0
+上犹零跑C10,,no_match,,,9,0
+唐县SWM斯威大虎EDi,,no_match,,,9,0
+井陉奥迪A3,,no_match,,,9,0
+五菱荣光最高,五菱荣光,exact_clean,,,9,0
+小海狮X30最高,小海狮,base_prefix,,prefix_strip,9,4
+徐水瑞虎5x,,no_match,,,9,0
+唐县小海狮X30,,no_match,,,9,4
+海宁长安之星9EV,,no_match,bev,,9,9
+南湖普拉多,,no_match,,,9,0
+南湖威兰达,,no_match,,,9,0
+普兰店长安之星9EV,,no_match,bev,,9,9
+岱岳瑞虎5x,,no_match,,,9,0
+孟津五菱荣光小卡EV,,no_match,bev,,9,5
+市北风行M7,,no_match,,,9,0
+宁阳元UP,,no_match,,,9,0
+涧西北京现代ix35,,no_match,,,9,0
+涞水威兰达,,no_match,,,9,0
+海豹06最高,,no_match,,,9,0
+零跑C10,零跑C10,exact,,,9,0
+本田CR-V新能源,本田CR-V,variant_base,,energy_suffix,9,0
+南海零跑C10,,no_match,,,9,0
+林肯领航员,林肯领航员,exact,,,9,0
+秀洲瑞虎5x,,no_match,,,9,0
+上街元UP,,no_match,,,9,0
+四方零跑C10,,no_match,,,9,0
+四方五菱星辰,,no_match,,,9,0
+于洪普拉多,,no_match,,,9,0
+卧龙五菱星辰,,no_match,,,9,0
+孟津零跑C10,,no_match,,,9,0
+邙山零跑C10,,no_match,,,9,0
+宜阳元UP,,no_match,,,9,0
+城阳瑞虎5x,,no_match,,,9,0
+秀洲零跑C10,,no_match,,,9,0
+高明SWM斯威大虎EDi,,no_match,,,9,0
+南康风行M7,,no_match,,,9,0
+正定瑞虎7,,no_match,,,9,0
+宾阳威兰达,,no_match,,,9,0
+南海五菱星辰,,no_match,,,9,0
+兴宁普拉多,,no_match,,,9,0
+兴宁元UP,,no_match,,,9,0
+顺德元UP,,no_match,,,9,0
+威兰达新能源,威兰达,variant_base,,energy_suffix,9,0
+威兰达4S店,威兰达,exact_clean,,,9,0
+市南风行雷霆,,no_match,,,9,0
+辛集eπ007,,no_match,,,9,0
+方正北京越野BJ60,,no_match,,,9,0
+路虎揽胜运动版4S店,,no_match,,,9,0
+李沧小海狮X30,,no_match,,,9,4
+李沧威兰达,,no_match,,,9,0
+江南零跑C10,,no_match,,,9,0
+金州威兰达,,no_match,,,9,0
+新乐瑞虎5x,,no_match,,,9,0
+依兰瑞虎5x,,no_match,,,9,0
+香坊瑞虎7,,no_match,,,9,0
+新安五菱星辰,,no_match,,,9,0
+蠡县五菱星辰,,no_match,,,9,0
+平山豪越L,,no_match,,,9,0
+南市零跑C10,,no_match,,,9,0
+嘉善瑞虎7,,no_match,,,9,0
+郑东瑞虎7,,no_match,,,9,0
+沈河威兰达,,no_match,,,9,0
+沃尔沃EM90,沃尔沃EM90,exact,,,9,0
+清苑元UP,,no_match,,,9,0
+太平长安CS75,,no_match,,,9,0
+尚志五菱星辰,,no_match,,,9,0
+新安瑞虎5x,,no_match,,,9,0
+皓影,皓影,exact,,,9,0
+社旗零跑C10,,no_match,,,9,0
+江南北京越野BJ60,,no_match,,,9,0
+奔驰SL级AMG,,no_match,,,9,0
+赞皇元UP,,no_match,,,9,0
+于都荣威i5,,no_match,,,9,0
+西峡长安之星9EV,,no_match,bev,,9,9
+西峡宝马4系,,no_match,,,9,0
+信丰长安之星9EV,,no_match,bev,,9,9
+元PLUS最高,元PLUS,exact_clean,,,9,0
+顺德胜达,,no_match,,,9,0
+五菱星辰4S店,五菱星辰,exact_clean,,,9,0
+奔驰EQS AMG,奔驰EQS AMG,exact,,,9,0
+牧马人新能源,牧马人,variant_base,,energy_suffix,9,0
+五菱荣光EV,五菱荣光,variant_base,bev,energy_suffix,9,9
+西峡威兰达,,no_match,,,9,0
+西峡元UP,,no_match,,,9,0
+风行雷霆最高,风行雷霆,exact_clean,,,9,0
+风云T10,风云T10,exact,,,9,0
+新市金杯金卡S6,,no_match,,,9,9
+皇姑五菱星辰,,no_match,,,9,0
+甘井子零跑C10最高,,no_match,,,9,0
+皓影新能源,皓影,variant_base,,energy_suffix,9,0
+长安之星9EV,长安之星9,variant_base,bev,energy_suffix,9,9
+尚志汉兰达,,no_match,,,9,0
+甘井子元UP,,no_match,,,9,0
+甘井子五菱星辰,,no_match,,,9,0
+瓦房店锋兰达,,no_match,,,9,0
+瓦房店铂智3X,,no_match,,,9,0
+瑞金元UP,,no_match,,,9,0
+江南五菱星辰,,no_match,,,9,0
+南海普拉多,,no_match,,,9,0
+南海威兰达,,no_match,,,9,0
+宝马X6 M,宝马X6 M,exact,,,9,0
+大东瑞虎5x,,no_match,,,9,0
+东平零跑C10,,no_match,,,9,0
+秀洲奥迪A8,,no_match,,,9,0
+铁西零跑C10,,no_match,,,9,0
+南岗速腾,,no_match,,,9,0
+长安CS55PLUS,长安CS55 PLUS,exact,,,9,0
+鹿泉威兰达,,no_match,,,9,0
+龙南风行雷霆,,no_match,,,9,0
+道里风行M7,,no_match,,,9,0
+海宁元UP,,no_match,,,9,0
+延寿哈弗H6,,no_match,,,9,0
+高阳五菱荣光小卡专用车,,no_match,,,9,9
+黄岛捷达VS5,,no_match,,,9,0
+唐河瑞虎5x,,no_match,,,9,0
+唐河捷途X90 C-DM,,no_match,phev_erev,,8,0
+唐河深蓝S09,,no_match,,,8,0
+高阳起亚K3,,no_match,,,8,0
+宋L DM-i,宋L DM-i,exact,,,8,0
+海宁小象S卡EV,,no_match,bev,,8,8
+海宁格瑞维亚,,no_match,,,8,0
+道里奥迪Q5L,,no_match,,,8,0
+定兴昊铂HL,,no_match,,,8,0
+定兴阿维塔06,,no_match,,,8,0
+定南捷途X90 C-DM,,no_match,phev_erev,,8,0
+鹿泉奥迪Q5L,,no_match,,,8,0
+高邑阿维塔06,,no_match,,,8,0
+平湖捷途X90 C-DM,,no_match,phev_erev,,8,0
+平湖长安神骐T10EV,,no_match,bev,,8,8
+嘉善Cayenne新能源,,no_match,,,8,0
+三水五菱荣光新卡专用车,,no_match,,,8,8
+锐骐6新能源最高,,no_match,,,8,5
+栾川捷途X90 C-DM,,no_match,phev_erev,,8,0
+三水本田UR-V,,no_match,,,8,0
+三水深蓝S09,,no_match,,,8,0
+桥东昊铂HL,,no_match,,,8,0
+飞驰插电混动,飞驰,variant_base,phev_erev,energy_suffix,8,0
+蠡县深蓝S09,,no_match,,,8,0
+呼兰威尔法,,no_match,,,8,0
+长安欧尚Z6,,no_match,,,8,0
+Volvo XC90,,no_match,,,8,0
+勇士,勇士,exact,,,8,0
+宝马X2(进口),宝马X2,exact_clean,,,8,0
+江南威尔法,,no_match,,,8,0
+南海宝骏享境,,no_match,,,8,0
+南海捷途X90 C-DM,,no_match,phev_erev,,8,0
+南海沃尔沃XC90,,no_match,,,8,0
+宝骏云海4S店,宝骏云海,exact_clean,,,8,0
+宝骏享境4S店,宝骏享境,exact_clean,,,8,0
+西工五菱荣光新卡EV,,no_match,bev,,8,8
+瑞金欧诺S,,no_match,,,8,6
+天逸 C5 AIRCROSS,,no_match,,,8,0
+领睿新能源4S店,领睿,variant_base,,energy_suffix,8,0
+双城长安UNI-Z新能源,,no_match,,,8,0
+吉利ICON,吉利icon,exact,,,8,0
+吉利宝马5系,,no_match,,,8,0
+长安之星5最高,长安之星5,exact_clean,,,8,8
+北市金杯金卡S2,,no_match,,,8,8
+新密昊铂HL,,no_match,,,8,0
+大东宝骏享境,,no_match,,,8,0
+登封SWM斯威G05,,no_match,,,8,0
+登封宝骏享境,,no_match,,,8,0
+西乡塘长安UNI-Z新能源,,no_match,,,8,0
+新民威尔法,,no_match,,,8,0
+西岗长安F70蓝鲸,,no_match,,,8,6
+东平阿维塔06,,no_match,,,8,0
+瑞虎7 PLUS最高,瑞虎7,base_prefix,,prefix_strip,8,0
+灵寿捷途X90 C-DM,,no_match,phev_erev,,8,0
+偃师宝骏享境,,no_match,,,8,0
+新泰深蓝S09,,no_match,,,8,0
+MG6,MG6,exact,,,8,0
+信丰阿维塔06,,no_match,,,8,0
+偃师五菱荣光新卡专用车,,no_match,,,8,8
+江淮V7,,no_match,,,8,0
+新泰金杯金卡S3,,no_match,,,8,8
+赞皇宝骏享境,,no_match,,,8,0
+赞皇沃尔沃S90,,no_match,,,8,0
+赣县长安F70蓝鲸,,no_match,,,8,6
+赣县长安神骐T10EV,,no_match,bev,,8,8
+新郑长安UNI-Z新能源,,no_match,,,8,0
+新郑Cayenne新能源,,no_match,,,8,0
+市南新海狮X30L,,no_match,,,8,4
+容城锐骐6新能源,,no_match,,,8,5
+宾县AION UT,,no_match,,,8,0
+金州阿维塔06,,no_match,,,8,0
+石城威尔法,,no_match,,,8,0
+塞纳3.5L汽油,,no_match,,,8,0
+塞纳美版,,no_match,,,8,0
+新密奥迪Q5L,,no_match,,,8,0
+新密威尔法,,no_match,,,8,0
+容城宝马5系,,no_match,,,8,0
+小鹏P7+,小鹏P7+,exact,,,8,0
+尚志五菱荣光新卡专用车,,no_match,,,8,8
+市南深蓝S09,,no_match,,,8,0
+市南阿维塔06,,no_match,,,8,0
+太平荣威iMAX8新能源,,no_match,,,8,0
+添越插电混动,添越,variant_base,phev_erev,energy_suffix,8,0
+奔驰V级,奔驰V级,exact,,,8,0
+奔驰V级房车,奔驰V级,base_prefix,,prefix_strip,8,0
+东陵深蓝S09,,no_match,,,8,0
+东陵阿维塔06,,no_match,,,8,0
+法库北京越野BJ40增程,,no_match,phev_erev,,8,0
+沈河奥迪Q5L,,no_match,,,8,0
+沈河庆铃五十铃T17,,no_match,,,8,8
+平县阿维塔06,,no_match,,,8,0
+平山威尔法,,no_match,,,8,0
+嘉善阿维塔06,,no_match,,,8,0
+长安UNI-Z,长安UNI-Z,exact,,,8,0
+平度奥迪Q5L,,no_match,,,8,0
+藁城奥德赛,,no_match,,,8,0
+香坊捷途X90 C-DM,,no_match,phev_erev,,8,0
+容城炮新能源,,no_match,,,8,4
+金州宝骏享境,,no_match,,,8,0
+金州欧诺S,,no_match,,,8,6
+方城长安神骐T10EV,,no_match,bev,,8,8
+旅顺口捷途X90 C-DM,,no_match,phev_erev,,8,0
+顺德昊铂HL,,no_match,,,8,0
+全南沃尔沃V60,,no_match,,,8,0
+辛集深蓝S09,,no_match,,,8,0
+辛集长安UNI-Z新能源,,no_match,,,8,0
+辽中五菱荣光新卡专用车,,no_match,,,8,8
+奥迪SQ7,奥迪SQ7,exact,,,8,0
+即墨威尔法,,no_match,,,8,0
+双城凌渡,,no_match,,,8,0
+顺平新海狮X30L,,no_match,,,8,4
+顺德威尔法4S店,,no_match,,,8,0
+雷克萨斯RZ,雷克萨斯RZ,exact,,,8,0
+兴国炮新能源,,no_match,,,8,4
+青秀深蓝S09,,no_match,,,8,0
+长海深蓝S09,,no_match,,,8,0
+长海长安神骐T10EV,,no_match,bev,,8,8
+南海奥迪Q5L,,no_match,,,8,0
+宾阳五菱荣光新卡专用车,,no_match,,,8,8
+比亚迪e3,比亚迪e3,exact,,,8,0
+马山奥迪Q5L,,no_match,,,8,0
+平度长安UNI-Z新能源,,no_match,,,8,0
+章贡宝骏享境4S店,,no_match,,,8,0
+城阳宝骏享境,,no_match,,,8,0
+平县宝骏享境,,no_match,,,8,0
+平县欧诺S,,no_match,,,8,6
+望都AION UT,,no_match,,,8,0
+定州长安UNI-Z新能源,,no_match,,,8,0
+宁都大拿M1,,no_match,,,8,8
+涧西长安UNI-Z新能源,,no_match,,,8,0
+卧龙揽胜,,no_match,,,8,0
+曲阳奥迪Q5L,,no_match,,,8,0
+洛龙威尔法,,no_match,,,8,0
+洛龙深蓝S09,,no_match,,,8,0
+泰山欧拉好猫,,no_match,,,8,0
+南海长安UNI-Z新能源,,no_match,,,8,0
+南海长安神骐T10EV,,no_match,bev,,8,8
+南海阿维塔06,,no_match,,,8,0
+嘉善奥迪Q5L,,no_match,,,8,0
+苏家屯长安UNI-Z新能源,,no_match,,,8,0
+英仕派新能源,英仕派,variant_base,,energy_suffix,8,0
+四方金杯金卡S2,,no_match,,,8,8
+红旗E-HS9,红旗E-HS9,exact,,,8,0
+上街深蓝S09,,no_match,,,8,0
+荥阳阿维塔06,,no_match,,,8,0
+秀洲深蓝S09,,no_match,,,8,0
+尚志阿维塔06,,no_match,,,8,0
+极狐 阿尔法T,,no_match,,,8,0
+定州金杯金卡S3,,no_match,,,8,8
+长安神骐T10EV最高,,no_match,bev,,8,8
+无极欧诺S,,no_match,,,8,6
+海盐长安UNI-Z新能源,,no_match,,,8,0
+上犹奥迪Q5L,,no_match,,,8,0
+星途瑶光,星途瑶光,exact,,,8,0
+隆安锐骐6新能源,,no_match,,,8,5
+兴宁阿维塔06,,no_match,,,8,0
+威尔法4S店,,no_match,,,8,0
+涧西奥迪Q5L,,no_match,,,8,0
+孟津阿维塔06,,no_match,,,8,0
+智己LS9,智己LS9,exact,,,8,0
+曲阳五菱荣光新卡专用车,,no_match,,,8,8
+无极长安神骐T10EV,,no_match,bev,,8,8
+昂科威S,昂科威S,exact,,,8,0
+卡宴加版,,no_match,,,8,0
+海盐小象X7,,no_match,,,8,8
+南湖欧诺S,,no_match,,,8,6
+唐县宝骏享境,,no_match,,,8,0
+肥城捷途X90 C-DM,,no_match,phev_erev,,8,0
+桐乡本田UR-V,,no_match,,,8,0
+肥城奥迪Q5L,,no_match,,,8,0
+五菱龙卡,,no_match,,,8,0
+上犹长安UNI-Z新能源,,no_match,,,8,0
+平房深蓝S09,,no_match,,,8,0
+捷豹XFL,捷豹XFL,exact,,,8,0
+晋州凌渡,,no_match,,,8,0
+通河Volvo S90,,no_match,,,8,0
+道外宝骏享境,,no_match,,,8,0
+海宁威尔法,,no_match,,,8,0
+隆安宝骏享境,,no_match,,,8,0
+隆安捷途X90 C-DM,,no_match,phev_erev,,8,0
+崇义荣威iMAX8新能源,,no_match,,,8,0
+邓州奥迪Q5L,,no_match,,,8,0
+邓州宝马5系,,no_match,,,8,0
+别克至境L7最高,,no_match,,,8,0
+普兰店奥迪Q5L,,no_match,,,8,0
+安新捷途X90 C-DM,,no_match,phev_erev,,8,0
+荣威RX5新能源,荣威RX5,variant_base,,energy_suffix,8,0
+荥阳捷途X90 C-DM,,no_match,phev_erev,,8,0
+东平宝骏享境,,no_match,,,8,0
+惠济凌渡,,no_match,,,8,0
+会昌深蓝S09,,no_match,,,8,0
+胶南捷途X90 C-DM,,no_match,phev_erev,,8,0
+邓州长安UNI-Z新能源,,no_match,,,8,0
+邕宁昊铂HL,,no_match,,,8,0
+岱岳格瑞维亚,,no_match,,,8,0
+唐河长安F70蓝鲸,,no_match,,,8,6
+苏家屯捷途X90 C-DM,,no_match,phev_erev,,8,0
+苏家屯昊铂HL,,no_match,,,8,0
+肥城起亚K3,,no_match,,,8,0
+胶南五菱荣光新卡专用车,,no_match,,,8,8
+平行进口奔驰GLE,,no_match,,,8,0
+Giulia朱丽叶,,no_match,,,8,0
+桐乡宝骏享境,,no_match,,,8,0
+井陉矿五菱荣光新卡专用车,,no_match,,,8,8
+南康荣威i6 MAX新能源,,no_match,,,8,0
+唐河威尔法,,no_match,,,8,0
+鲸卡T6,,no_match,,,8,8
+延寿锐界,,no_match,,,8,0
+影豹,影豹,exact,,,8,0
+开发丰田bZ3,,no_match,,,7,0
+高明领克900,,no_match,,,7,0
+唐河风行S50EV,,no_match,bev,,7,0
+胶州鑫源E3,,no_match,,,7,0
+胶南吉利几何G6,,no_match,,,7,0
+会昌AION UT,,no_match,,,7,0
+会昌丰田bZ3,,no_match,,,7,0
+寻乌QQ冰淇淋,,no_match,,,7,0
+横县Taycan,,no_match,,,7,0
+横县吉利几何G6,,no_match,,,7,0
+井陉领克900,,no_match,,,7,0
+黄岛领克900,,no_match,,,7,0
+康平Taycan,,no_match,,,7,0
+海宁奔驰CLE,,no_match,,,7,0
+道外途昂,,no_match,,,7,0
+道里逍客,,no_match,,,7,0
+曲阳红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+易县海豚,,no_match,,,7,0
+中牟海豚,,no_match,,,7,0
+南湖红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+通河红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+内乡红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+嵩县丰田bZ3,,no_match,,,7,0
+岱岳长安X7 PLUS,,no_match,,,7,0
+岱岳领克900,,no_match,,,7,0
+洛龙长安X7 PLUS,,no_match,,,7,0
+浑南MINI,,no_match,,,7,0
+普兰店海豚,,no_match,,,7,0
+南湖艾瑞泽8 PRO,,no_match,,,7,0
+博野鑫源E3,,no_match,,,7,0
+海盐Taycan,,no_match,,,7,0
+南湖宝马X3,,no_match,,,7,0
+南湖悦虎,,no_match,,,7,0
+嵩县吉利几何G6,,no_match,,,7,0
+巩义领克900,,no_match,,,7,0
+市北AION UT,,no_match,,,7,0
+海盐长安X7 PLUS,,no_match,,,7,0
+东陵宇通T7,,no_match,,,7,0
+东陵宝马X3,,no_match,,,7,0
+涧西宝马X3,,no_match,,,7,0
+孟津途昂,,no_match,,,7,0
+宁阳欧拉闪电猫,,no_match,,,7,0
+海豚4S店,海豚,exact_clean,,,7,0
+泰山逍客,,no_match,,,7,0
+泰山AION V,,no_match,,,7,0
+泰山瑞风E4,,no_match,,,7,0
+定州AION V,,no_match,,,7,0
+长安睿行M80最高,,no_match,,,7,2
+市南奔驰CLE,,no_match,,,7,0
+顺德奔驰CLE,,no_match,,,7,0
+顺德宇通T7,,no_match,,,7,0
+方城宝马X3,,no_match,,,7,0
+市北宝马X3,,no_match,,,7,0
+市北海豚,,no_match,,,7,0
+长海领克900,,no_match,,,7,0
+曲阳领克900,,no_match,,,7,0
+邙山吉利几何G6,,no_match,,,7,0
+邙山红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+沈河红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+沙河口Taycan,,no_match,,,7,0
+岱岳丰田bZ3,,no_match,,,7,0
+沙河口红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+方正海豚,,no_match,,,7,0
+全南AION V,,no_match,,,7,0
+辛集宝马X3,,no_match,,,7,0
+辽中AION UT,,no_match,,,7,0
+辽中奔驰CLE,,no_match,,,7,0
+淅川领克900,,no_match,,,7,0
+深泽AION UT,,no_match,,,7,0
+深泽丰田bZ3,,no_match,,,7,0
+深泽红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+东风小康C31,,no_match,,,7,0
+奥迪SQ5,奥迪SQ5,exact,,,7,0
+五菱宏光新能源最高,五菱宏光,variant_base,,energy_suffix,7,0
+沈河海豚,,no_match,,,7,0
+金州奔驰CLE,,no_match,,,7,0
+江南领克900,,no_match,,,7,0
+于都风行S50EV,,no_match,bev,,7,0
+赵县奔驰CLE,,no_match,,,7,0
+奔驰G级,奔驰G级,exact,,,7,0
+奔驰G级AMG,奔驰G级AMG,exact,,,7,0
+市南红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+角斗士,,no_match,,,7,0
+顺德红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+偃师红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+新泰海豚,,no_match,,,7,0
+新泰QQ冰淇淋,,no_match,,,7,0
+信丰长安X7 PLUS,,no_match,,,7,0
+信丰领克900,,no_match,,,7,0
+大余海豚,,no_match,,,7,0
+顺达EV,,no_match,bev,,7,7
+香坊AION Y,,no_match,,,7,0
+香坊Taycan,,no_match,,,7,0
+瓦房店宝马X3,,no_match,,,7,0
+南海海豚,,no_match,,,7,0
+汝阳领克900,,no_match,,,7,0
+新密宝马X3,,no_match,,,7,0
+二七瑞风E4,,no_match,,,7,0
+睿蓝7,睿蓝7,exact,,,7,0
+秀洲AION Y,,no_match,,,7,0
+秀洲丰田bZ3,,no_match,,,7,0
+呼兰宝马X3,,no_match,,,7,0
+新密Taycan,,no_match,,,7,0
+新密丰田bZ3,,no_match,,,7,0
+北市宝马X3,,no_match,,,7,0
+北市途昂,,no_match,,,7,0
+南岗风行S50EV,,no_match,bev,,7,0
+南康传祺向往S7,,no_match,,,7,0
+南康智己LS6,,no_match,,,7,0
+南康红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+平度QQ冰淇淋,,no_match,,,7,0
+平度Taycan,,no_match,,,7,0
+平度丰田bZ3,,no_match,,,7,0
+蠡县吉利几何G6,,no_match,,,7,0
+秀洲AION UT,,no_match,,,7,0
+信丰AION Y,,no_match,,,7,0
+香坊领克900,,no_match,,,7,0
+宾县AION V,,no_match,,,7,0
+武鸣宝马X3,,no_match,,,7,0
+比亚迪唐,,no_match,,,7,0
+汝阳海豚,,no_match,,,7,0
+横县红旗HQ9 PHEV,,no_match,phev_erev,,7,0
+武鸣丰田bZ3,,no_match,,,7,0
+南海Taycan,,no_match,,,7,0
+桐乡QQ冰淇淋,,no_match,,,7,0
+新乐Taycan,,no_match,,,7,0
+平房丰田bZ3,,no_match,,,7,0
+秀洲领克900,,no_match,,,7,0
+城阳风行S50EV,,no_match,bev,,7,0
+平山AION Y,,no_match,,,7,0
+东平AION UT,,no_match,,,7,0
+四方长安X7 PLUS,,no_match,,,7,0
+上街奔驰CLE,,no_match,,,7,0
+和平丰田bZ3,,no_match,,,7,0
+新乐AION V最高,,no_match,,,7,0
+桐乡吉利几何G6,,no_match,,,7,0
+标致4008,标致4008,exact,,,7,0
+栾城吉利几何G6,,no_match,,,7,0
+栾城海豚,,no_match,,,7,0
+南海吉利几何G6,,no_match,,,7,0
+南海奥迪A5(进口),,no_match,,,7,0
+宾阳奔驰CLE,,no_match,,,7,0
+上犹铂智3X,,no_match,,,7,0
+唐,唐,exact,,,7,0
+于洪智己LS6,,no_match,,,7,0
+于洪领克900,,no_match,,,7,0
+于都Taycan,,no_match,,,7,0
+嘉善江豚E6,,no_match,,,7,0
+嘉善海豚,,no_match,,,7,0
+高明宝马X3,,no_match,,,7,0
+肥城AION Y,,no_match,,,7,0
+会昌奔驰CLE,,no_match,,,7,0
+唐新能源4S店,,no_match,,,7,0
+唐河丰田bZ3,,no_match,,,7,0
+唐河吉利几何G6,,no_match,,,7,0
+嘉善AION V,,no_match,,,7,0
+嘉善唐新能源,,no_match,,,7,0
+三水丰田bZ3,,no_match,,,7,0
+宾阳海豚,,no_match,,,7,0
+铁西悦虎,,no_match,,,7,0
+桐柏海豚,,no_match,,,7,0
+唐河途昂,,no_match,,,7,0
+AION V最高,,no_match,,,7,0
+庄河极狐 阿尔法S6,,no_match,,,6,0
+唐河海狮05 EV,,no_match,bev,,6,0
+康平汉L,,no_match,,,6,0
+延寿极狐 阿尔法S6,,no_match,,,6,0
+新泰汉L,,no_match,,,6,0
+豪运,,no_match,,,6,0
+赣县汉L,,no_match,,,6,0
+新郑极狐 阿尔法S6,,no_match,,,6,0
+黄岛五菱宏光S3,,no_match,,,6,0
+胶州坦克700新能源,,no_match,,,6,0
+全南Cayenne新能源,,no_match,,,6,0
+桥东别克GL8新能源,,no_match,,,6,0
+庄河唐L,,no_match,,,6,0
+唐县宝来,,no_match,,,6,0
+唐河别克GL8新能源,,no_match,,,6,0
+惠济汉L,,no_match,,,6,0
+市南极狐 阿尔法S6,,no_match,,,6,0
+新郑五菱征程,,no_match,,,6,0
+灵寿五菱征程,,no_match,,,6,0
+赵县奥迪RS 5,,no_match,,,6,0
+赵县极狐 阿尔法S6,,no_match,,,6,0
+五菱星云,五菱星云,exact,,,6,0
+焕驰,焕驰,exact,,,6,0
+奔驰EQE SUV AMG,奔驰EQE SUV AMG,exact,,,6,0
+南海坦克700新能源,,no_match,,,6,0
+宾阳唐L,,no_match,,,6,0
+寻乌腾势N9,,no_match,,,6,0
+锐胜M8,锐胜M8,exact,,,6,0
+长安CS35PLUS,长安CS35 PLUS,exact,,,6,0
+比亚迪D1,比亚迪D1,exact,,,6,0
+比亚迪e2,比亚迪e2,exact,,,6,0
+汝阳宝来,,no_match,,,6,0
+三水奥迪RS 5,,no_match,,,6,0
+桐柏汉L,,no_match,,,6,0
+奔驰GLC AMG,奔驰GLC AMG,exact,,,6,0
+五菱星光S最高,五菱星光S,exact_clean,,,6,0
+新郑唐L,,no_match,,,6,0
+奔驰威霆,,no_match,,,6,0
+清苑坦克700新能源,,no_match,,,6,0
+奥迪S7,奥迪S7,exact,,,6,0
+东平腾势N9,,no_match,,,6,0
+现代ix35,现代ix35,exact,,,6,0
+辛集智界S7,,no_match,,,6,0
+淅川Cayenne新能源,,no_match,,,6,0
+桐乡别克GL8新能源,,no_match,,,6,0
+极狐 考拉S,,no_match,,,6,0
+林肯领袖一号,,no_match,,,6,0
+标致408,标致408,exact,,,6,0
+Cayenne美版,Cayenne,base_prefix,,prefix_strip,6,0
+EMIRA,路特斯EMIRA,brand_suffix,,brand_prefix,6,0
+EO 羿欧最高,EO羿欧,exact_clean,,,6,0
+FOR ME,莲花FOR ME,brand_suffix,,brand_prefix,6,0
+惠济腾势N9,,no_match,,,6,0
+高明极狐 阿尔法S6,,no_match,,,6,0
+南海别克GL8新能源,,no_match,,,6,0
+南海唐L,,no_match,,,6,0
+南市极狐 阿尔法S6,,no_match,,,6,0
+南康海狮05 EV,,no_match,bev,,6,0
+中原别克GL8新能源,,no_match,,,6,0
+金水海狮05 EV,,no_match,bev,,6,0
+汝阳汉L,,no_match,,,6,0
+淅川宝来,,no_match,,,6,0
+市南五菱征程,,no_match,,,6,0
+旅顺口海狮05 EV,,no_match,bev,,6,0
+青秀瑞虎7 PLUS新能源,,no_match,,,6,0
+顺德五菱征程,,no_match,,,6,0
+瑞虎3x最高,瑞虎3X,exact_clean,,,6,0
+奔腾小马最高,奔腾小马,exact_clean,,,6,0
+奔驰C级AMG新能源,奔驰C级AMG,variant_base,,energy_suffix,6,0
+孟津五菱征程,,no_match,,,6,0
+涧西唐L,,no_match,,,6,0
+小鹏MONA M03,,no_match,,,6,0
+尚志传祺GS4,,no_match,,,6,0
+南岗汉L,,no_match,,,6,0
+南召乐道L60,,no_match,,,6,0
+Urus,兰博基尼Urus,brand_suffix,,brand_prefix,6,0
+平湖腾势N9,,no_match,,,6,0
+荣放,,no_match,,,6,0
+孟津海狮05 EV,,no_match,bev,,6,0
+领航员4S店,林肯领航员,brand_suffix,,brand_prefix,6,0
+ID.6 X,大众ID.6 X,brand_suffix,,brand_prefix,6,0
+Levante,玛莎拉蒂Levante,brand_suffix,,brand_prefix,6,0
+太平坦克700新能源,,no_match,,,6,0
+东平海狮05 EV,,no_match,bev,,6,0
+领克09 EM-P,领克09,variant_base,phev_erev,energy_suffix,6,0
+领克Z20最高,领克Z20,exact_clean,,,6,0
+卧龙五菱宏光S3,,no_match,,,6,0
+惠济坦克700新能源,,no_match,,,6,0
+五菱荣光新卡房车,五菱荣光,base_prefix,,prefix_strip,6,0
+平房唐L,,no_match,,,6,0
+挑战者美版,挑战者,base_prefix,,prefix_strip,6,0
+武鸣极狐 阿尔法S6,,no_match,,,6,0
+南海添越,,no_match,,,6,0
+三水途锐,,no_match,,,6,0
+卧龙极狐 阿尔法S6,,no_match,,,6,0
+海盐阿维塔11,,no_match,,,6,0
+内乡宝马5系(进口),,no_match,,,6,0
+青秀海狮05 EV,,no_match,bev,,6,0
+市北汉L,,no_match,,,6,0
+市北瑞虎7 PLUS新能源,,no_match,,,6,0
+涧西五菱宏光S3,,no_match,,,6,0
+沈北五菱征程,,no_match,,,6,0
+沈河别克GL8新能源,,no_match,,,6,0
+野马,野马,exact,,,6,0
+岚图知音4S店,岚图知音,exact_clean,,,6,0
+宝马X5墨版,宝马X5,base_prefix,,prefix_strip,6,0
+宝马X5美版,宝马X5,base_prefix,,prefix_strip,6,0
+星光560,星光560,exact,,,6,0
+雄县奥迪RS 5,,no_match,,,6,0
+瑶光C-DM,,no_match,phev_erev,,6,0
+西工别克GL8新能源,,no_match,,,6,0
+西工坦克700新能源,,no_match,,,6,0
+大切诺基4xe(进口),大切诺基,base_prefix,,prefix_strip,6,0
+元氏海狮05 EV最高,,no_match,bev,,6,0
+博野腾势N9,,no_match,,,6,0
+卡宴美版,,no_match,,,6,0
+海狮05 EV最高,海狮05 EV,exact_clean,,,6,0
+海盐唐L,,no_match,,,6,0
+西峡五菱征程,,no_match,,,6,0
+信丰威霆,,no_match,,,6,0
+涞水五菱宏光S3,,no_match,,,6,0
+吉利宝马3系,,no_match,,,6,0
+西岗天逸 C5 AIRCROSS,,no_match,,,6,0
+西岗奥迪RS 5,,no_match,,,6,0
+法库坦克700新能源,,no_match,,,6,0
+宝来4S店,宝来,exact_clean,,,6,0
+和平唐L,,no_match,,,6,0
+马山坦克700新能源,,no_match,,,6,0
+马山腾势N9,,no_match,,,6,0
+马山阿维塔11,,no_match,,,6,0
+世极,世极,exact,,,6,0
+章贡英菲尼迪QX60,,no_match,,,6,0
+辽中极狐 阿尔法S6,,no_match,,,6,0
+宁阳迈巴赫S级,,no_match,,,6,0
+MINI JCW,,no_match,,,6,0
+西岗五菱宏光S3,,no_match,,,6,0
+风行S60EV,,no_match,bev,,6,0
+李沧智界S7,,no_match,,,6,0
+平房五菱征程,,no_match,,,6,0
+章贡别克GL8新能源,,no_match,,,6,0
+城阳海狮05 EV,,no_match,bev,,6,0
+岱岳Cayenne新能源,,no_match,,,6,0
+岱岳别克GL8新能源,,no_match,,,6,0
+沙河口智界S7,,no_match,,,6,0
+沙河口腾势N9,,no_match,,,6,0
+中牟瑞虎7 PLUS新能源,,no_match,,,6,0
+安国小海狮X30 CNG,,no_match,,,6,3
+途观L插电混动,途观L,variant_base,phev_erev,energy_suffix,6,0
+崂山腾势N9,,no_match,,,6,0
+香坊五菱宏光S3,,no_match,,,6,0
+凯威德,,no_match,,,6,0
+凯迪拉克CT6,凯迪拉克CT6,exact,,,6,0
+隆安智界S7,,no_match,,,6,0
+长海坦克700新能源,,no_match,,,6,0
+平度小海狮X30 CNG,,no_match,,,6,3
+城阳别克GL8新能源,,no_match,,,6,0
+秀洲海狮05 EV,,no_match,bev,,6,0
+莱万特4S店,,no_match,,,6,0
+藁城腾势N9,,no_match,,,6,0
+福建威霆商务车,,no_match,,,6,0
+法库奥迪RS 5,,no_match,,,6,0
+郑东奥迪RS 5,,no_match,,,6,0
+安远极狐 阿尔法S6,,no_match,,,6,0
+安远领睿,,no_match,,,6,0
+海宁极狐 阿尔法S6,,no_match,,,6,0
+浑南海狮05 EV,,no_match,bev,,6,0
+新华阿维塔11,,no_match,,,6,0
+道里海狮05 EV,,no_match,bev,,6,0
+道里腾势N9,,no_match,,,6,0
+泰山唐L,,no_match,,,6,0
+泰山坦克700新能源,,no_match,,,6,0
+马山五菱宏光S3,,no_match,,,6,0
+马山别克GL8新能源,,no_match,,,6,0
+秀洲小象EV,,no_match,bev,,6,6
+秀洲智界S7,,no_match,,,6,0
+平县宝马3系,,no_match,,,6,0
+南海腾势N9,,no_match,,,6,0
+南海阿维塔11,,no_match,,,6,0
+南湖坦克700新能源,,no_match,,,6,0
+动力别克GL8新能源,,no_match,,,6,0
+动力宝来,,no_match,,,6,0
+行唐Cayenne新能源,,no_match,,,6,0
+社旗唐L,,no_match,,,6,0
+社旗腾势N9,,no_match,,,6,0
+西乡塘汉L,,no_match,,,6,0
+城阳奥迪RS 5,,no_match,,,6,0
+呼兰奥迪RS 5,,no_match,,,6,0
+阜平唐L,,no_match,,,6,0
+阜平宝马3系,,no_match,,,6,0
+阜平海狮05 EV,,no_match,bev,,6,0
+晋州唐L,,no_match,,,6,0
+浑南EMEYA,,no_match,,,6,0
+邓州瑞虎7 PLUS新能源,,no_match,,,6,0
+邕宁奥迪RS 5,,no_match,,,6,0
+泰山瑞风M3 PHEV,,no_match,phev_erev,,6,0
+望都汉L,,no_match,,,6,0
+普兰店汉L,,no_match,,,6,0
+曲阳奔驰C级,,no_match,,,6,0
+洛宁腾势N9,,no_match,,,6,0
+库里南,库里南,exact,,,6,0
+高邑汉L,,no_match,,,6,0
+高阳别克GL8新能源,,no_match,,,6,0
+高碑店智界S7,,no_match,,,6,0
+黄岛唐L,,no_match,,,6,0
+黄岛天逸 C5 AIRCROSS,,no_match,,,6,0
+苏家屯Levante,,no_match,,,6,0
+顺德汉L,,no_match,,,6,0
+顺德海狮05 EV,,no_match,bev,,6,0
+新泰极狐 阿尔法S6,,no_match,,,6,0
+寻乌唐L,,no_match,,,6,0
+井陉矿坦克700新能源,,no_match,,,6,0
+meisaidesiEQ,,no_match,,,6,0
+桐乡汉L,,no_match,,,6,0
+桐乡江豚E7,,no_match,,,6,0
+铁西腾势N9,,no_match,,,6,0
+黄岛Cayenne新能源,,no_match,,,6,0
+AION N60最高,,no_match,,,6,0
+龙南红旗天工06,,no_match,,,5,0
+Ariya艾睿雅,,no_match,,,5,0
+开发宝骏悦也Plus,,no_match,,,5,0
+宾阳星途追风,,no_match,,,5,0
+长安UNI-T,长安UNI-T,exact,,,5,0
+锋坦Frontier Pro PHEV,,no_match,phev_erev,,5,0
+银河E8,银河E8,exact,,,5,0
+宾阳银河星耀8,,no_match,,,5,0
+新泰宝骏悦也Plus,,no_match,,,5,0
+顺德红旗天工06,,no_match,,,5,0
+高碑店熊猫,,no_match,,,5,0
+鹿泉红旗天工06,,no_match,,,5,0
+鹿泉仰望U7,,no_match,,,5,0
+黄岛仰望U7,,no_match,,,5,0
+普拉多4S店,普拉多,exact_clean,,,5,0
+海宁仰望U7,,no_match,,,5,0
+浑南熊猫,,no_match,,,5,0
+岱岳红旗天工06,,no_match,,,5,0
+邕宁微蓝6,,no_match,,,5,0
+呼兰马自达CX-5,,no_match,,,5,0
+蠡县红旗天工06,,no_match,,,5,0
+西乡塘大众ID.3,,no_match,,,5,0
+石城风云A8,,no_match,,,5,0
+行唐大众ID.3,,no_match,,,5,0
+和平VELITE 6,,no_match,,,5,0
+动力宝骏悦也Plus,,no_match,,,5,0
+定州金海狮M,,no_match,,,5,2
+依兰起亚K3,,no_match,,,5,0
+泰山五菱缤果PLUS,,no_match,,,5,0
+法库红旗天工06,,no_match,,,5,0
+法库猛士M50,,no_match,,,5,5
+洛龙红旗EH7,,no_match,,,5,0
+邓州大众ID.3,,no_match,,,5,0
+道里Ariya艾睿雅,,no_match,,,5,0
+道外银河星耀8,,no_match,,,5,0
+皇姑红旗EH7,,no_match,,,5,0
+皇姑仰望U7,,no_match,,,5,0
+皇姑五菱缤果PLUS,,no_match,,,5,0
+新华红旗EH7,,no_match,,,5,0
+新华大通G50插电混动,,no_match,phev_erev,,5,0
+安远熊猫,,no_match,,,5,0
+郑东星途揽月C-DM,,no_match,phev_erev,,5,0
+邙山熊猫4S店,,no_match,,,5,0
+法库宝骏悦也Plus,,no_match,,,5,0
+福特F-150猛禽,,no_match,,,5,0
+荥阳马自达CX-5,,no_match,,,5,0
+埃尔法亚洲版4S店,埃尔法,base_prefix,,prefix_strip,5,0
+长海五菱缤果PLUS,,no_match,,,5,0
+二七微蓝6,,no_match,,,5,0
+新密奥德赛,,no_match,,,5,0
+西岗别克GL8新能源,,no_match,,,5,0
+西岗仰望U7,,no_match,,,5,0
+香坊奥德赛,,no_match,,,5,0
+崂山翼真L380,,no_match,,,5,0
+道外五菱缤果PLUS,,no_match,,,5,0
+通河博越,,no_match,,,5,0
+沙河口极氪001,,no_match,,,5,0
+新乐银河星耀8,,no_match,,,5,0
+坦克500新能源,坦克500,variant_base,,energy_suffix,5,0
+城阳银河星耀8,,no_match,,,5,0
+城阳红旗EH7,,no_match,,,5,0
+章贡大众ID.3,,no_match,,,5,0
+松北斯巴鲁BRZ,,no_match,,,5,0
+郑东智跑,,no_match,,,5,0
+伊川五菱征程新能源,,no_match,,,5,2
+飞凡F7,飞凡F7,exact,,,5,0
+新民大众ID.3,,no_match,,,5,0
+巩义五菱缤果PLUS,,no_match,,,5,0
+嵩县风云A8,,no_match,,,5,0
+嵩县荣威iMAX8,,no_match,,,5,0
+海宁瑞虎8 PLUS,,no_match,,,5,0
+海宁爱跑,,no_match,,,5,0
+远程星享E6,,no_match,,,5,5
+海盐大众ID.3,,no_match,,,5,0
+甘井子标致508,,no_match,,,5,0
+红旗国悦,,no_match,,,5,0
+东平AION RT,,no_match,,,5,0
+上街银河星耀8,,no_match,,,5,0
+宜阳熊猫,,no_match,,,5,0
+高明VELITE 6,,no_match,,,5,0
+和平风云A8,,no_match,,,5,0
+上街大通G50插电混动,,no_match,phev_erev,,5,0
+红旗金葵花国悦4S店,,no_match,,,5,0
+吉利几何E萤火虫最高,,no_match,,,5,0
+双城红旗天工06,,no_match,,,5,0
+内乡微蓝6,,no_match,,,5,0
+信丰荣威RX5,,no_match,,,5,0
+新泰大众ID.3,,no_match,,,5,0
+大众ID.3最高,大众ID.3,exact_clean,,,5,0
+西岗微蓝6,,no_match,,,5,0
+甘井子翼真L380,,no_match,,,5,0
+博越4S店,博越,exact_clean,,,5,0
+兴宁风云A8,,no_match,,,5,0
+兴宁红旗EH7,,no_match,,,5,0
+新泰银河星耀8,,no_match,,,5,0
+西峡红旗天工06,,no_match,,,5,0
+西峡熊猫,,no_match,,,5,0
+伊川极狐 阿尔法S6,,no_match,,,5,0
+五菱之光最高,五菱之光,exact_clean,,,5,2
+五菱之光小卡4S店,五菱之光,base_prefix,,prefix_strip,5,5
+五菱之光4S店,五菱之光,exact_clean,,,5,2
+松北红旗EH7,,no_match,,,5,0
+中山标致5008,,no_match,,,5,0
+五常途安,,no_match,,,5,0
+五常Volvo XC60,,no_match,,,5,0
+松北荣威RX5,,no_match,,,5,0
+北市银河E8,,no_match,,,5,0
+金州大众ID.3,,no_match,,,5,0
+中牟红旗天工06,,no_match,,,5,0
+宁阳普拉多,,no_match,,,5,0
+海盐熊猫,,no_match,,,5,0
+涧西五菱缤果PLUS最高,,no_match,,,5,0
+市北大众ID.3,,no_match,,,5,0
+巴彦智跑,,no_match,,,5,0
+巩义大众ID.3,,no_match,,,5,0
+巩义仰望U7,,no_match,,,5,0
+上林熊猫,,no_match,,,5,0
+金州红旗天工06,,no_match,,,5,0
+江南红旗天工06,,no_match,,,5,0
+于洪极氪001,,no_match,,,5,0
+捷尼赛思GV70,捷尼赛思GV70,exact,,,5,0
+平湖奔驰S级,,no_match,,,5,0
+肥城微蓝6,,no_match,,,5,0
+平行进口奥迪Q7,,no_match,,,5,0
+高明岚图FREE,,no_match,,,5,0
+高明宝骏悦也Plus,,no_match,,,5,0
+领克20,领克20,exact,,,5,0
+元氏熊猫,,no_match,,,5,0
+东平熊猫,,no_match,,,5,0
+东平智跑,,no_match,,,5,0
+帕拉梅拉4S店,,no_match,,,5,0
+涧西银河星耀8,,no_match,,,5,0
+孟津红旗天工06,,no_match,,,5,0
+东平捷达VS7,,no_match,,,5,0
+荥阳瑞风RF8,,no_match,,,5,0
+平湖红旗天工06,,no_match,,,5,0
+南召大通G50插电混动,,no_match,phev_erev,,5,0
+南市大众ID.3,,no_match,,,5,0
+南市仰望U7,,no_match,,,5,0
+栾川VELITE 6,,no_match,,,5,0
+南岗奔驰CLE,,no_match,,,5,0
+宝骏E6,,no_match,,,5,0
+孟津大众ID.3,,no_match,,,5,0
+东陵昊铂GT最高,,no_match,,,5,0
+东陵宝马M3,,no_match,,,5,0
+瑞虎8 PRO新能源,瑞虎8,base_prefix,,prefix_strip,5,0
+兴国岚图FREE,,no_match,,,5,0
+顺德奥德赛,,no_match,,,5,0
+武鸣仰望U7,,no_match,,,5,0
+武鸣五菱缤果PLUS,,no_match,,,5,0
+横县星途揽月C-DM,,no_match,phev_erev,,5,0
+横县捷达VS7,,no_match,,,5,0
+武鸣极氪001,,no_match,,,5,0
+金水红旗EH7,,no_match,,,5,0
+金水宝骏悦也Plus,,no_match,,,5,0
+中山风云A8,,no_match,,,5,0
+长安UNI-V 智电iDD最高,长安UNI-V,base_prefix,,prefix_strip,5,0
+长安UNI-V 智电iDD,长安UNI-V,base_prefix,,prefix_strip,5,0
+南市银河星耀8,,no_match,,,5,0
+南海五菱缤果PLUS,,no_match,,,5,0
+高明熊猫,,no_match,,,5,0
+栾城宝马M3,,no_match,,,5,0
+标致508,标致508L,base_prefix_reverse,,reverse_prefix,5,0
+五菱缤果4S店,五菱缤果,exact_clean,,,5,0
+顺德斯巴鲁BRZ,,no_match,,,5,0
+方正熊猫,,no_match,,,5,0
+方正微蓝6,,no_match,,,5,0
+五菱征程新能源4S店,五菱征程,variant_base,,energy_suffix,5,2
+奥迪Q7欧版,奥迪Q7,base_prefix,,prefix_strip,5,0
+桥西五菱缤果PLUS,,no_match,,,5,0
+三水红旗EH7,,no_match,,,5,0
+三水大众ID.3,,no_match,,,5,0
+三水仰望U7,,no_match,,,5,0
+宾阳大通G50插电混动,,no_match,phev_erev,,5,0
+横县宝骏悦也Plus,,no_match,,,5,0
+奔驰EQS,奔驰EQS,exact,,,5,0
+爱跑4S店,爱跑,exact_clean,,,5,0
+爱跑,爱跑,exact,,,5,0
+清苑五菱缤果PLUS,,no_match,,,5,0
+即墨星途揽月C-DM,,no_match,phev_erev,,5,0
+灵寿岚图FREE,,no_match,,,5,0
+帕拉梅拉,,no_match,,,5,0
+市南金海狮M,,no_match,,,5,2
+宾阳翼真L380,,no_match,,,5,0
+平行进口乔治巴顿,,no_match,,,5,0
+平湖风云A8,,no_match,,,5,0
+胶南五菱缤果PLUS,,no_match,,,5,0
+胶州红旗天工06,,no_match,,,5,0
+唐县风云A8,,no_match,,,5,0
+唐县微蓝6,,no_match,,,5,0
+苏家屯翼真L380,,no_match,,,5,0
+高明银河星耀8,,no_match,,,5,0
+宾阳爱跑,,no_match,,,5,0
+桐乡微蓝6,,no_match,,,5,0
+新泰锐际,,no_match,,,5,0
+辛集微蓝6,,no_match,,,5,0
+全南蔚来ES8,,no_match,,,5,0
+全南微蓝6,,no_match,,,5,0
+平行进口巴顿,,no_match,,,5,0
+胶州熊猫,,no_match,,,5,0
+胶州微蓝6,,no_match,,,5,0
+新野五菱缤果PLUS,,no_match,,,5,0
+赣县Macan,,no_match,,,5,0
+延寿大众ID.3,,no_match,,,5,0
+黄岛斯巴鲁BRZ,,no_match,,,5,0
+开发银河星耀8,,no_match,,,5,0
+庄河熊猫,,no_match,,,5,0
+肥城瑞虎8 PLUS,,no_match,,,5,0
+AMG GT新能源,奔驰AMG GT,brand_suffix,,brand_prefix,4,0
+高邑型格4S店,,no_match,,,4,0
+高碑店北京U5 PLUS,,no_match,,,4,0
+高碑店凯迪拉克XT5,,no_match,,,4,0
+高阳宝马X1,,no_match,,,4,0
+鹿泉极氪007GT,,no_match,,,4,0
+鲸卡T7EV,,no_match,bev,,4,4
+庄河捷途X70 C-DM,,no_match,phev_erev,,4,0
+唐河长安睿行M90,,no_match,,,4,2
+唐河智己L6,,no_match,,,4,0
+唐河星途揽月C-DM,,no_match,phev_erev,,4,0
+龙南长安凯程F300,,no_match,,,4,0
+新野极氪007GT,,no_match,,,4,0
+满城捷途X90,,no_match,,,4,0
+桐乡本田XR-V,,no_match,,,4,0
+铁西极氪007GT,,no_match,,,4,0
+桥东电动MINI JCW,,no_match,,,4,0
+桥东长安睿行M90,,no_match,,,4,2
+桐柏宝马X1,,no_match,,,4,0
+桥东奥迪Q8,,no_match,,,4,0
+平行进口泰坦,,no_match,,,4,0
+庄河奥迪Q8,,no_match,,,4,0
+胶南雷克萨斯RZ,,no_match,,,4,0
+肥城捷途X70 C-DM,,no_match,phev_erev,,4,0
+嘉华4S店,嘉华,exact_clean,,,4,0
+高明星途揽月C-DM,,no_match,phev_erev,,4,0
+南海firefly萤火虫,,no_match,,,4,0
+南海型格,,no_match,,,4,0
+三水Cayenne,,no_match,,,4,0
+三水冠道,,no_match,,,4,0
+市北五菱宏光PLUS,,no_match,,,4,0
+兴宁宝马8系,,no_match,,,4,0
+兴宁极氪007GT,,no_match,,,4,0
+市北极氪007GT,,no_match,,,4,0
+威朗4S店,威朗,exact_clean,,,4,0
+涧西极氪007GT,,no_match,,,4,0
+新民瑞虎7 PLUS最高,,no_match,,,4,0
+新民红旗金葵花国雅,,no_match,,,4,0
+帕萨特墨版,帕萨特,base_prefix,,prefix_strip,4,0
+五菱星驰,五菱星驰,exact,,,4,0
+牧马人美版,牧马人,base_prefix,,prefix_strip,4,0
+辽中九龙C6,,no_match,,,4,0
+涧西雷克萨斯RZ,,no_match,,,4,0
+市南奥迪Q8,,no_match,,,4,0
+顺德五菱宏光PLUS,,no_match,,,4,0
+方城型格,,no_match,,,4,0
+涞水极氪007GT,,no_match,,,4,0
+海盐长安之星5,,no_match,,,4,4
+宁阳宝马8系,,no_match,,,4,0
+宁阳星途揽月C-DM,,no_match,phev_erev,,4,0
+星锐EV,,no_match,bev,,4,2
+雄县捷途X70 C-DM,,no_match,phev_erev,,4,0
+大余天逸 C5 AIRCROSS,,no_match,,,4,0
+大余极氪007GT,,no_match,,,4,0
+大拿T1,,no_match,,,4,0
+领克06,领克06,exact,,,4,0
+卧龙冠道,,no_match,,,4,0
+卧龙卡宴,,no_match,,,4,0
+卧龙奥迪Q8,,no_match,,,4,0
+巴彦AION S,,no_match,,,4,0
+无极捷途X70 C-DM,,no_match,phev_erev,,4,0
+巴彦威朗,,no_match,,,4,0
+昊铂SSR,昊铂SSR,exact,,,4,0
+辽中星途揽月C-DM,,no_match,phev_erev,,4,0
+南湖雷克萨斯RZ,,no_match,,,4,0
+博野五菱Air ev晴空,,no_match,,,4,0
+博野星途揽月C-DM,,no_match,phev_erev,,4,0
+海宁长安睿行M90,,no_match,,,4,2
+海盐型格,,no_match,,,4,0
+西岗长安睿行M90,,no_match,,,4,2
+西峡凯迪拉克XT5,,no_match,,,4,0
+大余Aion LX,,no_match,,,4,0
+帕里斯帝最高,帕里斯帝,exact_clean,,,4,0
+新泰Aion LX,,no_match,,,4,0
+偃师奥迪Q3,,no_match,,,4,0
+新密起亚K5,,no_match,,,4,0
+新密雷克萨斯RZ,,no_match,,,4,0
+新市型格,,no_match,,,4,0
+道外宝马X1,,no_match,,,4,0
+安远奥迪Q8,,no_match,,,4,0
+飞驰插电混动4S店,飞驰,variant_base,phev_erev,energy_suffix,4,0
+香坊五菱宏光PLUS,,no_match,,,4,0
+新安凯迪拉克XT5,,no_match,,,4,0
+吉利奥迪Q8,,no_match,,,4,0
+瓦房店宝马8系,,no_match,,,4,0
+瓦房店星途揽月C-DM,,no_match,phev_erev,,4,0
+海盐极氪007GT,,no_match,,,4,0
+南湖星途揽月C-DM,,no_match,phev_erev,,4,0
+宁阳起亚K5,,no_match,,,4,0
+安国大通G50插电混动,,no_match,phev_erev,,4,0
+嵩县大通G50插电混动,,no_match,phev_erev,,4,0
+Polestar 4,,no_match,,,4,0
+内乡五菱Air ev晴空,,no_match,,,4,0
+无极雷克萨斯RZ,,no_match,,,4,0
+海宁捷途X70 C-DM,,no_match,phev_erev,,4,0
+浑南大通G50插电混动,,no_match,phev_erev,,4,0
+浑南奥迪Q8,,no_match,,,4,0
+浑南捷尼赛思G80,,no_match,,,4,0
+新华五菱宏光PLUS,,no_match,,,4,0
+大东北京U5 PLUS,,no_match,,,4,0
+石城Cayenne,,no_match,,,4,0
+登封捷途X70 C-DM,,no_match,phev_erev,,4,0
+皇姑五菱宏光PLUS,,no_match,,,4,0
+新民型格,,no_match,,,4,0
+仰望U8,仰望U8,exact,,,4,0
+伊兰特Elantra N,伊兰特,base_prefix,,prefix_strip,4,0
+伊川宝马X1,,no_match,,,4,0
+南湖艾力绅,,no_match,,,4,0
+通河起亚K5,,no_match,,,4,0
+道外Aion LX,,no_match,,,4,0
+海宁大通G50插电混动,,no_match,phev_erev,,4,0
+道里凯迪拉克XT5,,no_match,,,4,0
+道里极氪007GT,,no_match,,,4,0
+定兴雷克萨斯RZ,,no_match,,,4,0
+凯雷德美版,凯雷德,base_prefix,,prefix_strip,4,0
+动力奥迪Q3,,no_match,,,4,0
+石城吉利几何M6,,no_match,,,4,0
+社旗五菱宏光PLUS,,no_match,,,4,0
+裕华星途揽月C-DM,,no_match,phev_erev,,4,0
+西乡塘型格4S店,,no_match,,,4,0
+新密红旗金葵花国雅,,no_match,,,4,0
+二七阿斯顿·马丁DBX,,no_match,,,4,0
+隆安星途瑶光,,no_match,,,4,0
+冠道4S店,冠道,exact_clean,,,4,0
+凯迪拉克GT4,凯迪拉克GT4,exact,,,4,0
+崇义长安睿行M90,,no_match,,,4,2
+洛宁星途揽月C-DM,,no_match,phev_erev,,4,0
+洛龙宝马8系,,no_match,,,4,0
+法库小鹏P7,,no_match,,,4,0
+依兰雷克萨斯ES,,no_match,,,4,0
+保时捷Cayenne,,no_match,,,4,0
+保时捷卡宴,,no_match,,,4,0
+新乐五菱Air ev晴空,,no_match,,,4,0
+秀洲奔驰V级,,no_match,,,4,0
+城阳型格,,no_match,,,4,0
+吉利幸福号,,no_match,,,4,0
+崂山五菱Air ev晴空,,no_match,,,4,0
+邓州捷途X70 C-DM,,no_match,phev_erev,,4,0
+邕宁firefly萤火虫,,no_match,,,4,0
+邕宁捷途X90,,no_match,,,4,0
+岱岳极氪007GT,,no_match,,,4,0
+岱岳瑞虎7 PLUS,,no_match,,,4,0
+邕宁雷克萨斯RZ,,no_match,,,4,0
+定州AION RT,,no_match,,,4,0
+定州冠道4S店,,no_match,,,4,0
+李沧大通G50插电混动,,no_match,phev_erev,,4,0
+e爱丽舍,e爱丽舍,exact,,,4,0
+长海长安之星5,,no_match,,,4,4
+长海雷克萨斯RZ,,no_match,,,4,0
+平度捷途X70 C-DM,,no_match,phev_erev,,4,0
+藁城奔驰GLE(进口),,no_match,,,4,0
+福建奔驰V级商务车,,no_match,,,4,0
+福建奔驰房车,,no_match,,,4,0
+秀洲AION S,,no_match,,,4,0
+新安smart精灵#1,,no_match,,,4,0
+新安五菱宏光PLUS,,no_match,,,4,0
+望都瑞虎7 PLUS,,no_match,,,4,0
+曲阳Aion LX,,no_match,,,4,0
+岱岳奥迪Q8,,no_match,,,4,0
+宜阳五菱Air ev晴空,,no_match,,,4,0
+法库宝马8系,,no_match,,,4,0
+李沧威朗,,no_match,,,4,0
+松北奔驰GLE(进口),,no_match,,,4,0
+松北宝马8系,,no_match,,,4,0
+高明奥迪Q8,,no_match,,,4,0
+秦新能源4S店,,no_match,,,4,0
+章贡AION S,,no_match,,,4,0
+章贡宝马X3,,no_match,,,4,0
+章贡捷途X70 C-DM,,no_match,phev_erev,,4,0
+平县奥迪Q3,,no_match,,,4,0
+平县长安之星5,,no_match,,,4,4
+邕宁蔚来EC6,,no_match,,,4,0
+南海雷克萨斯RZ,,no_match,,,4,0
+南湖优劲EV,,no_match,bev,,4,3
+木兰奥迪Q8,,no_match,,,4,0
+木兰雷克萨斯RZ,,no_match,,,4,0
+岚图追光4S店,岚图追光,exact_clean,,,4,0
+岱岳嘉华,,no_match,,,4,0
+沙河口型格,,no_match,,,4,0
+沙河口大通G50插电混动,,no_match,phev_erev,,4,0
+江淮征程EV,,no_match,bev,,4,4
+荥阳雷克萨斯ES,,no_match,,,4,0
+和平嘉华,,no_match,,,4,0
+和平昊铂HT,,no_match,,,4,0
+秀洲途胜,,no_match,,,4,0
+揽胜星脉4S店,揽胜星脉,exact_clean,,,4,0
+揽胜极光4S店,揽胜极光,exact_clean,,,4,0
+高明天逸 C5 AIRCROSS,,no_match,,,4,0
+高明奔驰GLS,,no_match,,,4,0
+望都奥迪Q3,,no_match,,,4,0
+井陉传祺GS8,,no_match,,,4,0
+平房大通G50插电混动,,no_match,phev_erev,,4,0
+平湖Aion LX,,no_match,,,4,0
+捷途X70 C-DM,捷途X70,variant_base,phev_erev,energy_suffix,4,0
+捷尼赛思GV80,捷尼赛思GV80,exact,,,4,0
+红旗金葵花国雅,,no_match,,,4,0
+嘉善长安凯程F300,,no_match,,,4,0
+索奈4S店,索奈,exact_clean,,,4,0
+图雅诺X5,,no_match,,,4,1
+沈北捷途X70 C-DM,,no_match,phev_erev,,4,0
+郑东沃尔沃S90,,no_match,,,4,0
+金州极氪007GT,,no_match,,,4,0
+江淮A5 PLUS,江淮A5 PLUS,exact,,,4,0
+江淮卡拉,,no_match,,,4,4
+于都索纳塔,,no_match,,,4,0
+于都长安之星5,,no_match,,,4,4
+南岗天逸 C5 AIRCROSS,,no_match,,,4,0
+Volvo S60L,,no_match,,,4,0
+宝马M235L,宝马M2,base_prefix,,prefix_strip,4,0
+中原嘉华,,no_match,,,4,0
+中原奔驰GLE(进口),,no_match,,,4,0
+中原星途瑶光,,no_match,,,4,0
+江南奥迪Q8,,no_match,,,4,0
+宝马X5,宝马X5,exact,,,4,0
+宝马X5加版,宝马X5,base_prefix,,prefix_strip,4,0
+依兰冠道,,no_match,,,4,0
+依兰捷途X70 C-DM,,no_match,phev_erev,,4,0
+依兰星途揽月C-DM,,no_match,phev_erev,,4,0
+惠济奥迪Q8,,no_match,,,4,0
+考斯特中东版,,no_match,,,4,0
+肥城大通G50插电混动,,no_match,phev_erev,,4,0
+肥城宝马X3,,no_match,,,4,0
+三水北京U5 PLUS,,no_match,,,4,0
+桐乡奥迪Q8,,no_match,,,4,0
+桐乡宝马8系,,no_match,,,4,0
+Cayenne加拿大版,Cayenne,base_prefix,,prefix_strip,4,0
+ELETRE,莲花ELETRE,brand_suffix,,brand_prefix,4,0
+荥阳长安之星5,,no_match,,,4,4
+高明宝马8系,,no_match,,,4,0
+传祺M8,传祺M8,exact,,,4,0
+传祺M8最高,传祺M8,exact_clean,,,4,0
+中牟传祺GS8,,no_match,,,4,0
+上林奔驰GLE(进口),,no_match,,,4,0
+上林捷途X70 C-DM,,no_match,phev_erev,,4,0
+金州长安凯程F300,,no_match,,,4,0
+南海极氪007GT,,no_match,,,4,0
+中牟型格,,no_match,,,4,0
+南岗型格4S店,,no_match,,,4,0
+清苑奥迪Q8,,no_match,,,4,0
+伊川瑞虎7 PLUS最高,,no_match,,,4,0
+开发奔驰V级,,no_match,,,4,0
+船营本田XR-V,,no_match,,,4,0
+艾力绅4S店,艾力绅,exact_clean,,,4,0
+花仙子,花仙子,exact,,,4,0
+苏家屯大通G50,,no_match,,,4,0
+平行进口保时捷911,,no_match,,,4,0
+会昌型格,,no_match,,,4,0
+会昌星途揽月C-DM,,no_match,phev_erev,,4,0
+寻乌宝马8系,,no_match,,,4,0
+寻乌瑞虎7 PLUS最高,,no_match,,,4,0
+桥西宝马8系,,no_match,,,4,0
+桥西本田XR-V,,no_match,,,4,0
+三水艾力绅,,no_match,,,4,0
+井陉矿雷克萨斯ES,,no_match,,,4,0
+方城长安凯程F300,,no_match,,,4,0
+雷克萨斯GX,雷克萨斯GX,exact,,,4,0
+奔驰CLE AMG,奔驰CLE AMG,exact,,,4,0
+奔驰EQS SUV,奔驰EQS SUV,exact,,,4,0
+奔驰GLB AMG,奔驰GLB AMG,exact,,,4,0
+新郑宝马8系,,no_match,,,4,0
+东陵雷克萨斯RZ,,no_match,,,4,0
+顺德星途追风4S店,,no_match,,,4,0
+新郑本田XR-V,,no_match,,,4,0
+新郑极氪007GT,,no_match,,,4,0
+新野瑞虎7 PLUS,,no_match,,,4,0
+即墨宝马8系,,no_match,,,4,0
+双城传祺GS8,,no_match,,,4,0
+赵县长安之星5,,no_match,,,4,4
+角斗士4S店,,no_match,,,4,0
+赣县奔驰V级,,no_match,,,4,0
+高明皓影新能源,,no_match,,,3,0
+平湖领克01,,no_match,,,3,0
+平湖小象X5,,no_match,,,3,3
+平湖奥迪A7,,no_match,,,3,0
+徐水星际X新能源,,no_match,,,3,0
+高明海狮07 DM-i,,no_match,phev_erev,,3,0
+高明比亚迪e2,,no_match,,,3,0
+苏家屯英菲尼迪QX50,,no_match,,,3,0
+胶南钛3,,no_match,,,3,0
+胶南极狐 阿尔法T6,,no_match,,,3,0
+胶南firefly萤火虫,,no_match,,,3,0
+高明极狐 阿尔法T6,,no_match,,,3,0
+惠济领克09,,no_match,,,3,0
+惠济比亚迪e2,,no_match,,,3,0
+高明山海炮 Hi4-T,,no_match,,,3,0
+高明宝马X7,,no_match,,,3,0
+依兰宝马i5,,no_match,,,3,0
+于都奔驰E级(进口),,no_match,,,3,0
+于洪钛3,,no_match,,,3,0
+挑战者美版4S店,挑战者,base_prefix,,prefix_strip,3,0
+平湖Macan新能源,,no_match,,,3,0
+高明奥迪RS 4,,no_match,,,3,0
+荥阳一汽-大众CC,,no_match,,,3,0
+英仕派4S店,英仕派,exact_clean,,,3,0
+肥城海狮07 DM-i,,no_match,phev_erev,,3,0
+嘉善宝马i5,,no_match,,,3,0
+嘉善哈弗大狗 PLUS 新能源,,no_match,,,3,0
+嘉善哈弗大狗 PLUS,,no_match,,,3,0
+唐县逸动PHEV,,no_match,phev_erev,,3,0
+高尔夫4S店,高尔夫,exact_clean,,,3,0
+马山极狐 阿尔法T6,,no_match,,,3,0
+平度瑶光C-DM,,no_match,phev_erev,,3,0
+平度星途瑶光4S店,,no_match,,,3,0
+平度哈弗大狗 PLUS,,no_match,,,3,0
+井陉哈弗大狗 PLUS 新能源,,no_match,,,3,0
+上犹极狐 阿尔法T6,,no_match,,,3,0
+缤智4S店,缤智,exact_clean,,,3,0
+东平宝马i5,,no_match,,,3,0
+东平哈弗大狗 PLUS 新能源,,no_match,,,3,0
+东平哈弗大狗 PLUS,,no_match,,,3,0
+上犹宝马i5,,no_match,,,3,0
+香坊星际X新能源,,no_match,,,3,0
+香坊山海炮 Hi4-T,,no_match,,,3,0
+二七皓影新能源,,no_match,,,3,0
+二七星际X新能源,,no_match,,,3,0
+新密极狐 阿尔法T6,,no_match,,,3,0
+新密哈弗大狗 PLUS,,no_match,,,3,0
+新安比亚迪e2,,no_match,,,3,0
+香坊宝马X7,,no_match,,,3,0
+香坊Macan新能源,,no_match,,,3,0
+新民宝马i5,,no_match,,,3,0
+新民Macan新能源,,no_match,,,3,0
+新密长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+新密英菲尼迪QX50,,no_match,,,3,0
+领裕新能源,领裕,variant_base,,energy_suffix,3,0
+信丰钛3,,no_match,,,3,0
+和平山海炮 Hi4-T,,no_match,,,3,0
+四方领克01,,no_match,,,3,0
+四方山海炮 Hi4-T,,no_match,,,3,0
+四方奥迪RS 4,,no_match,,,3,0
+嘉善逸动PHEV,,no_match,phev_erev,,3,0
+信丰蔚来EC6,,no_match,,,3,0
+信丰海狮07 DM-i,,no_match,phev_erev,,3,0
+信丰山海炮 Hi4-T,,no_match,,,3,0
+平县哈弗大狗 PLUS 新能源,,no_match,,,3,0
+平县Panamera新能源,,no_match,,,3,0
+帕拉梅拉新能源,,no_match,,,3,0
+IQ锐歌,IQ锐歌,exact,,,3,0
+莱西星际X新能源,,no_match,,,3,0
+秀洲海狮07 DM-i,,no_match,phev_erev,,3,0
+章贡星际X新能源,,no_match,,,3,0
+秀洲领裕新能源,,no_match,,,3,0
+秀洲长安CS55PLUS PHEV最高,,no_match,phev_erev,,3,0
+哈弗大狗 PLUS 新能源,哈弗大狗PLUS,variant_base,,energy_suffix,3,0
+和平长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+新泰荣威RX9,,no_match,,,3,0
+新泰欧拉芭蕾猫,,no_match,,,3,0
+新泰星际X新能源,,no_match,,,3,0
+新泰奥迪A7,,no_match,,,3,0
+偃师领克09,,no_match,,,3,0
+顺德领克09,,no_match,,,3,0
+顺德钛3,,no_match,,,3,0
+顺德荣威RX9,,no_match,,,3,0
+新郑Macan新能源,,no_match,,,3,0
+市南长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+新野逸动PHEV,,no_match,phev_erev,,3,0
+新野皓影新能源,,no_match,,,3,0
+新野星际X新能源,,no_match,,,3,0
+新野山海炮 Hi4-T,,no_match,,,3,0
+新郑荣威RX9,,no_match,,,3,0
+全南领裕新能源,,no_match,,,3,0
+石城奥迪A7,,no_match,,,3,0
+石城MG Cyberster,,no_match,,,3,0
+蠡县长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+吉利山海炮 Hi4-T,,no_match,,,3,0
+蠡县荣威RX9,,no_match,,,3,0
+蠡县奥迪A7,,no_match,,,3,0
+藁城迈巴赫GLS,,no_match,,,3,0
+莱西瑞风E3,,no_match,,,3,0
+莱西江淮QX PHEV,,no_match,phev_erev,,3,0
+西乡塘哈弗大狗 PLUS 新能源,,no_match,,,3,0
+裕华奥迪RS 4,,no_match,,,3,0
+行唐长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+社旗奥迪A7,,no_match,,,3,0
+石城皓影新能源4S店,,no_match,,,3,0
+全南领克09,,no_match,,,3,0
+全南帕拉梅拉新能源,,no_match,,,3,0
+全南坦克700新能源,,no_match,,,3,0
+元氏领克09,,no_match,,,3,0
+顺德星际X新能源,,no_match,,,3,0
+顺德宝马i5,,no_match,,,3,0
+方正飞凡R7,,no_match,,,3,0
+方正钛3,,no_match,,,3,0
+方正凯迪拉克CT6,,no_match,,,3,0
+皇姑极狐 阿尔法T6,,no_match,,,3,0
+皇姑Urus,,no_match,,,3,0
+登封领克01,,no_match,,,3,0
+登封宝马X7,,no_match,,,3,0
+甘井子问界M5,,no_match,,,3,0
+多米EV1,,no_match,,,3,3
+西乡塘星际X新能源,,no_match,,,3,0
+市北比亚迪e2,,no_match,,,3,0
+巴彦长安CS55PLUS PHEV最高,,no_match,phev_erev,,3,0
+无极星际X新能源,,no_match,,,3,0
+无极奔驰GLA,,no_match,,,3,0
+巩义宝马i5,,no_match,,,3,0
+巩义奔驰GLA,,no_match,,,3,0
+巩义哈弗大狗 PLUS 新能源,,no_match,,,3,0
+兴宁长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+兴宁钛3,,no_match,,,3,0
+西岗皓影新能源,,no_match,,,3,0
+西岗星际X新能源,,no_match,,,3,0
+西岗山海炮 Hi4-T,,no_match,,,3,0
+西岗宝马i5,,no_match,,,3,0
+甘井子英菲尼迪QX50,,no_match,,,3,0
+甘井子极狐 阿尔法T6,,no_match,,,3,0
+甘井子哈弗大狗 PLUS,,no_match,,,3,0
+双城海狮07 DM-i,,no_match,phev_erev,,3,0
+西岗Macan新能源,,no_match,,,3,0
+皇姑领克09,,no_match,,,3,0
+雅阁4S店,雅阁,exact_clean,,,3,0
+雄县钛3,,no_match,,,3,0
+雄县宝马X7,,no_match,,,3,0
+内乡极狐 阿尔法T6,,no_match,,,3,0
+中牟斯巴鲁BRZ,,no_match,,,3,0
+中牟奥迪RS 4,,no_match,,,3,0
+西工宝马X7,,no_match,,,3,0
+西峡领克01,,no_match,,,3,0
+西峡钛3,,no_match,,,3,0
+西峡宝马i5,,no_match,,,3,0
+大东领克01,,no_match,,,3,0
+东平骐达TIIDA,,no_match,,,3,0
+东平钛3,,no_match,,,3,0
+西岗长安CS55PLUS PHEV最高,,no_match,phev_erev,,3,0
+西岗逸动PHEV,,no_match,phev_erev,,3,0
+伊兰特4S店,伊兰特,exact_clean,,,3,0
+仰望U9,仰望U9,exact,,,3,0
+MINI JCW COUNTRYMAN,,no_match,,,3,0
+晋州Macan新能源,,no_match,,,3,0
+嵩县极狐 阿尔法T6,,no_match,,,3,0
+嵩县星途ES,,no_match,,,3,0
+凯迪拉克XT6,凯迪拉克XT6,exact,,,3,0
+内乡比亚迪e2,,no_match,,,3,0
+灵寿荣威RX9,,no_match,,,3,0
+太平领克09,,no_match,,,3,0
+西工雅阁,,no_match,,,3,0
+西工长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+西工宝马i5,,no_match,,,3,0
+隆安Macan新能源,,no_match,,,3,0
+崂山领克09,,no_match,,,3,0
+崂山荣威RX9,,no_match,,,3,0
+崂山哈弗大狗 PLUS 新能源,,no_match,,,3,0
+阜平海狮07 DM-i,,no_match,phev_erev,,3,0
+动力荣威D5X DMH,,no_match,,,3,0
+动力奔驰GLA,,no_match,,,3,0
+凯锐EV,,no_match,bev,,3,3
+阜平AION S,,no_match,,,3,0
+岱岳奥迪RS Q8,,no_match,,,3,0
+曲阳领克01,,no_match,,,3,0
+长海海狮07 DM-i,,no_match,phev_erev,,3,0
+即墨宝马i5,,no_match,,,3,0
+即墨宝马X7,,no_match,,,3,0
+灵寿哈弗大狗 PLUS,,no_match,,,3,0
+奔驰GLE新能源,奔驰GLE,variant_base,,energy_suffix,3,0
+满城昂科威Plus,,no_match,,,3,0
+满城Macan新能源,,no_match,,,3,0
+清苑比亚迪e2,,no_match,,,3,0
+赞皇领克01,,no_match,,,3,0
+北市哈弗大狗 PLUS 新能源,,no_match,,,3,0
+岱岳埃安S,,no_match,,,3,0
+望都领克09,,no_match,,,3,0
+杜兰戈加版,,no_match,,,3,0
+李沧逸动PHEV,,no_match,phev_erev,,3,0
+奥迪Q3 Sportback,奥迪Q3 Sportback,exact,,,3,0
+奥迪SQ5 Sportback,奥迪SQ5,base_prefix,,prefix_strip,3,0
+东陵智己LS7,,no_match,,,3,0
+赵县钛3,,no_match,,,3,0
+赵县海狮07 DM-i,,no_match,phev_erev,,3,0
+双城哈弗大狗 PLUS 新能源,,no_match,,,3,0
+即墨海狮07 DM-i,,no_match,phev_erev,,3,0
+劲客4S店,劲客,exact_clean,,,3,0
+劲客,劲客,exact,,,3,0
+南召荣威RX9,,no_match,,,3,0
+中山标致4008,,no_match,,,3,0
+中山哈弗大狗 PLUS 新能源,,no_match,,,3,0
+五常哈弗大狗 PLUS,,no_match,,,3,0
+于都逸动PHEV,,no_match,phev_erev,,3,0
+南召领克09,,no_match,,,3,0
+尚志逸动PHEV,,no_match,phev_erev,,3,0
+尚志缤智,,no_match,,,3,0
+尚志瑞虎3x,,no_match,,,3,0
+即墨Macan新能源,,no_match,,,3,0
+卧龙宝马X7,,no_match,,,3,0
+孟津哈弗大狗 PLUS 新能源,,no_match,,,3,0
+淅川昂科威Plus,,no_match,,,3,0
+辽中哈弗大狗 PLUS,,no_match,,,3,0
+辛集电动MINI JCW ACEMAN,,no_match,,,3,0
+辛集大众CC,,no_match,,,3,0
+栾城极狐 阿尔法T6,,no_match,,,3,0
+标致5008,标致5008,exact,,,3,0
+桐乡宝马X7,,no_match,,,3,0
+栾川领克01,,no_match,,,3,0
+栾川逸动PHEV,,no_match,phev_erev,,3,0
+栾川昂科威Plus,,no_match,,,3,0
+栾川奥迪A7,,no_match,,,3,0
+宁阳宝马X7,,no_match,,,3,0
+宁阳劲客,,no_match,,,3,0
+宁阳Panamera新能源,,no_match,,,3,0
+海盐皓影新能源,,no_match,,,3,0
+涧西哈弗大狗 PLUS,,no_match,,,3,0
+涞源问界M5,,no_match,,,3,0
+涞源奥迪RS 4,,no_match,,,3,0
+涞水山海炮 Hi4-T,,no_match,,,3,0
+三水哈弗大狗 PLUS,,no_match,,,3,0
+三水Macan新能源,,no_match,,,3,0
+桐乡山海炮 Hi4-T,,no_match,,,3,0
+桐柏小米SU7,,no_match,,,3,0
+桐乡领克09,,no_match,,,3,0
+南康蔚来ET5,,no_match,,,3,0
+井陉矿山海炮 Hi4-T,,no_match,,,3,0
+井陉矿宝马i5,,no_match,,,3,0
+井陉矿凯迪拉克CT6,,no_match,,,3,0
+井陉比亚迪e2,,no_match,,,3,0
+横县宝马X7,,no_match,,,3,0
+桥西逸动PHEV,,no_match,phev_erev,,3,0
+桥西英菲尼迪QX50,,no_match,,,3,0
+桥西森林人,,no_match,,,3,0
+桥东智己LS7,,no_match,,,3,0
+辽中逸动PHEV,,no_match,phev_erev,,3,0
+辽中星际X新能源,,no_match,,,3,0
+海盐极狐 阿尔法T6,,no_match,,,3,0
+海盐星际X新能源,,no_match,,,3,0
+海盐劲客,,no_match,,,3,0
+海盐Mustang,,no_match,,,3,0
+博野哈弗大狗 PLUS,,no_match,,,3,0
+博越REV最高,博越REV,exact_clean,,,3,0
+上犹哈弗大狗 PLUS,,no_match,,,3,0
+道外奥迪RS 4,,no_match,,,3,0
+通河高尔夫,,no_match,,,3,0
+宁阳长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+海宁比亚迪e2,,no_match,,,3,0
+南湖瑞虎3x,,no_match,,,3,0
+进口奔驰E级,,no_match,,,3,0
+宾阳奥迪RS 4,,no_match,,,3,0
+宾阳奔驰GLA,,no_match,,,3,0
+宾阳凯迪拉克CT6,,no_match,,,3,0
+宾县骐达TIIDA,,no_match,,,3,0
+宾县荣威RX9,,no_match,,,3,0
+宾县森林人,,no_match,,,3,0
+金水逸动PHEV,,no_match,phev_erev,,3,0
+南海哈弗大狗 PLUS 新能源,,no_match,,,3,0
+欧拉芭蕾猫,,no_match,,,3,0
+欧拉好猫4S店,,no_match,,,3,0
+欧尚Z6新能源,欧尚Z6,variant_base,,energy_suffix,3,0
+横县皓影新能源4S店,,no_match,,,3,0
+横县海狮07 DM-i,,no_match,phev_erev,,3,0
+汝阳星际X新能源,,no_match,,,3,0
+金水海狮07 DM-i,,no_match,phev_erev,,3,0
+金水山海炮 Hi4-T,,no_match,,,3,0
+道里一汽-大众CC,,no_match,,,3,0
+浑南海狮07 DM-i,,no_match,phev_erev,,3,0
+浑南奥迪RS 4,,no_match,,,3,0
+道外极狐 阿尔法T6,,no_match,,,3,0
+金水凯迪拉克CT6,,no_match,,,3,0
+金州领克09,,no_match,,,3,0
+上林宝马i5,,no_match,,,3,0
+上林哈弗大狗 PLUS,,no_match,,,3,0
+三水雅阁,,no_match,,,3,0
+三水逸动PHEV,,no_match,phev_erev,,3,0
+宝骏悦也最高,宝骏悦也,exact_clean,,,3,0
+宝骏悦也4S店,宝骏悦也,exact_clean,,,3,0
+汝阳钛3,,no_match,,,3,0
+三水英菲尼迪QX50,,no_match,,,3,0
+南海星途追风C-DM,,no_match,phev_erev,,3,0
+邕宁山海炮 Hi4-T,,no_match,,,3,0
+定南星途ES,,no_match,,,3,0
+定兴极狐 阿尔法T6,,no_match,,,3,0
+邓州哈弗大狗 PLUS,,no_match,,,3,0
+江南问界M5,,no_match,,,3,0
+江南瑶光C-DM,,no_match,phev_erev,,3,0
+宝马X5中东版,宝马X5,base_prefix,,prefix_strip,3,0
+江淮iEV7,江淮iEV7,exact,,,3,0
+金州标致408X,,no_match,,,3,0
+郑东瑶光C-DM,,no_match,phev_erev,,3,0
+沈河宝马X7,,no_match,,,3,0
+沙河口领克01,,no_match,,,3,0
+泰山ID.4 CROZZ,,no_match,,,3,0
+定兴宝马i5,,no_match,,,3,0
+洛龙海狮07 DM-i,,no_match,phev_erev,,3,0
+洛宁飞凡R7,,no_match,,,3,0
+泰山逸动PHEV,,no_match,phev_erev,,3,0
+邙山钛3,,no_match,,,3,0
+定州皓影新能源,,no_match,,,3,0
+邕宁领克09,,no_match,,,3,0
+邕宁逸动PHEV,,no_match,phev_erev,,3,0
+南海缤智,,no_match,,,3,0
+延寿皓影新能源4S店,,no_match,,,3,0
+延寿昂科威Plus,,no_match,,,3,0
+康平皓影新能源,,no_match,,,3,0
+庄河斯巴鲁BRZ,,no_match,,,3,0
+平行进口领袖一号,,no_match,,,3,0
+传祺E8,传祺E8,exact,,,3,0
+唐河长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+龙南长安CS55PLUS PHEV,,no_match,phev_erev,,3,0
+龙南智己LS7,,no_match,,,3,0
+龙南哈弗大狗 PLUS 新能源,,no_match,,,3,0
+高邑标致4008,,no_match,,,3,0
+康平哈弗大狗 PLUS 新能源,,no_match,,,3,0
+庄河钛3,,no_match,,,3,0
+魏牌 蓝山4S店,,no_match,,,3,0
+黄岛坦克300新能源,,no_match,,,2,0
+开发奔驰S级AMG新能源,,no_match,,,2,0
+康平MG ES5,,no_match,,,2,0
+会昌迈腾 PHEV,,no_match,phev_erev,,2,0
+会昌理想MEGA,,no_match,,,2,0
+良庆逸动新能源,,no_match,,,2,0
+良庆理想L9,,no_match,,,2,0
+良庆理想L8,,no_match,,,2,0
+高明捷豹XFL,,no_match,,,2,0
+高明广汽本田P7,,no_match,,,2,0
+惠济红旗H5 PHEV,,no_match,phev_erev,,2,0
+思皓A5,思皓A5,exact,,,2,0
+依兰标致408,,no_match,,,2,0
+依兰广汽本田P7,,no_match,,,2,0
+依兰宝马iX,,no_match,,,2,0
+泰山坦克300新能源,,no_match,,,2,0
+泰坦美版4S店,,no_match,,,2,0
+洛宁捷途X70 PRO,,no_match,,,2,0
+洛宁君越,,no_match,,,2,0
+泰山秦新能源,,no_match,,,2,0
+邙山理想L8,,no_match,,,2,0
+邙山极狐 阿尔法T,,no_match,,,2,0
+邙山广汽本田P7,,no_match,,,2,0
+金州五菱扬光电卡,,no_match,,,2,2
+郑东睿蓝汽车X3 PRO,,no_match,,,2,0
+沈北索奈,,no_match,,,2,0
+沈北沃尔沃V90,,no_match,,,2,0
+定南风行S60EV,,no_match,bev,,2,0
+沙河口零跑T03,,no_match,,,2,0
+沙河口宝马iX,,no_match,,,2,0
+沈河睿蓝汽车X3 PRO,,no_match,,,2,0
+泰山捷途X70 PRO,,no_match,,,2,0
+泰山宝马X2(进口),,no_match,,,2,0
+于洪红旗H5 PHEV,,no_match,phev_erev,,2,0
+平湖东风本田S7,,no_match,,,2,0
+高明奔驰GLC轿跑 AMG,,no_match,,,2,0
+荥阳奥迪RS 6,,no_match,,,2,0
+荥阳IQ傲歌,,no_match,,,2,0
+定兴零跑T03,,no_match,,,2,0
+定兴捷途X70 PRO,,no_match,,,2,0
+道里君越,,no_match,,,2,0
+道里君威,,no_match,,,2,0
+江南捷途X95,,no_match,,,2,0
+五菱EV80,,no_match,,,2,0
+五菱E10,,no_match,,,2,0
+宝马2系(进口),宝马2系,exact_clean,,,2,0
+江淮iEVA50,江淮iEVA50,exact,,,2,0
+金州理想L9,,no_match,,,2,0
+金州宝马i4,,no_match,,,2,0
+金州奔驰GLC轿跑 AMG,,no_match,,,2,0
+唐河坦克300新能源,,no_match,,,2,0
+唐河君威,,no_match,,,2,0
+高明五菱扬光电卡,,no_match,,,2,2
+高尔夫GTI,高尔夫,base_prefix,,prefix_strip,2,0
+马山理想MEGA,,no_match,,,2,0
+斯巴鲁WRX,斯巴鲁WRX,exact,,,2,0
+平度极狐 阿尔法T,,no_match,,,2,0
+平山捷途X95,,no_match,,,2,0
+平县宝马i4,,no_match,,,2,0
+安远五菱扬光电卡,,no_match,,,2,2
+道外理想MEGA,,no_match,,,2,0
+上林IQ傲歌,,no_match,,,2,0
+南海沃尔沃V90,,no_match,,,2,0
+邕宁标致4008,,no_match,,,2,0
+邕宁勇士,,no_match,,,2,0
+定南理想L8,,no_match,,,2,0
+定南坦克300新能源,,no_match,,,2,0
+唐县IQ傲歌,,no_match,,,2,0
+井陉欧拉好猫GT最高,,no_match,,,2,0
+肥城广汽本田P7,,no_match,,,2,0
+东平奔驰E级新能源,,no_match,,,2,0
+东平五菱扬光电卡,,no_match,,,2,2
+于洪五菱扬光电卡,,no_match,,,2,2
+二七索奈4S店,,no_match,,,2,0
+新密宝马i4,,no_match,,,2,0
+新安红旗H5 PHEV,,no_match,phev_erev,,2,0
+飞驰美版,,no_match,,,2,0
+武鸣五菱扬光电卡,,no_match,,,2,2
+正定理想L8,,no_match,,,2,0
+正定沃尔沃V90,,no_match,,,2,0
+汝阳宝马i4,,no_match,,,2,0
+汝阳五菱征途,,no_match,,,2,0
+武鸣睿蓝汽车X3 PRO,,no_match,,,2,0
+武鸣宝马iX,,no_match,,,2,0
+海宁五菱扬光电卡,,no_match,,,2,2
+海宁IQ傲歌,,no_match,,,2,0
+浑南森林人,,no_match,,,2,0
+浑南宝马i4,,no_match,,,2,0
+定兴君越,,no_match,,,2,0
+安远秦新能源,,no_match,,,2,0
+安国奕跑,,no_match,,,2,0
+海宁艾瑞泽5,,no_match,,,2,0
+海宁理想MEGA,,no_match,,,2,0
+南湖广汽本田P7,,no_match,,,2,0
+三水奔驰S级AMG新能源,,no_match,,,2,0
+钇为花仙子,,no_match,,,2,0
+横县广汽本田P7,,no_match,,,2,0
+宾阳坦克300新能源,,no_match,,,2,0
+武鸣宝马X2(进口),,no_match,,,2,0
+飞驰,飞驰,exact,,,2,0
+风行游艇新能源,,no_match,,,2,0
+新民理想L9,,no_match,,,2,0
+新民捷途X70 PRO,,no_match,,,2,0
+新市逸动新能源,,no_match,,,2,0
+上街英菲尼迪QX80,,no_match,,,2,0
+四方迈巴赫EQS SUV,,no_match,,,2,0
+四方理想L9,,no_match,,,2,0
+四方广汽本田P7,,no_match,,,2,0
+三水红旗H5 PHEV,,no_match,phev_erev,,2,0
+三水索奈,,no_match,,,2,0
+三水理想MEGA,,no_match,,,2,0
+三水宝马iX,,no_match,,,2,0
+三水奕跑,,no_match,,,2,0
+辽中红旗金葵花国悦新能源4S店,,no_match,,,2,0
+海盐奔驰S级AMG新能源,,no_match,,,2,0
+博野firefly萤火虫,,no_match,,,2,0
+途观墨版,,no_match,,,2,0
+安新SWM斯威大虎最高,,no_match,,,2,0
+海盐理想L9,,no_match,,,2,0
+涧西五菱扬光电卡,,no_match,,,2,2
+宁阳理想L8,,no_match,,,2,0
+寻乌宝马X2(进口),,no_match,,,2,0
+桐乡宝马iX,,no_match,,,2,0
+桥东五菱扬光电卡,,no_match,,,2,2
+桐柏红旗H5 PHEV,,no_match,phev_erev,,2,0
+桐乡理想L8,,no_match,,,2,0
+南康蔚来ET7,,no_match,,,2,0
+嘉善钛3,,no_match,,,2,0
+信丰蔚来ES6,,no_match,,,2,0
+领航员美版,,no_match,,,2,0
+新泰奕跑,,no_match,,,2,0
+新泰保时捷911,,no_match,,,2,0
+平县奔驰E级新能源,,no_match,,,2,0
+平县五菱扬光电卡,,no_match,,,2,2
+IONIQ 5 N(艾尼氪5N),,no_match,,,2,0
+莱西奕跑4S店,,no_match,,,2,0
+莱西IQ傲歌,,no_match,,,2,0
+哈弗猛龙4S店,哈弗猛龙,exact_clean,,,2,0
+域虎9多功能车,,no_match,,,2,0
+城阳索奈,,no_match,,,2,0
+宁都东风本田S7,,no_match,,,2,0
+孟津IQ傲歌,,no_match,,,2,0
+东陵奕跑,,no_match,,,2,0
+辽中东风小康K01最高,,no_match,,,2,0
+路虎卫士,,no_match,,,2,0
+长安firefly萤火虫,,no_match,,,2,0
+栾城英菲尼迪QX80,,no_match,,,2,0
+栾城理想MEGA,,no_match,,,2,0
+桐乡宝马i4,,no_match,,,2,0
+桐乡奔驰GLC轿跑 AMG,,no_match,,,2,0
+栾川理想MEGA,,no_match,,,2,0
+宁阳宝马i4,,no_match,,,2,0
+宁阳东风本田S7,,no_match,,,2,0
+五常红旗H5 PHEV,,no_match,phev_erev,,2,0
+五常奕跑,,no_match,,,2,0
+北汽小河马4S店,,no_match,,,2,2
+南岗索奈,,no_match,,,2,0
+南岗秦新能源,,no_match,,,2,0
+南岗奔驰GLC轿跑 AMG,,no_match,,,2,0
+尚志理想L9,,no_match,,,2,0
+中牟奔驰GLC轿跑 AMG,,no_match,,,2,0
+中山比亚迪e3,,no_match,,,2,0
+长安东风本田S7,,no_match,,,2,0
+上林沃尔沃V90,,no_match,,,2,0
+卧龙秦新能源,,no_match,,,2,0
+辽中奥迪S8,,no_match,,,2,0
+东风小康K01,,no_match,,,2,0
+奕跑4S店,奕跑,exact_clean,,,2,0
+深泽宝马iX,,no_match,,,2,0
+深泽IQ傲歌,,no_match,,,2,0
+即墨风行S60EV,,no_match,bev,,2,0
+李沧新海狮EV,,no_match,bev,,2,0
+北市君威,,no_match,,,2,0
+南召宝马X2(进口),,no_match,,,2,0
+南召保时捷911,,no_match,,,2,0
+中山标致408,,no_match,,,2,0
+中山奕跑4S店,,no_match,,,2,0
+城阳理想MEGA,,no_match,,,2,0
+城阳沃尔沃V90,,no_match,,,2,0
+城阳宝马iX,,no_match,,,2,0
+秀洲红旗H5 PHEV,,no_match,phev_erev,,2,0
+GranCabrio,玛莎拉蒂GranCabrio,brand_suffix,,brand_prefix,2,0
+新泰理想L9,,no_match,,,2,0
+新泰欧拉好猫GT,,no_match,,,2,0
+新泰极狐 阿尔法T6,,no_match,,,2,0
+新泰宝马iX,,no_match,,,2,0
+偃师理想L9,,no_match,,,2,0
+偃师理想L8,,no_match,,,2,0
+偃师宝马iX,,no_match,,,2,0
+赞皇宝马i4,,no_match,,,2,0
+长海IQ傲歌,,no_match,,,2,0
+岱岳IQ傲歌,,no_match,,,2,0
+岱岳Cayenne,,no_match,,,2,0
+松北捷途X95,,no_match,,,2,0
+松北五菱扬光电卡,,no_match,,,2,2
+李沧红旗H5 PHEV,,no_match,phev_erev,,2,0
+五菱微旅车4S店,,no_match,,,2,0
+五菱征途4S店,,no_match,,,2,0
+曲阳宝马X2(进口),,no_match,,,2,0
+普瑞维亚中东版,,no_match,,,2,0
+普兰店理想MEGA,,no_match,,,2,0
+望都沃尔沃V90,,no_match,,,2,0
+岱岳红旗H5 PHEV,,no_match,phev_erev,,2,0
+岱岳索奈,,no_match,,,2,0
+长海索奈,,no_match,,,2,0
+长海理想L8,,no_match,,,2,0
+即墨宝马X2(进口),,no_match,,,2,0
+清苑红旗H5 PHEV,,no_match,phev_erev,,2,0
+清苑理想L9,,no_match,,,2,0
+清苑理想L8,,no_match,,,2,0
+方城IQ傲歌,,no_match,,,2,0
+新野宝马iX,,no_match,,,2,0
+新野东风本田S7,,no_match,,,2,0
+新郑沃尔沃V90,,no_match,,,2,0
+和平东风本田S7,,no_match,,,2,0
+城阳宝马i4,,no_match,,,2,0
+秀洲坦克300新能源,,no_match,,,2,0
+藁城红旗H5 PHEV,,no_match,phev_erev,,2,0
+藁城标致408,,no_match,,,2,0
+裕华广汽本田P7,,no_match,,,2,0
+裕华奔驰GLC轿跑 AMG,,no_match,,,2,0
+裕华坦克300新能源,,no_match,,,2,0
+猛士M800,猛士M800,exact,,,2,1
+太平宝马X2(进口),,no_match,,,2,0
+东平捷途X95,,no_match,,,2,0
+隆安奔驰GLC轿跑 AMG,,no_match,,,2,0
+阜平理想MEGA,,no_match,,,2,0
+崂山奔驰S级AMG新能源,,no_match,,,2,0
+普兰店宝马X2(进口),,no_match,,,2,0
+晋州宝马X2(进口),,no_match,,,2,0
+晋州奔驰S级AMG新能源,,no_match,,,2,0
+动力沃尔沃V90,,no_match,,,2,0
+东陵奔驰GLC轿跑 AMG,,no_match,,,2,0
+东陵IQ傲歌,,no_match,,,2,0
+西峡君越,,no_match,,,2,0
+伊川君威,,no_match,,,2,0
+隆安红旗H5 PHEV,,no_match,phev_erev,,2,0
+嵩县星途瑶光,,no_match,,,2,0
+崇义理想L9,,no_match,,,2,0
+隆安捷途X70 PRO,,no_match,,,2,0
+焕驰最高,焕驰,exact_clean,,,2,0
+灵寿迈巴赫EQS SUV,,no_match,,,2,0
+猛禽F150,,no_match,,,2,0
+石城红旗H5 PHEV,,no_match,phev_erev,,2,0
+石城广汽本田P7,,no_match,,,2,0
+全南宝马i4,,no_match,,,2,0
+旅顺口广汽本田P7,,no_match,,,2,0
+方正理想L8,,no_match,,,2,0
+方正比亚迪D1,,no_match,,,2,0
+方城广汽本田P7,,no_match,,,2,0
+顺德宝马i4,,no_match,,,2,0
+皇冠(进口),皇冠,exact_clean,,,2,0
+石城IQ傲歌,,no_match,,,2,0
+睿蓝蓝气球最高,,no_match,,,2,0
+雄县宝马i4,,no_match,,,2,0
+星途ET5,星途ET5,exact,,,2,0
+星途,,no_match,,,2,0
+星光560新能源最高,星光560,variant_base,,energy_suffix,2,0
+中牟迈巴赫EQS SUV,,no_match,,,2,0
+中牟奔驰S级AMG新能源,,no_match,,,2,0
+巴彦IQ傲歌,,no_match,,,2,0
+伊川宝马X2(进口),,no_match,,,2,0
+伊川坦克300新能源,,no_match,,,2,0
+西峡理想MEGA,,no_match,,,2,0
+大余零跑T03,,no_match,,,2,0
+大东英菲尼迪QX80,,no_match,,,2,0
+兴宁宝马i4,,no_match,,,2,0
+无极理想L9,,no_match,,,2,0
+市北奔驰GLC轿跑 AMG,,no_match,,,2,0
+市北东风本田S7,,no_match,,,2,0
+巴彦艾瑞泽5,,no_match,,,2,0
+巴彦宝马i4,,no_match,,,2,0
+旅顺口迈巴赫EQS SUV,,no_match,,,2,0
+巩义森林人,,no_match,,,2,0
+日产泰坦,,no_match,,,2,0
+无极索奈,,no_match,,,2,0
+西岗欧拉好猫GT最高,,no_match,,,2,0
+大东理想MEGA,,no_match,,,2,0
+大东广汽本田P7,,no_match,,,2,0
+大东奔驰S级AMG新能源,,no_match,,,2,0
+大东Supra,,no_match,,,2,0
+顺德IQ傲歌,,no_match,,,2,0
+顺平广汽本田P7,,no_match,,,2,0
+旅顺口红旗H5 PHEV,,no_match,phev_erev,,2,0
+旅顺口沃尔沃V90,,no_match,,,2,0
+旅顺口森林人4S店,,no_match,,,2,0
+市南五菱扬光电卡,,no_match,,,2,2
+魏牌 摩卡新能源4S店,,no_match,,,2,0
+高明英菲尼迪QX80,,no_match,,,2,0
+高明理想L8,,no_match,,,2,0
+平湖宝马X2(进口),,no_match,,,2,0
+思域(进口)4S店,思域,exact_clean,,,2,0
+苏家屯理想L8,,no_match,,,2,0
+胶南理想L8,,no_match,,,2,0
+肥城理想MEGA,,no_match,,,2,0
+肥城焕驰最高,,no_match,,,2,0
+定州索奈4S店,,no_match,,,2,0
+定州五菱扬光电卡,,no_match,,,2,2
+延寿标致4008,,no_match,,,2,0
+康平宝马X2(进口),,no_match,,,2,0
+开发英菲尼迪QX80,,no_match,,,2,0
+幻影,幻影,exact,,,2,0
+平行进口飞驰,,no_match,,,2,0
+平行进口牧马人,,no_match,,,2,0
+高明迈巴赫EQS SUV,,no_match,,,2,0
+胶州MINI JCW COUNTRYMAN,,no_match,,,1,0
+胶州世极,,no_match,,,1,0
+唐河理想L6,,no_match,,,1,0
+庄河示界06,,no_match,,,1,0
+开发福特F-150猛禽,,no_match,,,1,0
+延寿奔驰G级,,no_match,,,1,0
+南湖世极,,no_match,,,1,0
+苏家屯宝马X3 M,,no_match,,,1,0
+胶南电动MINI JCW,,no_match,,,1,0
+胶南领克09 EM-P,,no_match,phev_erev,,1,0
+唐县小米SU7 Ultra,,no_match,,,1,0
+Evija,,no_match,,,1,0
+E路顺V6,,no_match,,,1,0
+平湖宝马X4 M,,no_match,,,1,0
+市南Grecale格雷嘉新能源,,no_match,,,1,0
+顺德奔驰EQS,,no_match,,,1,0
+顺德奔驰SL级AMG,,no_match,,,1,0
+顺德奔驰S级新能源,,no_match,,,1,0
+西乡塘宝马X3 M,,no_match,,,1,0
+大东智己L7,,no_match,,,1,0
+瓦房店电动MINI JCW ACEMAN,,no_match,,,1,0
+甘井子理想L6,,no_match,,,1,0
+内乡奔驰EQS SUV,,no_match,,,1,0
+雷克萨斯RX新能源,雷克萨斯RX,variant_base,,energy_suffix,1,0
+兴宁世极,,no_match,,,1,0
+崇义智己L7,,no_match,,,1,0
+西岗奕炫GS,,no_match,,,1,0
+瓦房店世极,,no_match,,,1,0
+瓦房店奔驰EQS SUV,,no_match,,,1,0
+顺德宝马X4 M,,no_match,,,1,0
+石城理想L6,,no_match,,,1,0
+示界06最高,示界06,exact_clean,,,1,0
+行唐奔驰GLC AMG,,no_match,,,1,0
+行唐领克09 EM-P,,no_match,phev_erev,,1,0
+奔驰GLC新能源,奔驰GLC,variant_base,,energy_suffix,1,0
+晋州世极,,no_match,,,1,0
+隆安示界06,,no_match,,,1,0
+伊川世极,,no_match,,,1,0
+西岗领克09 EM-P,,no_match,phev_erev,,1,0
+晋州福特F-150猛禽,,no_match,,,1,0
+崂山理想L6,,no_match,,,1,0
+西工瑶光C-DM,,no_match,phev_erev,,1,0
+瑞金奔驰G级,,no_match,,,1,0
+瑞金雷克萨斯RX新能源,,no_match,,,1,0
+五菱荣光EV最高,五菱荣光,variant_base,bev,energy_suffix,1,1
+裕华雷克萨斯RX新能源,,no_match,,,1,0
+西乡塘仰望U9,,no_match,,,1,0
+吉利飞凡F7,,no_match,,,1,0
+石城世极4S店,,no_match,,,1,0
+满城理想L6,,no_match,,,1,0
+普兰店宝马X3 M,,no_match,,,1,0
+普兰店电动MINI JCW,,no_match,,,1,0
+普兰店雷克萨斯RX新能源,,no_match,,,1,0
+李沧福特F-150猛禽,,no_match,,,1,0
+松北世极,,no_match,,,1,0
+望都豪运,,no_match,,,1,0
+木兰领克09 EM-P,,no_match,phev_erev,,1,0
+长海奔驰EQS,,no_match,,,1,0
+西工雷克萨斯RX新能源,,no_match,,,1,0
+赵县仰望U9,,no_match,,,1,0
+市南电动MINI JCW ACEMAN,,no_match,,,1,0
+顺德领克09 EM-P,,no_match,phev_erev,,1,0
+新泰理想L6,,no_match,,,1,0
+元氏小米SU7 Ultra,,no_match,,,1,0
+南召宝马2系(进口),,no_match,,,1,0
+劳斯莱斯幻影,,no_match,,,1,0
+北市仰望U8,,no_match,,,1,0
+深泽奔驰EQS SUV,,no_match,,,1,0
+东风小康K02,,no_match,,,1,0
+即墨vala pro,,no_match,,,1,0
+中牟奔驰EQS SUV,,no_match,,,1,0
+南岗理想L6,,no_match,,,1,0
+栾川领克09 EM-P,,no_match,phev_erev,,1,0
+桐乡宝马X3 M,,no_match,,,1,0
+南市世极,,no_match,,,1,0
+Grecale格雷嘉新能源,,no_match,,,1,0
+帕拉索新能源4S店,,no_match,,,1,1
+嘉善雷克萨斯RX新能源,,no_match,,,1,0
+桥东傲虎,,no_match,,,1,0
+宾阳雷克萨斯RX新能源,,no_match,,,1,0
+锐际新能源,锐际,variant_base,,energy_suffix,1,0
+锐际新能源4S店,锐际,variant_base,,energy_suffix,1,0
+上林理想L6,,no_match,,,1,0
+上犹MG6,,no_match,,,1,0
+宁都示界06,,no_match,,,1,0
+辽中宝马X4 M,,no_match,,,1,0
+海宁领克09 EM-P,,no_match,phev_erev,,1,0
+海盐仰望U9,,no_match,,,1,0
+海盐奔驰EQS SUV,,no_match,,,1,0
+桥西奔驰EQS,,no_match,,,1,0
+横县奔驰EQS SUV,,no_match,,,1,0
+四方奔驰EQS,,no_match,,,1,0
+四方奔驰EQS SUV,,no_match,,,1,0
+世极4S店,世极,exact_clean,,,1,0
+四方雷克萨斯RX新能源,,no_match,,,1,0
+上街电动MINI JCW ACEMAN,,no_match,,,1,0
+新民奔驰EQS SUV,,no_match,,,1,0
+新民星途瑶光,,no_match,,,1,0
+南海奔驰EQS SUV,,no_match,,,1,0
+金水领克09 EM-P,,no_match,phev_erev,,1,0
+铁西奔驰EQS,,no_match,,,1,0
+南湖理想L6,,no_match,,,1,0
+南湖电动MINI JCW,,no_match,,,1,0
+海宁示界06,,no_match,,,1,0
+宁阳示界06,,no_match,,,1,0
+浑南示界06,,no_match,,,1,0
+道外雷克萨斯RX新能源,,no_match,,,1,0
+汝阳五菱荣光新卡房车,,no_match,,,1,0
+新密小米SU7 Ultra,,no_match,,,1,0
+二七仰望U9,,no_match,,,1,0
+二七猛禽F150,,no_match,,,1,0
+香坊示界06,,no_match,,,1,0
+依兰猛禽F150,,no_match,,,1,0
+肥城奕炫GS,,no_match,,,1,0
+定南思域(进口),,no_match,,,1,0
+邓州思域(进口),,no_match,,,1,0
+邓州领克09 EM-P,,no_match,phev_erev,,1,0
+南海星途瑶光,,no_match,,,1,0
+南海理想L6,,no_match,,,1,0
+中东版普瑞维亚,,no_match,,,1,0
+海宁奔驰G级,,no_match,,,1,0
+安新领克09 EM-P,,no_match,phev_erev,,1,0
+上犹领克09 EM-P,,no_match,phev_erev,,1,0
+上街世极,,no_match,,,1,0
+嘉善电动MINI JCW ACEMAN,,no_match,,,1,0
+马山eπ007,,no_match,,,1,0
+新乐奕炫GS,,no_match,,,1,0
+平县示界06,,no_match,,,1,0
+平山奔驰S级新能源,,no_match,,,1,0
+宝马X3 M,宝马X3 M,exact,,,1,0
+中原奔驰EQS,,no_match,,,1,0
+南海宝马X3 M,,no_match,,,1,0
+定兴雷克萨斯RX新能源,,no_match,,,1,0
+肥城思域(进口),,no_match,,,1,0
+嘉善奔驰EQS,,no_match,,,1,0
+嘉善奔驰SL级AMG,,no_match,,,1,0
+英仕派新能源4S店,英仕派,variant_base,,energy_suffix,1,0
+荥阳电动MINI JCW,,no_match,,,1,0
+平房奕炫GS,,no_match,,,1,0
+平房飞凡F7,,no_match,,,1,0
+平山示界06,,no_match,,,1,0
+于洪仰望U9,,no_match,,,1,0
+于洪奥迪RS 7,,no_match,,,1,0
+于洪闪灵,,no_match,,,1,0
+南海示界06,,no_match,,,1,0
+郑东宝马X3 M,,no_match,,,1,0
+沙河口宝马X4 M,,no_match,,,1,0
+沈北理想L6,,no_match,,,1,0
+沈河世极,,no_match,,,1,0
+沈河奕炫GS,,no_match,,,1,0
+法库小米SU7 Ultra,,no_match,,,1,0
+邕宁领克09 EM-P,,no_match,phev_erev,,1,0
+邙山宝马X4 M,,no_match,,,1,0
+郑东奕炫GS,,no_match,,,1,0
+郑东奥迪SQ5,,no_match,,,1,0
+洛龙理想L6,,no_match,,,1,0
+法库福特F-150猛禽,,no_match,,,1,0
+法库领克09 EM-P,,no_match,phev_erev,,1,0
+于洪雷克萨斯RX新能源,,no_match,,,1,0
+恺达U7,,no_match,,,1,0
+惠济示界06,,no_match,,,1,0
+惠济雷克萨斯RX新能源,,no_match,,,1,0
+意路达,,no_match,,,1,0
+良庆宝马X4 M,,no_match,,,1,0
+高阳奔驰G级,,no_match,,,1,0
+伊川示界06,,no_match,,,1,0
+高明雷克萨斯RX新能源,,no_match,,,1,0
+黄岛仰望U9,,no_match,,,1,0
+鹿泉奥迪SQ5,,no_match,,,1,0
+黄岛示界06,,no_match,,,1,0
