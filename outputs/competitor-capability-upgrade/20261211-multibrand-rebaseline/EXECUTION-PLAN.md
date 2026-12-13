@@ -98,6 +98,8 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 
 > 顺序理由：Wave 1 是 4/4 P0 且直接决定“产品差距”是否成立；Wave 2 决定价格差距但 Ray7 必然待核；Wave 3 只影响两个弱维度。
 
+> **T3.1 实测（2026-12-13）**：参数 28 字段 + 月销量 1 字段，29×4=116 格命中 107（92.24%）；逐格 diff 19 格变化（值变化 2 / 由缺转有 14 / 由有转缺 2 / 新增 1）；离线 M1 仍 exit 0，真源管线 `milestone_passed=true`。详见 [S3-WAVE1.md](S3-WAVE1.md) 与 `wave1-diff.json`。
+
 ### S4 领先矩阵与归因（1.5 天，¥0.2–0.6）
 
 | 任务 | 前置 | 输入 | 输出 | 验收 | 成本 | 降级 |

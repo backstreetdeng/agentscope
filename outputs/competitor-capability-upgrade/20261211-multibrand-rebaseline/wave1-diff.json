@@ -1,0 +1,2986 @@
+{
+  "rule": "按 (车型, 维度) 格对照：fixtures 快照 vs 146 库真源；数值只比数、文本去符号空白；由有转缺必须带缺失原因分类",
+  "period": "2026-10",
+  "fields": [
+    "指导价",
+    "车长",
+    "车宽",
+    "车高",
+    "轴距",
+    "整备质量",
+    "电池能量",
+    "CLTC纯电续航",
+    "CLTC续航",
+    "百公里电耗",
+    "电耗",
+    "激光雷达",
+    "毫米波雷达",
+    "摄像头数量",
+    "驱动形式",
+    "前悬架",
+    "后悬架",
+    "悬架形式",
+    "辅助驾驶系统",
+    "电机功率",
+    "仪表屏",
+    "语音",
+    "HUD",
+    "座舱芯片",
+    "车机系统",
+    "芯片总算力",
+    "辅助驾驶芯片",
+    "智能座舱",
+    "月销量"
+  ],
+  "field_count": 29,
+  "models": [
+    "Ray7",
+    "银河TT",
+    "长安启源A06",
+    "日产N7"
+  ],
+  "coverage": {
+    "cells_with_value": 107,
+    "cells_denominator": 116,
+    "hit_rate": 0.9224,
+    "per_field": [
+      {
+        "dimension": "指导价",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "车长",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "车宽",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "车高",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "轴距",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "整备质量",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "电池能量",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "CLTC纯电续航",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "CLTC续航",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "百公里电耗",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "电耗",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "激光雷达",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "毫米波雷达",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "摄像头数量",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "驱动形式",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "前悬架",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "后悬架",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "悬架形式",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "辅助驾驶系统",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "电机功率",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "仪表屏",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "语音",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "HUD",
+        "denominator": 4,
+        "with_value": 2,
+        "hit_rate": 0.5
+      },
+      {
+        "dimension": "座舱芯片",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "车机系统",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      },
+      {
+        "dimension": "芯片总算力",
+        "denominator": 4,
+        "with_value": 2,
+        "hit_rate": 0.5
+      },
+      {
+        "dimension": "辅助驾驶芯片",
+        "denominator": 4,
+        "with_value": 3,
+        "hit_rate": 0.75
+      },
+      {
+        "dimension": "智能座舱",
+        "denominator": 4,
+        "with_value": 0,
+        "hit_rate": 0.0
+      },
+      {
+        "dimension": "月销量",
+        "denominator": 4,
+        "with_value": 4,
+        "hit_rate": 1.0
+      }
+    ]
+  },
+  "changes": {
+    "pairs_total": 116,
+    "value_changed": 2,
+    "na_to_value": 14,
+    "value_to_na": 2,
+    "added": 1,
+    "same_value": 69,
+    "same_after_normalize": 21,
+    "still_missing": 7
+  },
+  "changed_cells_total": 19,
+  "changed_cells": [
+    {
+      "model": "Ray7",
+      "dimension": "CLTC续航",
+      "change": "由缺转有"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电耗",
+      "change": "由缺转有"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "驱动形式",
+      "change": "由缺转有"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "HUD",
+      "change": "由有转缺"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车机系统",
+      "change": "值变化"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "CLTC续航",
+      "change": "由缺转有"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电耗",
+      "change": "由缺转有"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "驱动形式",
+      "change": "由缺转有"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电机功率",
+      "change": "由缺转有"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "HUD",
+      "change": "新增格"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车机系统",
+      "change": "值变化"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "CLTC续航",
+      "change": "由缺转有"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电耗",
+      "change": "由缺转有"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "驱动形式",
+      "change": "由缺转有"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电机功率",
+      "change": "由缺转有"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电耗",
+      "change": "由缺转有"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "驱动形式",
+      "change": "由缺转有"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电机功率",
+      "change": "由缺转有"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "HUD",
+      "change": "由有转缺"
+    }
+  ],
+  "value_to_na": [
+    {
+      "model": "Ray7",
+      "dimension": "HUD",
+      "change": "由有转缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "无"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "HUD抬头显示",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79413）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79413）",
+      "missing_category": "表无此字段",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "HUD",
+      "change": "由有转缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "无"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "HUD抬头显示",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79283）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79283）",
+      "missing_category": "表无此字段",
+      "source_changed": true
+    }
+  ],
+  "missing_reasons": {
+    "表无此字段": 8,
+    "值域异常": 1
+  },
+  "cells": [
+    {
+      "model": "Ray7",
+      "dimension": "指导价",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "15.38",
+        "15.38万\n计算器"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "15.38",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-指导价",
+      "live_basis": "厂商指导价(元)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；厂商指导价(元)=15.38万\n计算器；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车长",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "4960"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "4960",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-车长",
+      "live_basis": "长度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；长度(mm)=4960；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车宽",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1900"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1900",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-车宽",
+      "live_basis": "宽度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；宽度(mm)=1900；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车高",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1455"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1455",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-车高",
+      "live_basis": "高度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；高度(mm)=1455；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "轴距",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "2920"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "2920",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-轴距",
+      "live_basis": "轴距(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；轴距(mm)=2920；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "整备质量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1855"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1855",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-整备质量",
+      "live_basis": "整备质量(kg)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；整备质量(kg)=1855；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电池能量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "62.98"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "62.98",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-电池能量",
+      "live_basis": "电池能量(kWh)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；电池能量(kWh)=62.98；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "CLTC纯电续航",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "702"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "702",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-CLTC纯电续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；CLTC纯电续航里程(km)=702；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "CLTC续航",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "702",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-CLTC续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；CLTC纯电续航里程(km)=702；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "百公里电耗",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "9.8"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "9.8",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-百公里电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；百公里耗电量(kWh/100km)=9.8；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电耗",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "9.8",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；百公里耗电量(kWh/100km)=9.8；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "激光雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1",
+        "●1个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-激光雷达",
+      "live_basis": "激光雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；激光雷达数量=●1个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "毫米波雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "3",
+        "●3个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "3",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-毫米波雷达",
+      "live_basis": "毫米波雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；毫米波雷达数量=●3个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "摄像头数量",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "11",
+        "●11个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-摄像头数量",
+      "live_basis": "摄像头数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；摄像头数量=●11个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "驱动形式",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "后置后驱",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-驱动形式",
+      "live_basis": "驱动方式",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；驱动方式=●后置后驱；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "前悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "双叉臂式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "双叉臂式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-前悬架",
+      "live_basis": "前悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；前悬架类型=●双叉臂式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "后悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-后悬架",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "悬架形式",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-悬架形式",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06；口径：库内无独立“悬架形式”字段，取后悬架类型代表",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "辅助驾驶系统",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "●广汽GSD高级智能驾驶辅助系统",
+        "广汽GSD高级智能驾驶辅助系统"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "广汽GSD高级智能驾驶辅助系统",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-辅助驾驶系统",
+      "live_basis": "辅助驾驶系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；辅助驾驶系统=●广汽GSD高级智能驾驶辅助系统；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电机功率",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "180"
+      ],
+      "baseline_status": [
+        "single_source",
+        "confirmed"
+      ],
+      "live_value": "180",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-电机功率",
+      "live_basis": "后电动机最大功率(kW)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；后电动机最大功率(kW)=180；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "仪表屏",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "8.8英寸"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "8.8英寸",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-仪表屏",
+      "live_basis": "液晶仪表尺寸",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；液晶仪表尺寸=●8.8英寸；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "语音",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（双区域唤醒，支持车外语音）"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（双区域唤醒，支持车外语音）",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-语音",
+      "live_basis": "语音识别控制系统/分区域唤醒",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；语音识别控制系统/分区域唤醒=语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（双区域唤醒，支持车外语音）；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "HUD",
+      "change": "由有转缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "无"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "HUD抬头显示",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79413）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79413）",
+      "missing_category": "表无此字段",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "座舱芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "高通骁龙8295P"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "高通骁龙8295P",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-座舱芯片",
+      "live_basis": "车机智能芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；车机智能芯片=●高通骁龙8295P；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车机系统",
+      "change": "值变化",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "ADiGO 7.0"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "ADiGO",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79413-车机系统",
+      "live_basis": "车载智能系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79413；车载智能系统=●ADiGO；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "Ray7",
+      "dimension": "芯片总算力",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "芯片总算力",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 芯片总算力/车载芯片总算力 字段（car_id=79413）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 芯片总算力/车载芯片总算力 字段（car_id=79413）",
+      "missing_category": "表无此字段",
+      "source_changed": false
+    },
+    {
+      "model": "Ray7",
+      "dimension": "辅助驾驶芯片",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "辅助驾驶芯片",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 辅助驾驶芯片 字段（car_id=79413）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 辅助驾驶芯片 字段（car_id=79413）",
+      "missing_category": "表无此字段",
+      "source_changed": false
+    },
+    {
+      "model": "Ray7",
+      "dimension": "智能座舱",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "",
+      "live_note": "表无此字段：库内无款型级「智能座舱」字段",
+      "live_missing_reason": "表无此字段：库内无款型级「智能座舱」字段",
+      "missing_category": "表无此字段",
+      "source_changed": false
+    },
+    {
+      "model": "Ray7",
+      "dimension": "月销量",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "2"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "2",
+      "live_status": "single_source",
+      "live_receipt": "R-DBSALES-XL-xl16888-20261211-726179-2026-10",
+      "live_basis": "retail_inferred",
+      "live_note": "库内数据｜public.xl16888_sales_monthly｜retail_inferred（第三方推定零售，非上险）｜批次 xl16888-20261211｜最新月 2026-10",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "指导价",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "14.99",
+        "14.99万\n计算器"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "14.99",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-指导价",
+      "live_basis": "厂商指导价(元)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；厂商指导价(元)=14.99万\n计算器；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车长",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "4999"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "4999",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-车长",
+      "live_basis": "长度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；长度(mm)=4999；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车宽",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1919"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1919",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-车宽",
+      "live_basis": "宽度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；宽度(mm)=1919；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车高",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1479"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1479",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-车高",
+      "live_basis": "高度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；高度(mm)=1479；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "轴距",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "2920"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "2920",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-轴距",
+      "live_basis": "轴距(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；轴距(mm)=2920；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "整备质量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1895"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1895",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-整备质量",
+      "live_basis": "整备质量(kg)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；整备质量(kg)=1895；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电池能量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "63.8"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "63.8",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-电池能量",
+      "live_basis": "电池能量(kWh)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；电池能量(kWh)=63.8；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "CLTC纯电续航",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "640"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "640",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-CLTC纯电续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；CLTC纯电续航里程(km)=640；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "CLTC续航",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "640",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-CLTC续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；CLTC纯电续航里程(km)=640；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "百公里电耗",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "11"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-百公里电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；百公里耗电量(kWh/100km)=11；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电耗",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；百公里耗电量(kWh/100km)=11；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "激光雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1",
+        "●1个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-激光雷达",
+      "live_basis": "激光雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；激光雷达数量=●1个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "毫米波雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "3",
+        "●3个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "3",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-毫米波雷达",
+      "live_basis": "毫米波雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；毫米波雷达数量=●3个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "摄像头数量",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "11",
+        "●11个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-摄像头数量",
+      "live_basis": "摄像头数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；摄像头数量=●11个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "驱动形式",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "后置后驱",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-驱动形式",
+      "live_basis": "驱动方式",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；驱动方式=●后置后驱；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "前悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "双叉臂式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "双叉臂式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-前悬架",
+      "live_basis": "前悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；前悬架类型=●双叉臂式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "后悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-后悬架",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "悬架形式",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-悬架形式",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06；口径：库内无独立“悬架形式”字段，取后悬架类型代表",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "辅助驾驶系统",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "●千里浩瀚H5",
+        "千里浩瀚H5"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "千里浩瀚H5",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-辅助驾驶系统",
+      "live_basis": "辅助驾驶系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；辅助驾驶系统=●千里浩瀚H5；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电机功率",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "245",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-电机功率",
+      "live_basis": "后电动机最大功率(kW)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；后电动机最大功率(kW)=245；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "仪表屏",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "10.2英寸"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "10.2英寸",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-仪表屏",
+      "live_basis": "液晶仪表尺寸",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；液晶仪表尺寸=●10.2英寸；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "语音",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（四区域唤醒）"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（四区域唤醒）",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-语音",
+      "live_basis": "语音识别控制系统/分区域唤醒",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；语音识别控制系统/分区域唤醒=语音识别控制系统：多媒体系统/导航/电话/空调/座椅加热/座椅通风/座椅按摩（四区域唤醒）；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "HUD",
+      "change": "新增格",
+      "baseline_cells": 0,
+      "baseline_values": [],
+      "baseline_status": [],
+      "live_value": "无",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-HUD",
+      "live_basis": "HUD抬头显示/AR-HUD/HUD抬头尺寸（均为空）",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；HUD抬头显示/AR-HUD/HUD抬头尺寸（均为空）=无；记录时间 2026-12-06；库内 HUD 相关字段均为空，按参数页口径记『无』",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": false
+    },
+    {
+      "model": "银河TT",
+      "dimension": "座舱芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "龍鹰6P"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "龍鹰6P",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-座舱芯片",
+      "live_basis": "车机智能芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；车机智能芯片=●龍鹰6P；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车机系统",
+      "change": "值变化",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "银河 Flyme Auto 2"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "Flyme Auto",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-车机系统",
+      "live_basis": "车载智能系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；车载智能系统=●Flyme Auto；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "芯片总算力",
+      "change": "仍缺",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na",
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "芯片总算力",
+      "live_note": "值域异常：字段存在但无可用值（芯片总算力='-'）",
+      "live_missing_reason": "值域异常：字段存在但无可用值（芯片总算力='-'）",
+      "missing_category": "值域异常",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "辅助驾驶芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "地平线J6M"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "地平线J6M",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-78854-辅助驾驶芯片",
+      "live_basis": "辅助驾驶芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=78854；辅助驾驶芯片=●地平线J6M；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "银河TT",
+      "dimension": "智能座舱",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "",
+      "live_note": "表无此字段：库内无款型级「智能座舱」字段",
+      "live_missing_reason": "表无此字段：库内无款型级「智能座舱」字段",
+      "missing_category": "表无此字段",
+      "source_changed": false
+    },
+    {
+      "model": "银河TT",
+      "dimension": "月销量",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "10483"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "10483",
+      "live_status": "single_source",
+      "live_receipt": "R-DBSALES-XL-xl16888-20261211-669355-2026-10",
+      "live_basis": "retail_inferred",
+      "live_note": "库内数据｜public.xl16888_sales_monthly｜retail_inferred（第三方推定零售，非上险）｜批次 xl16888-20261211｜最新月 2026-10",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "指导价",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "14.99",
+        "14.99万\n计算器"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "14.99",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-指导价",
+      "live_basis": "厂商指导价(元)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；厂商指导价(元)=14.99万\n计算器；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车长",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "4885"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "4885",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-车长",
+      "live_basis": "长度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；长度(mm)=4885；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车宽",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1916"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1916",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-车宽",
+      "live_basis": "宽度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；宽度(mm)=1916；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车高",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1496"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1496",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-车高",
+      "live_basis": "高度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；高度(mm)=1496；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "轴距",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "2922"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "2922",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-轴距",
+      "live_basis": "轴距(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；轴距(mm)=2922；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "整备质量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1908"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1908",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-整备质量",
+      "live_basis": "整备质量(kg)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；整备质量(kg)=1908；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电池能量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "80.02"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "80.02",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-电池能量",
+      "live_basis": "电池能量(kWh)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；电池能量(kWh)=80.02；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "CLTC纯电续航",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "800"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "800",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-CLTC纯电续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；CLTC纯电续航里程(km)=800；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "CLTC续航",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "800",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-CLTC续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；CLTC纯电续航里程(km)=800；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "百公里电耗",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "11.4"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "11.4",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-百公里电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；百公里耗电量(kWh/100km)=11.4；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电耗",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "11.4",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；百公里耗电量(kWh/100km)=11.4；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "激光雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1",
+        "●1个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-激光雷达",
+      "live_basis": "激光雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；激光雷达数量=●1个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "毫米波雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "3",
+        "●3个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "3",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-毫米波雷达",
+      "live_basis": "毫米波雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；毫米波雷达数量=●3个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "摄像头数量",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "11",
+        "●11个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-摄像头数量",
+      "live_basis": "摄像头数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；摄像头数量=●11个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "驱动形式",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "后置后驱",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-驱动形式",
+      "live_basis": "驱动方式",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；驱动方式=●后置后驱；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "前悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "双叉臂式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "双叉臂式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-前悬架",
+      "live_basis": "前悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；前悬架类型=●双叉臂式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "后悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-后悬架",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "悬架形式",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "五连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "五连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-悬架形式",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；后悬架类型=●五连杆式独立悬架；记录时间 2026-12-06；口径：库内无独立“悬架形式”字段，取后悬架类型代表",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "辅助驾驶系统",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "●天枢领航Pro",
+        "天枢领航Pro"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "天枢领航Pro",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-辅助驾驶系统",
+      "live_basis": "辅助驾驶系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；辅助驾驶系统=●天枢领航Pro；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电机功率",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "245",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-电机功率",
+      "live_basis": "后电动机最大功率(kW)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；后电动机最大功率(kW)=245；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "仪表屏",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "10.17英寸"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "10.17英寸",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-仪表屏",
+      "live_basis": "液晶仪表尺寸",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；液晶仪表尺寸=●10.17英寸；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "语音",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒）"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒）",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-语音",
+      "live_basis": "语音识别控制系统/分区域唤醒",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；语音识别控制系统/分区域唤醒=语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒）；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "HUD",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "无"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "无",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-HUD",
+      "live_basis": "HUD抬头显示/AR-HUD/HUD抬头尺寸（均为空）",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；HUD抬头显示/AR-HUD/HUD抬头尺寸（均为空）=无；记录时间 2026-12-06；库内 HUD 相关字段均为空，按参数页口径记『无』",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "座舱芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "MTK8676"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "MTK8676",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-座舱芯片",
+      "live_basis": "车机智能芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；车机智能芯片=●MTK8676；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车机系统",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "天枢智能座舱"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "天枢智能座舱",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-车机系统",
+      "live_basis": "车载智能系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；车载智能系统=●天枢智能座舱；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "芯片总算力",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "128",
+        "●128 TOPS"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "128",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-芯片总算力",
+      "live_basis": "芯片总算力",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；芯片总算力=●128 TOPS；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "辅助驾驶芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "地平线J6M"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "地平线J6M",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79410-辅助驾驶芯片",
+      "live_basis": "辅助驾驶芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79410；辅助驾驶芯片=●地平线J6M；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "智能座舱",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "",
+      "live_note": "表无此字段：库内无款型级「智能座舱」字段",
+      "live_missing_reason": "表无此字段：库内无款型级「智能座舱」字段",
+      "missing_category": "表无此字段",
+      "source_changed": false
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "月销量",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "4194"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "4194",
+      "live_status": "single_source",
+      "live_receipt": "R-DBSALES-XL-xl16888-20261211-e75eda-2026-10",
+      "live_basis": "retail_inferred",
+      "live_note": "库内数据｜public.xl16888_sales_monthly｜retail_inferred（第三方推定零售，非上险）｜批次 xl16888-20261211｜最新月 2026-10",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "指导价",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "15.69"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "15.69",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-指导价",
+      "live_basis": "厂商指导价(元)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；厂商指导价(元)=15.69万\n计算器；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车长",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "4967"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "4967",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-车长",
+      "live_basis": "长度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；长度(mm)=4967；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车宽",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1895"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1895",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-车宽",
+      "live_basis": "宽度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；宽度(mm)=1895；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车高",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1492"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "1492",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-车高",
+      "live_basis": "高度(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；高度(mm)=1492；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "轴距",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "2915"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "2915",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-轴距",
+      "live_basis": "轴距(mm)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；轴距(mm)=2915；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "整备质量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1977"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1977",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-整备质量",
+      "live_basis": "整备质量(kg)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；整备质量(kg)=1977；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电池能量",
+      "change": "值相同",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "71"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "71",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-电池能量",
+      "live_basis": "电池能量(kWh)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；电池能量(kWh)=71；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "CLTC纯电续航",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "615"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "615",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-CLTC纯电续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；CLTC纯电续航里程(km)=615；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "CLTC续航",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "615"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "615",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-CLTC续航",
+      "live_basis": "CLTC纯电续航里程(km)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；CLTC纯电续航里程(km)=615；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "百公里电耗",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "13.2"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "13.2",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-百公里电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；百公里耗电量(kWh/100km)=13.2；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电耗",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "13.2",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-电耗",
+      "live_basis": "申报值",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；百公里耗电量(kWh/100km)=13.2；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "激光雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "1",
+        "●1个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "1",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-激光雷达",
+      "live_basis": "激光雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；激光雷达数量=●1个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "毫米波雷达",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "3",
+        "●3个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "3",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-毫米波雷达",
+      "live_basis": "毫米波雷达数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；毫米波雷达数量=●3个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "摄像头数量",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "11",
+        "●11个"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "11",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-摄像头数量",
+      "live_basis": "摄像头数量",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；摄像头数量=●11个；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "驱动形式",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "前置前驱",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-驱动形式",
+      "live_basis": "驱动方式",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；驱动方式=●前置前驱；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "前悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "麦弗逊式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "麦弗逊式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-前悬架",
+      "live_basis": "前悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；前悬架类型=●麦弗逊式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "后悬架",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "多连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "多连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-后悬架",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；后悬架类型=●多连杆式独立悬架；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "悬架形式",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "多连杆式独立悬架"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "多连杆式独立悬架",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-悬架形式",
+      "live_basis": "后悬架类型",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；后悬架类型=●多连杆式独立悬架；记录时间 2026-12-06；口径：库内无独立“悬架形式”字段，取后悬架类型代表",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "辅助驾驶系统",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "Momenta",
+        "●Momenta"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "Momenta",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-辅助驾驶系统",
+      "live_basis": "辅助驾驶系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；辅助驾驶系统=●Momenta；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电机功率",
+      "change": "由缺转有",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "210",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-电机功率",
+      "live_basis": "前电动机最大功率(kW)",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；前电动机最大功率(kW)=210；记录时间 2026-12-06；单电机车型按 前电动机最大功率(kW) 代表电机功率",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "仪表屏",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "10.25英寸"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "10.25英寸",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-仪表屏",
+      "live_basis": "液晶仪表尺寸",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；液晶仪表尺寸=●10.25英寸；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "语音",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒，支持车外语音）"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒，支持车外语音）",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-语音",
+      "live_basis": "语音识别控制系统/分区域唤醒",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；语音识别控制系统/分区域唤醒=语音识别控制系统：多媒体系统/导航/电话/空调/车窗/座椅加热/座椅通风/座椅按摩（四区域唤醒，支持车外语音）；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "HUD",
+      "change": "由有转缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "无"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "HUD抬头显示",
+      "live_note": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79283）",
+      "live_missing_reason": "表无此字段：miit.ods_pz_detail_info 无 HUD抬头显示/HUD抬头数字显示/AR-HUD增强现实抬头显示/HUD抬头尺寸 字段（car_id=79283）",
+      "missing_category": "表无此字段",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "座舱芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "高通骁龙8295P"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "高通骁龙8295P",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-座舱芯片",
+      "live_basis": "车机智能芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；车机智能芯片=●高通骁龙8295P；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车机系统",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "NISSAN OS"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "NISSAN OS",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-车机系统",
+      "live_basis": "车载智能系统",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；车载智能系统=●NISSAN OS；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "芯片总算力",
+      "change": "值相同（写法归一）",
+      "baseline_cells": 2,
+      "baseline_values": [
+        "200",
+        "●200 TOPS"
+      ],
+      "baseline_status": [
+        "confirmed",
+        "confirmed"
+      ],
+      "live_value": "200",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-芯片总算力",
+      "live_basis": "芯片总算力",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；芯片总算力=●200 TOPS；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "辅助驾驶芯片",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "高通骁龙8650P"
+      ],
+      "baseline_status": [
+        "confirmed"
+      ],
+      "live_value": "高通骁龙8650P",
+      "live_status": "confirmed",
+      "live_receipt": "MIIT-W1-79283-辅助驾驶芯片",
+      "live_basis": "辅助驾驶芯片",
+      "live_note": "库内回源｜miit.ods_pz_detail_info｜car_id=79283；辅助驾驶芯片=●高通骁龙8650P；记录时间 2026-12-06",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "智能座舱",
+      "change": "仍缺",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "na"
+      ],
+      "baseline_status": [
+        "na"
+      ],
+      "live_value": "na",
+      "live_status": "na",
+      "live_receipt": "",
+      "live_basis": "",
+      "live_note": "表无此字段：库内无款型级「智能座舱」字段",
+      "live_missing_reason": "表无此字段：库内无款型级「智能座舱」字段",
+      "missing_category": "表无此字段",
+      "source_changed": true
+    },
+    {
+      "model": "日产N7",
+      "dimension": "月销量",
+      "change": "值相同",
+      "baseline_cells": 1,
+      "baseline_values": [
+        "1322"
+      ],
+      "baseline_status": [
+        "single_source"
+      ],
+      "live_value": "1322",
+      "live_status": "single_source",
+      "live_receipt": "R-DBSALES-XL-xl16888-20261211-d8da03-2026-10",
+      "live_basis": "retail_inferred",
+      "live_note": "库内数据｜public.xl16888_sales_monthly｜retail_inferred（第三方推定零售，非上险）｜批次 xl16888-20261211｜最新月 2026-10",
+      "live_missing_reason": "",
+      "missing_category": "",
+      "source_changed": true
+    }
+  ],
+  "source_meta": {
+    "period": "2026-10",
+    "source_tables": [
+      "miit.ods_pz_detail_info",
+      "miit.ods_pz_base_info",
+      "miit.autohome_newcar_specs",
+      "public.xl16888_sales_monthly"
+    ],
+    "read_only": true,
+    "generated_at": "2026-12-13T22:05:29",
+    "fields": [
+      "指导价",
+      "车长",
+      "车宽",
+      "车高",
+      "轴距",
+      "整备质量",
+      "电池能量",
+      "CLTC纯电续航",
+      "CLTC续航",
+      "百公里电耗",
+      "电耗",
+      "激光雷达",
+      "毫米波雷达",
+      "摄像头数量",
+      "驱动形式",
+      "前悬架",
+      "后悬架",
+      "悬架形式",
+      "辅助驾驶系统",
+      "电机功率",
+      "仪表屏",
+      "语音",
+      "HUD",
+      "座舱芯片",
+      "车机系统",
+      "芯片总算力",
+      "辅助驾驶芯片",
+      "智能座舱",
+      "月销量"
+    ],
+    "matched": {
+      "Ray7": {
+        "car_id": "79413",
+        "model_name": "Ray7",
+        "type_name": "Ray7 2027款 702 后驱EMB激光宁德版",
+        "spec": {
+          "series_name": "Ray7",
+          "spec_name": "Ray7 2027款 702 后驱EMB激光宁德版",
+          "vehicle_class": "中大型车"
+        },
+        "fields": 219
+      },
+      "银河TT": {
+        "car_id": "78854",
+        "model_name": "银河TT",
+        "type_name": "银河TT 2026款 640 后驱尊贵",
+        "spec": {
+          "series_name": "银河TT",
+          "spec_name": "银河TT 2026款 640 后驱尊贵",
+          "vehicle_class": "中大型车"
+        },
+        "fields": 247
+      },
+      "长安启源A06": {
+        "car_id": "79410",
+        "model_name": "长安启源A06",
+        "type_name": "长安启源A06 2027款 800激光远航版",
+        "spec": {
+          "series_name": "长安启源A06",
+          "spec_name": "长安启源A06 2027款 800激光远航版",
+          "vehicle_class": "中大型车"
+        },
+        "fields": 259
+      },
+      "日产N7": {
+        "car_id": "79283",
+        "model_name": "日产N7",
+        "type_name": "日产N7 2027款 615 Max 黑骑士 激光雷达版",
+        "spec": {
+          "series_name": "日产N7",
+          "spec_name": "日产N7 2027款 615 Max 黑骑士 激光雷达版",
+          "vehicle_class": "中大型车"
+        },
+        "fields": 235
+      }
+    },
+    "sales_history": {
+      "长安启源A06": {
+        "2023-10": {
+          "sales": 661,
+          "imported_at": "2026-12-11"
+        },
+        "2023-11": {
+          "sales": 110,
+          "imported_at": "2026-12-11"
+        },
+        "2023-12": {
+          "sales": 181,
+          "imported_at": "2026-12-11"
+        },
+        "2025-11": {
+          "sales": 4515,
+          "imported_at": "2026-12-11"
+        },
+        "2025-12": {
+          "sales": 10072,
+          "imported_at": "2026-12-11"
+        },
+        "2026-01": {
+          "sales": 4712,
+          "imported_at": "2026-12-11"
+        },
+        "2026-02": {
+          "sales": 2699,
+          "imported_at": "2026-12-11"
+        },
+        "2026-03": {
+          "sales": 4942,
+          "imported_at": "2026-12-11"
+        },
+        "2026-04": {
+          "sales": 5959,
+          "imported_at": "2026-12-11"
+        },
+        "2026-05": {
+          "sales": 6019,
+          "imported_at": "2026-12-11"
+        },
+        "2026-06": {
+          "sales": 6326,
+          "imported_at": "2026-12-11"
+        },
+        "2026-07": {
+          "sales": 4954,
+          "imported_at": "2026-12-11"
+        },
+        "2026-08": {
+          "sales": 5351,
+          "imported_at": "2026-12-11"
+        },
+        "2026-09": {
+          "sales": 3958,
+          "imported_at": "2026-12-11"
+        },
+        "2026-10": {
+          "sales": 4194,
+          "imported_at": "2026-12-11"
+        }
+      },
+      "日产N7": {
+        "2025-04": {
+          "sales": 665,
+          "imported_at": "2026-12-11"
+        },
+        "2025-05": {
+          "sales": 3034,
+          "imported_at": "2026-12-11"
+        },
+        "2025-06": {
+          "sales": 6189,
+          "imported_at": "2026-12-11"
+        },
+        "2025-07": {
+          "sales": 6455,
+          "imported_at": "2026-12-11"
+        },
+        "2025-08": {
+          "sales": 10148,
+          "imported_at": "2026-12-11"
+        },
+        "2025-09": {
+          "sales": 6410,
+          "imported_at": "2026-12-11"
+        },
+        "2025-10": {
+          "sales": 6540,
+          "imported_at": "2026-12-11"
+        },
+        "2025-11": {
+          "sales": 4016,
+          "imported_at": "2026-12-11"
+        },
+        "2025-12": {
+          "sales": 1925,
+          "imported_at": "2026-12-11"
+        },
+        "2026-01": {
+          "sales": 978,
+          "imported_at": "2026-12-11"
+        },
+        "2026-02": {
+          "sales": 587,
+          "imported_at": "2026-12-11"
+        },
+        "2026-03": {
+          "sales": 1382,
+          "imported_at": "2026-12-11"
+        },
+        "2026-04": {
+          "sales": 1635,
+          "imported_at": "2026-12-11"
+        },
+        "2026-05": {
+          "sales": 1447,
+          "imported_at": "2026-12-11"
+        },
+        "2026-06": {
+          "sales": 1417,
+          "imported_at": "2026-12-11"
+        },
+        "2026-07": {
+          "sales": 1260,
+          "imported_at": "2026-12-11"
+        },
+        "2026-08": {
+          "sales": 928,
+          "imported_at": "2026-12-11"
+        },
+        "2026-09": {
+          "sales": 1386,
+          "imported_at": "2026-12-11"
+        },
+        "2026-10": {
+          "sales": 1322,
+          "imported_at": "2026-12-11"
+        }
+      },
+      "银河TT": {
+        "2026-08": {
+          "sales": 414,
+          "imported_at": "2026-12-11"
+        },
+        "2026-09": {
+          "sales": 6894,
+          "imported_at": "2026-12-11"
+        },
+        "2026-10": {
+          "sales": 10483,
+          "imported_at": "2026-12-11"
+        }
+      },
+      "Ray7": {
+        "2026-10": {
+          "sales": 2,
+          "imported_at": "2026-12-11"
+        }
+      }
+    },
+    "source_index": {
+      "rewritten": 10,
+      "dropped": 0
+    }
+  },
+  "baseline": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\benchmark-matrix.json",
+  "live_matrix": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\benchmark-matrix.json",
+  "generated_at": "2026-12-13T22:05:29"
+}

@@ -1,0 +1,157 @@
+# run_benchmark_offline 运行日志
+source=live db_calls=0 net_calls=0
+
+live_matrix=outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\benchmark-matrix.json
+live_source_index=outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\source-index.json
+fixtures_sha256={"thresholds.json": "93c8025cf9c408c7461eead85b45824fde119e9cb128c2d5ec3a7f4327facd29", "price-receipts.json": "a9449f05efc24e66b43321ca819e4cfdeb9638184fe40d2193aff9254837a4cb", "parity-check.json": "8082026d58bb8de466d1d9e8b72bb6e256fea59ace7b56a26c4afad0bec41b0c", "benchmark-matrix.json": "df08108b57d908e26e04a7a73a2de3ef29d9f28c39be68c8b5004b7ff315d6fc", "source-index.json": "25a963d899e47b7275573d2ad7882803cd8712eb36353cfcf2bd34ec4a111bce"}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_judgment_table.py --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\benchmark-matrix.json --thresholds outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\thresholds.json --price-receipts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\price-receipts.json --out outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1
+exit=0
+judgments=64 lacking=27 price_facts=4 dedup_dropped=47 conflicts=0 -> outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1 --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\benchmark-matrix.json
+exit=0
+{
+  "report_md": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "report_html": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.html",
+  "judgments_table_rows": 64,
+  "sources": 95,
+  "figures": 9,
+  "verdicts": {
+    "持平": 49,
+    "领先": 7,
+    "落后": 8
+  }
+}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/count_delivery_lines.py --report outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.md --html outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.html --json outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT-LINES.json
+exit=0
+{
+  "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "judgments": {
+    "verdict_rows": 85,
+    "qualified": 64,
+    "misses": {
+      "无基准": 21,
+      "无幅度": 0,
+      "无回执": 5
+    }
+  },
+  "sources": {
+    "index_rows": 95,
+    "qualified": 95,
+    "misses": {
+      "无标识": 0,
+      "无时点": 0,
+      "无口径": 0
+    }
+  },
+  "figures": {
+    "md_images": 0,
+    "html_images": 0,
+    "html_figures": 9
+  },
+  "chars": {
+    "cjk": 11332,
+    "nonspace": 36172
+  }
+}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1 --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\benchmark-matrix.json --counts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT-LINES.json
+exit=0
+{
+  "report_md": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "report_html": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.html",
+  "judgments_table_rows": 64,
+  "sources": 95,
+  "figures": 9,
+  "verdicts": {
+    "持平": 49,
+    "领先": 7,
+    "落后": 8
+  }
+}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/count_delivery_lines.py --report outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.md --html outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.html --json outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT-LINES.json
+exit=0
+{
+  "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "judgments": {
+    "verdict_rows": 85,
+    "qualified": 64,
+    "misses": {
+      "无基准": 21,
+      "无幅度": 0,
+      "无回执": 5
+    }
+  },
+  "sources": {
+    "index_rows": 95,
+    "qualified": 95,
+    "misses": {
+      "无标识": 0,
+      "无时点": 0,
+      "无口径": 0
+    }
+  },
+  "figures": {
+    "md_images": 0,
+    "html_images": 0,
+    "html_figures": 9
+  },
+  "chars": {
+    "cjk": 11454,
+    "nonspace": 36460
+  }
+}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/build_delivery_report.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1 --matrix outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\benchmark-matrix.json --counts outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT-LINES.json
+exit=0
+{
+  "report_md": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "report_html": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.html",
+  "judgments_table_rows": 64,
+  "sources": 95,
+  "figures": 9,
+  "verdicts": {
+    "持平": 49,
+    "领先": 7,
+    "落后": 8
+  }
+}
+
+$ E:\AI\data\envs\helloagent\Scripts\python.exe -B scripts/count_delivery_lines.py --report outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.md --html outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT.html --json outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261213-wave1\REPORT-LINES.json
+exit=0
+{
+  "report": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\REPORT.md",
+  "judgments": {
+    "verdict_rows": 85,
+    "qualified": 64,
+    "misses": {
+      "无基准": 21,
+      "无幅度": 0,
+      "无回执": 5
+    }
+  },
+  "sources": {
+    "index_rows": 95,
+    "qualified": 95,
+    "misses": {
+      "无标识": 0,
+      "无时点": 0,
+      "无口径": 0
+    }
+  },
+  "figures": {
+    "md_images": 0,
+    "html_images": 0,
+    "html_figures": 9
+  },
+  "chars": {
+    "cjk": 11454,
+    "nonspace": 36460
+  }
+}
+
+contract={"passed": true, "issues": [], "anchors_checked": 60, "known_good": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\known-good.json", "note": "", "dimension_count": 32, "canonical_count": 28, "groups": 4, "dimension_map": "outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261213-wave1\\dimension-map.json"}
+gate={"exit_code": 0, "passed": true}

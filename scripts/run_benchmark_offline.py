@@ -5,6 +5,10 @@
     ..\\Scripts\\python.exe -B scripts/run_benchmark_offline.py \
         --fixtures <RUN>\\fixtures --out <RUN> --assert-milestone
 
+真源开关（S3 波1，默认关闭）：``--source live --live-matrix <真源矩阵>`` 时，
+矩阵改用 ``scripts/build_live_matrix.py`` 产出的真源版本，其余 fixtures
+（阈值/价格回执/parity/来源索引）仍按快照读取；本脚本本身不连库。
+
 0 DB / 0 联网：只读 fixtures 下的快照，串起来的都是生产脚本
 （build_judgment_table.py → build_delivery_report.py → count_delivery_lines.py），
 本脚本不重写任何判定规则、不降阈值。
@@ -221,6 +225,10 @@ def main() -> int:
     parser.add_argument("--fixtures", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--assert-milestone", action="store_true")
+    parser.add_argument("--source", choices=("fixtures", "live"), default="fixtures",
+                        help="矩阵来源：fixtures=快照（默认，离线验收链路）；live=146 库真源矩阵")
+    parser.add_argument("--live-matrix", default="",
+                        help="--source live 时必填：scripts/build_live_matrix.py 产出的矩阵路径")
     parser.add_argument("--pool", default="", help="对比池 JSON；缺省读 --out 下的 pool.json，再缺省回落四车默认池")
     args = parser.parse_args()
 
@@ -228,19 +236,45 @@ def main() -> int:
     out = Path(args.out)
     pool_path = args.pool or (str(out / "pool.json") if (out / "pool.json").is_file() else "")
     pool_args = ["--pool", pool_path] if pool_path else []
-    missing = [name for name in FIXTURES_REQUIRED if not (fixtures / name).is_file()]
+    required = [name for name in FIXTURES_REQUIRED
+                if not (args.source == "live" and name == "benchmark-matrix.json")]
+    missing = [name for name in required if not (fixtures / name).is_file()]
     if missing:
         print(f"fixtures 缺文件：{missing}（路径 {fixtures}）")
         return 2
+    if args.source == "live":
+        live_matrix = Path(args.live_matrix)
+        if not live_matrix.is_file():
+            print(f"--source live 需要有效的 --live-matrix：{live_matrix}")
+            return 2
     out.mkdir(parents=True, exist_ok=True)
 
-    log: list[str] = ["# run_benchmark_offline 运行日志", "db_calls=0 net_calls=0", ""]
+    log: list[str] = ["# run_benchmark_offline 运行日志",
+                      f"source={args.source} db_calls=0 net_calls=0", ""]
     snapshots = {}
-    for name in FIXTURES_REQUIRED:
+    live_dir = Path(args.live_matrix).parent if args.source == "live" else None
+    for name in required:
+        if (live_dir is not None and name == "source-index.json"
+                and (live_dir / "source-index.json").is_file()):
+            continue
         source, target = fixtures / name, out / name
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
         snapshots[name] = _sha256(target)
+    if args.source == "live":
+        source = Path(args.live_matrix)
+        target = out / "benchmark-matrix.json"
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
+        snapshots["benchmark-matrix.json"] = _sha256(target)
+        log.append("live_matrix=" + str(source))
+        live_index = live_dir / "source-index.json" if live_dir else None
+        if live_index is not None and live_index.is_file():
+            index_target = out / "source-index.json"
+            if live_index.resolve() != index_target.resolve():
+                shutil.copyfile(live_index, index_target)
+            snapshots["source-index.json"] = _sha256(index_target)
+            log.append("live_source_index=" + str(live_index))
     log.append("fixtures_sha256=" + json.dumps(snapshots, ensure_ascii=False))
     log.append("")
 
