@@ -14,6 +14,7 @@
 | V4 | `..\Scripts\python.exe -B scripts\finalize_delivery.py --run outputs\competitor-capability-upgrade\20261211-multibrand-rebaseline\run-20261212-01 --verify` | **0** | 三哈希复算一致；`delivery_lines.passed=true`；同源通过 |
 | V5 | `..\Scripts\python.exe -B -m unittest discover -s tests -p "test_same_source_report.py"` | **0** | 8 tests OK（同源渲染） |
 | V6 | `..\Scripts\python.exe -B scripts\run_benchmark_regression.py --out runtime\benchmark-regression\20261214-s4s5 --assert-baseline` | **0** | 5 例 PASS、0 项回归 |
+| V7 | `..\Scripts\python.exe -B scripts\workspace_hygiene.py` | **1** | 既有根目录杂项未清（`.obsidian`、`.pytest_cache`、`DATA-STATUS.md`、`debug.log`、`model-spec-detail.html`、`start_agent.cmd.bak_20261118_113451`）；本轮未新增根目录文件，未清理需用户决定 |
 
 ## 2. 交付线门禁（T5.2 接线）
 
@@ -50,3 +51,4 @@
 - **未写回报告正文**：S4 三件是独立结论层，`REPORT.md` 未嵌入其表格。写回会改变 J/S/非空白计数并触发回归基线重冻结，本轮不动；另起任务处理。
 - **价格侧仍待核**：Ray7 三列 n=0，价格结论只能等补样本；本轮已按「待核 + 缺样本数」落盘，不出调价建议。
 - **需用户拍板**：`judgment_gates` 2 条 warning 是否要在下一轮作为必过项（当前按 S4 计划只作补充信息，未改判据）。
+- **需用户拍板**：`workspace_hygiene.py` 的 6 个既有根目录条目不在本任务线内（属其他任务/工具产物），本轮只证明「无新增」，未移动或删除。

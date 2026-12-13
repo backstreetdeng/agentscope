@@ -29,7 +29,7 @@
 | `attribution.json` | S4 T4.3：8 条「落后」逐条归因（产品差距 7 / 待核 1，五标签词表齐全）+ 字段依据与回执 | 可重建 |
 | `recommendations.json` | S4 T4.3：5 条业务建议（补配置 3 / 维持传播 1 / 补样本 1），每条带维度、回执、置信度、生效前提 | 可重建 |
 | `manifest.json` | S5 T5.2：matrix/REPORT.md/REPORT.html 三哈希 + 成本 + fixture 版本 + 交付线/同源快照 | 可重建（V4 复算校验） |
-| `S5-ACCEPTANCE.md` | S5 验收：V1–V6 命令与退出码、AC-1–AC-10 勾选、剩余缺口（Windows 大小写不敏感，不能与 S0 的 `ACCEPTANCE.md` 同名并存） | 否（本轮交付） |
+| `S5-ACCEPTANCE.md` | S5 验收：V1–V7 命令与退出码、AC-1–AC-10 勾选、剩余缺口（Windows 大小写不敏感，不能与 S0 的 `ACCEPTANCE.md` 同名并存） | 否（本轮交付） |
 | `md-html-number-diff.json` | MD/HTML 数字同源差集（2,791 vs 2,791，差集为空） | 可重建 |
 | `milestone-m1.json` | M1 七条断言（C1–C5 + S1 契约 C6 + 交付线门禁 C7）结果与判定命令退出码 | 可重建 |
 | `run-log.txt` | 逐条命令、退出码与 `db_calls=0 net_calls=0` 声明 | 可重建 |
