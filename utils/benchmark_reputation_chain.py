@@ -27,6 +27,8 @@ BCI_SERIES_ALIASES = {
     "RAY7": ("ray7", "埃安ray7"),
     "埃安RAY7": ("ray7", "埃安ray7"),
     "埃安Ray7": ("ray7", "埃安ray7"),
+    # 银河TT 在 bci 采集侧登记为「吉利银河ttultra」，不加别名会把 362 条评论判成 0。
+    "银河TT": ("银河tt", "吉利银河ttultra", "吉利银河tt"),
 }
 REPUTATION_DIMENSIONS = ("认证车主口碑", "社媒声量")
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]

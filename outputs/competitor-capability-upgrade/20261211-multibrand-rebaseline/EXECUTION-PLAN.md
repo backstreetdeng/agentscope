@@ -100,6 +100,9 @@ Select-String RUN\run-log.txt -Pattern "db_calls=|net_calls=" | % { if ($_.Line 
 
 > **T3.1 实测（2026-12-13）**：参数 28 字段 + 月销量 1 字段，29×4=116 格命中 107（92.24%）；逐格 diff 19 格变化（值变化 2 / 由缺转有 14 / 由有转缺 2 / 新增 1）；离线 M1 仍 exit 0，真源管线 `milestone_passed=true`。详见 [S3-WAVE1.md](S3-WAVE1.md) 与 `wave1-diff.json`。
 
+> **波次定义（2026-12-13 任务单）**：波2=口碑免费三段（知识库 → bci 社媒 → 垂媒认证口碑），波3=价格三源；与早期表格 T3.2/T3.3 的命名顺序不同，以本条为准。
+> **波2 实测**：口碑 4 格中 3 格由缺转有（988 条），Ray7 标 `tier_exhausted_free_only`；三级命中 0/4、2/4、3/4 车；M1 exit 0。详见 [S3-WAVE2.md](S3-WAVE2.md) 与 `wave2-diff.json`。
+
 ### S4 领先矩阵与归因（1.5 天，¥0.2–0.6）
 
 | 任务 | 前置 | 输入 | 输出 | 验收 | 成本 | 降级 |

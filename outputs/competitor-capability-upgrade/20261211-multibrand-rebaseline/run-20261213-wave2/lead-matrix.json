@@ -1,0 +1,647 @@
+{
+  "rule": "判定只来自生产判定表；回执必须能在证据台账/来源索引/回执文件三者之一定位",
+  "count": 64,
+  "traceable_lead_or_lag": 15,
+  "rows": [
+    {
+      "model": "Ray7",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 14.99万元（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.39万元（+2.6%）",
+      "receipt": "DAG-EV-180",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-180"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 15.38万元（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.39万元（-2.5%）",
+      "receipt": "DAG-EV-426",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-426"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 15.38万元（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.39万元（-2.5%）",
+      "receipt": "DAG-EV-553",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-553"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "指导价",
+      "baseline": "其余三车中位 14.99万元（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.7万元（+4.7%）",
+      "receipt": "MIIT-PZ-79283-厂商指导价",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79283-厂商指导价"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 640km（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+62km（+9.7%）",
+      "receipt": "DAG-EV-018",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-018"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 702km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-62km（-8.8%）",
+      "receipt": "DAG-EV-005",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-005"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 640km（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+160km（+25.0%）",
+      "receipt": "DAG-EV-317",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-317"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "CLTC纯电续航",
+      "baseline": "其余三车中位 702km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-87km（-12.4%）",
+      "receipt": "DAG-EV-1037",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-1037"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 71kWh（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-8.02kWh（-11.3%）",
+      "receipt": "DAG-EV-021",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-021"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 71kWh（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-7.2kWh（-10.1%）",
+      "receipt": "DAG-EV-008",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-008"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 63.8kWh（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+16.22kWh（+25.4%）",
+      "receipt": "DAG-EV-320",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-320"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "电池能量",
+      "baseline": "其余三车中位 63.8kWh（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "+7.2kWh（+11.3%）",
+      "receipt": "DAG-EV-656",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-656"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 11.4kWh/100km（同维同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-1.6kWh/100km（-14.0%）",
+      "receipt": "DAG-EV-020",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-020"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 11.4kWh/100km（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.4kWh/100km（-3.5%）",
+      "receipt": "DAG-EV-007",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-007"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 11kWh/100km（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.4kWh/100km（+3.6%）",
+      "receipt": "DAG-EV-319",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-319"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "百公里电耗",
+      "baseline": "其余三车中位 11kWh/100km（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+2.2kWh/100km（+20.0%）",
+      "receipt": "DAG-EV-655",
+      "as_of": "2026-12-10",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-655"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1908kg（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-53kg（-2.8%）",
+      "receipt": "DAG-EV-019",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-019"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1908kg（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-13kg（-0.7%）",
+      "receipt": "DAG-EV-006",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-006"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1895kg（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+13kg（+0.7%）",
+      "receipt": "DAG-EV-318",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-318"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "整备质量",
+      "baseline": "其余三车中位 1895kg（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+82kg（+4.3%）",
+      "receipt": "DAG-EV-654",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-654"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4967mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-7mm（-0.1%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4960mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+39mm（+0.8%）",
+      "receipt": "MIIT-78854",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4967mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-82mm（-1.7%）",
+      "receipt": "MIIT-79410",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车长",
+      "baseline": "其余三车中位 4960mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+7mm（+0.1%）",
+      "receipt": "MIIT-79283",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1916mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-16mm（-0.8%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1900mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+19mm（+1.0%）",
+      "receipt": "MIIT-78854",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1900mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+16mm（+0.8%）",
+      "receipt": "MIIT-79410",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车宽",
+      "baseline": "其余三车中位 1916mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-21mm（-1.1%）",
+      "receipt": "MIIT-79283",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1492mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-37mm（-2.5%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1492mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-13mm（-0.9%）",
+      "receipt": "MIIT-78854",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1479mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+17mm（+1.1%）",
+      "receipt": "MIIT-79410",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "车高",
+      "baseline": "其余三车中位 1479mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+13mm（+0.9%）",
+      "receipt": "MIIT-79283",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0mm（+0.0%）",
+      "receipt": "MIIT-79413",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79413"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0mm（+0.0%）",
+      "receipt": "MIIT-78854",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-78854"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+2mm（+0.1%）",
+      "receipt": "MIIT-79410",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79410"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "轴距",
+      "baseline": "其余三车中位 2920mm（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-5mm（-0.2%）",
+      "receipt": "MIIT-79283",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-79283"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 10.2英寸（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-1.4英寸（-13.7%）",
+      "receipt": "MIIT-PZ-79413-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79413-仪表屏"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 10.17英寸（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.03英寸（+0.3%）",
+      "receipt": "MIIT-PZ-78854-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78854-仪表屏"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 10.2英寸（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.03英寸（-0.3%）",
+      "receipt": "MIIT-PZ-79410-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79410-仪表屏"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "仪表屏",
+      "baseline": "其余三车中位 10.17英寸（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.08英寸（+0.8%）",
+      "receipt": "MIIT-PZ-79283-仪表屏",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79283-仪表屏"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "落后",
+      "magnitude": "-2个区域（-50.0%）",
+      "receipt": "MIIT-PZ-79413-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79413-语音"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-78854-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-78854-语音"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-79410-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79410-语音"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "语音区域数",
+      "baseline": "其余三车中位 4个区域（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个区域（+0.0%）",
+      "receipt": "MIIT-PZ-79283-语音",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/MIIT-PZ-79283-语音"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "激光雷达",
+      "baseline": "其余三车中位 1个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-030",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-030"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "激光雷达",
+      "baseline": "其余三车中位 1个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-014",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-014"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "激光雷达",
+      "baseline": "其余三车中位 1个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-327",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-327"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "激光雷达",
+      "baseline": "其余三车中位 1个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-667",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-667"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-031",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-031"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-015",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-015"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-329",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-329"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "毫米波雷达",
+      "baseline": "其余三车中位 3个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-668",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-668"
+    },
+    {
+      "model": "Ray7",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-032",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-032"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-016",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-016"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-330",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-330"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "摄像头数量",
+      "baseline": "其余三车中位 11个（同维同口径对比）",
+      "verdict": "持平",
+      "magnitude": "0个（+0.0%）",
+      "receipt": "DAG-EV-669",
+      "as_of": "2026-12-06",
+      "receipt_resolved_to": "benchmark-matrix.json#evidence/DAG-EV-669"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "懂车帝自报",
+      "baseline": "其余在库车型中位 13.5万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.5万元（+3.7%）",
+      "receipt": "R-PRICE-DCD-8658-20261211-2d4937622228",
+      "as_of": "2026-12-11",
+      "receipt_resolved_to": "source-index.json#R-PRICE-DCD-8658-20261211-2d4937622228"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "懂车帝自报",
+      "baseline": "其余在库车型中位 14万元（同源同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-1.01万元（-7.2%）",
+      "receipt": "R-PRICE-DCD-8140-20260714-3a3763d15748",
+      "as_of": "2026-07-14",
+      "receipt_resolved_to": "source-index.json#R-PRICE-DCD-8140-20260714-3a3763d15748"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "懂车帝自报",
+      "baseline": "其余在库车型中位 13.5万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.5万元（+3.7%）",
+      "receipt": "R-PRICE-DCD-7935-20260714-4a727868af96",
+      "as_of": "2026-07-14",
+      "receipt_resolved_to": "source-index.json#R-PRICE-DCD-7935-20260714-4a727868af96"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 13.59万元（同源同口径对比）",
+      "verdict": "落后",
+      "magnitude": "+1.4万元（+10.3%）",
+      "receipt": "R-PRICE-AH-8658-20261211-5c4de9afe09d",
+      "as_of": "2026-12-11",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-8658-20261211-5c4de9afe09d"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 14.49万元（同源同口径对比）",
+      "verdict": "领先",
+      "magnitude": "-1.3万元（-9.0%）",
+      "receipt": "R-PRICE-AH-8140-20261104-ba59af951414",
+      "as_of": "2026-11-04",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-8140-20261104-ba59af951414"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "汽车之家自报",
+      "baseline": "其余在库车型中位 14.09万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.1万元（-0.7%）",
+      "receipt": "R-PRICE-AH-7935-20261104-6304703a21a3",
+      "as_of": "2026-11-04",
+      "receipt_resolved_to": "source-index.json#R-PRICE-AH-7935-20261104-6304703a21a3"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "编辑行情价",
+      "baseline": "其余在库车型中位 13.49万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "+0.55万元（+4.1%）",
+      "receipt": "R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1",
+      "as_of": "2026-12-11",
+      "receipt_resolved_to": "source-index.json#R-PRICE-XL-长安启源A06-20261211-6a3bdb0a6ae1"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "编辑行情价",
+      "baseline": "其余在库车型中位 14.04万元（同源同口径对比）",
+      "verdict": "持平",
+      "magnitude": "-0.55万元（-3.9%）",
+      "receipt": "R-PRICE-XL-日产N7-20261211-8fea040c024f",
+      "as_of": "2026-12-11",
+      "receipt_resolved_to": "source-index.json#R-PRICE-XL-日产N7-20261211-8fea040c024f"
+    }
+  ]
+}

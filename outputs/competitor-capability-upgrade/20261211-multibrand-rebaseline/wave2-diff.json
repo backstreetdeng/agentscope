@@ -1,0 +1,391 @@
+{
+  "generated_at": "2026-12-13T22:20:46",
+  "wave": "S3-WAVE2",
+  "dimension": "口碑",
+  "scope": "免费三段：知识库 + bci 社媒 + 146 认证车主口碑；不联网、不调大模型、不启用社媒插件",
+  "tiers": {
+    "kb": {
+      "queries": 8,
+      "cars_queried": 4,
+      "cars_with_strong_hits": 0,
+      "strong_hits": 0,
+      "detail": {
+        "Ray7": {
+          "level": "kb",
+          "query": "Ray7 口碑 车主评价",
+          "status": "empty",
+          "count": 0,
+          "attempts": [
+            {
+              "backend": "portal_gateway",
+              "ok": false,
+              "status": "error",
+              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+            },
+            {
+              "backend": "weknora",
+              "ok": true,
+              "status": "empty",
+              "strong_count": 0,
+              "weak_count": 0,
+              "knowledge_bases": [
+                {
+                  "id": "a1926c1f-81f7-42e4-b569-07f1266dbfb0",
+                  "name": "政策与海外专题库"
+                },
+                {
+                  "id": "0fda1564-5d20-4882-bed1-ecc87e44713d",
+                  "name": "市场与用户专题库"
+                }
+              ]
+            }
+          ],
+          "receipt": {
+            "id": "RCPT-W2-KB-8f434b70",
+            "source_kind": "reputation_review",
+            "source": "knowledge_gate",
+            "source_name": "知识库检索（门户网关 → WeKnora）",
+            "source_type": "online",
+            "tier": "P2",
+            "entities": [],
+            "summary": "知识库检索「Ray7 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "quote": "Ray7 口碑 车主评价",
+            "published_at": "2026-12-13",
+            "retrieved_at": "2026-12-13T22:20:29",
+            "verdict": "empty",
+            "provenance_verified": true,
+            "relevance": "无命中",
+            "count": 0
+          }
+        },
+        "银河TT": {
+          "level": "kb",
+          "query": "银河TT 口碑 车主评价",
+          "status": "empty",
+          "count": 0,
+          "attempts": [
+            {
+              "backend": "portal_gateway",
+              "ok": false,
+              "status": "error",
+              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+            },
+            {
+              "backend": "weknora",
+              "ok": true,
+              "status": "empty",
+              "strong_count": 0,
+              "weak_count": 1,
+              "knowledge_bases": [
+                {
+                  "id": "a1926c1f-81f7-42e4-b569-07f1266dbfb0",
+                  "name": "政策与海外专题库"
+                },
+                {
+                  "id": "0fda1564-5d20-4882-bed1-ecc87e44713d",
+                  "name": "市场与用户专题库"
+                }
+              ]
+            }
+          ],
+          "receipt": {
+            "id": "RCPT-W2-KB-5d159b42",
+            "source_kind": "reputation_review",
+            "source": "knowledge_gate",
+            "source_name": "知识库检索（门户网关 → WeKnora）",
+            "source_type": "online",
+            "tier": "P2",
+            "entities": [],
+            "summary": "知识库检索「银河TT 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "quote": "银河TT 口碑 车主评价",
+            "published_at": "2026-12-13",
+            "retrieved_at": "2026-12-13T22:20:36",
+            "verdict": "empty",
+            "provenance_verified": true,
+            "relevance": "无命中",
+            "count": 0
+          }
+        },
+        "长安启源A06": {
+          "level": "kb",
+          "query": "长安启源A06 口碑 车主评价",
+          "status": "empty",
+          "count": 0,
+          "attempts": [
+            {
+              "backend": "portal_gateway",
+              "ok": false,
+              "status": "error",
+              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+            },
+            {
+              "backend": "weknora",
+              "ok": true,
+              "status": "empty",
+              "strong_count": 0,
+              "weak_count": 2,
+              "knowledge_bases": [
+                {
+                  "id": "a1926c1f-81f7-42e4-b569-07f1266dbfb0",
+                  "name": "政策与海外专题库"
+                },
+                {
+                  "id": "0fda1564-5d20-4882-bed1-ecc87e44713d",
+                  "name": "市场与用户专题库"
+                }
+              ]
+            }
+          ],
+          "receipt": {
+            "id": "RCPT-W2-KB-1b74e6cd",
+            "source_kind": "reputation_review",
+            "source": "knowledge_gate",
+            "source_name": "知识库检索（门户网关 → WeKnora）",
+            "source_type": "online",
+            "tier": "P2",
+            "entities": [],
+            "summary": "知识库检索「长安启源A06 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "quote": "长安启源A06 口碑 车主评价",
+            "published_at": "2026-12-13",
+            "retrieved_at": "2026-12-13T22:20:40",
+            "verdict": "empty",
+            "provenance_verified": true,
+            "relevance": "无命中",
+            "count": 0
+          }
+        },
+        "日产N7": {
+          "level": "kb",
+          "query": "日产N7 口碑 车主评价",
+          "status": "empty",
+          "count": 0,
+          "attempts": [
+            {
+              "backend": "portal_gateway",
+              "ok": false,
+              "status": "error",
+              "error": "PortalGatewayError: 网关不可达：[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+            },
+            {
+              "backend": "weknora",
+              "ok": true,
+              "status": "empty",
+              "strong_count": 0,
+              "weak_count": 4,
+              "knowledge_bases": [
+                {
+                  "id": "a1926c1f-81f7-42e4-b569-07f1266dbfb0",
+                  "name": "政策与海外专题库"
+                },
+                {
+                  "id": "0fda1564-5d20-4882-bed1-ecc87e44713d",
+                  "name": "市场与用户专题库"
+                }
+              ]
+            }
+          ],
+          "receipt": {
+            "id": "RCPT-W2-KB-7d1767f3",
+            "source_kind": "reputation_review",
+            "source": "knowledge_gate",
+            "source_name": "知识库检索（门户网关 → WeKnora）",
+            "source_type": "online",
+            "tier": "P2",
+            "entities": [],
+            "summary": "知识库检索「日产N7 口碑 车主评价」强命中 0 条；段落状态 empty",
+            "quote": "日产N7 口碑 车主评价",
+            "published_at": "2026-12-13",
+            "retrieved_at": "2026-12-13T22:20:44",
+            "verdict": "empty",
+            "provenance_verified": true,
+            "relevance": "无命中",
+            "count": 0
+          }
+        }
+      }
+    },
+    "bci": {
+      "queries": 4,
+      "cars_matched": 2,
+      "comments": 2675,
+      "platforms": {
+        "dy": 1850,
+        "xhs": 463,
+        "wb": 362
+      },
+      "detail": {
+        "Ray7": {
+          "status": "ok",
+          "count": 2313,
+          "platforms": {
+            "dy": 1850,
+            "xhs": 463
+          },
+          "series_keys": [
+            "ray7",
+            "埃安ray7"
+          ],
+          "time_window": {
+            "from": "2026-11-11 18:20:25",
+            "to": "2026-11-21 21:20:12"
+          }
+        },
+        "银河TT": {
+          "status": "ok",
+          "count": 362,
+          "platforms": {
+            "wb": 362
+          },
+          "series_keys": [
+            "吉利银河tt",
+            "吉利银河ttultra",
+            "银河tt"
+          ],
+          "time_window": {
+            "from": "2026-12-08 17:58:58",
+            "to": "2026-12-08 19:47:22"
+          }
+        },
+        "长安启源A06": {
+          "status": "empty",
+          "count": 0,
+          "platforms": {},
+          "series_keys": [
+            "长安启源a06"
+          ],
+          "time_window": {
+            "from": "",
+            "to": ""
+          }
+        },
+        "日产N7": {
+          "status": "empty",
+          "count": 0,
+          "platforms": {},
+          "series_keys": [
+            "日产n7"
+          ],
+          "time_window": {
+            "from": "",
+            "to": ""
+          }
+        }
+      }
+    },
+    "rep": {
+      "queries": 8,
+      "cars_matched": 3,
+      "comments": 988,
+      "sources": {
+        "Ray7": {
+          "autohome": 0,
+          "dongchedi": 0
+        },
+        "银河TT": {
+          "autohome": 171,
+          "dongchedi": 165
+        },
+        "长安启源A06": {
+          "autohome": 200,
+          "dongchedi": 200
+        },
+        "日产N7": {
+          "autohome": 200,
+          "dongchedi": 52
+        }
+      },
+      "data_version": "2da46db547c0edf65e1c40c9cd47f7a0",
+      "plugin": {
+        "ready": true,
+        "status": "ready",
+        "url": "http://192.168.3.146:8790/mcp/reputation",
+        "tool_count": 8,
+        "has_tool": true
+      }
+    }
+  },
+  "cells": [
+    {
+      "model": "Ray7",
+      "dimension": "口碑",
+      "baseline": {
+        "value": "na",
+        "status": "na"
+      },
+      "live": {
+        "value": "na",
+        "status": "na",
+        "missing_reason": "tier_exhausted_free_only：认证车主口碑 0（汽车之家 0/懂车帝 0）；知识库强命中 0（portal_gateway=error；weknora=empty(strong 0)）；社媒 2,313 条为非车主样本不并入；免费三段已穷尽，联网检索与社媒插件本轮未启用，不得判为『无口碑』"
+      },
+      "change": "仍缺"
+    },
+    {
+      "model": "银河TT",
+      "dimension": "口碑",
+      "baseline": {
+        "value": "",
+        "status": "na"
+      },
+      "live": {
+        "value": "336",
+        "status": "confirmed",
+        "missing_reason": ""
+      },
+      "change": "由缺转有"
+    },
+    {
+      "model": "长安启源A06",
+      "dimension": "口碑",
+      "baseline": {
+        "value": "",
+        "status": "na"
+      },
+      "live": {
+        "value": "400",
+        "status": "confirmed",
+        "missing_reason": ""
+      },
+      "change": "由缺转有"
+    },
+    {
+      "model": "日产N7",
+      "dimension": "口碑",
+      "baseline": {
+        "value": "",
+        "status": "na"
+      },
+      "live": {
+        "value": "252",
+        "status": "confirmed",
+        "missing_reason": ""
+      },
+      "change": "由缺转有"
+    }
+  ],
+  "value_to_na_cells": [],
+  "na_to_value_cells": [
+    "银河TT",
+    "长安启源A06",
+    "日产N7"
+  ],
+  "summary": {
+    "na_to_value": 3,
+    "value_to_na_value": 0,
+    "value_changed": 0,
+    "unchanged": 0,
+    "added": 0,
+    "still_missing": 1
+  },
+  "missing_reasons": {
+    "tier_exhausted_free_only": 1
+  },
+  "baseline_matrix": "E:\\AI\\data\\envs\\helloagent\\myproject\\outputs\\competitor-capability-upgrade\\20261211-multibrand-rebaseline\\run-20261212-01\\fixtures\\benchmark-matrix.json",
+  "matrix_write": {
+    "manual_backfill": {
+      "filled": 0,
+      "unchanged": 27,
+      "skipped": 6,
+      "degraded": null
+    }
+  }
+}
