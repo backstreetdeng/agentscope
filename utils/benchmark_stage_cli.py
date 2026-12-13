@@ -986,7 +986,21 @@ def main(argv: list[str] | None = None) -> int:
     baseline_p = sub.add_parser("baseline", help="采集并落盘运行基线（离线）")
     baseline_p.add_argument("--run", required=True)
     baseline_p.add_argument("--compare", default="", help="叠加另一个 run 的版本差异")
+    budget_p = sub.add_parser("budget", help="聚合预算/超时/重试并落盘（离线）")
+    budget_p.add_argument("--run", required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "budget":
+        from utils.benchmark_budget import build_run_budget, summarize_budget
+
+        run_dir = RUNS_DIR / args.run
+        if not run_dir.is_dir():
+            raise SystemExit(f"run 不存在：{run_dir}")
+        budget = build_run_budget(run_dir, run_id=args.run)
+        print(json.dumps(
+            {"budget": budget, "summary": summarize_budget(budget)},
+            ensure_ascii=False, indent=2))
+        return 0
 
     if args.command == "baseline":
         from utils.benchmark_baseline import (
